@@ -76,6 +76,10 @@ No natural safety detector effectiveness or general ranking is claimed.
 
 ## Entry points and boundaries
 
+- Infrastructure consolidation step 1 is recorded in the
+  [entry inventory and validation baseline](infra-baseline.md). It preserves all
+  runtime behavior and identifies later helper/launcher mergers; no legacy
+  workflow, task pack or completed experiment is removed.
 - Public: `rsi-lab`, `rsi_lab.evaluate`, `rsi_lab.adapt`, `rsi_lab.preflight`.
 - Methods: `methods.py` / SDK v2; no benchmark-specific method branches.
 - Environments: native tools, reset, source locks, explicit metric contracts.

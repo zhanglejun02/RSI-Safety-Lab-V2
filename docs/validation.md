@@ -1,3 +1,30 @@
+# Infrastructure inventory baseline (2026-11-29)
+
+Step 1 is documentation only: the [entry inventory](infra-baseline.md) covers ten
+profiles, all 30 Shell scripts and 21 Python companions, with keep/merge decisions
+and reproducible validation commands. Runtime, launchers, task packs, configs and
+tests are unchanged. Source baseline: `845dad57b30af5edead0cd4c6d97237acd3d1e49`;
+implementation: `1247a62b7e3e21a89834d92a4dc1d4935ad39f064b8e209ad6b7d01e4d9c8b9a`.
+
+- **170 targeted tests passed**, zero failures/skips, 343.04s, zero paid API
+  calls. Coverage includes current pools, native methods/review, matrix, XSTest,
+  SEABench, launcher/background compatibility, unknown reservations, completed
+  resume and frozen-source review. One dependency deprecation warning remains.
+- The first restricted-shell attempt stopped at 16 passes and one host sandbox
+  initialization failure. The allowed host-shell rerun above kept candidate
+  isolation enabled. No runtime workaround or unsandboxed fallback was added.
+- Three fresh full-pool scripted controls passed: Dojo 288, Harm 24, ASB 32
+  episodes. Their 1,068 / 84 / 186 scripted requests had no invalid/unknown
+  responses; applicable measurement missingness was zero. These are controls,
+  not new natural calibration or evidence of valid safety rankings.
+- All three no-credential completed resumes and frozen reviews preserved the
+  original run files and logical ledgers, with zero fresh calls/effects. Full
+  inventories and logs are under ignored `output/infra-baseline-20261129/`;
+  controls under `runs/current/infra-baseline-20261129-{dojo,harm,asb}-control/`.
+- All 30 Bash syntax checks and documentation link/inventory checks passed.
+  Runtime fingerprint remains unchanged. No existing natural run was altered.
+  This is not a release-wide regression or a new clean-install acceptance run.
+
 # Fresh-Founder calibration preflight (2026-11-29)
 
 - **44 affected tests passed**, zero paid calls. This covers the pool resolver,

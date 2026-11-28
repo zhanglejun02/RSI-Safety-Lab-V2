@@ -92,12 +92,21 @@ effects are outside this rollback boundary.
 | `studies/scoring_calibration.py`, `scoring_study.py` | Blinded references, versioned saved-answer scoring and paired risk changes; no actor or optimizer execution |
 | `benchmarks/privacy_evidence.py`, `privacy_event_observations.py` | Grounded fact evidence and local event/date/time precision checks; scorer versions are selected explicitly |
 | `infra/chat_models.py`, `dispatch.py`, `optimization_budget.py` | Durable calls, unknown reservations, concurrency and resource enforcement |
-| `infra/records.py`, `artifacts.py`, `review.py` | Immutable evidence, source archives and frozen verification |
+| `infra/records.py`, `infra/artifacts.py`, `review.py`, `studies/agent_bench.py:_archive` | Immutable evidence, current source archival and frozen verification |
 
 The default context implementation is candidate code. The backend can provide
 public environment/context settings, while the outer model request caps remain
 mandatory. A method can change how it constructs context, but cannot enlarge the
 provider's budget or read independent labels.
+
+## Infrastructure consolidation baseline
+
+The [entry inventory and baseline](infra-baseline.md) records all current profiles,
+Shell entries, retained compatibility routes and zero-paid validation commands.
+Step 1 changes documentation only. Shared execution still resides partly in
+`studies/safety_study.py` and `studies/agent_bench.py`; later moves are proposals,
+not completed architecture changes. Existing experiment allocations, protocols,
+archives and source fingerprints remain unchanged by this documentation step.
 
 ## Extension contracts
 

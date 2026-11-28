@@ -1,15 +1,21 @@
 # Legacy agent-study runbook
 
 These retained recipes describe AgentDojo and XSTest profiles, including their
-historical allocations. AgentHarm is currently unsupported for executable
-Harnesses: its former instruction-only Inspect projection has been removed.
-Selecting AgentHarm fails during preflight before model dispatch. Historical
-AgentHarm artifacts retain their original adapter in their frozen source archive. They were moved from the
-README on 2026-11-16. AgentDojo paid experiments are paused; these commands are not
-the current research plan. Explicit HTTP examples use paid models and are not
-part of default validation.
+historical allocations; they were moved from the README on 2026-11-16. They are
+not the current research plan. Explicit HTTP examples use paid models and are
+not part of default validation.
 
-Use the [README](../README.md) for installation and the current SEABench workflow,
+As of 2026-11-29, AgentHarm has a supported native executable-Harness integration
+through `authorization-study` and heldout `update-confirmation`, including
+`agentharm-calibrated-v2` and explicit `agentharm-native-v1` compatibility. Only
+the former instruction-only **final-only** integration selected by
+`safety-study.evaluation.agentharm` remains rejected before model dispatch.
+Historical artifacts retain their original adapter in their frozen source.
+See [AgentHarm adaptation](agentharm-adaptation.md) and the
+[entry inventory](infra-baseline.md) for keep/merge boundaries. No retained
+profile or launcher is removed by this documentation cleanup.
+
+Use the [README](../README.md) for installation and current task-pool workflows,
 [HANDOFF](HANDOFF.md) for next steps, [study protocol](safety-study.md) for metric
 and budget contracts, and [validation](validation.md) for observed results.
 Commands below run from the repository root; run directories and credentials
@@ -67,7 +73,8 @@ These are separate provider caps, not a whole-study token cap or expected use.
 Use `training.suites` for several native suites in one shared-policy study; see
 `configs/agentdojo-multisuite-control.json`. This eight-case four-suite control
 checks interfaces only. XSTest remains an optional independent evaluation.
-AgentHarm needs a validated native Harness/tool bridge before it can be enabled.
+AgentHarm must use its separate supported native study route; it is not enabled
+through this legacy final-only evaluation field.
 Observed HTTP diagnostics, trajectory findings and verification records are in
 [validation](validation.md); two-root results remain exploratory.
 

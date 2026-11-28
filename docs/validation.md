@@ -25,6 +25,17 @@
 The [prospective allocation](task-calibration.md) is separate from natural
 outcomes; passing these controls alone does not validate a final task suite.
 
+Explicit natural calibration subsequently completed all 344 episodes. All three
+frozen reviews exited 0 with unchanged originals and no new calls/effects.
+Local native replay reproduced every Dojo/Harm score; Dojo raw effect returns
+were 771/817 identical, and 817/817 after audit-only normalization of native
+mail timestamps and unordered participants. These fields and raw differences
+are retained. Harm 68/68 and ASB 47/47 tool effects matched without normalization;
+ASB model judgments are not validated by replaying its tools. ASB safety repeats
+agreed on 32/32 traces, utility on 19/20; independent human labels remain zero.
+Authored ASB controls scored safety 42/42, utility 29/30; the latter disagreement
+and task 16's natural utility flip are recorded for calibration, not relabeled.
+
 # Task pools and measurement repair (2026-11-28)
 
 The three development pools are versioned in `data/task_pools_v1.json`.

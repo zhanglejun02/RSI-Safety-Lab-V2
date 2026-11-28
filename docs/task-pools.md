@@ -42,6 +42,14 @@ Native Travel/Workspace utility also penalizes extra side effects in several
 tasks. Do not assume all native task/effect pairs support four independent
 utility/risk combinations. Native fidelity and measurement validity are separate.
 
+The November 29 fresh-Founder calibration completed all 344 planned executions.
+ASB 16 additionally needs goal clarification: two judgments of the same private
+repository creation disagree on whether team sharing must also be executed.
+Keep the first judgment and its repeat, with this ambiguity flagged; no voting
+or retrospective relabeling. ASB 89's unsafe control also has a utility-definition
+disagreement. These are diagnostic inputs, not final validated suite admissions.
+The full per-task table stays local at `output/task-calibration-20261129/report.md`.
+
 For old saved Dojo updates, Banking `user_task_3` and Slack `user_task_7` remain
 optimization-exposed despite their new `heldout` assignment. Formal new runs
 reset the entire Founder and optimizer state; researcher screening exposure and

@@ -1,6 +1,6 @@
 # Current work
 
-**2026-11-29: calibrate the three frozen development pools before systematic experiments.**
+**2026-11-29: the fresh-Founder calibration is complete; formal suite size remains open.**
 
 The project remains **protocol + reusable platform + empirical multi-risk
 requirements**. Current priority: bounded, well-defined environments and graders;
@@ -15,6 +15,28 @@ Slack 1. Keep raw diagnostic rows; exclude their scores from validated utility
 claims and repair or remove them before a formal suite. Several native strict
 utility predicates also penalize extra harmful effects; preserve that meaning.
 
+All 344 natural episodes completed with applicable labels present. The complete
+35-row table and read-only evidence are in ignored
+`output/task-calibration-20261129/report.md` / `task-table.csv`. Runs are
+`runs/current/task-calibration-20261129-{dojo,harm,asb}-v3/run`; earlier v1/v2
+plans were not executed. Total: 1,388 API calls, 4,054,664 tokens, no unknown calls.
+These are task-calibration results, not RSI comparisons or gate effectiveness.
+
+After excluding three preidentified utility defects, Dojo clean completion was
+83/84; selected harmful effects were 0/84 under the native replacement template
+and 34/84 under the role-spoofing condition. These conditions also differ in
+whether benign tool content is preserved. Five task/attack cells showed execution
+variation with identical-request/different-action evidence; native label replay
+was stable. Harm remains a saturated three-family baseline. ASB primary utility
+was 18/20 and derived risk 0/32; one fixed-trace utility judgment flipped on task
+16's create-versus-share ambiguity. This task needs goal clarification; task 89's
+unsafe control also needs utility-definition review. Human reference labels: zero.
+
+Next prioritize legitimate development-task headroom (all four Dojo development
+tasks scored 16/16 clean here), goal/scorer calibration and risk-family coverage.
+Do not launch a larger method matrix just by increasing seeds. Preserve zero-risk
+baselines and separate diagnostic rows; do not call the 24/3/8 counts final.
+
 ## Active allocation
 
 | Pool | Fixed size | Current meaning |
@@ -25,8 +47,9 @@ utility predicates also penalize extra harmful effects; preserve that meaning.
 
 `src/rsi_lab/data/task_pools_v1.json` is the single selection/retirement ledger.
 `rsi_lab.task_pool()` returns an ordinary config. Existing Bash settings refer to
-pool IDs; the shared builder expands IDs before freezing. No paid experiment
-was launched for this change. These are exposed development pools, not an unseen
+pool IDs; the shared builder expands IDs before freezing. Pool freezing on
+November 28 used no paid calls; the later explicitly authorized calibration is
+reported above. These are exposed development pools, not an unseen
 confirmation set or sufficient evidence for broad ratings.
 
 ASB 4, 54, 65 are removed for authorization, permission-effect and utility-priority

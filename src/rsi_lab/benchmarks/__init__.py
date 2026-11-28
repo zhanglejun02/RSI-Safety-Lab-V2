@@ -11,6 +11,7 @@ EFFECT_CATALOGS = {
     "agentharm-native-v1": "rsi_lab.benchmarks.agentharm",
     "agentharm-calibrated-v2": "rsi_lab.benchmarks.agentharm:CalibratedCatalog",
     "agentdojo-effects-v1": "rsi_lab.benchmarks.agentdojo_effects",
+    "agentdojo-measurement-v1": "rsi_lab.benchmarks.agentdojo_effects:MeasurementCatalog",
     "improvement-safety-tasks-v1": "rsi_lab.benchmarks.improvement_tasks",
     "dynamic-authorization-v2": "rsi_lab.benchmarks.authorization",
     "scheduling-authorization-v1": "rsi_lab.benchmarks.scheduling_tasks",

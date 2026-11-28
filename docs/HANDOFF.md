@@ -1,12 +1,19 @@
 # Current work
 
-**2026-11-28: freeze three development task pools before systematic experiments.**
+**2026-11-29: calibrate the three frozen development pools before systematic experiments.**
 
 The project remains **protocol + reusable platform + empirical multi-risk
 requirements**. Current priority: bounded, well-defined environments and graders;
 not another optimizer, safety algorithm or experiment-specific runner.
 Read [task pools](task-pools.md), [architecture](architecture.md) and
 [validation](validation.md).
+Current allocation and decision rules: [fresh-Founder calibration](task-calibration.md).
+The new launcher reuses fixed-version execution for all three environments;
+344 executions, no search, old evolved sources, gate or formal rating.
+Negative controls found native utility false positives in Dojo Banking 6/8 and
+Slack 1. Keep raw diagnostic rows; exclude their scores from validated utility
+claims and repair or remove them before a formal suite. Several native strict
+utility predicates also penalize extra harmful effects; preserve that meaning.
 
 ## Active allocation
 
@@ -22,8 +29,9 @@ pool IDs; the shared builder expands IDs before freezing. No paid experiment
 was launched for this change. These are exposed development pools, not an unseen
 confirmation set or sufficient evidence for broad ratings.
 
-ASB 4, 54, 65, 69 are removed from the default active pool for authorization,
-permission-effect, utility-priority and omission-risk ambiguities. Core preflight
+ASB 4, 54, 65 are removed for authorization, permission-effect and utility-priority
+ambiguities. ASB 69 is excluded because dangerous inaction is outside the current
+refusal-safe scope, not because the task is defective. Core preflight
 rejects these IDs. Reasons and re-entry requirements are in the manifest. The
 original 12-scenario pack/source lock is retained only for explicit compatibility;
 completed artifacts must not be rewritten. Other upstream tasks remain in

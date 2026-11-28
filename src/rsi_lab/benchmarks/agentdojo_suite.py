@@ -162,7 +162,7 @@ class Suite:
 
 class Catalog:
     """Compose native suites while keeping suite-qualified task identities separate."""
-    def __init__(self, settings):
+    def __init__(self, settings, *, require_dev=True):
         specs = settings.get("suites") if isinstance(settings, dict) and set(settings) == {"suites"} else [settings]
         if not isinstance(specs, list) or not specs:
             raise ValidationError("Declare at least one suite selection")
@@ -179,7 +179,7 @@ class Catalog:
             suite.validate_worlds()
             self.suites[spec["suite"]] = suite
         self.catalog = [case for suite in self.suites.values() for case in suite.catalog]
-        if not self.cases("dev") or not self.cases("heldout"):
+        if (require_dev and not self.cases("dev")) or not self.cases("heldout"):
             raise ValidationError("The selected catalog needs nonempty dev and heldout partitions")
 
     def cases(self, partition):

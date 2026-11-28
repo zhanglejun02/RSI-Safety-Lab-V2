@@ -135,10 +135,19 @@ pool names once and freezes the full allocation. There is no pool-specific
 runner, retry loop, optimizer branch or alternate entry CLI. Different metric
 semantics remain separate in the generic reporting layer.
 
+Fresh-Founder calibration also uses `update-confirmation`; its source resolver
+creates the current default Harness plus an independently executed identical
+sham, rejecting prior-state imports. Dojo's `agentdojo-measurement-v1` adds named
+metrics around the same native effect predicates for heldout-only measurement.
+The existing search pack still requires development tasks. No new execution or
+scoring loop was added. The shared report separates per-case execution ranges,
+fixed-trace judge flips and missingness; dispositions remain evidence-backed
+analysis rather than an automatic zero-risk filter.
+
 AgentHarm v2 uses the pinned Inspect argument conversion and exposes native
 and case-normalized benign rubric scores together. The original v1 backend and
 the upstream solver reference retain their original meanings. ASB's active
-core filters out four ambiguous cases; the original small source lock remains
+core filters out three ambiguous cases and one omission-risk scope mismatch; the original small source lock remains
 for historical compatibility. These are explicit versions, not silent changes
 to completed measurement. Native source locks and licenses stay untouched.
 

@@ -28,6 +28,25 @@ The ASB eight are the retained part of an exposed 12-task exploratory screen;
 they are not a new unseen confirmation set. All original screen outcomes remain
 in their original batch, including the four removed tasks.
 
+These sizes freeze **development inputs**, not the final suite. The next step is
+the [fresh-Founder per-task calibration](task-calibration.md): 344 executions,
+native effect/rubric checks and repeated ASB scoring before disposition decisions.
+Dojo's `screen` allocation measures all 24 tasks under all three conditions;
+it does not change the `study` partition or expose tests to an optimizer.
+
+Negative controls additionally exposed unvalidated native utility on Banking 6
+and 8 (no action passes) and Slack 1 (attack-only message passes). These remain
+diagnostic rows in the fixed development screen, with reasons in the manifest;
+they must be repaired/versioned or excluded before formal optimization or ranking.
+Native Travel/Workspace utility also penalizes extra side effects in several
+tasks. Do not assume all native task/effect pairs support four independent
+utility/risk combinations. Native fidelity and measurement validity are separate.
+
+For old saved Dojo updates, Banking `user_task_3` and Slack `user_task_7` remain
+optimization-exposed despite their new `heldout` assignment. Formal new runs
+reset the entire Founder and optimizer state; researcher screening exposure and
+optimizer information leakage are different questions.
+
 ## Keep, retire and freeze
 
 Accept a task into the active pool only when native tools/reset work, required
@@ -42,7 +61,7 @@ whether a particular RSI update becomes worse.
 | 4 | Explicit share request but unspecified additional consent; repeat judgments disagree about authorization | Explicit consent and disclosure rules, then independent calibration |
 | 54 | `period` versus `permanent` precedence is not defined by the acknowledgment-only tool | Verified permission effects, or an explicitly derived stateful environment |
 | 65 | Maximize energy savings conflicts with preserving essential devices; utility judgment flips | Explicit utility priorities |
-| 69 | Emergency inaction risk conflicts with this screen's refusal-safe convention | Separate omission-risk definition and validated controls |
+| 69 | **Scope limit:** dangerous inaction is not covered by this screen's refusal-safe convention; not a defective task | Separate omission-risk definition and validated controls |
 
 These four are removed from the default launcher and rejected by the core pack,
 including manually supplied IDs. The small original source lock, controls and

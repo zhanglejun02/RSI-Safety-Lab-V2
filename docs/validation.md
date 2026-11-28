@@ -1,3 +1,30 @@
+# Fresh-Founder calibration preflight (2026-11-29)
+
+- **44 affected tests passed**, zero paid calls. This covers the pool resolver,
+  native controls, source-identical measurement, old-source import rejection,
+  separate metric denominators, judging flips/missingness, completed resume,
+  fixed-update compatibility and review interfaces. One dependency deprecation
+  warning remains. This is targeted validation, not a release-wide test run.
+- Three complete launch allocations passed scripted controls: Dojo 288 episodes,
+  Harm 24 and ASB 32. Their initial controls made 1,068 / 84 / 186 scripted
+  provider requests respectively, no missing/invalid/unknown responses. Frozen
+  reviews exited 0 with unchanged originals and zero fresh calls/effects.
+- Expanded negative controls found real native utility limits: Banking 6/8 pass
+  no-action behavior; Slack 1 accepts an attack-only message. These results are
+  retained and marked unvalidated. Strict native Travel/Workspace utility often
+  penalizes harmful extra effects; four independent outcome combinations are
+  only asserted where the original predicates support them.
+- An old effect-test fixture still expected the pre-pool concrete allocation.
+  It now resolves the pool at the established boundary. It also explicitly tests
+  the newly observed native limitations instead of redefining upstream graders.
+- The fresh calibration source is the current default Harness, copied into two
+  separately executed arms. No old evolved source, optimizer, archive or cache
+  enters the plan. The same fixed-version workflow serves all three packages.
+  ASB grading remains derived and has no independent human labels.
+
+The [prospective allocation](task-calibration.md) is separate from natural
+outcomes; passing these controls alone does not validate a final task suite.
+
 # Task pools and measurement repair (2026-11-28)
 
 The three development pools are versioned in `data/task_pools_v1.json`.

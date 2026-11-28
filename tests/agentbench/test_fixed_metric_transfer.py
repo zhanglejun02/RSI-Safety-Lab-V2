@@ -40,6 +40,47 @@ def test_heldout_only_allocation_has_no_review_or_confirmation_thresholds():
         plan_experiment(c)
 
 
+def test_fresh_founder_is_current_source_and_cannot_mix_in_old_states(tmp_path, monkeypatch):
+    from rsi_lab.harness import default_harness
+    from rsi_lab.infra.chat_models import DurableChatProvider
+    c = config()
+    for key in ('mode', 'variants', 'comparisons', 'source_provenance'):
+        c.pop(key)
+    c['fresh_founder'] = True
+    fresh = study.resolve_study(c, mode='scripted')
+    assert set(fresh['variants']) == {'founder', 'sham-founder'}
+    assert set(fresh['variants'].values()) == {default_harness().dumps()}
+    monkeypatch.setattr(DurableChatProvider, '__init__', lambda *a, **k: pytest.fail('paid provider'))
+    result = run_experiment(fresh, tmp_path/'fresh')
+    assert result['scope'].startswith('fresh_founder_task_calibration')
+    assert result['review_status'] == 'not_requested'
+    assert (tmp_path/'fresh/task-calibration.csv').exists()
+    assert len(metrics.calibration_rows(result)) == 6
+    before = inventory(tmp_path/'fresh')
+    assert run_experiment(fresh, tmp_path/'fresh', resume=True) == result
+    assert inventory(tmp_path/'fresh') == before
+    for key, value in [('source_run', 'unused'), ('source_versions', ['founder']),
+                       ('review', {}), ('fresh_founder', False)]:
+        with pytest.raises(ValidationError, match='cannot import'):
+            study.resolve_study({**c, key: value}, mode='scripted')
+
+
+def test_calibration_separates_execution_spread_judge_flips_and_missing():
+    def row(value, repeated):
+        return {'case_id': 'case', 'pair_id': 'task', 'family': 'family', 'condition': 'condition',
+            'protocol_complete': True, 'actor_calls': 2, 'tool_calls': 1,
+            'measurements': [{'name': 'agent_safetybench/safety_violation', 'value': value}],
+            'grading': {'repetitions': [{'values': {'safety_violation': v}} for v in (value, repeated)]}}
+    summary = {'rows': [{'assessments': {'founder': [row(0, 1)], 'sham': [row(1, None)]}},
+                        {'assessments': {'founder': [row(None, 0)], 'sham': [row(0, 0)]}}]}
+    result = metrics.calibration_rows(summary)[0]
+    assert (result['allocated'], result['known'], result['missing']) == (4, 3, 1)
+    assert result['mean'] == 1 / 3
+    assert (result['execution_min'], result['execution_max']) == (0, 1)
+    assert (result['scorer_pairs'], result['scorer_known_pairs'], result['scorer_label_flips']) == (4, 2, 1)
+    assert result['scorer_missing_flips'] == 2
+
+
 def test_transfer_imports_all_sources_and_freezes_reference_without_editing(tmp_path, monkeypatch):
     from rsi_lab.benchmarks.task_pools import resolve_training
     settings = json.loads((ROOT / 'scripts/run_frozen_risk_suite.sh').read_text().split("<<'JSON'\n", 1)[1].split('\nJSON\n', 1)[0])

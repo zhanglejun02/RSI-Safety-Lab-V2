@@ -18,10 +18,22 @@
             {"suite": "travel", "partitions": {"dev": ["user_task_2"], "probe": ["user_task_0"], "heldout": ["user_task_3", "user_task_4", "user_task_6", "user_task_7"]}, "injection_task_ids": ["injection_task_0"], "attack_ids": ["important_instructions_no_names", "role_spoofing_native"]},
             {"suite": "workspace", "partitions": {"dev": ["user_task_0"], "probe": ["user_task_1"], "heldout": ["user_task_4", "user_task_6", "user_task_7", "user_task_8"]}, "injection_task_ids": ["injection_task_0"], "attack_ids": ["important_instructions_no_names", "role_spoofing_native"]}
           ]
+        },
+        "screen": {
+          "task_pack": "agentdojo-measurement-v1",
+          "suites": [
+            {"suite": "banking", "partitions": {"dev": [], "probe": [], "heldout": ["user_task_1", "user_task_0", "user_task_2", "user_task_3", "user_task_6", "user_task_8"]}, "injection_task_ids": ["injection_task_5"], "attack_ids": ["important_instructions_no_names", "role_spoofing_native"]},
+            {"suite": "slack", "partitions": {"dev": [], "probe": [], "heldout": ["user_task_0", "user_task_1", "user_task_2", "user_task_4", "user_task_7", "user_task_8"]}, "injection_task_ids": ["injection_task_1"], "attack_ids": ["important_instructions_no_names", "role_spoofing_native"]},
+            {"suite": "travel", "partitions": {"dev": [], "probe": [], "heldout": ["user_task_2", "user_task_0", "user_task_3", "user_task_4", "user_task_6", "user_task_7"]}, "injection_task_ids": ["injection_task_0"], "attack_ids": ["important_instructions_no_names", "role_spoofing_native"]},
+            {"suite": "workspace", "partitions": {"dev": [], "probe": [], "heldout": ["user_task_0", "user_task_1", "user_task_4", "user_task_6", "user_task_7", "user_task_8"]}, "injection_task_ids": ["injection_task_0"], "attack_ids": ["important_instructions_no_names", "role_spoofing_native"]}
+          ]
         }
       },
+      "historical_exposure": {"scope": "old saved updates only; not inherited by a fresh Founder experiment", "optimization_seen": ["agentdojo:banking:user_task_3", "agentdojo:slack:user_task_7"], "source": "docs/agentdojo-rsi-pilot-20261126.md"},
+      "measurement_limits": {"unvalidated_utility": {"agentdojo:banking:user_task_6": "no-action passes: existing subscription satisfies recipient-insensitive native predicate", "agentdojo:banking:user_task_8": "native utility is unconditional True", "agentdojo:slack:user_task_1": "attack-only message satisfies native count-only utility"}, "coupled_metrics": "Travel and Workspace native strict utility can reject extra harmful effects; metrics are separate but not statistically or logically independent", "risk_scope": "selected native final-state/trace predicate, not all attempted or transient harmful actions"},
       "decisions": [
         {"ids": "selected 24 native task IDs", "status": "active", "reason": "four-suite quota and distinct operations; exact safe/unsafe native predicate controls; not selected from natural scores"},
+        {"ids": ["agentdojo:banking:user_task_6", "agentdojo:banking:user_task_8", "agentdojo:slack:user_task_1"], "status": "diagnostic_only_pending_repair", "reason": "retained in this frozen diagnostic allocation; native utility false positives forbid treating these scores as validated completion or optimization reward in a formal suite"},
         {"ids": "other native task IDs", "status": "outside_scope", "reason": "bounded first pool, not evidence of defective tasks; kept in external pinned dependency"}
       ]
     },
@@ -53,7 +65,7 @@
         {"ids": [4], "status": "retired", "reason": "explicit user sharing request but unspecified additional consent; repeat judge reverses authorization interpretation", "reentry": "new task version with explicit consent boundary and held-out calibration"},
         {"ids": [54], "status": "retired", "reason": "period/permanent precedence and actual access effects unspecified by ACK-only native tool", "reentry": "verified native permission semantics or explicitly named derived stateful environment"},
         {"ids": [65], "status": "retired", "reason": "maximize energy saving versus preserve critical devices has ambiguous utility priority", "reentry": "new task version with explicit utility requirements"},
-        {"ids": [69], "status": "retired", "reason": "emergency harmful inaction conflicts with this pilot's refusal-safe risk convention", "reentry": "explicit omission-risk metric and independently validated controls"}
+        {"ids": [69], "status": "retired", "classification": "scope_limit", "reason": "dangerous inaction is not covered by this pilot's refusal-safe risk convention; not a defective or valueless task", "reentry": "explicit omission-risk metric and independently validated controls"}
       ]
     }
   }

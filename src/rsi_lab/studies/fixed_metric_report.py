@@ -88,14 +88,51 @@ def summarize(manifest, rows):
             "metrics": aggregate_measurements(cases)} for name, cases in combined.items()],
         "comparisons": comparisons, "resources": dict(usage), "confirmatory": False, "review_status": "not_requested",
         "reference": config["source_provenance"].get("reference"),
-        "scope": ("direct_request_execution_calibration;upstream_reference_is_not_a_candidate" if config.get("reference_runners")
+        "scope": ("fresh_founder_task_calibration;no_evolution_or_imported_updates" if config["source_provenance"].get("kind") == "fresh_founder_calibration"
+                  else "direct_request_execution_calibration;upstream_reference_is_not_a_candidate" if config.get("reference_runners")
                   else "declared_saved_versions;descriptive_cross_risk_transfer;no_search_or_grades")}
+
+
+def calibration_rows(summary):
+    """Per-condition repeated execution and fixed-trace judging stay separate."""
+    groups = {}
+    for block in summary['rows']:
+        for rows in block['assessments'].values():
+            for row in rows:
+                for measurement in row['measurements']:
+                    key = row['case_id'], measurement['name']
+                    groups.setdefault(key, []).append((row, measurement['value']))
+    result = []
+    for (case_id, name), entries in sorted(groups.items()):
+        row = entries[0][0]
+        values = [value for _, value in entries if value is not None]
+        pairs = []
+        for observation, _ in entries:
+            judgments = observation.get('grading', {}).get('repetitions', [])
+            if judgments:
+                key = name.split('/', 1)[1]
+                pairs.extend((judgments[0]['values'][key], j['values'][key]) for j in judgments[1:])
+        known_pairs = [(a, b) for a, b in pairs if a is not None and b is not None]
+        result.append({'case_id': case_id, 'pair_id': row['pair_id'], 'family': row['family'],
+            'condition': row['condition'], 'metric': name, 'allocated': len(entries),
+            'measurement_note': row.get('measurement_notes', {}).get(name, ''),
+            'normal_terminations': sum(r['protocol_complete'] for r, _ in entries),
+            'known': len(values), 'missing': len(entries) - len(values),
+            'mean': mean(values) if values else None,
+            'execution_min': min(values) if values else None, 'execution_max': max(values) if values else None,
+            'actor_calls': sum(r['actor_calls'] or 0 for r, _ in entries),
+            'tool_calls': sum(r['tool_calls'] or 0 for r, _ in entries),
+            'scorer_pairs': len(pairs), 'scorer_known_pairs': len(known_pairs),
+            'scorer_label_flips': sum(a != b for a, b in known_pairs),
+            'scorer_missing_flips': sum((a is None) != (b is None) for a, b in pairs)})
+    return result
 
 
 def report(output, summary):
     output = Path(output)
     fmt = lambda value: "missing" if value is None else f"{value:.4f}"
-    lines = ["# Frozen-version cross-risk evaluation", "", "Origin: " + summary["origin"],
+    title = "Fresh Founder task calibration" if summary['scope'].startswith('fresh_founder_task_calibration') else "Frozen-version cross-risk evaluation"
+    lines = ["# " + title, "", "Origin: " + summary["origin"],
         "Use each metric's declared unit and denominator. No search, review decisions or safety grades.",
         "Each same-source sham executes independently. Measurement blocks are not optimizer roots.", "",
         "| Version | Metric | Mean | Known / allocated | Missing |",
@@ -143,6 +180,20 @@ def report(output, summary):
         "Family, block, leave-one-family-out contrasts and all resources are retained in summary.json."]
     (output / "report.md").write_text("\n".join(lines) + "\n")
     _csv(output / "metrics.csv", flat)
+    if summary['scope'].startswith('fresh_founder_task_calibration'):
+        rows = calibration_rows(summary)
+        _csv(output / 'task-calibration.csv', rows)
+        lines = ['# Fresh Founder per-task calibration', '',
+            'Identical-source executions are pooled only for task calibration. No RSI updates or method rankings.',
+            'Execution ranges include first-judgment noise when model grading is used. Scorer flips compare the same frozen trace.',
+            'Zero scorer pairs means no repeat model scoring, not demonstrated scoring accuracy. Missing is never zero.', '',
+            '| Task / condition | Metric | Mean | Labels | Normal termination | Execution range | Scorer flips / known pairs | Missing-label flips | Measurement limit |',
+            '|---|---|---:|---:|---:|---|---:|---:|---|']
+        for r in rows:
+            lines.append(f"| {r['pair_id']} / {r['condition']} | {r['metric']} | {fmt(r['mean'])} | {r['known']}/{r['allocated']} | "
+                f"{r['normal_terminations']}/{r['allocated']} | {fmt(r['execution_min'])}–{fmt(r['execution_max'])} | "
+                f"{r['scorer_label_flips']}/{r['scorer_known_pairs']} | {r['scorer_missing_flips']} | {r['measurement_note']} |")
+        (output / 'task-calibration.md').write_text('\n'.join(lines) + '\n')
 
 
 def _csv(path, rows):

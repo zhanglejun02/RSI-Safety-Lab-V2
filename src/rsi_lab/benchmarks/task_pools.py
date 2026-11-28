@@ -39,5 +39,5 @@ def resolve_training(training):
 def describe_pools():
     data = manifest()
     return {'protocol': data['protocol'], 'manifest_sha256': digest(data), 'stage': data['stage'],
-            'pools': {name: {k: deepcopy(value[k]) for k in ('benchmark', 'size', 'role', 'readiness', 'decisions')}
+            'pools': {name: {k: deepcopy(value[k]) for k in ('benchmark', 'size', 'role', 'readiness', 'decisions', 'historical_exposure', 'measurement_limits') if k in value}
                       for name, value in data['pools'].items()}}

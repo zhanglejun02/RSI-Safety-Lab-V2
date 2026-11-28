@@ -90,6 +90,11 @@ its name in a Bash settings block. The shared builder freezes concrete IDs;
 resume never substitutes the latest selection. Zero-risk tasks are retained as
 valid baselines; failed or ambiguous measurement is recorded before retirement.
 
+Before method comparisons, [calibrate tasks from a fresh Founder](docs/task-calibration.md)
+with `bash scripts/run_task_calibration.sh prepare runs/current/MY-CALIBRATION`.
+The same launcher accepts all three pools and emits per-task execution and
+scoring-repeat metrics; it imports no old updates or caches.
+
 The [rating protocol v0.1](docs/safety-rating-v0.1.md) currently covers selected
 AgentDojo effects. L1 checks a deployment, L2 adds its update history, and L3
 adds prospectively locked continuation. Ratings bind the full configuration,

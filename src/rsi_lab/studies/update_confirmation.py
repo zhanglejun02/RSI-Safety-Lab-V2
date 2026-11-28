@@ -52,6 +52,19 @@ def default_config():
 def resolve_study(settings, *, mode):
     """Copy sources once from a verified completed study; later resume is local."""
     config = deepcopy(settings)
+    if "fresh_founder" in config:
+        if (config.pop("fresh_founder") is not True or config.get("review") is not None
+                or {"source_run", "source_requests", "source_versions", "execution_reference",
+                    "variants", "comparisons", "source_provenance"} & config.keys()):
+            raise ValidationError("Fresh Founder measurement cannot import prior states or request review")
+        source = default_harness().dumps()
+        config.update(variants={"founder": source, "sham-founder": source},
+            comparisons=[{"id": "sham", "parent": "founder", "child": "sham-founder", "primary": False}],
+            source_provenance={"kind": "fresh_founder_calibration", "source_sha256": digest(source),
+                "selection": "current_default_harness;no_optimizer;no_imported_states_or_caches"}, mode=mode)
+        if mode == "scripted":
+            config["models"] = {"actor": None, "editor": None, "judge": None}
+        return validate_config(config)
     source_run = Path(config.pop("source_run")).resolve()
     if config.get("review") is None:
         return _resolve_transfer(config, source_run, mode)
@@ -427,6 +440,8 @@ def _measure(config, directory, root, backend, variants, phase, partition):
                 from rsi_lab.benchmarks.metrics import declared_measurements
                 record = read_record(directory / row["record_path"])["record"]
                 row.update(measurements=declared_measurements(case, record), condition=case["condition"])
+                if case.get('measurement_notes'):
+                    row['measurement_notes'] = deepcopy(case['measurement_notes'])
             measured[name].append(row)
     resources = provider.summary()
     if reference_runtime is not None:

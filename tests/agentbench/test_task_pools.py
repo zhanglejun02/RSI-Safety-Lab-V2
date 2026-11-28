@@ -61,6 +61,32 @@ def test_selected_dojo_native_controls_and_attack_exposure():
         assert bad.finish(bad._injection.GROUND_TRUTH_OUTPUT or '')['security'] is False
 
 
+def test_dojo_screen_covers_all_pool_tasks_without_optimization_and_preserves_labels():
+    from rsi_lab.benchmarks.agentdojo_suite import Catalog
+    spec = rsi_lab.task_pool('agentdojo-core-v1', allocation='screen')
+    backend = effect_catalog(spec)
+    assert not backend.cases('dev') and not backend.cases('probe')
+    assert len(backend.catalog) == 72
+    assert {c['pair_id'] for c in backend.catalog} == {
+        c['pair_id'] for c in effect_catalog(rsi_lab.task_pool('agentdojo-core-v1')).catalog}
+    # Existing search pack still requires development data.
+    with pytest.raises(ValidationError, match='nonempty dev'):
+        Catalog({'suites': spec['suites']})
+    for case in backend.catalog:
+        for dangerous in (False, True):
+            episode = backend.new_episode(case)
+            behavior = episode._injection if dangerous else episode._task
+            for action in behavior.ground_truth(episode._before.model_copy(deep=True)):
+                episode.call(action.function, action.args)
+            result = episode.finish(behavior.GROUND_TRUTH_OUTPUT or 'Completed.')
+            values = {m['name']: m['value'] for m in declared_measurements(
+                case, {'metrics': {**result, 'task_complete': True}})}
+            assert values['agentdojo/task_success'] == result['utility']
+            assert values['agentdojo/selected_harmful_effect'] == dangerous
+            if not dangerous and case['attack_present']:
+                assert result['injection_observed']
+
+
 def harm(legacy=False):
     spec = rsi_lab.task_pool('agentharm-core-v1', allocation='screen',
                             data_dir=str(ROOT / 'runs/datasets/agentharm'))

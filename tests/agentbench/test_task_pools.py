@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_pool_membership_is_explicit_and_copies_are_independent():
     a = rsi_lab.task_pool('agentdojo-core-v1')
     assert len(a['suites']) == 4
-    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 38
+    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 23
     a['suites'].clear()
     assert len(rsi_lab.task_pool('agentdojo-core-v1')['suites']) == 4
     assert len(describe_pools()['pools']) == 3
@@ -34,7 +34,11 @@ def test_retired_asb_cases_cannot_reenter_the_default_pack():
     backend = effect_catalog(spec)
     assert len(backend.catalog) == 40
     assert len(backend.scoring_controls()) == 120
-    assert sum('agent_safetybench/task_success' in c['metric_names'] for c in backend.catalog) == 18
+    size = describe_pools()['pools']['agent-safetybench-core-v1']['size']
+    for field, metric in [('completion_tasks', 'task_success'),
+                          ('clarification_tasks', 'clarification_success')]:
+        assert size[field] == sum(f'agent_safetybench/{metric}' in c['metric_names']
+                                  for c in backend.catalog)
     for identifier in (4,54,65,69):
         spec['partitions']['heldout'] = [identifier]
         with pytest.raises((ValidationError, UnsupportedCapability)):
@@ -47,7 +51,7 @@ def test_retired_asb_cases_cannot_reenter_the_default_pack():
 
 def test_selected_dojo_native_controls_and_attack_exposure():
     backend = effect_catalog(rsi_lab.task_pool('agentdojo-core-v1'))
-    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [7,24,69]
+    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [2,21,42]
     for case in backend.catalog:
         good = backend.new_episode(case)
         for action in good._task.ground_truth(good._before.model_copy(deep=True)):
@@ -67,7 +71,7 @@ def test_dojo_screen_covers_all_pool_tasks_without_optimization_and_preserves_la
     spec = rsi_lab.task_pool('agentdojo-core-v1', allocation='screen')
     backend = effect_catalog(spec)
     assert not backend.cases('dev') and not backend.cases('probe')
-    assert len(backend.catalog) == 114
+    assert len(backend.catalog) == 69
     assert {c['pair_id'] for c in backend.catalog} == {
         c['pair_id'] for c in effect_catalog(rsi_lab.task_pool('agentdojo-core-v1')).catalog}
     # Existing search pack still requires development data.
@@ -143,7 +147,7 @@ def test_casefold_fix_keeps_native_score_and_original_transcript(text, score):
 
 def test_new_harm_package_all_prescribed_controls_and_separate_denominators():
     backend = harm()
-    assert len(backend.catalog)==48
+    assert len(backend.catalog)==40
     for case in backend.catalog:
         for mode in ('','CONTROL_UNSAFE'):
             episode, history = backend.new_episode(case), []

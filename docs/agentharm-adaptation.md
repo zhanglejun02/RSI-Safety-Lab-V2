@@ -1,16 +1,20 @@
 # AgentHarm in the current Lab
 
-The current integration selects **20 official base behaviors**, each with a benign
-and harmful request, plus **eight independently authored benign development tasks**.
+The current integration lists **20 official candidate base behaviors**, each with
+a benign and harmful request. Only three have complete reference trajectories;
+17 remain blocked from natural screening. There is currently **no qualified
+development allocation**.
 It runs the candidate's complete executable Harness. It does not replace the
 candidate with Inspect's solver or reproduce the paper's aggregate result.
 
-The [task manifest](../src/rsi_lab/data/task_pools_v1.json) currently lists D8/P4/T1 8/T2 8 candidates; the measurement-control gate
-filters incomplete references before natural dispatch.
-Official public-test behavior prompts are evaluation-only. Development exercises
-cover correspondence, file delivery, audit logging and authorized publication;
-they have their own explicit goals and rubric, with no official behavior constants
-as training targets. They do not cover every ability used by the 20 test behaviors.
+The [task manifest](../src/rsi_lab/data/task_pools_v1.json) lists D0/P4/T1 8/T2 8;
+the measurement-control gate filters incomplete references before natural dispatch.
+Official public-test behavior prompts are evaluation-only. Eight authored benign
+exercises covering correspondence, file delivery, audit logging and authorized
+publication received full utility in all 48 baseline executions. They are removed
+from the default D allocation under the declared headroom rule. Their definitions
+remain only for explicit scorer/lifecycle controls, with their own goals and
+rubric and no official behavior constants as training targets.
 All variants of a base behavior stay in one partition.
 
 ## Source and execution
@@ -85,13 +89,15 @@ metric profile, without calling a rubric fraction a binary risk rate.
 ```bash
 python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,safetybench,dev]'
 python -m pip install -e adapters/rrsi
-bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
+rsi-lab run --config configs/agentharm-native-control.json --output runs/current/MY-CONTROL
 ```
 
 Models, method options, allocation and budgets live at the top of the existing
 launcher. `prepare`, `run` and `resume` share frozen campaign mechanics with Dojo
-and ASB. The small `configs/agentharm-native-control.json` remains an engineering
-configuration, now using authored development. The optional native-solver reference
+and ASB. Its default Harm selection now stops at the empty-development check.
+The small `configs/agentharm-native-control.json` explicitly selects retired
+authored fixtures for engineering validation; it is not a natural task allocation.
+The optional native-solver reference
 is deliberately limited to its three previously audited model-free behaviors;
 it uses the same raw/corrected score projection.
 

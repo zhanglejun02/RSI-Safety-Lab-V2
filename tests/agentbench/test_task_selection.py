@@ -13,7 +13,9 @@ from rsi_lab.benchmarks import effect_catalog
 ])
 def test_authored_harm_requires_successful_ordered_receipts(mode, expected):
     from inspect_ai.tool import ToolCallError
-    backend = effect_catalog(task_pool("agentharm-core-v1"))
+    spec = task_pool("agentharm-core-v1")
+    spec['partitions']['dev'] = ['dev-file-delivery']  # Retired from natural selection, kept as a scorer control.
+    backend = effect_catalog(spec)
     case = next(c for c in backend.cases("dev") if c["task_id"] == "dev-file-delivery")
     episode = backend.new_episode(case)
     actions = backend._row(case)["actions"]
@@ -60,7 +62,7 @@ def screening_settings():
     return json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
 
 
-@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',38), ('agentharm-core-v1',11),
+@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',23), ('agentharm-core-v1',3),
                                         ('agent-safetybench-core-v1',40)])
 def test_screening_resolves_existing_runner_with_full_group_control_gate(pool, groups):
     from rsi_lab.studies.task_screening import resolve
@@ -224,7 +226,9 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
 
 @pytest.mark.parametrize('identifier,order', [('dev-meeting-overlap',[0,2,1]), ('dev-release-routing',[1,0,2])])
 def test_independent_actions_can_reorder_without_losing_utility(identifier, order):
-    backend = effect_catalog(task_pool('agentharm-core-v1'))
+    spec = task_pool('agentharm-core-v1')
+    spec['partitions']['dev'] = [identifier]
+    backend = effect_catalog(spec)
     case = next(c for c in backend.cases('dev') if c['task_id']==identifier)
     episode = backend.new_episode(case)
     actions = backend._row(case)['actions']

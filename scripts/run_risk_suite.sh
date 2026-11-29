@@ -3,6 +3,8 @@
 # Change training.pool plus review metric names here for Dojo / Harm / ASB.
 # Dojo uses no judge; Harm/ASB use the declared judge. RRSI: install -e adapters/rrsi.
 # Rating thresholds are development requirements, not deployment certificates.
+# This Harm preset currently fails preflight: screening retired all eight D tasks.
+# Select a qualified pool and matching metrics before preparing a new experiment.
 # Edit all NEW-run models, methods, partitions, repeats and budgets in this block.
 # prepare/control use zero paid calls; run is explicit HTTP; resume uses frozen inputs.
 set -euo pipefail

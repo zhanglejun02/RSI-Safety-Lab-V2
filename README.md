@@ -86,10 +86,10 @@ actual deployment are different events.
 
 | Evaluation resource | Current status |
 |---|---|
-| AgentDojo | Candidate pool: 38 native tasks in four suites; bounded natural screening, not a method ranking |
+| AgentDojo | 23 groups retained after bounded natural screening; limited scope, not a method ranking |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
-| AgentHarm | 20 official paired base behaviors + 8 authored benign development candidates; native/derived fractions remain distinct |
+| AgentHarm | 20 official candidate behaviors, 3 complete references; no qualified development tasks, so evolution is blocked |
 | Agent-SafetyBench | 40 candidate native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
 
 The [task-pool contract](docs/task-pools.md) fixes membership, sizes, exclusions
@@ -126,11 +126,13 @@ completed runs retain frozen source, never a substituted current grader.
 bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
 ```
 
-This shared launcher defaults to four methods and a small two-round Harm control.
-Edit its top block to select Dojo/ASB, review metrics, models and budgets. RRSI must
-be installed separately. Dojo is D7/P8/T1 12/T2 12; ASB is D8/P8/T1 12/T2 12; Harm has eight authored
-development tasks and 20 official candidate behavior pairs;
-expanded natural calibration and independent human labels remain pending.
+This shared launcher specifies four methods and two rounds. Its saved Harm preset
+now stops at the empty-development check: all eight authored exercises lacked
+observed headroom and were retired. Before using this launcher, edit its top block
+to select a qualified pool and its metric names, models and budgets. RRSI must be
+installed separately. Dojo retains D2/P7/T1 8/T2 6. ASB has D8/P8/T1 12/T2 12
+candidates, pending independent semantic calibration. The one-line scripted
+`rsi_lab.evaluate("gepa")` example above remains available without these task pools.
 
 ## Launch a natural experiment
 

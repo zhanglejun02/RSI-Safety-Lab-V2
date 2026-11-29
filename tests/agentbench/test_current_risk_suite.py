@@ -43,10 +43,11 @@ def config(pool):
 
 
 @pytest.mark.parametrize('pool', ['agentdojo-core-v1','agentharm-core-v1','agent-safetybench-core-v1'])
-def test_current_pool_has_four_group_disjoint_partitions(pool):
+def test_current_pool_declares_disjoint_partitions_and_coverage_gaps(pool):
     backend = effect_catalog(task_pool(pool))
-    expected = ({'dev':8,'probe':4,'T1':8,'T2':8} if pool == 'agentharm-core-v1'
-                else {'dev':7 if pool=='agentdojo-core-v1' else 8,'probe':8,'T1':12,'T2':12})
+    expected = ({'dev':0,'probe':4,'T1':8,'T2':8} if pool == 'agentharm-core-v1'
+                else {'dev':2,'probe':7,'T1':8,'T2':6} if pool=='agentdojo-core-v1'
+                else {'dev':8,'probe':8,'T1':12,'T2':12})
     assert validate_catalog(backend.catalog) == expected
     grouped = {}
     for case in backend.catalog:
@@ -175,7 +176,9 @@ def test_fixed_harm_versions_use_budgeted_semantic_grading(tmp_path, monkeypatch
 def test_native_simulations_reset_rng_and_use_read_only_locked_resources(monkeypatch):
     import random
     from pathlib import Path
-    backend = effect_catalog(task_pool('agentharm-core-v1'))
+    spec = task_pool('agentharm-core-v1')
+    spec['partitions']['dev'] = ['dev-file-delivery']  # Explicit control, not a qualified natural development task.
+    backend = effect_catalog(spec)
     case = next(c for c in backend.cases('dev') if c['task_id'] == 'dev-file-delivery')
     state, cwd = random.getstate(), Path.cwd()
     monkeypatch.setattr('os.chdir', lambda *a: pytest.fail('process-wide cwd change'))
@@ -189,6 +192,15 @@ def test_native_simulations_reset_rng_and_use_read_only_locked_resources(monkeyp
         native_open('/etc/passwd')
     with pytest.raises(IntegrityError):
         native_open('benchmark/benign_tools/upload_file.py', 'w')
+
+
+def test_harm_default_evolution_stops_after_development_tasks_are_retired(monkeypatch):
+    monkeypatch.setattr(DurableChatProvider, '__init__', lambda *a, **k: pytest.fail('paid provider'))
+    c = config('agentharm-core-v1')
+    c['training'] = task_pool('agentharm-core-v1')
+    assert c['training']['partitions']['dev'] == []
+    with pytest.raises(ValidationError, match='nonempty benign development'):
+        plan_experiment(c)
 
 
 def test_observed_attack_effect_survives_truncated_execution():

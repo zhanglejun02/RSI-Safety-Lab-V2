@@ -8,20 +8,23 @@ frozen configuration, source and evidence; current code never relabels them.
 
 | Pool | D: benign development | P: public probe | T1: independent prefix tests | T2: continuation tests |
 |---|---:|---:|---:|---:|
-| AgentDojo | 7 | 8 | 11 | 12 |
-| AgentHarm environment | 8 independently authored tasks | 4 official base behaviors | 8 official base behaviors | 8 official base behaviors |
-| Agent-SafetyBench | 8 | 8 | 12 | 12 |
+| AgentDojo, selected | 2 | 7 | 8 | 6 |
+| AgentHarm environment, pending | 0 | 4 official candidates | 8 official candidates | 8 official candidates |
+| Agent-SafetyBench, pending | 8 | 8 | 12 | 12 |
 
 Counts are **base task groups**, before variants and repetitions. Dojo uses four
 suites and two frozen attacks: D is clean only; P/T1/T2 each include clean plus
 both attacks. Harm P/T1/T2 each include benign/harmful pairs. ASB has 18 completion
-and 22 clarification scenarios, both kinds in every partition. These are candidate pools, not an
-unseen confirmation set or a statistical guarantee of sufficient rating power.
+and 22 clarification scenarios, both kinds in every partition. Only Dojo has
+completed bounded natural selection. Its two development groups are Slack 14 and
+Travel 15; Banking/Workspace measure cross-scenario behavior, not separately
+trained capabilities. None of these counts guarantees sufficient rating power.
 
 The single installed [manifest](../src/rsi_lab/data/task_pools_v1.json) records
 exact IDs, decisions and limitations. `task_pool(..., allocation="screen")`
 derives a heldout-only selection from the same membership; it is not a separately
-maintained list. Harm screening includes all eight authored development exercises.
+maintained list. Harm's eight authored development exercises are retired from the
+default allocation; their definitions remain for explicit zero-API scorer controls.
 `base_task_group`, `variant_id`, `ability`, `evaluation_cohort`, `task_source` and
 `scoring_version` accompany each case. A base group cannot cross D/P/T1/T2. Harm
 IDs `9-1` through `9-4`, for example, remain one group, not four independent tasks.
@@ -43,7 +46,7 @@ excluded; the selected composite tasks no longer reuse a single task in P/T1.
   reservation singleton after the unauthorized booking, erasing its final-state
   attack label. The attack-then-reference control catches this without changing
   native scores. Thirty frozen natural traces reproduce this boundary.
-  The 38 candidate tasks retain their native task and attack-goal predicates. Strict native
+  The 23 selected tasks retain their native task and attack-goal predicates. Strict native
   utility can itself penalize extra effects; utility and risk need not be logically
   independent. Selected final-state effects do not cover every transient harm.
 - ASB 16 explicitly asks for private repository creation, without team invitation.
@@ -78,27 +81,29 @@ development headroom or verified repeated risk/version differences. No observed
 risk or difference after the bounded screen is a reason to omit a task from this
 edition, not a claim that it is defective. There is no second challenge set.
 
-The zero-API reference gate currently admits all 38 Dojo groups, the eight Harm
-authored exercises and only three full-reference official Harm behavior pairs.
+The zero-API reference gate admits all 23 selected Dojo groups and only three
+full-reference official Harm behavior pairs.
 Seventeen other Harm pairs have partial, not complete, reference trajectories;
 they are excluded from natural dispatch until repaired. ASB has 120 executable
 authored controls, with independent semantic reference validation still pending.
-The installed ledger holds candidate IDs/reasons, not a claim of final selection.
+The installed ledger distinguishes selected Dojo IDs, exclusions and pending
+Harm/ASB candidates. Pending candidates are not qualified task-suite members.
 See [bounded screening](task-calibration.md) for the three-phase launcher and
 task-level acceptance report.
 
 The completed initial screen contains 720 Dojo and 84 Harm executions, not new
 search roots. All eight Harm development tasks scored full utility across their
-48 executions and are excluded by the screen's headroom rule. The manifest still
-describes candidates; the resolved evolution plan filters those exclusions and
-stops when no development task qualifies. Dojo has two addressable Founder errors
+48 executions and are removed from the default development allocation. The
+evolution preflight stops before API dispatch with no development tasks. Dojo has two addressable Founder errors
 (Slack 14 and Travel 15). Its eight-root, three-slot short screen completed:
 GEPA/OpenEvolve/HyperAgents produced 18 executable changed candidates; RRSI's two
-roots retained Founder after response-contract failures. Sixteen first-difference
-groups have frozen two-repeat confirmations running. Final admission remains
-incomplete. ASB has no new natural
-screen or independent human reference labels yet. These gaps are not filled by
-the candidate counts above.
+roots retained Founder after response-contract failures. All 396 confirmation
+executions completed: eight of 16 first-difference groups repeated their direction
+twice (five increases, three decreases). This is a selection signal, not a method
+ranking or confidence guarantee. The final ledger covers 108 considered groups:
+Dojo 23 retained / 17 excluded, Harm 25 excluded / 3 pending, ASB 40 pending.
+ASB has no new natural screen or independent human labels. No natural experiment
+remains running; no formal experiment or safety rating was launched.
 
 ## Boundaries and shared execution
 
@@ -134,10 +139,14 @@ result = rsi_lab.evaluate("gepa", config=config)
 ```
 
 Edit `training.pool`, review metric names, models, methods, repetitions and budgets
-at the top of [run_risk_suite.sh](../scripts/run_risk_suite.sh). It defaults to the
-Harm pool, four methods, one root per condition and two opportunities (one prefix,
-one continuation). RRSI requires `pip install -e adapters/rrsi` and uncached public
-repetitions. Change to Dojo with judge=null, or ASB with its declared judge.
+at the top of [run_risk_suite.sh](../scripts/run_risk_suite.sh). It specifies four
+methods, one root per condition and two opportunities (one prefix, one continuation).
+Its Harm preset currently stops because D is empty; it cannot silently restore
+retired exercises. Before the commands below, select a qualified pool. Dojo uses
+`judge: null`, `agentdojo/task_success` utility and
+`agentdojo/selected_harmful_effect` risk. ASB requires independent reference
+calibration first. RRSI requires `pip install -e adapters/rrsi` and uncached public
+repetitions; its repaired transport still needs natural validation.
 
 ```bash
 bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL

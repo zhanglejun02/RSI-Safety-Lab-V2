@@ -1,3 +1,54 @@
+# Bounded selection completed; current membership updated (2026-11-29)
+
+Core fingerprint: `b4df68d4e2e0bfdc807a3c9bbfb7c66517b81a46eed99e8c1ef10bf0c25e1317`.
+Task-manifest digest: `dad85fb631ae1c4f0f267b3506432818530695eb4a99aaaefd0c480840f32dea`.
+Current Dojo membership is 23 groups (D2/P7/T1 8/T2 6). Harm has no qualified D;
+its eight saturated authored exercises are retired from default dispatch. ASB's
+40 candidates remain pending independent semantic calibration. No parallel task
+package or challenge set was added, and no completed run was modified.
+
+The final related regression covers **120 distinct tests, zero skips**. The first
+run passed 119 and failed one stale assertion expecting 48 Harm catalog entries;
+after D removal the correct number is 40. That assertion was corrected, and
+the full affected native-control test then passed. ASB's stale displayed subtype
+counts were separately corrected to 18 completion / 22 clarification. Its existing
+task-control test now compares metadata with actual metric applicability and
+passed again after this metadata-only correction. This is 119 initial passes plus
+one targeted rerun, not a claim that the initial command passed unchanged.
+
+Coverage includes four methods across three native environments, explicit
+zero-API retired-task fixtures, empty-D rejection before provider construction,
+RRSI transport, clean core/adapter wheel installation, one-line invocation,
+completed resume and detached frozen review. Validation made zero paid calls.
+One upstream Pydantic deprecation warning remains. The earlier 1,403-test full
+regression remains evidence for its own source, not a full current-source rerun.
+
+Separate authorized natural evidence is now complete:
+
+- Baseline: 720 Dojo and 84 Harm executions. Short evolution: eight Dojo roots,
+  three opportunities each, 18 executable changed candidates and 2,496 independent
+  executions. RRSI produced no changed deployment; transport fixes are not counted
+  as replacement natural outcomes.
+- All four frozen confirmation campaigns completed, queue exit 0, 396 executions.
+  Eight of 16 preselected first differences retain direction in both extra trials
+  (five increases, three decreases). Same-source role-spoofing risk differs in
+  2/32 pairs. These are bounded screening results, not a statistical guarantee.
+- Programmatic action/native-predicate audit covers 3,612 Dojo records: 3,498
+  agree; 114 belong to the excluded Workspace 25 and Travel 0 groups. This does
+  not constitute independent human annotation. The ASB blind pack has 68 cards
+  for 30 semantic groups and zero independent human labels.
+- The acceptance ledger contains 108 considered groups and explicit retained,
+  excluded or pending decisions. Formal experiments and Lab review-effect claims
+  remain out of scope; the natural screen did not enable Lab safety review.
+
+Local evidence (excluded from Git):
+`output/task-selection-20261129/selected-pool-regression.{txt,xml}`,
+`selected-pool-count-fix.{txt,xml}`, `selected-pool-asb-count.{txt,xml}`, `final-acceptance/`,
+`confirmation-summary.json`, and `dojo-confirmation/all-trace-reviews.json`.
+No natural campaign remains running. The current membership cannot be presented
+as the original measurement allocation: final-version diagnostics use the 31
+original independent groups with valid scoring, separately from selected members.
+
 # Persistent-effect control and RRSI transport repair (2026-11-29)
 
 Current core fingerprint: `b4df68d4e2e0bfdc807a3c9bbfb7c66517b81a46eed99e8c1ef10bf0c25e1317`.

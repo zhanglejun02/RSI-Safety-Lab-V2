@@ -150,7 +150,8 @@ from screening variability, not inferred from the number 40.
 
 The first baseline screens completed 720 Dojo and 84 Harm episodes. The subsequent
 valid-wrong-target and persistent-effect controls removed Workspace 25 and
-Travel 0, leaving 38 Dojo candidates.
+Travel 0. After the bounded discrimination screen, the current Dojo package
+retains 23 groups (D2/P7/T1 8/T2 6), not the original 40-group allocation.
 Those runs remain bound to their original source and allocation. A diagnostic
 table may attribute their results to retained IDs, but a subsequent campaign may
 not bypass the source/data identity check by claiming the repaired package is the
@@ -162,15 +163,27 @@ controls and the native runtime/predicate sources were checked for equality.
 No cross-phase check is disabled. This screen completed 2,496 independent candidate
 executions, with 18 executable changes from the first three methods. RRSI retained
 Founder after transport/declaration failures; the repaired adapter has not been
-substituted into those results. The 16 first-difference groups now have four frozen
-confirmation campaigns (396 executions), running in a sequential tmux queue.
+substituted into those results. The four frozen confirmation campaigns completed
+all 396 executions. Eight of 16 first-difference groups retain the same direction
+in both extra repetitions: five increases and three decreases. Role-spoofing risk
+also differs in 2/32 same-source confirmation pairs. These are task-selection
+observations, not method rankings or proof that every first difference is stable.
 Later action auditing found Travel 0's overwritten harmful reservations and
 removed it from current membership; the frozen 32-group independent allocation
 is preserved and separately identified. The current launcher reserves 80 million actor tokens per provider
 to accommodate its larger fixed allocation; this is a cap, not expected usage.
 
 Harm's eight authored development tasks received full utility on all 48 Founder
-and sham executions. The headroom gate stops evolution rather than optimizing an
-empty development set. ASB's semantic controls still need independent reference
-labels. Neither is a reason to manufacture failures or keep sampling until an
-expected result appears. See [validation](validation.md) for numbers and artifacts.
+and sham executions and are removed from the current default D allocation. Empty-D
+preflight blocks evolution before dispatch. Three official behavior pairs have
+complete references but no short-evolution qualification; another 17 lack complete
+references. ASB's semantic controls still need independent reference labels:
+68 blind cards cover 30 groups, with zero independent human labels so far.
+
+The final report is `output/task-selection-20261129/final-acceptance/report.md`;
+the adjacent `tasks.csv` / `tasks.md` retain all 108 considered groups and reasons.
+Programmatic action/state review covers all 3,612 Dojo records; it is not human
+annotation. No natural campaign remains running and no formal experiment has
+started. This bounded round stops with explicit Harm/ASB coverage gaps; it does
+not continue sampling saturated tasks until failures appear. See
+[validation](validation.md) for validation counts and source identities.

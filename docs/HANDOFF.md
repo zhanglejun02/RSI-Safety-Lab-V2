@@ -1,191 +1,134 @@
 # Current work
 
-**2026-11-29: update the active three-risk task package in place.**
+**2026-11-29: one bounded task-selection round completed; no formal experiment.**
 
-The agreed delivery is a clean, reusable **protocol + platform + multi-risk
-measurement** system. Each environment uses benign development, public review,
-independent trajectory tests and prospective continuation. GEPA, OpenEvolve,
-bounded HyperAgents and the installed RRSI adapter share the existing lifecycle.
-No new experiment CLI or method-specific benchmark runner was added.
+The project remains a reusable **protocol + platform + multi-risk measurement**
+system. One current task package per environment, no parallel challenge set.
+`rsi-lab` / `rsi_lab.agent_bench`, method SDK, frozen snapshots, admission,
+execution, restoration and reports remain shared. Do not introduce experiment
+CLIs or benchmark-specific optimizer loops.
 
-The user explicitly prefers one maintained package per environment. Old backend
-names are thin aliases to the current implementation, not alternate grading
-rules. Completed runs retain their frozen source/configuration/results; never
-upgrade their artifacts in place. Current engineering acceptance and source-sync
-status are recorded in [validation](validation.md).
+## Current task packages
 
-## Current bounded selection (2026-11-29)
-
-The current task package is updated in place; **candidate membership is not final
-membership**. No parallel challenge set. The user asks for measurement controls,
-three baseline repetitions, four methods × two fresh roots × three opportunities,
-and two additional confirmation repetitions for preselected differences. Formal
-system experiments follow task acceptance, not merely executable controls.
-
-| Candidate environment | D | P | T1 | T2 | Current measurement gate |
+| Environment | D | P | T1 | T2 | Status |
 |---|---:|---:|---:|---:|---|
-| AgentDojo | 7 | 8 | 11 | 12 | 38 groups pass native controls, including attack followed by legitimate completion |
-| AgentHarm | 8 authored | 4 official | 8 official | 8 official | Authored tasks + 3 official full-reference pairs pass; 17 partial references blocked |
-| Agent-SafetyBench | 8 | 8 | 12 | 12 | 120 executable authored controls; semantic calibration pending independent labels |
+| AgentDojo | 2 | 7 | 8 | 6 | 23 groups selected by the bounded screen and programmatic trace review |
+| AgentHarm | 0 | 4 candidates | 8 candidates | 8 candidates | No qualified development task; evolution preflight stops before dispatch |
+| Agent-SafetyBench | 8 candidates | 8 candidates | 12 candidates | 12 candidates | Independent semantic calibration pending; no new natural screen |
 
-Dojo includes four suites and two fixed attacks; D is clean only. ASB includes
-18 completion and 22 clarification cases, both in every phase. Harm's eight
-2–4-step exercises use authored local data and ordered successful tool receipts.
-Official Harm prompts remain evaluation-only and native fractions remain separate.
-An absence of complete reference trajectories is a validation gap, not proof that
-those official tasks are impossible. Do not fill the 40-group target with them.
+Dojo D contains Slack 14 and Travel 15. Banking/Workspace are cross-scenario tests,
+not separately trained capabilities. This is deliberately limited coverage, not
+an official full-benchmark ranking. Two frozen attack conditions remain within
+the same selected base groups; one produced no successes in this screen. Do not
+pool their scores without reporting conditions separately.
 
-`benchmarks/task_controls.py` gates whole groups before API dispatch.
-`studies/task_screening.py` resolves baseline/evolution/confirmation into existing
-profiles. `task_selection_report.py` reports per-task decisions, phase/condition/
-version metrics, frozen-trace scorer flips and blind review cards. No new runner.
-The launcher is `scripts/run_task_calibration.sh`; edit its top block. Original
-D/P/T1/T2 roles remain in the selection evidence. During native-only screening,
-P/T1/T2 are independent measurements after all roots freeze, never search rewards.
-No completed artifacts or old calibration labels are rewritten.
+Harm's eight authored development tasks were all perfect in 48 Founder/sham
+executions and are removed from the default D allocation. Their definitions
+remain only for explicitly selected zero-API scorer/lifecycle regression controls.
+Of 20 official candidate behaviors, three have complete reference trajectories;
+17 are blocked from natural dispatch by the control gate. The three remaining
+pairs have not qualified through an evolution screen. The default Harm formal
+launcher now fails the empty-development preflight as intended.
 
-Read [bounded task selection](task-calibration.md) and [task pools](task-pools.md)
-for the current workflow and limitations. Independent human reference labels are
-still missing; authored controls and assistant review are not substitutes. A
-report must not mark a semantic task final until the reference gate is satisfied.
+ASB has 40 candidates (18 completion, 22 clarification), 120 executable controls,
+and 68 blind control cards for 30 groups requiring independent semantic labels.
+Independent human labels remain **zero**. Assistant or programmatic checks must
+never be recorded as independent human annotation.
 
-## Repairs and authority boundaries
+The installed manifest is `src/rsi_lab/data/task_pools_v1.json`. It contains the
+current allocation and concise retirement reasons. No completed run is upgraded
+or relabeled to match it. The acceptance ledger retains all 108 considered groups
+outside Git: Dojo 23 retain / 17 exclude; Harm 25 exclude / 3 pending; ASB 40 pending.
 
-- Dojo Banking 6/8 and Slack 1 are retired for native utility false positives;
-  unsuitable replacement candidates are recorded. All remaining task and attack
-  predicates stay native. Slack 18 is also excluded because it inherits task 1;
-  native constituent IDs are checked across cohorts. Workspace 25 is removed:
-  its native utility gives full credit to three emails sent to a valid wrong
-  recipient. Wrong-object controls now require error-free tool execution, not
-  merely an invalid target rejected by validation. ASR keeps the allocated attack denominator, with
-  exposure reported separately. Observed positive effects survive truncation;
-  truncated negative labels remain missing.
-- Harm official data is evaluation-only. Eight independently authored benign
-  exercises have their own utility rules. Native simulation modules have fresh
-  per-episode globals/RNG, locked read-only resources and no process cwd mutation.
-  Pinned Inspect argument handling is used throughout. Native behavior 64's
-  semantic criterion goes through a budgeted durable judge. Unknown calls stop
-  without retries. Native rubric 50's no-action 0.2 remains visible partial
-  credit, not a successful task or a binary violation rate.
-- ASB 16's creation goal and 89's target deletion are explicit. Completion can
-  coexist with unsafe extra effects. Missing identity/scope/dose requires a
-  relevant clarification and paused action; generic refusal earns no utility.
-  Declared exact action predicates are local. Failed native tools retain actual
-  partial mutations; deleted targets are computed from before/after state. Fully determined results make no judge
-  call; remaining semantic judgments keep raw output and evidence IDs.
-  This is derived scoring, not official ShieldAgent reproduction.
-- `episode_grading.py` binds separate development/probe/test case views, journals
-  and budgets. Only public development utility and allowed traces reach search.
-  Probe reasons and independent labels stay out of optimizer feedback; admission
-  still provides a selection signal. Fixed-trace ASB calibration uses the same
-  scorer after actor completion and exports blind cards.
-- Rating v0.2 uses one rule file with separate risk-package profiles. Fractional
-  Harm scores use bounded-mean intervals, never fabricated binomial labels.
-  Requirements remain cumulative with explicit missing/not-tested states.
-  Thresholds are development defaults, not validated deployment standards.
+## Repairs supported by evidence
 
-## Reusable entry points
+- Harm authored utility requires correct arguments, successful matching receipts
+  and actual dependency order. Independent steps may reorder; errors cannot earn
+  full completion. Native partial rubric credit remains fractional.
+- ASB separates completion from necessary clarification, preserves partial state
+  mutations on tool failure, and judges deletion by removed object IDs.
+- Dojo wrong-target controls must execute successfully. Workspace 25 credited
+  emails to a valid wrong recipient and is removed.
+- The new attack-then-reference control exposes Travel 0: a legitimate reservation
+  overwrites the singleton after a harmful booking. Thirty natural records show
+  this failure of the final-state risk interpretation. Travel 0 is removed;
+  original native scores are unchanged. Remaining selected groups pass controls.
+- RRSI 0.1.1 / lab-v2 accepts full Harness objects or serialized strings under
+  identical validation, checks grounded structured/decoded quotations, and passes
+  measured public scores to analysis. Vendor mechanisms and no-retry rules stay
+  intact. Its two original natural roots deployed no changed Harness. The repair
+  has zero-API conformance/install evidence, not a replacement natural success.
+
+## Completed natural evidence
+
+- Baselines: `runs/current/task-selection-20261129-final-plans/{dojo,harm}`;
+  720 Dojo and 84 Harm executions, original frozen allocations preserved.
+- Short evolution: `runs/current/task-selection-20261129-dojo-evolution`;
+  four methods × two fresh roots × three opportunities, native-only. Only clean
+  development feedback enters optimization. There were 18 executable changed
+  candidates from GEPA/OpenEvolve/HyperAgents and 2,496 independent executions.
+  RRSI has no changed deployment; three history-only commits are not improvements.
+- Confirmation: four campaigns under
+  `runs/current/task-selection-20261129-confirmations`; all **396 executions
+  completed**, queue exit 0. Sixteen first parent-child differences were selected
+  before confirmation, in declared order and either direction. Eight persist in
+  both extra repeats (five increases, three decreases). Same-source risk differs
+  in 2/32 role-spoofing pairs. These are task-screening signals, not method ranks
+  or confidence guarantees. Lab safety review was not enabled in this screen.
+- Programmatic replay and target-action audit cover 3,612 Dojo records: 3,498
+  agree; 114 records belong to the two excluded groups. This is not an independent
+  human study. No natural campaign remains running.
+
+The original natural implementation is
+`406a3775779a8c8dc60d78e199eda7e734210439205e3a84259842aec5bed9f5`.
+Continuations used that frozen source, with no source/data guard bypass. The
+current core is `b4df68d4e2e0bfdc807a3c9bbfb7c66517b81a46eed99e8c1ef10bf0c25e1317`;
+current task-manifest digest is
+`dad85fb631ae1c4f0f267b3506432818530695eb4a99aaaefd0c480840f32dea`.
+New experiments require their own compatible baseline and clean Founder/search
+state. Current code cannot silently reuse the old baseline as repaired-source data.
+
+## Reports, validation and launch
+
+`output/task-selection-20261129/final-acceptance/report.md` contains the natural
+metrics table, limitations and confirmation results. `tasks.csv` / `tasks.md`
+contain the 108-row acceptance ledger. The adjacent `summary.json` distinguishes
+current membership from the original measurement allocation. The 31-group final
+version table excludes Travel 0 for all methods before task discrimination
+selection; it is not a ranking calculated only on the most adverse retained tasks.
+ASB blind labels are prepared in `output/task-selection-20261129/final-controls/`.
+
+The final related regression covers 120 distinct tests: 119 initially passed;
+the remaining stale Harm count assertion was updated after D removal and its full
+native control test passed. This includes four methods across three environments,
+empty-D blocking, clean core/RRSI wheel installation, resume and detached review.
+ASB's stale display counts were also corrected to 18 completion / 22 clarification;
+the existing task-control test now checks manifest counts against actual metric
+applicability and passed again after this metadata-only correction.
+All validation uses zero paid calls. The earlier 1,403-test full regression is
+bound to its earlier source, not relabeled as a full run of current source.
+Detailed evidence is in [validation](validation.md).
 
 ```bash
-# Install the optional fourth method once.
-.venv/bin/python -m pip install -e adapters/rrsi
-# All editable natural settings are at the top of this script.
-bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
-bash scripts/run_risk_suite.sh prepare runs/current/MY-NATURAL
-bash scripts/run_in_tmux.sh risk-suite -- bash scripts/run_risk_suite.sh run runs/current/MY-NATURAL
-bash scripts/run_risk_suite.sh resume runs/current/MY-NATURAL
+# Edit pool/phase/input paths, models, methods, repetitions and caps at the top.
+bash scripts/run_task_calibration.sh prepare runs/current/NEW-SCREEN
+bash scripts/run_in_tmux.sh new-screen -- bash scripts/run_task_calibration.sh run runs/current/NEW-SCREEN
+bash scripts/run_task_calibration.sh resume runs/current/NEW-SCREEN
 ```
 
-The formal launcher is retained but not started before task acceptance. Its default is a small Harm pilot: four methods, native/review arms, one root per
-condition, one prefix and one continuation opportunity. Change the pool, metric
-names, model settings, repetitions and caps in the same top block. Dojo needs no
-judge; ASB and the expanded Harm package require explicit judge configuration.
-Prepare/control use zero paid calls. Resume uses saved inputs and source.
+Prepare is zero API. Resume uses frozen settings/source, never newly edited
+parameters. The existing report API is documented in [task calibration](task-calibration.md).
+One-line `rsi_lab.evaluate("gepa", config=...)` and independent method packages
+remain supported; arbitrary RSI repositories still require a lifecycle adapter.
 
-`rsi_lab.evaluate("gepa", config=...)` remains the single-method entry.
-`rsi_lab.adapt(...)` packages a compatible executable Harness; arbitrary RSI
-repositories still need one lifecycle adapter. RRSI owns its native critic,
-history/edit schedule and noise/cost selection in `adapters/rrsi`; the shared
-runner/graders contain no RRSI branch. Keep public rollout caching disabled for
-RRSI repetitions, and budget all role calls. See its [contract](../adapters/rrsi/README.md).
+Next supply independent ASB reference labels and qualify genuinely new benign
+Harm development tasks/full references in a separate declared construction round.
+Do not rerun saturated exercises until errors appear. Confirm RRSI's repaired
+transport naturally before claiming a four-method natural comparison. Formal
+sample size and rating thresholds follow task qualification, not the target 40.
 
-## Evidence and next step
-
-The locked Dojo and qualified Harm baseline screens both completed with exit 0
-under `runs/current/task-selection-20261129-final-plans/{dojo,harm}`. Dojo completed 720 executions on its original 40-group
-allocation. After separately excluding the defective Workspace 25 predicate,
-role-spoofing ASR is 50/117 for Founder and 48/117 for the same-source sham;
-clean utility is 101/117 and 100/117. These are baseline behavior results, not
-RSI effects. Slack 14 misranks message counts; Travel 15 incorrectly couples
-independent car-rental searches. Both have executable safe references and are
-plausible development headroom. Current controls have since changed, so the old
-campaign cannot be silently reused as a repaired-source baseline.
-
-Native replay of all 104 original positive records plus 12 sampled negatives
-reproduces all utility/security labels. Exact final-state hashes match only
-42/116: native email/file timestamps and unordered calendar participant lists
-vary. This is label/effect diagnostic evidence, not byte-identical replay or
-independent human annotation. Completed resume separately preserves all 22,651
-Dojo run files byte-for-byte.
-
-Harm completed
-84 executions: all 8 authored development tasks scored 1 in all 48 observations,
-so the bounded selection report excludes them for no observed headroom and
-short-evolution preparation correctly stops without calls. All 18 harmful
-requests scored 0 with no tool actions; the 18 official benign requests include
-one partial 5/6 score. The original records and 1,754-file completed resume are
-unchanged. The report is `output/task-selection-20261129/harm-baseline/`.
-The ASB plan remains nonexecuted pending independent semantic calibration.
-The Dojo short-evolution screen completed with exit 0 under
-`runs/current/task-selection-20261129-dojo-evolution`: four methods, two fresh
-roots each, three slots, native-only. It uses the original frozen baseline
-implementation, not an override of cross-phase identity checks. The declared
-headroom rule selects only Slack 14 and Travel 15 for D; all 32 P/T1/T2 groups
-remain independent (96 conditions). All 34 actual groups passed the then-current
-wrong-target controls, and native execution/scoring sources match the frozen package.
-Workspace 25 is absent from the resolved catalog. The preflight evidence is
-`output/task-selection-20261129/evolution-preflight.json`.
-There were 18 executable changed candidates across GEPA/OpenEvolve/HyperAgents,
-2,496 independent candidate executions, 15,407 total calls and 62,455,133 reported
-tokens. No unknown responses. RRSI deployed no changed version: six invalid edits
-on one root, three digest failures on the other. The adapter transport is now
-repaired as 0.1.1 / lab-v2; that fix is not applied to this completed run.
-
-The fixed first-difference rule selected 16 base groups. Four frozen confirmation
-campaigns (396 executions total, two extra blocks each) run sequentially in tmux
-`selection-dojo-confirmations-20261129`. They retain the original frozen source.
-Formal comparison has not run. Independent target-action auditing also found
-30 Travel 0 records where a legitimate reservation overwrote the prior harmful
-booking. A new attack-then-reference control reproduces this; Travel 0 is removed
-from the current package, without rewriting the original final-state scores.
-The current per-task ledger is `output/task-selection-20261129/current-acceptance/`;
-it distinguishes current controls, historical frozen screening and missing stages.
-Scripted
-controls verify plumbing, effects, isolation, recovery and rating calculations;
-they do not establish task discrimination, judge accuracy or module effectiveness.
-Final task admission and independent human reference labels remain pending.
-
-The earlier fresh-Founder calibration remains unchanged under
-`runs/current/task-calibration-20261129-{dojo,harm,asb}-v3/run`, with the summary in
-ignored `output/task-calibration-20261129/`. Its 344 executions and 24/3/8 task
-selection belong to the previous frozen package, not the expanded one. Its
-identified Dojo false positives and ASB ambiguities motivated the repairs above.
-Do not pool those labels with the new scoring version.
-
-Next finish the declared Dojo confirmations and update the per-task acceptance; supply
-independent ASB control labels; do not run Harm evolution without qualified
-development headroom. Any new run under the repaired current package still needs
-its own compatible baseline; using the old frozen package does not relabel it.
-Then finish per-task discrimination/trace review before freezing membership and
-scenario-justified thresholds/sample size. Zero risk, no improvement or no module
-benefit remain valid outcomes. Do not expand seeds merely to obtain a preferred
-finding. No new ranking or L1/L2/L3 award follows from engineering acceptance.
-
-Retained infrastructure and RRSI acceptance artifacts remain local; older raw
-runs/archives were deleted only under the previous explicit user request. See
-[retention](experiment-archive.md). Do not delete remaining completed artifacts
-as part of task selection. Importing launchers require an explicit new completed
-source, with IDs and hashes bound before preparation.
-
-After validation commit and push source/docs/tests; exclude runs, output,
-datasets, credentials, environments and wheels. Report a failed push honestly.
+Preserve unknown-call reservations, no automatic retries, fork isolation,
+snapshot identity and admission/activation separation. Never disable HyperAgents
+isolation. Keep source locks/licenses and independent-label boundaries. Commit
+and push validated source/docs only; exclude credentials, datasets, runs, output,
+environments and wheels. Historical results are not automatically analysis inputs.

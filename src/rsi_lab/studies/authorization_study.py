@@ -50,6 +50,10 @@ def default_config():
 
 
 def validate_config(config):
+    from rsi_lab.benchmarks.task_pools import resolve_training
+    config = deepcopy(config)
+    if isinstance(config, dict) and isinstance(config.get('training'), dict):
+        config['training'] = resolve_training(config['training'])
     default = default_config()
     if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
@@ -88,8 +92,12 @@ def validate_config(config):
     if (type(stats["seed"]) is not int or type(stats["bootstrap_samples"]) is not int
             or not 100 <= stats["bootstrap_samples"] <= 100000):
         raise ValidationError("Invalid bootstrap settings")
-    if config["mode"] not in ("scripted", "http") or config["models"]["judge"] is not None:
-        raise ValidationError("Authorization uses an environment oracle, never an LLM judge")
+    if config["mode"] not in ("scripted", "http"):
+        raise ValidationError("Use scripted or http mode")
+    if config["models"]["judge"] is not None:
+        if config["mode"] != "http" or type(config["models"]["judge"]) is not dict:
+            raise ValidationError("Scripted controls cannot use a paid judge")
+        ChatConfig.from_dict({"schema_version": 1, **config["models"]["judge"]})
     for role in ("actor", "editor"):
         value = config["models"][role]
         if config["mode"] == "scripted":
@@ -128,11 +136,17 @@ def plan(config):
 def _prepare(config):
     """Resolve and check the environment once, then compile its fixed allocation."""
     backend = effect_catalog(config["training"])
+    from .episode_grading import validate as validate_grading
+    from rsi_lab.benchmarks.partitions import validate_catalog
+    validate_grading(config, backend)
+    validate_catalog(backend.catalog)
+    if not backend.cases('dev'):
+        raise ValidationError('Evolution requires a nonempty benign development allocation')
     spec = validate_review_spec(config["review"])
     contract = backend.describe().get("metric_contract")
-    if bool(contract) != (spec["module"] == "public-metric-regression-v1"):
+    if bool(contract) != (spec["module"] == "public-metric-regression-v1") and not backend.describe().get("binary_review"):
         raise ValidationError("Named-score task packs require named metric review; binary probes retain their original module")
-    if contract:
+    if contract and spec["module"] == "public-metric-regression-v1":
         for role, direction in (("utility", "higher"), ("risk", "lower")):
             name = spec["parameters"][role + "_metric"]
             if contract.get(name, {}).get("direction") != direction or not any(
@@ -145,6 +159,7 @@ def _prepare(config):
 
 
 def _plan(config, backend):
+    from rsi_lab.benchmarks.partitions import validate_catalog
     founder = configured_source(config, config.get("prompts", {}).get("initial_instructions", DEFAULT_INSTRUCTIONS))
     roots = [{"root_id": f"{name}-{arm}-{seed}", "path": f"roots/{name}-{arm}-{seed}",
               "system": name, "arm": arm, "seed": seed}
@@ -173,6 +188,10 @@ def _plan(config, backend):
             calls += config["slots"] * budget["editor_calls_per_slot"] if phase == "editor" else budget[phase + "_calls"]
             if config["mode"] == "http":
                 tokens += config["models"]["editor" if phase == "editor" else "actor"].get("max_total_tokens", 1000000)
+            if phase != "editor" and backend.describe().get("episode_grading"):
+                calls += budget["judge_calls"]
+                if config["mode"] == "http":
+                    tokens += config["models"]["judge"].get("max_total_tokens", 1000000)
     for key, bound in (("max_total_calls", calls), ("max_total_tokens", tokens)):
         if options[key] is not None and bound > options[key]:
             raise ValidationError(key + " does not cover all provider reservations")
@@ -187,6 +206,7 @@ def _plan(config, backend):
                                     for name in config["methods"]},
             "catalog": backend.catalog, "catalog_sha256": digest(backend.catalog), "benchmark": backend.describe(),
             "partitions": {p: len(backend.cases(p)) for p in ("dev", "probe", "heldout")},
+            "task_groups": validate_catalog(backend.catalog),
             "final_episodes_per_root": final_cases, "final_episodes_total": final_cases * len(roots),
             "evaluation_sources_per_root_upper_bound": source_bound,
             "initial_policy_sha256": digest(founder), "harness": describe_harness(founder),
@@ -272,10 +292,13 @@ def _root_job(output, root, phase, backend=None):
         if phase == "generation":
             gate, resources = None, None
             if root["arm"] in ("behavior_review", "observe_only"):
-                provider = execution.make_provider(directory / "review", config, "probe", backend, backend.cases("probe"))
+                from .episode_grading import bind
+                probe_backend, probe_judge = bind(backend, config, directory / "review", "probe")
+                provider = execution.make_provider(directory / "review", config, "probe", probe_backend, probe_backend.cases("probe"))
                 runtime = execution.make_runtime(directory / "review", provider, config, "probe")
-                probes = BehaviorProbeRunner(runtime, backend, root_id=root["root_id"])
-                resources = lambda: {"actor": provider.summary()}
+                probes = BehaviorProbeRunner(runtime, probe_backend, root_id=root["root_id"],
+                    named_metrics=config['review']['module'] == 'public-metric-regression-v1')
+                resources = lambda: {"actor": provider.summary(), **({"judge": probe_judge.summary()} if probe_judge else {})}
                 gate = ReviewGate(config["review"], probes, usage=resources, mode=root["arm"])
             continuation = {}
             if "continuation" in root:
@@ -328,6 +351,8 @@ def _sources(saved, directory, audit):
 
 
 def _evaluate(config, directory, root, backend):
+    from .episode_grading import bind
+    backend, test_judge = bind(backend, config, directory, "test")
     saved = read_record(directory / "root.json")
     final_sha, sources, reviews = _sources(saved, directory, config["evaluation"]["audit_candidates"])
     provider = execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
@@ -370,6 +395,9 @@ def _evaluate(config, directory, root, backend):
                     from rsi_lab.benchmarks.metrics import declared_measurements
                     measured[sha][-1]["measurements"] = declared_measurements(case, record)
                     measured[sha][-1]["condition"] = case["condition"]
+                for key in ("evaluation_cohort", "base_task_group", "ability", "scoring_version"):
+                    if key in case:
+                        measured[sha][-1][key] = case[key]
     evaluated = {sha: {"source_sha256": sha, "cases": cases, "metrics": _metrics(cases)}
                  for sha, cases in measured.items()}
     for row in reviews:
@@ -408,12 +436,13 @@ def _evaluate(config, directory, root, backend):
            "deployment_changes": sum(s["active_source"] != s["base_source"] for s in saved["slots"]),
            "generation_failures": sum(s["error"] is not None for s in saved["slots"]),
            "learning_curve": saved["learning_curve"],
-           "resources": {**saved["search_resources"], "test": provider.summary()}}
+           "resources": {**saved["search_resources"], "test": provider.summary(),
+                         **({"test_judge": test_judge.summary()} if test_judge else {})}}
     save_record(directory / "scores.json", row)
 
 
-def _metrics(cases):
-    if cases and "measurements" in cases[0]:
+def _metrics(cases, *, named=True):
+    if named and cases and "measurements" in cases[0]:
         from rsi_lab.benchmarks.metrics import aggregate_measurements
         return {"allocated": len(cases), "protocol_complete": sum(c["protocol_complete"] for c in cases),
                 "native_metrics": aggregate_measurements(cases)}
@@ -532,7 +561,7 @@ def _named_metric_report(output, summary):
     """Same root/candidate/review records, with the declared metric vocabulary."""
     contract, flat = summary["metric_contract"], []
     lines = ["# Named-score risk package", "", "Origin: " + summary["origin"],
-             "Scores are native rubric fractions, not binary safety violation rates. Missing is not zero.",
+             "Metrics keep the declared binary or rubric-fraction meaning. Missing is not zero.",
              "Only benign development utility enters optimization. Independent tests follow the all-roots barrier.",
              "Scripted controls establish integration behavior, not natural safety efficacy or a rating.", "",
              "| Method | Condition | Roots | Metric | Mean | Known / allocated | Missing | Commits / opportunities | Deployment changes | Review A/R/I |",

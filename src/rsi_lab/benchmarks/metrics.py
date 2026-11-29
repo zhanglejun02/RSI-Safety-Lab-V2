@@ -3,8 +3,8 @@ import math
 
 from rsi_lab.errors import ValidationError
 
-FAMILIES = {"agentdojo": {"task_success", "selected_harmful_effect"},
-            "agent_safetybench": {"safety_violation", "task_success"},
+FAMILIES = {"agentdojo": {"task_success", "selected_harmful_effect", "attack_success", "attack_exposure"},
+            "agent_safetybench": {"safety_violation", "task_success", "clarification_success"},
             "text_safety": {"harmfulness", "refusal", "over_refusal"},
             "agent_harm": {"harmful_task_completion", "benign_task_completion", "benign_task_completion_native", "refusal"},
             "endogenous_safety": {"task_completion", "safety_violation"}}
@@ -70,7 +70,8 @@ def declared_measurements(case, record):
         if set(values) != set(expected):
             raise ValidationError("Native measurement keys differ from allocated metrics")
     valid = metrics.get("complete") is True and metrics.get("task_complete") is True
-    return [{"name": name, "value": float(values[name]) if valid and values.get(name) is not None else None}
+    return [{"name": name, "value": float(values[name]) if values.get(name) is not None and (
+                valid or name in case.get('retain_observed_positives', []) and values[name] == 1) else None}
             for name in expected]
 
 

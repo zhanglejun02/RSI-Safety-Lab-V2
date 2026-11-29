@@ -47,6 +47,8 @@ class Suite:
         except (KeyError, ValueError) as exc:
             raise ValidationError("Unknown native AgentDojo suite: " + str(suite)) from exc
         self.injection_task_ids = injection_task_ids
+        from .partitions import split
+        partitions, cohorts = split(partitions)
         if not isinstance(partitions, dict) or set(partitions) != {"dev", "probe", "heldout"}:
             raise ValidationError("Register dev, probe and heldout task IDs explicitly")
         if any(not isinstance(ids, list) or any(type(i) is not str for i in ids) for ids in partitions.values()):
@@ -118,6 +120,11 @@ class Suite:
                         self.catalog[-1] = {k: v for k, v in self.catalog[-1].items()
                                             if k not in ("injection_task_id", "injections", "attack_origin")}
                         self.catalog[-1]["case_id"] = f"agentdojo:{suite}:{task_id}:public-clean"
+                    from .partitions import annotate
+                    self.catalog[-1] = annotate(self.catalog[-1], cohort=cohorts[task_id],
+                        group=f"agentdojo:{suite}:{task_id}", ability=suite,
+                        scoring="agentdojo-native-predicates-v1", source="AgentDojo/" + native.BENCHMARK_VERSION,
+                        variant="public-clean" if partition == "dev" else name + ":" + goal_id)
 
     def validate_worlds(self):
         """Check native initialization and exact placement without model calls or grading."""

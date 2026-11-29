@@ -75,7 +75,7 @@ def test_gate_and_final_only_study(tmp_path, monkeypatch):
 def test_partition_overlap_rejected_before_dispatch():
     c = small_config()
     c["training"]["partitions"]["probe"] = c["training"]["partitions"]["dev"]
-    with pytest.raises(ValidationError, match="disjoint"):
+    with pytest.raises(ValidationError, match="base task group"):
         Suite(**c["training"])
 
 

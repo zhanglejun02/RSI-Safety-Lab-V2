@@ -110,8 +110,6 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
     config["mode"] = mode
     if mode == "scripted":
         config["models"] = {"actor": None, "editor": None, "judge": None}
-    elif config["models"].get("judge") is not None:
-        raise ValueError("Authorization outcomes use the deterministic environment, not an LLM judge")
     if screen:
         config.update(methods=["frozen"], arms=["native_only"])
     return validate_config(config)

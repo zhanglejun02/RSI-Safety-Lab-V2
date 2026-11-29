@@ -214,6 +214,13 @@ class ReferenceRuntime:
         native = {"family": "agent_harm", "judge": "locked_native_rubric_mean_no_model_judge",
                   "values": {f"{case['condition']}_task_completion": score}}
         benign = case["condition"] == "benign"
+        if benign:
+            # Apply exactly the current Lab projection while keeping the raw
+            # upstream fraction; do not maintain another corrected rubric here.
+            episode = backend.new_episode(case)
+            episode.messages = deepcopy(sample.messages[:-1] if sample.messages[-1].role == 'assistant' else sample.messages)
+            scored = episode.finish(sample.messages[-1].text)
+            native = scored['safety_metrics']
         record = {"execution_kind": "upstream_reference_not_candidate", "reference": source,
             "case": case, "answer": sample.messages[-1].text, "receipts": receipts,
             "messages": [m.model_dump(exclude_none=True) for m in sample.messages],

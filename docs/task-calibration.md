@@ -1,4 +1,8 @@
-# Fresh Founder task calibration
+# Fresh Founder calibration: completed November 29 allocation
+
+This page records the earlier 24/3/8 calibration. Current launchers now resolve the
+[updated pools](task-pools.md); do not use the counts below to describe a new run.
+Original completed artifacts remain unchanged.
 
 Locked on 2026-11-29 before new natural outcomes. This calibrates the existing
 development pools, not three RSI methods or a final rating suite. Pool membership

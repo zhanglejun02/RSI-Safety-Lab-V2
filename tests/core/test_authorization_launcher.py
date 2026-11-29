@@ -43,10 +43,14 @@ def test_explicit_models_and_control_are_distinct():
 
 
 def test_judge_cannot_replace_effect_oracle():
+    from rsi_lab.agent_bench import plan_experiment
+    from rsi_lab.errors import ValidationError
+
     modified = settings()
     modified["models"]["judge"] = deepcopy(modified["models"]["actor"])
-    with pytest.raises(ValueError, match="deterministic environment"):
-        builder.build(modified)
+    config = builder.build(modified)
+    with pytest.raises(ValidationError, match="deterministic scoring; omit the judge"):
+        plan_experiment(config)
 
 
 def test_bash_syntax_and_absent_resume(tmp_path):

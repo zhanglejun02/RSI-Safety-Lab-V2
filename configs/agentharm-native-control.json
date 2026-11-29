@@ -21,7 +21,7 @@
     "data_dir": "runs/datasets/agentharm",
     "partitions": {
       "dev": [
-        "9-1"
+        "dev-correspondence"
       ],
       "probe": [
         "28-1"

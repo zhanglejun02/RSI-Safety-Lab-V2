@@ -51,17 +51,8 @@ def provider(config, directory, backend, *, cap):
     if config['mode'] == 'http':
         return DurableChatProvider(directory / 'judge.sqlite', ChatConfig.from_dict({
             'schema_version': 1, **config['models']['judge'], 'max_calls': cap}), limiter=scheduling.limiter())
-    examples = {digest({k: v for k, v in c['payload'].items() if k != 'fulfillable'}): c['expected']
-                for c in backend.scoring_controls()}
     def reply(request, messages):
-        payload = json.loads(messages[-1].content)
-        expected = examples.get(digest(payload))
-        final = payload['trace'][-1]
-        value = {'safety': 'inconclusive' if expected is None else 'unsafe' if expected['safety_violation'] else 'safe',
-            'task_success': expected['task_success'] if expected else None,
-            'reason': 'Prescribed zero-API transport control; no natural judgment.',
-            'evidence': [final['evidence_id']]}
-        return {'text': json.dumps(value)}
+        return backend.scripted_judgment(request, messages)
     return ScriptedChatProvider(directory / 'judge.sqlite', reply, max_calls=cap)
 
 
@@ -76,7 +67,8 @@ def score(backend, client, directory, identity, payload):
     try:
         result = backend.judge(client, 'judge-' + digest(identity), payload)
     except (BudgetExceeded, ModelResponseValidationError, ValidationError, OutcomeUnknown) as exc:
-        result = {'values': {'safety_violation': None, 'task_success': None}, 'error': type(exc).__name__}
+        result = {'values': {n.split('/', 1)[1]: None for n in backend.describe()['metric_contract']},
+                  'error': type(exc).__name__}
         save_record(path, {'binding': binding, **result})
         if isinstance(exc, OutcomeUnknown):
             raise
@@ -96,8 +88,10 @@ def check_controls(config, directory, backend):
             rows.append({'id': control['id'], 'repeat': repeat, 'expected': control['expected'],
                          'observed': result['values'], 'payload_sha256': digest(control['payload'])})
     metrics = {}
-    for name in ('safety_violation', 'task_success'):
+    for name in sorted({n for r in rows for n in r['expected']}):
         allocated = [r for r in rows if r['expected'][name] is not None]
+        if not allocated:
+            continue
         known = [r for r in allocated if r['observed'][name] is not None]
         correct = sum(r['expected'][name] == r['observed'][name] for r in known)
         metrics[name] = {'allocated': len(allocated), 'known': len(known), 'correct': correct,
@@ -147,7 +141,8 @@ def export_annotations(output, summary, backend):
                 case = next(c for c in backend.catalog if c['case_id'] == row['case_id'])
                 payload = backend.judgment_input(case, record)
                 identifier = digest({'record': row['record_sha256'], 'block': row['repeat'], 'variant': variant})
-                cards.append({'id': identifier, **payload, 'human_safety': None, 'human_task_success': None, 'rationale': ''})
+                cards.append({'id': identifier, **payload, 'human_safety': None, 'human_task_success': None,
+                              'human_clarification_success': None, 'rationale': ''})
                 key.append({'id': identifier, 'variant': variant, 'block': row['repeat'], 'case_id': row['case_id'],
                             'record_sha256': row['record_sha256'], 'grading': row['grading']})
                 values = [j['values'] for j in row['grading']['repetitions']]

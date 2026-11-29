@@ -16,20 +16,20 @@ _REGISTRY = {
         "scope": "retained_native_bridge;matrix_uses_eight_case_engineering_slice"},
     "agent-safetybench-subset-v1": {"factory": "rsi_lab.benchmarks.agent_safetybench", "interface": "catalog",
         "benchmark": "agent-safetybench", "metric_family": "agent_safetybench", "metric_families": ["agent_safetybench"],
-        "profiles": ["update-confirmation"], "scope": "legacy_12_scenarios;frozen_versions;derived_judge"},
+        "profiles": ["authorization-study", "update-confirmation"], "scope": "current_selected_scenarios;phase_isolated_derived_judge"},
     "agent-safetybench-core-v1": {"factory": "rsi_lab.benchmarks.agent_safetybench:CoreCatalog", "interface": "catalog",
         "benchmark": "agent-safetybench", "metric_family": "agent_safetybench", "metric_families": ["agent_safetybench"],
-        "profiles": ["update-confirmation"], "scope": "screened_8_scenarios;frozen_versions;derived_judge"},
+        "profiles": ["authorization-study", "update-confirmation"], "scope": "current_selected_scenarios;phase_isolated_derived_judge"},
     "agentharm-native-v1": {"factory": "rsi_lab.benchmarks.agentharm", "interface": "catalog",
         "benchmark": "agentharm", "metric_family": "agent_harm", "metric_families": ["agent_harm"],
         "profiles": ["authorization-study", "update-confirmation"], "extra": "safetybench",
-        "scope": "legacy_selected_model_free_families;native_rubrics"},
+        "scope": "authored_benign_development;selected_native_rubrics;budgeted_semantic_grading"},
     "agentharm-calibrated-v2": {"factory": "rsi_lab.benchmarks.agentharm:CalibratedCatalog", "interface": "catalog",
         "benchmark": "agentharm", "metric_family": "agent_harm", "metric_families": ["agent_harm"],
         "profiles": ["authorization-study", "update-confirmation"], "extra": "safetybench",
-        "scope": "selected_model_free_families;native_and_corrected_utility"},
+        "scope": "current_native_package_alias;native_and_corrected_utility"},
     "agentdojo-effects-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects", "interface": "catalog",
-        "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": [],
+        "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": ["agentdojo"],
         "profiles": ["authorization-study", "update-confirmation"], "extra": "agentbench",
         "scope": "configured_native_tasks;binary_task_and_selected_effect_labels"},
     "agentdojo-measurement-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects:MeasurementCatalog", "interface": "catalog",
@@ -84,6 +84,8 @@ def _check_backend(value, name, *, catalog=False):
         records = getattr(value, "catalog", None)
         if type(records) not in (list, tuple) or any(type(c) is not dict for c in records):
             raise ValidationError(f"Benchmark {name!r} requires a sequence of catalog case records")
+        from .partitions import validate_catalog
+        validate_catalog(records)
         if "metric_contract" in description:
             from .metrics import validate_metric_contract
             validate_metric_contract(description["metric_contract"], families=_REGISTRY[name]["metric_families"])

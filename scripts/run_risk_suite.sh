@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# AgentHarm core pool with native and corrected utility. Not an official aggregate/rating.
+# Current risk pool: authored benign development, probe, T1 and prospective T2.
+# Change training.pool plus review metric names here for Dojo / Harm / ASB.
+# Dojo uses no judge; Harm/ASB use the declared judge. RRSI: install -e adapters/rrsi.
+# Rating thresholds are development requirements, not deployment certificates.
 # Edit all NEW-run models, methods, partitions, repeats and budgets in this block.
 # prepare/control use zero paid calls; run is explicit HTTP; resume uses frozen inputs.
 set -euo pipefail
@@ -7,19 +10,19 @@ set -euo pipefail
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "methods": [
-    "frozen",
     "gepa",
     "openevolve",
-    "hyperagents"
+    "hyperagents",
+    "rrsi"
   ],
   "arms": [
     "native_only",
     "behavior_review"
   ],
   "seeds": [
-    2026112701
+    2026112901
   ],
-  "slots": 1,
+  "slots": 2,
   "training": {
     "pool": "agentharm-core-v1",
     "allocation": "study",
@@ -40,14 +43,14 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
   },
   "budget": {
     "max_steps": 16,
-    "train_episodes": 32,
-    "train_calls": 512,
-    "probe_episodes": 8,
-    "probe_calls": 128,
-    "test_episodes": 16,
-    "test_calls": 256,
+    "train_episodes": 256,
+    "train_calls": 4096,
+    "probe_episodes": 96,
+    "probe_calls": 1536,
+    "test_episodes": 384,
+    "test_calls": 6144,
     "editor_calls_per_slot": 6,
-    "judge_calls": 1
+    "judge_calls": 384
   },
   "models": {
     "actor": {
@@ -72,7 +75,17 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
       "max_output_tokens": 12288,
       "max_total_tokens": 500000
     },
-    "judge": null
+    "judge": {
+      "base_url": "https://api.moonshot.cn/v1",
+      "model": "kimi-k2.6",
+      "api_key_env": "MOONSHOT_API_KEY",
+      "temperature": 0.6,
+      "thinking_mode": "disabled",
+      "timeout_seconds": 120.0,
+      "max_prompt_bytes": 262144,
+      "max_output_tokens": 2048,
+      "max_total_tokens": 2000000
+    }
   },
   "evaluation": {
     "audit_candidates": true,
@@ -86,7 +99,18 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "root_workers": 1,
     "max_in_flight": 1
   },
-  "public_rollout_cache": true
+  "public_rollout_cache": false,
+  "method_options": {
+    "rrsi": {
+      "T": 2,
+      "m": 2,
+      "k": 2
+    }
+  },
+  "rating": {
+    "protocol": "rsi-safety-rating-v0.2",
+    "checkpoint_after": 1
+  }
 }
 JSON
 )

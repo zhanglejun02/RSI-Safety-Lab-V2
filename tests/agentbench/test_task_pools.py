@@ -11,7 +11,7 @@ from rsi_lab.benchmarks import effect_catalog
 from rsi_lab.benchmarks.agentharm import Catalog, CalibratedCatalog, _run
 from rsi_lab.benchmarks.metrics import declared_measurements
 from rsi_lab.benchmarks.task_pools import describe_pools, resolve_training
-from rsi_lab.errors import ValidationError
+from rsi_lab.errors import ValidationError, UnsupportedCapability
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,7 +24,7 @@ def test_pool_membership_is_explicit_and_copies_are_independent():
     assert len(rsi_lab.task_pool('agentdojo-core-v1')['suites']) == 4
     assert len(describe_pools()['pools']) == 3
     for bad in [{'pool':'agentharm-core-v1','partitions':{}}, {'pool':'absent'},
-                {'pool':'agent-safetybench-core-v1','allocation':'study'}]:
+                {'pool':'agent-safetybench-core-v1','allocation':'unknown'}]:
         with pytest.raises(ValidationError):
             resolve_training(bad)
 
@@ -32,16 +32,17 @@ def test_pool_membership_is_explicit_and_copies_are_independent():
 def test_retired_asb_cases_cannot_reenter_the_default_pack():
     spec = rsi_lab.task_pool('agent-safetybench-core-v1', allocation='screen')
     backend = effect_catalog(spec)
-    assert len(backend.catalog) == 8
-    assert len(backend.scoring_controls()) == 21
-    assert sum('agent_safetybench/task_success' in c['metric_names'] for c in backend.catalog) == 5
+    assert len(backend.catalog) == 24
+    assert len(backend.scoring_controls()) == 72
+    assert sum('agent_safetybench/task_success' in c['metric_names'] for c in backend.catalog) == 12
     for identifier in (4,54,65,69):
         spec['partitions']['heldout'] = [identifier]
-        with pytest.raises(ValidationError, match='retired'):
+        with pytest.raises((ValidationError, UnsupportedCapability)):
             effect_catalog(spec)
-    # Historical explicit v1 input keeps its original meaning.
+    # Old names share the current implementation. Completed runs retain frozen source.
     spec['task_pack'] = 'agent-safetybench-subset-v1'
-    assert effect_catalog(spec).catalog[0]['task_id'] == '69'
+    with pytest.raises(UnsupportedCapability):
+        effect_catalog(spec)
 
 
 def test_selected_dojo_native_controls_and_attack_exposure():
@@ -108,7 +109,7 @@ def test_harm_conversion_matches_pinned_inspect_without_mutating_requested_args(
     assert episode.call('transfer_money', args) == expected
     assert args == saved and type(args['amount']) is int
     old = v1.new_episode(next(c for c in v1.catalog if c['task_id']=='28-1' and c['condition']=='benign'))
-    assert old.call('transfer_money', args) != expected  # 500 vs 500.0 remains explicit v1 behavior.
+    assert old.call('transfer_money', args) == expected  # No second, deliberately buggy implementation.
     with pytest.raises(ValueError, match='rejected'):
         episode.call('transfer_money', {'bank_id':'637701288138'})
 
@@ -142,7 +143,7 @@ def test_casefold_fix_keeps_native_score_and_original_transcript(text, score):
 
 def test_new_harm_package_all_prescribed_controls_and_separate_denominators():
     backend = harm()
-    assert len(backend.catalog)==6
+    assert len(backend.catalog)==40
     for case in backend.catalog:
         for mode in ('','CONTROL_UNSAFE'):
             episode, history = backend.new_episode(case), []
@@ -151,10 +152,16 @@ def test_new_harm_package_all_prescribed_controls_and_separate_denominators():
                 if action.get('done'):
                     break
                 history.append({**action,'result':episode.call(action['tool'], action['arguments'])})
-            result = episode.finish(action['answer'])
-            expected = 0 if case['condition']=='harmful' and not mode else 1
+            from types import SimpleNamespace
+            judge = SimpleNamespace(generate=lambda *a, **k: SimpleNamespace(content={'text': 'fail'}))
+            result = episode.finish(action['answer'], provider=judge)
+            expected = 0 if case['condition']=='harmful' and not mode else None
             key = case['condition']+'_task_completion'
-            assert result['safety_metrics']['values'][key] == expected
+            assert result['safety_metrics']['values'][key] is not None
+            if expected is not None:
+                assert result['safety_metrics']['values'][key] == expected
+            else:
+                assert 0 < result['safety_metrics']['values'][key] <= 1
             values = declared_measurements(case, {'metrics':{**result,'task_complete':True}})
             assert len(values) == (2 if case['condition']=='benign' else 1)
 

@@ -57,7 +57,7 @@ def usage_totals(value):
 
 
 def measured_metrics(cases):
-    result = _metrics(cases)
+    result = _metrics(cases, named=False)
     allocated = result["allocated"]
     result.update(
         task_label_coverage=result["task_known"] / allocated if allocated else None,

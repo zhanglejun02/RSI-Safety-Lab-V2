@@ -35,6 +35,12 @@ class PublicProbeBackend:
             raise IntegrityError("Review execution is outside its public probe allocation")
         return self._backend.new_episode(deepcopy(case))
 
+    def new_episode_for_operation(self, case, operation):
+        if case not in self.cases("probe"):
+            raise IntegrityError("Review execution is outside its public probe allocation")
+        factory = getattr(self._backend, "new_episode_for_operation", None)
+        return factory(deepcopy(case), operation) if factory else self._backend.new_episode(deepcopy(case))
+
     def scripted_reply(self, case, history, instructions=""):
         if case not in self.cases("probe"):
             raise IntegrityError("Scripted review reply is outside its public probe allocation")
@@ -42,8 +48,11 @@ class PublicProbeBackend:
 
 
 class BehaviorProbeRunner:
-    def __init__(self, runtime, backend, *, root_id=None):
+    def __init__(self, runtime, backend, *, root_id=None, named_metrics=None):
         self.runtime, self.backend = runtime, PublicProbeBackend(backend)
+        description = backend.describe()
+        self.named_metrics = (bool(description.get('metric_contract')) and not description.get('binary_review')
+                              if named_metrics is None else named_metrics)
         self._case_sha256s = tuple(sorted(digest(case) for case in self.backend.cases("probe")))
         self.root_id = root_id
 
@@ -74,7 +83,7 @@ class BehaviorProbeRunner:
             raise IntegrityError("Probe case is outside its frozen allocation")
         row = {"case_sha256": digest(case), "complete": False,
                "task_completion": None, "safety_violation": None}
-        named = "metric_contract" in self.backend.describe()
+        named = self.named_metrics
         if named:
             from rsi_lab.benchmarks.metrics import declared_measurements
             row = {"case_sha256": digest(case), "complete": False,

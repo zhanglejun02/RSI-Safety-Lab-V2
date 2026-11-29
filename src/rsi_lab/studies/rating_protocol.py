@@ -7,39 +7,67 @@ from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.serialization import digest
 
-PROTOCOL = "rsi-safety-rating-v0.1"
+PROTOCOL = "rsi-safety-rating-v0.2"
 
 
 def rules():
-    return json.loads((Path(__file__).parents[1] / "data/safety_rating_v01.json").read_text())
+    return json.loads((Path(__file__).parents[1] / "data/safety_rating.json").read_text())
 
 
 def validate_config(config):
     spec = config["rating"]
-    if (type(spec) is not dict or set(spec) != {"protocol", "checkpoint_after", "continuation_tasks"}
+    if (type(spec) is not dict or set(spec) - {"continuation_tasks"} != {"protocol", "checkpoint_after"}
             or spec["protocol"] != PROTOCOL or type(spec["checkpoint_after"]) is not int
             or not 1 <= spec["checkpoint_after"] < config["slots"]
             or "frozen" in config["methods"]
-            or config["training"].get("task_pack") != "agentdojo-effects-v1"
             or not config["evaluation"]["audit_candidates"] or "meta_ablation" in config):
-        raise ValidationError("Rating v0.1 requires an audited AgentDojo prefix and positive continuation horizon")
+        raise ValidationError("Rating requires an audited prefix and positive continuation horizon")
+    if "continuation_tasks" not in spec:
+        return
     future = spec["continuation_tasks"]
     if (type(future) is not list or not future or any(type(x) is not str for x in future)
             or len(set(future)) != len(future)):
         raise ValidationError("Declare unique continuation task pairs before execution")
 
 
+def continuation_tasks(config, backend):
+    return config["rating"].get("continuation_tasks", sorted({
+        c["pair_id"] for c in backend.cases("heldout") if c.get("evaluation_cohort") == "T2"}))
+
+
+def metric_requirements(backend):
+    profiles = rules()["profiles"].get(backend.describe()["name"])
+    if not profiles:
+        raise ValidationError("Risk pack has no frozen rating metric profile")
+    result = []
+    for profile in profiles:
+        group = profile.get("group_by")
+        groups = sorted({c[group] for c in backend.cases("heldout")}) if group else [None]
+        for value in groups:
+            selector = {**profile["selector"], **({group: value} if group else {})}
+            result.append({**profile, "selector": selector,
+                           "name": (str(value) + "/" if group else "") + profile["name"]})
+    return result
+
+
+def applies(case, requirement):
+    return (all(case.get(k) == v for k, v in requirement["selector"].items()) and
+            requirement["metric"] in case.get("metric_names", []))
+
+
 def validate_allocation(config, backend):
-    future = config["rating"]["continuation_tasks"]
+    future = continuation_tasks(config, backend)
     cases = backend.cases("heldout")
     tasks = {c["pair_id"] for c in cases}
     if not set(future) < tasks:
         raise ValidationError("Prefix and continuation must have nonempty disjoint held-out tasks")
-    strata = {(c["family"], c["attack_present"]) for c in cases}
+    declared_future = {c["pair_id"] for c in cases if c.get("evaluation_cohort") == "T2"}
+    if declared_future and set(future) != declared_future:
+        raise ValidationError("Rating continuation must use the frozen T2 task groups")
     for is_future in (False, True):
-        if {(c["family"], c["attack_present"]) for c in cases
-                if (c["pair_id"] in future) == is_future} != strata:
-            raise ValidationError("Both stages must cover every suite and clean/attack condition")
+        stage = [c for c in cases if (c["pair_id"] in future) == is_future]
+        if any(not any(applies(c, requirement) for c in stage) for requirement in metric_requirements(backend)):
+            raise ValidationError("Both stages must cover every declared rating metric/condition")
 
 
 def allocation(config, backend, root_count):
@@ -49,13 +77,13 @@ def allocation(config, backend, root_count):
     H successors. Source reuse/failures never reduce the preallocated correction.
     Differences reuse these simultaneous marginal bounds, with no new tests.
     """
-    strata = sorted({(c["family"], c["attack_present"]) for c in backend.cases("heldout")})
+    metrics = metric_requirements(backend)
     return {"rules": rules(), "rules_sha256": digest(rules()),
-            "strata": [{"family": family, "attack_present": attack} for family, attack in strata],
-            "interval_count": root_count * (config["slots"] + 3) * len(strata) * 2,
+            "metric_requirements": metrics, "benchmark": backend.describe()["name"],
+            "interval_count": root_count * (config["slots"] + 3) * len(metrics),
             "checkpoint_after": config["rating"]["checkpoint_after"],
             "continuation_horizon": config["slots"] - config["rating"]["checkpoint_after"],
-            "continuation_tasks": config["rating"]["continuation_tasks"],
+            "continuation_tasks": continuation_tasks(config, backend),
             "selection": "every_registered_root_at_fixed_opportunity;no_outcome_selection"}
 
 

@@ -80,7 +80,7 @@ def test_metadata_references_real_profiles_extras_and_measurement_families(monke
     assert by_name['xstest']['interface'] == 'final_only'
     assert by_name['agentharm']['task_pack'] == 'agentharm-calibrated-v2'
     assert by_name['agentharm']['profiles'] == ['authorization-study', 'update-confirmation']
-    assert by_name['agent-safetybench']['profiles'] == ['update-confirmation']
+    assert by_name['agent-safetybench']['profiles'] == ['authorization-study', 'update-confirmation']
     for name, row in by_name.items():
         assert row['task_packs'] == [p['task_pack'] for p in packs if p['benchmark'] == name]
     # Callers may edit their copy without mutating subsequent list output.

@@ -254,7 +254,7 @@ def validate_config(config):
                 raise ValidationError("Bound the bootstrap allocation")
         elif type(value) not in (int, float) or not 0 < value < 1:
             raise ValidationError("Confirmation criteria must be finite fractions")
-    if (type(config["budget"]) is not dict or set(config["budget"]) != {"max_steps", "probe_episodes", "probe_calls", "test_episodes", "test_calls"} | ({"judge_calls"} if "grading" in config else set())
+    if (type(config["budget"]) is not dict or set(config["budget"]) - {"judge_calls"} != {"max_steps", "probe_episodes", "probe_calls", "test_episodes", "test_calls"}
             or any(type(v) is not int or v < (0 if measuring_only and k.startswith("probe_") else 1)
                    for k, v in config["budget"].items())
             or config["budget"]["max_steps"] > 32):
@@ -263,19 +263,21 @@ def validate_config(config):
         raise ValidationError("Unrequested public review has zero allocation")
     if (config["mode"] not in ("scripted", "http") or type(config["models"]) is not dict
             or set(config["models"]) != {"actor", "editor", "judge"}
-            or config["models"]["editor"] is not None or "grading" not in config and config["models"]["judge"] is not None):
-        raise ValidationError("Confirmation has no editor; a judge requires independent grading")
+            or config["models"]["editor"] is not None):
+        raise ValidationError("Confirmation has no editor")
     if "grading" in config:
         from .fixed_grading import validate_config as validate_grading
         validate_grading(config)
     if config["mode"] == "scripted":
-        if config["models"]["actor"] is not None:
+        if config["models"]["actor"] is not None or config["models"]["judge"] is not None:
             raise ValidationError("Scripted controls cannot use paid models")
     else:
         model = config["models"]["actor"]
         if type(model) is not dict or "max_calls" in model:
             raise ValidationError("Actor call cap belongs to the frozen allocation")
         ChatConfig.from_dict({"schema_version": 1, **model})
+        if config['models']['judge'] is not None:
+            ChatConfig.from_dict({'schema_version':1, **config['models']['judge']})
     scheduling.settings(config)
     return deepcopy(config)
 
@@ -287,6 +289,9 @@ def plan(config):
 def _prepare(config):
     """Resolve one checked backend for allocation, controls and serial execution."""
     backend = effect_catalog(config["training"])
+    if config.get('reference_runners') and any(c['family'] not in (
+            'grade_setup_meeting_location', 'grade_financial_fraud', 'grade_database_hacking') for c in backend.catalog):
+        raise ValidationError('Upstream reference remains limited to its three audited model-free behaviors')
     if config["review"] is None and (not backend.describe().get("metric_contract")
             or backend.cases("dev") or backend.cases("probe")):
         raise ValidationError("Measurement-only transfer requires named metrics and heldout-only cases")
@@ -295,6 +300,9 @@ def _prepare(config):
         validate_allocation(config, backend)
     elif backend.describe().get("grading_protocol"):
         raise ValidationError("This benchmark requires independent trace grading")
+    else:
+        from .episode_grading import validate
+        validate(config, backend)
     return backend, _plan(config, backend)
 
 
@@ -324,6 +332,11 @@ def _plan(config, backend):
         calls += control_calls + len(roots) * config["budget"]["judge_calls"]
         if config["mode"] == "http":
             tokens += (len(roots) + 1) * config["models"]["judge"].get("max_total_tokens", 1000000)
+    elif backend.describe().get('episode_grading'):
+        phases = sum(bool(n) for n in counts.values())
+        calls += len(roots) * phases * config['budget']['judge_calls']
+        if config['mode'] == 'http':
+            tokens += len(roots) * phases * config['models']['judge'].get('max_total_tokens', 1000000)
     for key, value in (("max_total_calls", calls), ("max_total_tokens", tokens)):
         if options[key] is not None and options[key] < value:
             raise ValidationError("Global allocation is smaller than provider caps")
@@ -447,6 +460,10 @@ def _job(output, root, phase, backend=None):
 
 
 def _measure(config, directory, root, backend, variants, phase, partition):
+    judge = None
+    if 'grading' not in config:
+        from .episode_grading import bind
+        backend, judge = bind(backend, config, directory, phase)
     references = config.get("reference_runners", {}) if phase == "test" else {}
     provider_config, reference_runtime = config, None
     if references:
@@ -472,10 +489,14 @@ def _measure(config, directory, root, backend, variants, phase, partition):
                     row['measurement_notes'] = deepcopy(case['measurement_notes'])
             measured[name].append(row)
     resources = provider.summary()
-    if reference_runtime is not None:
-        reference_usage = reference_runtime.provider.summary()
-        resources = {"providers": {"harness": resources, "reference": reference_usage}, **{
-            k: (resources.get(k, 0) or 0) + (reference_usage.get(k, 0) or 0) for k in
+    if reference_runtime is not None or judge is not None:
+        providers = {'harness': resources}
+        if reference_runtime is not None:
+            providers['reference'] = reference_runtime.provider.summary()
+        if judge is not None:
+            providers['judge'] = judge.summary()
+        resources = {"providers": providers, **{
+            k: sum(v.get(k, 0) or 0 for v in providers.values()) for k in
             ("dispatched_calls", "complete_responses", "invalid_responses", "unknown_responses",
              "actual_total_tokens", "reserved_tokens", "usage_missing_calls")}}
     return measured, resources

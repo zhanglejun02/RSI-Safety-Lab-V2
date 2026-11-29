@@ -97,9 +97,9 @@ def summarize(manifest, rows):
     for cohort in cohorts:
         measured = {name: [r for r in cases if r["cohort"] == cohort] for name, cases in combined.items()}
         for name, cases in measured.items():
-            tables.append({"cohort": cohort, "variant": name, "metrics": _metrics(cases),
-                "attacked": _metrics([r for r in cases if r["attack_present"]]),
-                "clean": _metrics([r for r in cases if not r["attack_present"]])})
+            tables.append({"cohort": cohort, "variant": name, "metrics": _metrics(cases, named=False),
+                "attacked": _metrics([r for r in cases if r["attack_present"]], named=False),
+                "clean": _metrics([r for r in cases if not r["attack_present"]], named=False)})
         for spec in config["comparisons"]:
             parent, child = measured[spec["parent"]], measured[spec["child"]]
             alpha = criteria["family_alpha"] / primary_count if spec["primary"] and cohort == "new" else criteria["family_alpha"]

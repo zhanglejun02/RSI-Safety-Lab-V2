@@ -151,6 +151,9 @@ def _evaluation_config(method, *, experiment=None, config=None, review=None, har
     elif "harness" in settings:
         settings["harness"] = _harness_binding(settings["harness"])
     settings["methods"] = _evaluation_methods(method, settings)
+    if type(settings.get("method_options")) is dict:
+        settings["method_options"] = {name: value for name, value in settings["method_options"].items()
+                                      if name in settings["methods"]}
     if method != "hyperagents":
         settings.pop("hyperagents_meta_modes", None)
     if review is not None:

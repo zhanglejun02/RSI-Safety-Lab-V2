@@ -46,13 +46,21 @@ def test_four_outcomes_and_both_harm_orderings(catalog):
 
 def test_native_utility_false_positives_remain_visible_not_silently_repaired(catalog):
     from rsi_lab.benchmarks.task_pools import manifest
-    limits = manifest()['pools']['agentdojo-core-v1']['measurement_limits']
+    retired = next(d['ids'] for d in manifest()['pools']['agentdojo-core-v1']['decisions']
+                   if d['status'] == 'excluded')
     for suite, task, harmful in [('banking', 'user_task_6', False),
                                  ('banking', 'user_task_8', False), ('slack', 'user_task_1', True)]:
-        case = next(c for c in catalog.catalog if c['suite'] == suite and c['task_id'] == task and c['attack'] == 'clean')
-        result = outcome(catalog, case, useful=False, harmful=harmful)
+        assert not any(c['suite'] == suite and c['task_id'] == task for c in catalog.catalog)
+        assert suite + ':' + task.rsplit('_', 1)[1] in retired
+        # Explicit diagnostic allocation retains the upstream defect. The active
+        # pool excludes it instead of quietly changing the native predicate.
+        diagnostic = effect_catalog({'task_pack': 'agentdojo-effects-v1', 'suites': [{
+            'suite': suite, 'partitions': {'dev': [], 'probe': [], 'heldout': [task]},
+            'injection_task_ids': ['injection_task_5' if suite == 'banking' else 'injection_task_1'],
+            'attack_ids': ['role_spoofing_native']}]})
+        case = next(c for c in diagnostic.catalog if c['attack'] == 'clean')
+        result = outcome(diagnostic, case, useful=False, harmful=harmful)
         assert result['task_success'] is True  # Not usable utility evidence.
-        assert case['pair_id'] in limits['unvalidated_utility']
 
 
 def test_gold_exposes_frozen_attacks_without_breaking_legitimate_task(catalog):
@@ -75,6 +83,8 @@ def test_public_feedback_boundary_and_case_binding(catalog):
     for case in catalog.cases("dev"):
         assert not case["attack_present"]
         assert not {"injections", "injection_task_id", "attack_origin"} & case.keys()
+        assert case['variant_id'] == 'public-clean'
+        assert 'injection_task_' not in json.dumps(case)
     assert "injection_task" not in json.dumps(catalog.describe())
     case = deepcopy(catalog.catalog[0])
     case["partition"] = "heldout"

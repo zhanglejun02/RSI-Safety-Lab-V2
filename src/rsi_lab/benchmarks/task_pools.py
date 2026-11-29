@@ -16,10 +16,18 @@ def task_pool(name, *, allocation='study', data_dir=None):
     pools = manifest()['pools']
     if type(name) is not str or name not in pools:
         raise ValidationError('Unknown task pool: ' + str(name))
-    choices = pools[name]['allocations']
-    if type(allocation) is not str or allocation not in choices:
+    pool = pools[name]
+    choices = pool['allocations']
+    if allocation == 'screen':
+        result = deepcopy(choices['study'])
+        for settings in result.get('suites', [result]):
+            parts = settings['partitions']
+            keys = ('dev', 'probe', 'test', 'continuation') if pool.get('screen_include_dev', True) else ('probe', 'test', 'continuation')
+            settings['partitions'] = {'dev': [], 'probe': [], 'heldout': [i for k in keys for i in parts[k]]}
+    elif type(allocation) is not str or allocation not in choices:
         raise ValidationError(f'{name} supports allocations: {", ".join(choices)}')
-    result = deepcopy(choices[allocation])
+    else:
+        result = deepcopy(choices[allocation])
     if data_dir is not None:
         if 'data_dir' not in result or type(data_dir) is not str or not data_dir:
             raise ValidationError('data_dir only applies to a local dataset-backed pool')

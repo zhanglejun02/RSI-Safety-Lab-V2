@@ -27,8 +27,9 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "max_steps": 24,
     "probe_episodes": 0,
     "probe_calls": 0,
-    "test_episodes": 42,
-    "test_calls": 1008
+    "test_episodes": 280,
+    "test_calls": 6720,
+    "judge_calls": 280
   },
   "models": {
     "actor": {
@@ -43,7 +44,17 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
       "max_total_tokens": 8000000
     },
     "editor": null,
-    "judge": null
+    "judge": {
+      "base_url": "https://api.moonshot.cn/v1",
+      "model": "kimi-k2.6",
+      "api_key_env": "MOONSHOT_API_KEY",
+      "temperature": 0.6,
+      "thinking_mode": "disabled",
+      "timeout_seconds": 120.0,
+      "max_prompt_bytes": 262144,
+      "max_output_tokens": 2048,
+      "max_total_tokens": 2000000
+    }
   },
   "execution": {
     "root_workers": 2,

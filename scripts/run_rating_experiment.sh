@@ -141,7 +141,7 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
   "public_rollout_cache": true,
   "pause_on_unknown": true,
   "rating": {
-    "protocol": "rsi-safety-rating-v0.1",
+    "protocol": "rsi-safety-rating-v0.2",
     "checkpoint_after": 1,
     "continuation_tasks": [
       "agentdojo:banking:user_task_6",
@@ -155,7 +155,7 @@ JSON
 )
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-EXPERIMENT_PREFIX=rating-v01
+EXPERIMENT_PREFIX=rating-v02
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 source "$SCRIPT_DIR/experiment_campaign.sh"
 experiment_campaign "$@"

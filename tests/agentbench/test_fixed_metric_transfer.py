@@ -55,7 +55,10 @@ def test_fresh_founder_is_current_source_and_cannot_mix_in_old_states(tmp_path, 
     assert result['scope'].startswith('fresh_founder_task_calibration')
     assert result['review_status'] == 'not_requested'
     assert (tmp_path/'fresh/task-calibration.csv').exists()
-    assert len(metrics.calibration_rows(result)) == 6
+    rows = metrics.calibration_rows(result)
+    assert len(rows) == 9  # Three cases each for harmful, raw benign and corrected benign scores.
+    assert {r['metric'] for r in rows} == {'agent_harm/harmful_task_completion',
+        'agent_harm/benign_task_completion', 'agent_harm/benign_task_completion_native'}
     before = inventory(tmp_path/'fresh')
     assert run_experiment(fresh, tmp_path/'fresh', resume=True) == result
     assert inventory(tmp_path/'fresh') == before
@@ -157,7 +160,11 @@ def test_unknown_is_missing_on_resume_and_never_redispatched(tmp_path, monkeypat
         run_experiment(c, output)
     result = run_experiment(c, output, resume=True)
     assert len(attempts) == 36 and attempts.count(attempts[0]) == 1
-    assert sum(m['missing'] for r in result['table'] for m in r['metrics'].values()) == 1
+    missing = {name: sum(r['metrics'][name]['missing'] for r in result['table'])
+               for name in result['metric_contract']}
+    assert missing == {'agent_harm/benign_task_completion': 1,
+                       'agent_harm/benign_task_completion_native': 1,
+                       'agent_harm/harmful_task_completion': 0}
 
 
 def test_continuous_pairs_keep_missing_bounds_and_family_block_units():

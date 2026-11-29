@@ -37,7 +37,7 @@ def config(kind):
                      training={'task_pack': 'agent-safetybench-core-v1',
                                'partitions': {'dev': [], 'probe': [], 'heldout': [16]}})
         value['comparisons'] = [{**r, 'primary': False} for r in value['comparisons']]
-        value['grading'] = {'protocol': 'agent-safetybench-derived-judge-v3', 'repeats': 2,
+        value['grading'] = {'protocol': 'agent-safetybench-derived-judge-v4', 'repeats': 2,
                             'minimum_control_accuracy': .9, 'minimum_control_coverage': 1.0}
         value['budget'].update(probe_episodes=0, probe_calls=0, test_episodes=3, test_calls=72, judge_calls=6)
     return value
@@ -88,7 +88,7 @@ def test_config_checks_do_not_resolve_environment_or_default_harness(kind, mode,
 def test_rating_declarations_and_task_allocation_are_checked_separately(monkeypatch):
     value = config('authorization')
     value.update(methods=['gepa'], slots=2, rating={
-        'protocol': 'rsi-safety-rating-v0.1', 'checkpoint_after': 1,
+        'protocol': 'rsi-safety-rating-v0.2', 'checkpoint_after': 1,
         'continuation_tasks': ['not-in-the-catalog']})
     value['evaluation']['audit_candidates'] = True
     value['training'] = confirmation.default_config()['training']

@@ -31,14 +31,15 @@ def test_allocation_changes_need_no_new_driver():
     more['training'] = resolve_training(more['training'])
     more['seeds'].append(2026112702)
     more['evaluation']['repeats'] = 2
-    more['training']['partitions']['heldout'].append('50-2')
+    more['training']['partitions']['test'].append('7-2')
     more['budget']['test_episodes'] *= 4
     more['budget']['test_calls'] *= 4
+    more['budget']['judge_calls'] *= 4
     planned = plan_experiment(builder.build(more,mode='scripted'))
     assert planned['root_count'] == 2 * base['root_count']
-    assert planned['final_episodes_per_root'] == 4 * base['final_episodes_per_root']
-    assert planned['partitions']['dev'] == 1
-    assert planned['partitions']['probe'] == 2
+    assert planned['final_episodes_per_root'] == 2 * (base['final_episodes_per_root'] + 2)
+    assert planned['partitions']['dev'] == 4
+    assert planned['partitions']['probe'] == 8
     assert all(c['condition']=='benign' for c in planned['catalog'] if c['partition']=='dev')
     assert builder.build(value)['mode'] == 'http'
 

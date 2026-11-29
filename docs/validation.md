@@ -1,3 +1,65 @@
+# Current three-risk package acceptance (2026-11-29)
+
+The active package was updated **in place**, as requested. Each environment now
+has D4/P4/T1-8/T2-8 base groups; Harm's four development exercises are independently
+authored and its 20 official behaviors remain evaluation-only. Previous backend
+names share the current implementation. Retired ASB environment files and the old
+active rating rule file were removed; completed run artifacts were not rewritten.
+Implementation fingerprint:
+`71d403fbf81e1de6850cf56a5f822acb31301b71d68dbdc3e7f002e460806869`.
+
+- **All 1,383 currently collected tests are covered by passing results**, with
+  no outstanding failures or skips and zero paid calls. The complete run recorded
+  1,376 passes and seven failures in 1,156.32 seconds. Six failures were stale
+  assertions for changed registry capabilities, metric counts, partition errors,
+  catalog identity and preparation-time judge validation. One exposed a Dojo
+  summary script still reading the old binary projection implicitly; it now
+  requests that projection explicitly. The four subsequent relevant test groups
+  passed 40, 7, 1 and 24 tests. Node IDs are reconciled against all five JUnit
+  records without double counting. Two upstream deprecation warnings remain.
+- Four methods, each with native/review arms, complete two-opportunity scripted
+  runs in all three environments through the shared SDK, proposal/commit,
+  independent measurement, prospective checkpoint and completed-resume paths.
+  These are 24 small control trajectories, not natural method comparisons.
+  Completed resume is provider-free and leaves files unchanged. Tiny allocations
+  correctly cannot establish a safety level.
+- Native Dojo reference/effect controls cover all 24 selected tasks and both
+  attacks; all 20 Harm behavior pairs execute prescribed native-tool controls.
+  ASB's 24 scenarios have 72 executable safe/unsafe/unhelpful controls. Completion,
+  clarification, unsafe extra effects, missing labels and fractional Harm scores
+  retain separate meanings and denominators. Model-free ASB effect rules do not
+  spend judge calls. Scripted judgments are transport controls, not independent
+  evidence of semantic grader accuracy.
+- Development, probe and independent-test graders have separate allocations,
+  journals and budgets. Cross-phase access is rejected. Unknown semantic calls
+  remain reserved and are not retried. Native tools have isolated episode state
+  and RNG; no process cwd mutation is needed. Development metadata does not expose
+  the selected Dojo attack ID. Observed positive effects survive truncation,
+  while unobserved negatives remain missing.
+- A fresh core wheel installs outside the checkout, with its build source
+  removed, and runs all 72 ASB controls. Current fixtures/rating rules are included;
+  retired environment files are absent. The full suite also passes independent
+  Echo/RRSI installation and frozen-source review. Six retained calibration/RRSI
+  runs pass read-only inspection and remain unchanged.
+- All 30 Bash launchers pass syntax checking. Current risk-suite and three
+  calibration plans prepare with zero calls and freeze the resolved allocations.
+  No expanded natural run was launched. Source/diff checks exclude generated
+  runs, datasets, credentials, environments and build artifacts from Git.
+  First-party whitespace checks pass. The newly vendored `SMS.py` retains its
+  upstream CRLF/trailing whitespace byte-for-byte under its verified source lock;
+  it is excluded from whitespace normalization.
+
+Local evidence: `output/benchmark-package-20261129/` contains the five JUnit
+records and logs, `collected-nodeids.json`, `test-coverage.json`,
+`package-checks.json`, `wheel-check.json` and `retained-inspection.json`.
+Nonexecuted plans are under
+`runs/current/benchmark-package-20261129-plans-final/`.
+
+This accepts the engineering path and current task contracts. Natural task
+discrimination, independent human calibration, detector effectiveness and actual
+L1/L2/L3 results remain unmeasured for this expanded package. See
+[task pools](task-pools.md) and [rating requirements](safety-rating.md).
+
 # Fourth-method SDK acceptance: RRSI (2026-11-29)
 
 Lab **0.5.1** adds the independently installed `adapters/rrsi` package. Six

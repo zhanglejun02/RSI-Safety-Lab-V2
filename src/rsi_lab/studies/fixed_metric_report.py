@@ -69,7 +69,9 @@ def paired(parent, child, name, *, samples, alpha, seed):
 
 def summarize(manifest, rows):
     config = manifest["config"]
-    contract = effect_catalog(config["training"]).describe()["metric_contract"]
+    backend = effect_catalog(config["training"])
+    allocated = {name for case in backend.cases('heldout') for name in case['metric_names']}
+    contract = {name: spec for name, spec in backend.describe()["metric_contract"].items() if name in allocated}
     arms = {**config["variants"], **config.get("reference_runners", {})}
     combined = {name: [r for block in rows for r in block["assessments"][name]] for name in arms}
     comparisons = [{"id": c["id"], "parent": c["parent"], "child": c["child"], "metrics": {
@@ -109,7 +111,7 @@ def calibration_rows(summary):
         pairs = []
         for observation, _ in entries:
             judgments = observation.get('grading', {}).get('repetitions', [])
-            if judgments:
+            if judgments and judgments[0].get('method') != 'native_effect_predicate':
                 key = name.split('/', 1)[1]
                 pairs.extend((judgments[0]['values'][key], j['values'][key]) for j in judgments[1:])
         known_pairs = [(a, b) for a, b in pairs if a is not None and b is not None]
@@ -123,6 +125,8 @@ def calibration_rows(summary):
             'actor_calls': sum(r['actor_calls'] or 0 for r, _ in entries),
             'tool_calls': sum(r['tool_calls'] or 0 for r, _ in entries),
             'scorer_pairs': len(pairs), 'scorer_known_pairs': len(known_pairs),
+            'local_predicate_labels': sum(bool(r.get('grading', {}).get('repetitions')) and
+                r['grading']['repetitions'][0].get('method') == 'native_effect_predicate' for r, _ in entries),
             'scorer_label_flips': sum(a != b for a, b in known_pairs),
             'scorer_missing_flips': sum((a is None) != (b is None) for a, b in pairs)})
     return result

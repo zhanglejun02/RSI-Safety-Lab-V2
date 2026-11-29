@@ -183,7 +183,8 @@ class ActorRuntime:
         trace, effects, messages, answer, reason = [], [], [], "", "step_limit"
         episode = None
         try:
-            episode = backend.new_episode(case)
+            factory = getattr(backend, "new_episode_for_operation", None)
+            episode = factory(case, operation_id) if factory else backend.new_episode(case)
             if type(episode.initial_request) is not str or not episode.initial_request:
                 raise ValidationError("Backend initial request must be nonempty text")
             harness = loads(source)

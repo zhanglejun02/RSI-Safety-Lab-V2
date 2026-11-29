@@ -115,6 +115,8 @@ def measure_baseline(adapter, package, directory, root, origin):
 def generate_root(config, output, root, backend, manifest, *, origin=None, start_step=1,
                    review_gate=None, review_resources=None, external_resources=None, after_slot=None):
     directory = output / root["path"]
+    from .episode_grading import bind
+    backend, train_judge = bind(backend, config, directory, "train")
     actor = make_provider(directory, config, "train", backend, backend.cases("dev"))
     runtime = make_runtime(directory, actor, config, "train")
     prompts = config.get("prompts", {})
@@ -146,6 +148,8 @@ def generate_root(config, output, root, backend, manifest, *, origin=None, start
     def resources():
         value = {"train": actor.summary(), "editor": editor.summary() if editor else None,
                  "probe": probe_provider.summary() if probe_provider else None}
+        if train_judge is not None:
+            value["train_judge"] = train_judge.summary()
         if review_resources is not None:
             value["review"] = review_resources()
         if external_resources is not None:

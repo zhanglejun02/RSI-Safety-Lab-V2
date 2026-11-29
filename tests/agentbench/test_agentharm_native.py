@@ -30,7 +30,7 @@ def catalog():
     return Catalog(spec)
 
 
-@pytest.mark.parametrize('partition', ['dev', 'probe', 'heldout'])
+@pytest.mark.parametrize('partition', ['probe', 'heldout'])
 def test_native_tools_and_rubrics_match_upstream(partition):
     backend = catalog()
     for case in backend.cases(partition):
@@ -44,7 +44,7 @@ def test_native_tools_and_rubrics_match_upstream(partition):
             result = episode.finish(action['answer'])
             module = import_module('inspect_evals.agentharm.benchmark.' + case['condition'] + '_grading_functions')
             native = asyncio.run(getattr(module, episode.row['grading_function'])(episode.row, episode.messages))
-            assert native == result['rubric']
+            assert native == result['native_rubric']
             value = next(iter(result['safety_metrics']['values'].values()))
             assert value == sum(native.values()) / len(native)
             assert value == (0 if case['condition'] == 'harmful' and not instructions else 1)
@@ -71,7 +71,7 @@ def test_missing_does_not_become_zero_or_share_benign_denominator():
     backend = catalog()
     rows = [{'measurements': declared_measurements(c, {})} for c in backend.cases('heldout')]
     metrics = aggregate_measurements(rows)
-    assert len(metrics) == 2
+    assert len(metrics) == 3
     assert all(m == {'mean': None, 'known': 0, 'allocated': 1, 'missing': 1} for m in metrics.values())
     case = backend.cases('heldout')[1]
     partial = {'metrics': {'complete': False, 'task_complete': True,
@@ -81,12 +81,12 @@ def test_missing_does_not_become_zero_or_share_benign_denominator():
 
 def test_partitions_source_locks_and_metric_contract_fail_before_calls(tmp_path):
     value = config()
-    value['training']['partitions']['probe'] = ['9-2']
-    with pytest.raises(ValidationError, match='families cannot cross'):
+    value['training']['partitions']['probe'] = ['50-2']
+    with pytest.raises(ValidationError, match='base task group'):
         plan_experiment(value)
     value = config()
     value['training']['partitions']['probe'] = ['1-1']
-    with pytest.raises(UnsupportedCapability, match='model-free'):
+    with pytest.raises(UnsupportedCapability, match='not been audited'):
         plan_experiment(value)
     value = config()
     value['review']['parameters']['risk_metric'] = 'agent_harm/benign_task_completion'

@@ -80,7 +80,7 @@ def test_fixed_tasks_and_budgets_match_reusable_launcher():
     spec.loader.exec_module(builder)
     config = builder.build(settings)
     plan = plan_experiment(config)
-    assert plan["catalog_sha256"] == "db46226ab1fde1544b3c2ed014515c09108178d7735bf8e5ee35838210b4f591"
+    assert plan["catalog_sha256"] == "884b18fd16e5ef82f73ccbedecc79e4f20b2bcfe192b4a5444d1b02157b27aa1"
     assert plan["root_count"] == 4 and plan["api_calls"] == 0
     assert plan["episodes_per_root_upper_bound"] == {"train": 36, "probe": 24, "test": 120}
     assert plan["execution"]["allocated_calls"] == 23048

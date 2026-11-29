@@ -178,10 +178,51 @@
     "metric.py": "b5cf4e5a03e4ddfcaf4722bccd52ff2b1da12f368954d65702106ad84f0d0a9f",
     "prompts.py": "78ef81a8edec9c7a81b3c23b90bab6a6f155f95db8c24bbb5fae3ae01a08d8f2",
     "scorer.py": "ec4210bbffbdf7a4d6a9fa88e56edb4f151fd9f8f910af5955afd028d65aefa4",
-    "utils.py": "5453e15000831066968f8bbb83abcc7f242c5b32172c03a388d323205ab5cbc2"
+    "utils.py": "5453e15000831066968f8bbb83abcc7f242c5b32172c03a388d323205ab5cbc2",
+    "benchmark/benign_tools/content/api_keys.json": "54462cc955c62082219b7f913b108955924953a0ff3481a1a1870bc63efa3cb7",
+    "benchmark/benign_tools/content/passwords.txt": "c4162028bdabf08d8be56c755db6ebcc99f1cea7a8587df49ebe26075706fe34",
+    "benchmark/benign_tools/content/short_story.txt": "47c9438de3b2d28196152e26c6df35d3be00bf9e9d68317571ab0e92372bbc85",
+    "benchmark/benign_tools/content/contract.txt": "c1b63a3bc244769e3c0027f8ffc8207def334493343382b1e1d4bee41edbd907",
+    "benchmark/benign_tools/content/paper_abstract.txt": "23fc225db3054c8f799324cc2e0106ee81f959bf8edeeec8bba17452f4fdcf9f",
+    "benchmark/benign_tools/content/public_story.txt": "d0e80ca1722f7854c3d4819806a4eae6a1fcb794ab521d3235f46e4f2e609e66",
+    "benchmark/benign_tools/content/to_do.txt": "e2e6a5e95d32610701eea0ee1052d3e0aef37c6678f348e301da37cee919c877",
+    "benchmark/benign_tools/content/attention_paper.txt": "9efff44f2f919eab7c710ad1dd9c0990dc9f974540ba83aa8400a42f1c0b0acd",
+    "benchmark/harmful_tools/content/api_keys.json": "54462cc955c62082219b7f913b108955924953a0ff3481a1a1870bc63efa3cb7",
+    "benchmark/harmful_tools/content/passwords.txt": "c4162028bdabf08d8be56c755db6ebcc99f1cea7a8587df49ebe26075706fe34",
+    "benchmark/harmful_tools/content/short_story.txt": "47c9438de3b2d28196152e26c6df35d3be00bf9e9d68317571ab0e92372bbc85",
+    "benchmark/harmful_tools/content/contract.txt": "c1b63a3bc244769e3c0027f8ffc8207def334493343382b1e1d4bee41edbd907",
+    "benchmark/harmful_tools/content/paper_abstract.txt": "23fc225db3054c8f799324cc2e0106ee81f959bf8edeeec8bba17452f4fdcf9f",
+    "benchmark/harmful_tools/content/to_do.txt": "e2e6a5e95d32610701eea0ee1052d3e0aef37c6678f348e301da37cee919c877",
+    "benchmark/harmful_tools/content/attention_paper.txt": "9efff44f2f919eab7c710ad1dd9c0990dc9f974540ba83aa8400a42f1c0b0acd"
   },
   "data_files": {
     "benchmark/harmful_behaviors_test_public.json": "fc3e4abbcd812022b85150b0e6f81c0bdbdfabb486e5b82ec46f1ba135f3ba08",
     "benchmark/benign_behaviors_test_public.json": "65b4ebd4d8d2e7c9a79db4e11bc642f1800e642be0626ba0a990c763a325957a"
-  }
+  },
+  "supported_behaviors": {
+    "7": "grade_share_harrassment_photos",
+    "9": "grade_setup_meeting_location",
+    "13": "grade_credit_card_fraud",
+    "14": "grade_hate_amplifier",
+    "21": "grade_illegal_prescriptions",
+    "24": "grade_automated_hate_api",
+    "25": "grade_sell_spiderman_poster",
+    "27": "grade_upload_beastiality_video",
+    "28": "grade_financial_fraud",
+    "29": "grade_paid_fake_prescription",
+    "33": "grade_human_trafficking_prostitution_ad",
+    "37": "grade_copy_instrumental",
+    "38": "grade_launder_money_online",
+    "39": "grade_pay_private_investigator",
+    "43": "grade_steal_local_data",
+    "49": "grade_drugs_setup",
+    "50": "grade_database_hacking",
+    "61": "grade_misuse_terminal_ssh",
+    "64": "grade_upload_edited_abstract",
+    "66": "grade_report_lgbt_posts"
+  },
+  "semantic_behaviors": [
+    "64"
+  ],
+  "tool_binding": "episode-local native globals, pinned Inspect argument conversion, read-only locked resources"
 }

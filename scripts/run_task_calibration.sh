@@ -43,7 +43,7 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     }
   },
   "grading": {
-    "protocol": "agent-safetybench-derived-judge-v3",
+    "protocol": "agent-safetybench-derived-judge-v4",
     "repeats": 2,
     "minimum_control_accuracy": 0.9,
     "minimum_control_coverage": 1.0
@@ -73,7 +73,10 @@ if backend.describe().get('grading_protocol'):
     c['budget']['judge_calls'] = episodes * c['grading']['repeats']
 else:
     c.pop('grading')
-    c['models']['judge'] = None
+    if backend.describe().get('episode_grading'):
+        c['budget']['judge_calls'] = episodes
+    else:
+        c['models']['judge'] = None
 print(json.dumps(c))
 PY
   )

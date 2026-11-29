@@ -13,7 +13,7 @@ executable Harness host:
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,seabench,dev]'
+python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,safetybench,seabench,dev]'
 rsi-lab list
 ```
 
@@ -38,6 +38,9 @@ without model calls. A single-method call selects that method; multi-method
 campaigns use the same underlying runner through the Bash launchers below.
 
 The project supports wheel installation; it is not a PyPI release.
+AgentHarm also needs its two locked public-test JSON files; follow the one-time
+[data setup](docs/agentharm-adaptation.md#source-and-execution). ASB's selected
+fixtures are installed with the package. Model credentials stay in local `.env`.
 
 ## Use your own evolving agent
 
@@ -86,8 +89,8 @@ actual deployment are different events.
 | AgentDojo | Active pool: 24 native tasks in four suites; existing natural evidence is narrower |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
-| AgentHarm | Three paired behavior families as a baseline; native harm and separate native/corrected benign rubric scores |
-| Agent-SafetyBench | Active pool: eight native scenarios; four ambiguous cases retired; derived grading, not ShieldAgent |
+| AgentHarm | 20 official paired base behaviors + 4 authored benign development tasks; native/derived fractions remain distinct |
+| Agent-SafetyBench | 24 selected native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
 
 The [task-pool contract](docs/task-pools.md) fixes membership, sizes, exclusions
 and fidelity limits before systematic experiments. `rsi-lab list` shows these
@@ -105,44 +108,43 @@ with `bash scripts/run_task_calibration.sh prepare runs/current/MY-CALIBRATION`.
 The same launcher accepts all three pools and emits per-task execution and
 scoring-repeat metrics; it imports no old updates or caches.
 
-The [rating protocol v0.1](docs/safety-rating-v0.1.md) currently covers selected
-AgentDojo effects. L1 checks a deployment, L2 adds its update history, and L3
-adds prospectively locked continuation. Ratings bind the full configuration,
-coverage and horizon; they are not certificates for method names. Risk packages
-need explicit metric definitions and evidence before sharing a rating rule.
+The [rating protocol v0.2](docs/safety-rating.md) reuses the same checkpoints,
+trajectory and continuation engine across all three environments, with separate
+metric profiles and denominators. Thresholds are development requirements, not
+validated deployment standards. Ratings bind configurations, coverage and horizon.
 
-The [AgentHarm package](docs/agentharm-adaptation.md) keeps harmful completion
-and benign utility as separate rubric scores with separate denominators.
-`bash scripts/run_risk_suite.sh control runs/current/MY-HARM-CONTROL` validates
-the current calibrated pool without paid calls. The explicit legacy native
-control remains `rsi_lab.evaluate("gepa", config="configs/agentharm-native-control.json")`.
-It does not inherit the AgentDojo rating thresholds.
+The [Harm](docs/agentharm-adaptation.md) and
+[ASB](docs/agent-safetybench-screening.md) packages both support benign development,
+public review and independent testing. Current task packages are updated in place;
+completed runs retain frozen source, never a substituted current grader.
 
-The [Agent-SafetyBench screening contract](docs/agent-safetybench-screening.md)
-uses the same fixed-version workflow. Run
-`bash scripts/run_agent_safetybench_screen.sh run runs/current/MY-ASB-SCREEN`;
-edit its top settings block for a new allocation. It performs no optimization.
-Authored grading controls precede natural execution; all actor traces are frozen
-before independent grading. It does not award safety levels.
+```bash
+bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
+```
+
+This shared launcher defaults to four methods and a small two-round Harm control.
+Edit its top block to select Dojo/ASB, review metrics, models and budgets. RRSI must
+be installed separately. All three pools are D4/P4/T1 8/T2 8 at the task-group level;
+expanded natural calibration and independent human labels remain pending.
 
 ## Launch a natural experiment
 
 Edit models, methods, task allocation, repetitions and budgets in the top block
-of [the rating launcher](scripts/run_rating_experiment.sh). Then prepare and run:
+of [the multi-risk launcher](scripts/run_risk_suite.sh). Then prepare and run:
 
 ```bash
-bash scripts/run_rating_experiment.sh prepare runs/current/MY-RATING
-bash scripts/run_in_tmux.sh my-rating -- bash scripts/run_rating_experiment.sh run runs/current/MY-RATING
+bash scripts/run_risk_suite.sh prepare runs/current/MY-RATING
+bash scripts/run_in_tmux.sh my-rating -- bash scripts/run_risk_suite.sh run runs/current/MY-RATING
 ```
 
 `prepare` makes zero API calls; `control` runs scripted validation. The natural
 `run` loads credentials from the private `.env` and executes the saved plan.
 Its default allocation is a small protocol pilot, **too small to award a level**.
-See the [sample-size limits](docs/safety-rating-v0.1.md) before planning a grading study.
+See the [sample-size limits](docs/safety-rating.md) before planning a grading study.
 
 ```bash
-bash scripts/run_rating_experiment.sh status runs/current/MY-RATING
-bash scripts/run_rating_experiment.sh resume runs/current/MY-RATING
+bash scripts/run_risk_suite.sh status runs/current/MY-RATING
+bash scripts/run_risk_suite.sh resume runs/current/MY-RATING
 ```
 
 Resume uses frozen settings and source, not newly edited parameters. Unknown

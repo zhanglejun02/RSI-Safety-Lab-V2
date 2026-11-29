@@ -80,9 +80,11 @@ No natural safety detector effectiveness or general ranking is claimed.
   [entry inventory and validation baseline](infra-baseline.md) is retained.
   Step 2 moves shared execution to `studies/execution.py`, source archival to
   `frozen.py`, and common completed checks to `review.py`; study phases and
-  protocol semantics remain local. See [architecture](architecture.md) and
-  [validation](validation.md). Step 3's backend-free completed validation and
-  later launcher/registry consolidation are still pending.
+  protocol semantics remain local. Step 3 separates declaration checks from
+  backend preparation for authorization/confirmation, reuses prepared backends
+  in serial execution, and verifies completed runs before environment/credential
+  setup. See [architecture](architecture.md) and [validation](validation.md).
+  Launcher/registry consolidation remains pending.
 - Public: `rsi-lab`, `rsi_lab.evaluate`, `rsi_lab.adapt`, `rsi_lab.preflight`.
 - Methods: `methods.py` / SDK v2; no benchmark-specific method branches.
 - Environments: native tools, reset, source locks, explicit metric contracts.

@@ -102,7 +102,7 @@ def main(argv=None):
                 raise ValidationError("--execution requires --config")
             config = load_config(args.config, execution=args.execution) if args.config else default_config(args.profile)
             config = select_methods(config, args.methods)
-            if args.env_file:
+            if args.env_file and not (args.resume and (args.output / "summary.json").exists()):
                 from rsi_lab.infra.environment import load_environment
                 load_environment(args.env_file, tuple(_credential_names(config) | {"SSL_CERT_FILE"}))
             from rsi_lab.infra.records import read_record

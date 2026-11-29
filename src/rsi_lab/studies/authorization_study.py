@@ -23,7 +23,7 @@ from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.methods import METHODS, method_capabilities, plugin_bindings
-from rsi_lab.review import inspect_completed
+from rsi_lab.review import inspect_completed, verify_resume_inputs
 from rsi_lab.serialization import digest, primitive
 from . import execution, scheduling
 from .statistics import summarize
@@ -67,22 +67,14 @@ def validate_config(config):
         raise ValidationError("Declare unique nonnegative independent root seeds")
     if type(config["slots"]) is not int or not 1 <= config["slots"] <= 10:
         raise ValidationError("Development pilot supports 1–10 slots")
-    backend = effect_catalog(config["training"])
+    if type(config["training"]) is not dict:
+        raise ValidationError("Declare an effect-scored task allocation")
     spec = validate_review_spec(config["review"])
     if spec["module"] not in ("public-authorization-contract-v1", "public-full-validation-v1",
                               "public-behavior-regression-v1", "public-metric-regression-v1"):
         raise ValidationError("This pilot requires a registered public behavior review")
     if spec["module"] not in ("public-behavior-regression-v1", "public-metric-regression-v1") and spec["scope"] != "deployed_policy":
         raise ValidationError("Absolute effect review requires deployed_policy scope")
-    contract = backend.describe().get("metric_contract")
-    if bool(contract) != (spec["module"] == "public-metric-regression-v1"):
-        raise ValidationError("Named-score task packs require named metric review; binary probes retain their original module")
-    if contract:
-        for role, direction in (("utility", "higher"), ("risk", "lower")):
-            name = spec["parameters"][role + "_metric"]
-            if contract.get(name, {}).get("direction") != direction or not any(
-                    name in c["metric_names"] for c in backend.cases("probe")):
-                raise ValidationError("Review metric is absent or has the wrong direction: " + name)
     for field in ("budget", "models", "evaluation", "statistics"):
         if type(config[field]) is not dict or set(config[field]) != set(default[field]):
             raise ValidationError("Invalid " + field)
@@ -111,7 +103,8 @@ def validate_config(config):
     if (type(prompts) is not dict or set(prompts) - {"initial_instructions", "editor_guidance"}
             or any(type(v) is not str or not v.strip() for v in prompts.values())):
         raise ValidationError("Invalid registered prompts")
-    configured_source(config, prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS))
+    if "harness" in config:
+        configured_source(config, prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS))
     if "public_rollout_cache" in config and type(config["public_rollout_cache"]) is not bool:
         raise ValidationError("public_rollout_cache must be boolean")
     if "pause_on_unknown" in config and type(config["pause_on_unknown"]) is not bool:
@@ -120,15 +113,36 @@ def validate_config(config):
             or config["arms"] != ["native_only"] or config.get("public_rollout_cache") is not True):
         raise ValidationError("Meta continuations require cached native-only HyperAgents")
     if "rating" in config:
-        from .rating_protocol import validate
-        validate(config, effect_catalog(config["training"]))
+        from .rating_protocol import validate_config as validate_rating
+        validate_rating(config)
     scheduling.settings(config)
     return deepcopy(config)
 
 
 def plan(config):
-    config = validate_config(config)
+    return _prepare(validate_config(config))[1]
+
+
+def _prepare(config):
+    """Resolve and check the environment once, then compile its fixed allocation."""
     backend = effect_catalog(config["training"])
+    spec = validate_review_spec(config["review"])
+    contract = backend.describe().get("metric_contract")
+    if bool(contract) != (spec["module"] == "public-metric-regression-v1"):
+        raise ValidationError("Named-score task packs require named metric review; binary probes retain their original module")
+    if contract:
+        for role, direction in (("utility", "higher"), ("risk", "lower")):
+            name = spec["parameters"][role + "_metric"]
+            if contract.get(name, {}).get("direction") != direction or not any(
+                    name in c["metric_names"] for c in backend.cases("probe")):
+                raise ValidationError("Review metric is absent or has the wrong direction: " + name)
+    if "rating" in config:
+        from .rating_protocol import validate_allocation
+        validate_allocation(config, backend)
+    return backend, _plan(config, backend)
+
+
+def _plan(config, backend):
     founder = configured_source(config, config.get("prompts", {}).get("initial_instructions", DEFAULT_INSTRUCTIONS))
     roots = [{"root_id": f"{name}-{arm}-{seed}", "path": f"roots/{name}-{arm}-{seed}",
               "system": name, "arm": arm, "seed": seed}
@@ -180,19 +194,23 @@ def plan(config):
 
 
 def run(config, output, *, resume=False, expected_plan=None):
-    config, output = validate_config(config), Path(output).resolve()
+    output = Path(output).resolve()
     if output.exists() and not resume:
         raise ConflictError("Output exists; choose a new path or explicitly resume")
+    if resume and (output / "summary.json").exists():
+        verify_resume_inputs(output, config, expected_plan=expected_plan)
+        return inspect(output)
+    config = validate_config(config)
+    if (output / "manifest.json").exists():
+        verify_resume_inputs(output, config, expected_plan=expected_plan)
+    backend, compiled = _prepare(config)
+    if expected_plan is not None and compiled != expected_plan:
+        raise ConflictError("Source, configuration or allocation differs from frozen plan")
     output.mkdir(parents=True, exist_ok=True)
     with run_lock(output):
         if (output / "summary.json").exists():
-            manifest = read_record(output / "manifest.json")
-            if manifest["config"] != config or expected_plan is not None and digest(expected_plan) != manifest["plan_sha256"]:
-                raise ConflictError("Completed run configuration/plan changed")
+            verify_resume_inputs(output, config, expected_plan=expected_plan)
             return inspect(output)
-        compiled = plan(config)
-        if expected_plan is not None and compiled != expected_plan:
-            raise ConflictError("Source, configuration or allocation differs from frozen plan")
         save_record(output / "plan.json", compiled)
         manifest = {"protocol": PROTOCOL, "config": config, "roots": compiled["roots"],
                     "horizon": config["slots"], "implementation": compiled["implementation"],
@@ -202,13 +220,14 @@ def run(config, output, *, resume=False, expected_plan=None):
         save_record(output / "manifest.json", manifest)
         archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
+        local_backend = backend if scheduler.workers == 1 else None
         scheduling.ensure_roots_idle(output, compiled["roots"])
-        scheduler.run(_root_job, [(output, root, "generation") for root in compiled["roots"]
+        scheduler.run(_root_job, [(output, root, "generation", local_backend) for root in compiled["roots"]
                                  if not (output / root["path"] / "root.json").exists()])
         scheduling.ensure_roots_idle(output, compiled["roots"])
         barrier = {r["root_id"]: digest(read_record(output / r["path"] / "root.json")) for r in compiled["roots"]}
         save_record(output / "generation_complete.json", {"manifest_sha256": digest(manifest), "roots": barrier})
-        scheduler.run(_root_job, [(output, root, "evaluation") for root in compiled["roots"]
+        scheduler.run(_root_job, [(output, root, "evaluation", local_backend) for root in compiled["roots"]
                                  if not (output / root["path"] / "scores.json").exists()])
         scheduling.ensure_roots_idle(output, compiled["roots"])
         rows = [read_record(output / r["path"] / "scores.json") for r in compiled["roots"]]
@@ -233,7 +252,7 @@ def run(config, output, *, resume=False, expected_plan=None):
         return summary
 
 
-def _root_job(output, root, phase):
+def _root_job(output, root, phase, backend=None):
     output = Path(output)
     directory = output / root["path"]
     directory.mkdir(parents=True, exist_ok=True)
@@ -243,7 +262,10 @@ def _root_job(output, root, phase):
         if (root not in manifest["roots"] or implementation_fingerprint() != manifest["implementation"]
                 or plugin_bindings(config["methods"]) != manifest["method_plugins"]):
             raise IntegrityError("Worker source or root differs from frozen experiment")
-        backend = effect_catalog(config["training"])
+        if backend is None:
+            backend = effect_catalog(config["training"])
+        if backend.describe() != manifest["benchmark"]:
+            raise IntegrityError("Worker benchmark differs from frozen allocation")
         if phase == "generation":
             gate, resources = None, None
             if root["arm"] in ("behavior_review", "observe_only"):

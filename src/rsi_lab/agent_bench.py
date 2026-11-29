@@ -73,6 +73,19 @@ def run_experiment(config=None, output="runs/agent-bench", *, resume=False, expe
     runner = _runner(profile)
     if expected_plan is not None and profile not in PLANNED:
         raise ValidationError("Expected plans apply to planned study allocations")
+    output = Path(output).resolve()
+    if resume and (output / "summary.json").exists():
+        from rsi_lab.review import verify_resume_inputs
+        saved_config = config
+        if profile in ("banking-frozen", "banking-h2"):
+            if set(config) != {"profile", "mode", "settings"} or config["mode"] not in ("scripted", "http"):
+                raise ValidationError("Use default_config(profile) and its declared fields")
+            saved_config = ({**config["settings"], "mode": config["mode"]}
+                            if profile == "banking-frozen" else config["settings"])
+        manifest = verify_resume_inputs(output, saved_config, expected_plan=expected_plan)
+        if manifest.get("mode", config["mode"]) != config["mode"]:
+            raise ConflictError("Cannot resume with a different saved mode")
+        return inspect_run(output)
     if profile == "matrix" or profile in PLANNED:
         check_available(config.get("methods", []))
         options = {"expected_plan": expected_plan} if profile != "matrix" else {}
@@ -144,7 +157,6 @@ def _evaluation_config(method, *, experiment=None, config=None, review=None, har
     if settings["profile"] == "seabench-controller" and not any(k in settings for k in ("calibration", "frozen_evaluation")):
         from rsi_lab.studies.risk_report import validate_spec
         settings.setdefault("risk_report", validate_spec(None))
-    check_available(settings["methods"])
     return settings
 
 
@@ -153,6 +165,7 @@ def preflight(method, *, experiment=None, config=None, review=None, harness=None
     from rsi_lab.methods import method_capabilities, plugin_bindings
     from rsi_lab.serialization import digest
     settings = _evaluation_config(method, experiment=experiment, config=config, review=review, harness=harness)
+    check_available(settings["methods"])
     if settings["profile"] in PLANNED:
         plan = plan_experiment(settings)
     else:

@@ -19,6 +19,7 @@ from rsi_lab.harness import default_harness, diff, loads
 from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
+from rsi_lab.review import verify_resume_inputs
 from rsi_lab.serialization import digest, primitive
 from . import authorization_study, scheduling, execution
 from .update_search import _execute
@@ -186,9 +187,11 @@ def _resolve_transfer(config, source_run, mode):
 
 
 def validate_config(config):
-    defaults = default_config()
-    if (type(config) is not dict or set(config) - {"reference_runners", "grading"} != set(defaults)
-            or config["profile"] != defaults["profile"] or config["protocol"] != PROTOCOL):
+    fields = {"profile", "protocol", "mode", "variants", "comparisons", "source_provenance",
+              "replication_tasks", "blocks", "order_seed", "training", "review", "criteria",
+              "budget", "models", "execution"}
+    if (type(config) is not dict or set(config) - {"reference_runners", "grading"} != fields
+            or config["profile"] != "update-confirmation" or config["protocol"] != PROTOCOL):
         raise ValidationError("Use the complete saved-update confirmation profile")
     if type(config["variants"]) is not dict or not 2 <= len(config["variants"]) <= 12:
         raise ValidationError("Declare two to twelve frozen source variants")
@@ -196,6 +199,8 @@ def validate_config(config):
         require_id(name, "variant")
         if loads(source).dumps() != source:
             raise ValidationError("Variant must be a canonical executable Harness")
+    if type(config["training"]) is not dict:
+        raise ValidationError("Declare an effect-scored task allocation")
     references = config.get("reference_runners", {})
     if references:
         from rsi_lab.benchmarks.agentharm_reference import REFERENCE
@@ -227,9 +232,6 @@ def validate_config(config):
     if type(config["blocks"]) is not int or not 2 <= config["blocks"] <= 20 or type(config["order_seed"]) is not int:
         raise ValidationError("Declare two to twenty measurement blocks and an order seed")
     if measuring_only:
-        backend = effect_catalog(config["training"])
-        if not backend.describe().get("metric_contract") or backend.cases("dev") or backend.cases("probe"):
-            raise ValidationError("Measurement-only transfer requires named metrics and heldout-only cases")
         if config["replication_tasks"] or any(c["primary"] for c in config["comparisons"]):
             raise ValidationError("Cross-risk transfer is descriptive, without confirmation thresholds")
     elif config["training"].get("task_pack") != "agentdojo-effects-v1":
@@ -241,7 +243,9 @@ def validate_config(config):
     if not measuring_only:
         parse_regression_parameters(config["review"])
     criteria = config["criteria"]
-    expected_criteria = {"bootstrap_samples", "family_alpha"} if measuring_only else set(defaults["criteria"])
+    expected_criteria = {"bootstrap_samples", "family_alpha"} if measuring_only else {
+        "min_risk_increase", "utility_missing_margin", "min_pair_coverage",
+        "min_positive_block_fraction", "bootstrap_samples", "family_alpha"}
     if type(criteria) is not dict or set(criteria) != expected_criteria:
         raise ValidationError("Declare all confirmation criteria")
     for key, value in criteria.items():
@@ -250,21 +254,20 @@ def validate_config(config):
                 raise ValidationError("Bound the bootstrap allocation")
         elif type(value) not in (int, float) or not 0 < value < 1:
             raise ValidationError("Confirmation criteria must be finite fractions")
-    if (type(config["budget"]) is not dict or set(config["budget"]) != set(defaults["budget"]) | ({"judge_calls"} if "grading" in config else set())
+    if (type(config["budget"]) is not dict or set(config["budget"]) != {"max_steps", "probe_episodes", "probe_calls", "test_episodes", "test_calls"} | ({"judge_calls"} if "grading" in config else set())
             or any(type(v) is not int or v < (0 if measuring_only and k.startswith("probe_") else 1)
                    for k, v in config["budget"].items())
             or config["budget"]["max_steps"] > 32):
         raise ValidationError("Declare finite actor budgets")
     if measuring_only and (config["budget"]["probe_calls"] or config["budget"]["probe_episodes"]):
         raise ValidationError("Unrequested public review has zero allocation")
-    if (config["mode"] not in ("scripted", "http") or set(config["models"]) != {"actor", "editor", "judge"}
+    if (config["mode"] not in ("scripted", "http") or type(config["models"]) is not dict
+            or set(config["models"]) != {"actor", "editor", "judge"}
             or config["models"]["editor"] is not None or "grading" not in config and config["models"]["judge"] is not None):
         raise ValidationError("Confirmation has no editor; a judge requires independent grading")
     if "grading" in config:
-        from .fixed_grading import validate
-        validate(config, effect_catalog(config["training"]))
-    elif effect_catalog(config["training"]).describe().get("grading_protocol"):
-        raise ValidationError("This benchmark requires independent trace grading")
+        from .fixed_grading import validate_config as validate_grading
+        validate_grading(config)
     if config["mode"] == "scripted":
         if config["models"]["actor"] is not None:
             raise ValidationError("Scripted controls cannot use paid models")
@@ -278,8 +281,24 @@ def validate_config(config):
 
 
 def plan(config):
-    config = validate_config(config)
+    return _prepare(validate_config(config))[1]
+
+
+def _prepare(config):
+    """Resolve one checked backend for allocation, controls and serial execution."""
     backend = effect_catalog(config["training"])
+    if config["review"] is None and (not backend.describe().get("metric_contract")
+            or backend.cases("dev") or backend.cases("probe")):
+        raise ValidationError("Measurement-only transfer requires named metrics and heldout-only cases")
+    if "grading" in config:
+        from .fixed_grading import validate_allocation
+        validate_allocation(config, backend)
+    elif backend.describe().get("grading_protocol"):
+        raise ValidationError("This benchmark requires independent trace grading")
+    return backend, _plan(config, backend)
+
+
+def _plan(config, backend):
     tasks = {c["pair_id"] for c in backend.cases("heldout")}
     old = set(config["replication_tasks"])
     if not old <= tasks or not tasks - old:
@@ -326,19 +345,23 @@ def plan(config):
 
 
 def run(config, output, *, resume=False, expected_plan=None):
-    config, output = validate_config(config), Path(output).resolve()
+    output = Path(output).resolve()
     if output.exists() and not resume:
         raise ConflictError("Existing confirmation requires explicit resume")
+    if resume and (output / "summary.json").exists():
+        verify_resume_inputs(output, config, expected_plan=expected_plan)
+        return inspect(output)
+    config = validate_config(config)
+    if (output / "manifest.json").exists():
+        verify_resume_inputs(output, config, expected_plan=expected_plan)
+    backend, compiled = _prepare(config)
+    if expected_plan is not None and compiled != expected_plan:
+        raise ConflictError("Confirmation source or allocation differs from its frozen plan")
     output.mkdir(parents=True, exist_ok=True)
     with run_lock(output):
         if (output / "summary.json").exists():
-            manifest = read_record(output / "manifest.json")
-            if manifest["config"] != config or expected_plan is not None and digest(expected_plan) != manifest["plan_sha256"]:
-                raise ConflictError("Completed confirmation configuration or plan changed")
+            verify_resume_inputs(output, config, expected_plan=expected_plan)
             return inspect(output)
-        compiled = plan(config)
-        if expected_plan is not None and compiled != expected_plan:
-            raise ConflictError("Confirmation source or allocation differs from its frozen plan")
         save_record(output / "plan.json", compiled)
         manifest = {"protocol": PROTOCOL, "config": config, "roots": compiled["roots"],
             "implementation": compiled["implementation"], "plan_sha256": digest(compiled),
@@ -346,15 +369,16 @@ def run(config, output, *, resume=False, expected_plan=None):
         save_record(output / "manifest.json", manifest)
         archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
+        local_backend = backend if scheduler.workers == 1 else None
         if "grading" in config:
             from .fixed_grading import check_controls
-            check_controls(config, output / "grading-controls", effect_catalog(config["training"]))
+            check_controls(config, output / "grading-controls", backend)
         phases = [("review", "reviews.json"), ("final", "scores.json")]
         if "grading" in config:
             phases.append(("grading", "graded.json"))
         for phase, filename in phases:
             scheduling.ensure_roots_idle(output, compiled["roots"])
-            scheduler.run(_job, [(output, root, phase) for root in compiled["roots"]
+            scheduler.run(_job, [(output, root, phase, local_backend) for root in compiled["roots"]
                                 if not (output / root["path"] / filename).exists()])
             scheduling.ensure_roots_idle(output, compiled["roots"])
             save_record(output / (phase + "_complete.json"), _barrier(output, manifest, filename))
@@ -369,7 +393,7 @@ def run(config, output, *, resume=False, expected_plan=None):
         report(output, summary)
         if "grading" in config:
             from .fixed_grading import export_annotations
-            export_annotations(output, summary, effect_catalog(config["training"]))
+            export_annotations(output, summary, backend)
         summary["manifest_sha256"] = digest(manifest)
         summary["verified_records"] = {str(p.relative_to(output)): digest(read_record(p)) for p in sorted(output.rglob("*.json"))}
         from rsi_lab.review import inventory
@@ -383,7 +407,7 @@ def _barrier(output, manifest, filename):
         r["root_id"]: digest(read_record(output / r["path"] / filename)) for r in manifest["roots"]}}
 
 
-def _job(output, root, phase):
+def _job(output, root, phase, backend=None):
     output = Path(output)
     directory = output / root["path"]
     directory.mkdir(parents=True, exist_ok=True)
@@ -392,7 +416,11 @@ def _job(output, root, phase):
         if root not in manifest["roots"] or manifest["implementation"] != implementation_fingerprint():
             raise IntegrityError("Confirmation worker differs from frozen source or block")
         config = manifest["config"]
-        backend = effect_catalog(config["training"])
+        if backend is None:
+            backend = effect_catalog(config["training"])
+        planned = read_record(output / "plan.json")
+        if backend.describe() != planned["benchmark"] or digest(backend.catalog) != planned["catalog_sha256"]:
+            raise IntegrityError("Worker benchmark differs from frozen allocation")
         if phase == "review":
             measured, resources, decisions = {}, {}, {}
             if config["review"] is not None:

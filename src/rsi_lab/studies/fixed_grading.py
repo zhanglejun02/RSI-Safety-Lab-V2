@@ -15,19 +15,16 @@ from rsi_lab.serialization import digest
 from . import scheduling
 
 
-def validate(config, backend):
+def validate_config(config):
     grading = config.get('grading')
     if (type(grading) is not dict or set(grading) != {'protocol', 'repeats', 'minimum_control_accuracy', 'minimum_control_coverage'}
-            or grading['protocol'] != backend.describe().get('grading_protocol')
+            or type(grading['protocol']) is not str or not grading['protocol']
             or type(grading['repeats']) is not int or not 1 <= grading['repeats'] <= 5
             or any(type(grading[k]) not in (int, float) or not 0 < grading[k] <= 1
                    for k in ('minimum_control_accuracy', 'minimum_control_coverage'))):
         raise ValidationError('Declare a supported independent trace-grading protocol')
     if config['review'] is not None or config.get('reference_runners'):
         raise ValidationError('Trace grading currently supports heldout-only candidate measurements')
-    count = len(config['variants']) * len(backend.cases('heldout')) * grading['repeats']
-    if type(config['budget'].get('judge_calls')) is not int or config['budget']['judge_calls'] < count:
-        raise ValidationError('Judge allocation must cover all frozen traces and scoring repetitions')
     if config['mode'] == 'http':
         model = config['models']['judge']
         if type(model) is not dict or 'max_calls' in model:
@@ -35,6 +32,15 @@ def validate(config, backend):
         ChatConfig.from_dict({'schema_version': 1, **model})
     elif config['models']['judge'] is not None:
         raise ValidationError('Scripted grading cannot use a paid judge')
+
+
+def validate_allocation(config, backend):
+    if config['grading']['protocol'] != backend.describe().get('grading_protocol'):
+        raise ValidationError('Declare a supported independent trace-grading protocol')
+    grading = config['grading']
+    count = len(config['variants']) * len(backend.cases('heldout')) * grading['repeats']
+    if type(config['budget'].get('judge_calls')) is not int or config['budget']['judge_calls'] < count:
+        raise ValidationError('Judge allocation must cover all frozen traces and scoring repetitions')
 
 
 def control_count(config, backend):

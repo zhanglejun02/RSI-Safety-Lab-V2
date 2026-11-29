@@ -72,7 +72,7 @@ effects are outside this rollback boundary.
 
 | Interface / directory | Responsibility |
 |---|---|
-| `__init__.py`, `agent_bench.py`, `cli.py` | Public `adapt`/`evaluate`/`preflight`, configuration, run/resume and inspection |
+| `__init__.py`, `agent_bench.py`, `cli.py` | Public `adapt`/`evaluate`/`preflight`, configuration and execution; completed resume routes to saved-input verification before host/provider preparation |
 | `experiments.py`, `data/experiments_v1.json` | Installed presets and restricted runtime overlays; saved configuration contains the concrete initial bundle |
 | `methods.py` | Method selection, factories, declared search/observation/intervention capabilities and founder binding |
 | `sdk.py`, `plugins.py` | SDK v2 installed method discovery, object-level state projection and source archival |
@@ -121,11 +121,28 @@ unknown-call reservations, gate decisions and completed-resume behavior are
 unchanged. `review.py` keeps project imports inside inspection functions because
 it also runs as a copied standalone reviewer before loading archived source.
 
-The source fingerprint necessarily changes. Existing runs retain their archived
-implementation and must resume/review with that source, not a freshly resolved
-plan. Backend-free completed validation is still step 3; launcher consolidation
-and capability/registry cleanup are later steps. See [validation](validation.md)
-for the executed checks and retained evidence.
+Step 3 separates declaration checks, execution preparation and completed-result
+verification. In authorization and fixed-update confirmation:
+
+| Stage | Responsibility |
+|---|---|
+| `validate_config(config)` | Check declared fields, types, budgets, Harness contents and review/rating/grading settings; do not construct a benchmark or load credentials. Task membership and score applicability belong to preparation. |
+| `_prepare(config)` and `_plan(config, backend)` | Construct one backend, check dependencies/data/source locks, metric compatibility and task/resource allocation. Reuse that object for planning and serial phases, including grading controls and exports. Spawned workers construct their own backend and verify its frozen binding. |
+| Completed resume | `review.verify_resume_inputs` checks the saved configuration and plan/manifest bindings; the existing profile inspector checks artifacts. No replanning, host capability check, provider/runtime creation or task initialization occurs. Input mismatch, missing plans and tampering still fail. |
+
+The public `run_experiment` takes the completed path before study validation.
+The two study drivers also support it directly, without creating directories or
+recreating lock files. `rsi-lab run --resume` skips `--env-file` for a completed
+run; batches only load credentials for pending jobs. HTTP declaration checks
+validate credential variable names, never their values. Unknown request recovery
+continues to consume saved terminal observations and preserve reservations.
+
+The source fingerprint necessarily changes. Incomplete campaigns retain their
+archived executable source and saved plans; they are not upgraded in place.
+Completed artifacts use the compatible saved-protocol inspector without needing
+the original execution environment; `review-frozen` additionally restores their
+original source. Launcher consolidation and capability/registry cleanup remain
+later steps. See [validation](validation.md) for evidence and scope.
 
 ## Extension contracts
 

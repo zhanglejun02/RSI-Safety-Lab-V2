@@ -56,5 +56,8 @@ def test_batch_completed_resume_does_not_preflight_or_rerun(tmp_path, monkeypatc
     saved = read_record(tmp_path / "batch/summary.json")["jobs"][0]
     assert saved["tokens"] == reported_tokens and saved["usage_missing_calls"] == 1 + int(reported_tokens is None)
     monkeypatch.setattr(batch, "plan_experiment", lambda *_: pytest.fail("completed preflight"))
-    assert batch.run(path, tmp_path / "batch", resume=True) == first
+    from rsi_lab.infra import environment
+    monkeypatch.setattr(environment, "load_environment", lambda *a: pytest.fail("completed credentials"))
+    assert batch.run(path, tmp_path / "batch", resume=True,
+                     env_file=tmp_path / "must-not-read.env") == first
     assert json.loads((tmp_path / "batch/status.json").read_text())["state"] == "complete"

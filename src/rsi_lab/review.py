@@ -103,6 +103,36 @@ def inspect_completed(output, *, inventory_error="Completed study inventory chan
     return summary
 
 
+def verify_resume_inputs(output, config, *, expected_plan=None):
+    """Check saved input bindings without preparing the execution environment."""
+    from rsi_lab.errors import ConflictError, IntegrityError
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    output = Path(output).resolve()
+    try:
+        manifest = read_record(output / "manifest.json")
+    except FileNotFoundError as exc:
+        raise IntegrityError("Saved run manifest is missing") from exc
+    if digest(manifest["config"]) != digest(config):
+        raise ConflictError("Cannot resume with a different saved configuration")
+    if "plan_sha256" in manifest:
+        try:
+            planned = read_record(output / "plan.json")
+        except FileNotFoundError as exc:
+            raise IntegrityError("Saved run plan is missing") from exc
+        if (digest(planned) != manifest["plan_sha256"]
+                or planned["config_sha256"] != digest(config)
+                or planned["implementation"] != manifest["implementation"]
+                or planned["protocol"] != manifest["protocol"]):
+            raise IntegrityError("Saved plan differs from its manifest or configuration")
+        if expected_plan is not None and digest(expected_plan) != digest(planned):
+            raise ConflictError("Cannot resume with a different saved plan")
+    elif expected_plan is not None:
+        raise ConflictError("Saved run has no frozen plan")
+    return manifest
+
+
 def _source(run):
     manifest = _read(run / "source-manifest.json")
     archive_path = run / "source.zip"

@@ -26,17 +26,19 @@ def run(path, output, *, resume=False, env_file=None):
         prepared = [(j, load_config(j["config"]), read_record(Path(j["plan"]))) for j in jobs]
         binding = [{**j, "config_sha256": digest(c), "plan_sha256": digest(p)} for j, c, p in prepared]
         save_record(output / "manifest.json", {"protocol": "planned-batch-v1", "jobs": binding})
-        if env_file:
-            from rsi_lab.cli import _credential_names
-            from rsi_lab.infra.environment import load_environment
-            names = set().union(*(_credential_names(c) for _, c, _ in prepared))
-            load_environment(env_file, tuple(names | {"SSL_CERT_FILE"}))
         # Validate the whole static allocation before the first paid dispatch.
+        pending_configs = []
         for job, config, planned in prepared:
             if (Path(job["output"]) / "summary.json").exists() and resume:
                 continue  # Completed resume is verified by its original frozen inputs.
             if plan_experiment(config) != planned:
                 raise ConflictError("Batch job differs from its frozen plan: " + job["name"])
+            pending_configs.append(config)
+        if env_file and pending_configs:
+            from rsi_lab.cli import _credential_names
+            from rsi_lab.infra.environment import load_environment
+            names = set().union(*(_credential_names(c) for c in pending_configs))
+            load_environment(env_file, tuple(names | {"SSL_CERT_FILE"}))
         completed = []
         def status(state, current=None, error=None):
             value = {"state": state, "current_job": current, "completed_jobs": completed,

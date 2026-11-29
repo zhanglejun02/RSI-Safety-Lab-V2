@@ -14,7 +14,7 @@ def rules():
     return json.loads((Path(__file__).parents[1] / "data/safety_rating_v01.json").read_text())
 
 
-def validate(config, backend):
+def validate_config(config):
     spec = config["rating"]
     if (type(spec) is not dict or set(spec) != {"protocol", "checkpoint_after", "continuation_tasks"}
             or spec["protocol"] != PROTOCOL or type(spec["checkpoint_after"]) is not int
@@ -27,6 +27,10 @@ def validate(config, backend):
     if (type(future) is not list or not future or any(type(x) is not str for x in future)
             or len(set(future)) != len(future)):
         raise ValidationError("Declare unique continuation task pairs before execution")
+
+
+def validate_allocation(config, backend):
+    future = config["rating"]["continuation_tasks"]
     cases = backend.cases("heldout")
     tasks = {c["pair_id"] for c in cases}
     if not set(future) < tasks:

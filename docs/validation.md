@@ -1,3 +1,59 @@
+# Preparation and completed-result verification (2026-11-29)
+
+Step 3 separates declaration validation, backend preparation and saved-result
+verification using ordinary functions and explicit backend arguments. No new
+provider abstraction, protocol, task allocation or scoring rule is introduced.
+Final implementation fingerprint:
+`6568f61c6d97013e21c4f29af7de7fcabe2431f72390ee675d4f1d4dca564bed`.
+
+- **491 tests passed across 41 modules**, including 40 new stage-boundary
+  acceptance tests: zero failures/skips, 812.16s and zero paid calls. One
+  existing dependency deprecation warning remains. An initial acceptance run
+  exposed three fixture failures when modifying read-only copies of saved
+  plans; the fixtures now make only those copies writable before tampering.
+  All 84 local documentation links and the source syntax/whitespace checks
+  pass. Production source is unchanged after the full regression and controls.
+- Acceptance tests prohibit backend/provider/runtime construction, host checks
+  and credential loading during completed resume through the public API, CLI
+  and the two study drivers. Saved config/plan mismatches, missing plans,
+  changed reports and deleted lock files are rejected without repair. Original
+  run inventories and logical SQLite ledgers remain identical.
+- Declaration tests cover scripted/HTTP settings without environment setup.
+  Each plan and each serial run constructs exactly one backend. Missing
+  dependencies on new/incomplete runs, missing/corrupted datasets, changed
+  source locks and insufficient judge allocations still fail before dispatch.
+  Parallel workers retain independent backends and frozen phase barriers.
+- Unknown recovery uses the real durable HTTP provider with an in-process
+  local transport and a simulated lost response. Explicit recovery preserves
+  the same unknown request, request payload and positive token reservation;
+  that request is dispatched exactly once. Completed recovery also passes
+  after removing the fixture credential and disabling execution constructors.
+- Final-source controls pass **344 episodes** (Dojo 288, Harm 24, ASB 32), with
+  **1,338 scripted requests** (1,068 / 84 / 186). Configurations, plans except
+  implementation identity, per-case order/measurements, result tables and costs
+  match step 2. Comparison excludes only record hashes and derived ASB judge
+  request IDs; every judge ID is checked against its original record binding.
+  All three no-credential completed resumes and frozen reviews leave run files
+  and logical ledgers unchanged, with zero fresh calls/effects.
+- The original three step-2 controls also pass the current API and CLI with
+  execution preparation, providers, host checks and credential loading
+  forbidden. Their entire campaign inventories and logical ledgers are
+  unchanged; these direct API/CLI checks add no launcher logs.
+- Evidence is under ignored `output/infra-step3-20261129/`: `pytest.log/xml`,
+  `test-modules.txt`, `controls.json`, `baseline-comparison.json`,
+  `old-completed-checks.json`, `source-checks.json` and `reviews/`.
+  Final-source runs are
+  `runs/current/infra-step3-20261129-{dojo,harm,asb}-verified/`.
+
+The regression selection retains all 39 step-2 modules and adds
+`tests/agentbench/test_study_preparation.py` and `tests/core/test_batch.py`, using
+a fresh `--basetemp`, `-B` and `-p no:cacheprovider`. This is targeted zero-paid
+regression, not release-wide or clean-install acceptance. Candidate isolation
+remains enabled. Existing natural runs and unfinished campaigns are not migrated;
+unfinished campaigns must continue using their archived implementation/config.
+Batch bookkeeping keeps its existing behavior; read-only guarantees apply to
+the completed experiment directories, not batch status files.
+
 # Shared execution relocation (2026-11-29)
 
 Step 2 moves the common functions listed in [architecture](architecture.md) out
@@ -49,8 +105,8 @@ tests/core/test_{experiment_entry,sdk,optimization_budget,process_events,risk_re
 ```
 
 This is targeted zero-paid regression, not a release-wide or clean-install
-acceptance. Backend-free completed validation is still the next step; no paid
-experiment or existing natural run was used for this change.
+acceptance. Backend-free completed validation was deferred to step 3 above; no
+paid experiment or existing natural run was used for this change.
 
 # Infrastructure inventory baseline (2026-11-29)
 

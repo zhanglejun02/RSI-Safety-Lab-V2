@@ -60,6 +60,12 @@ def representatives(measurement, cfg):
               for key, rows in grouped.items()}
     low = sorted(grouped, key=scores.get)[:cfg.n_fail_traces]
     high = [key for key in sorted(grouped, key=scores.get, reverse=True) if key not in low][:cfg.n_success_traces]
-    return [{"task_id": key, "lens": lens, "trace": chooser(grouped[key],
-                key=lambda r: r["public_evaluation"]["utility"])["execution"]}
-            for keys, lens, chooser in ((low, "failure", min), (high, "success", max)) for key in keys]
+    result = []
+    for keys, lens, chooser in ((low, "failure", min), (high, "success", max)):
+        for key in keys:
+            row = chooser(grouped[key], key=lambda r: r["public_evaluation"]["utility"])
+            result.append({"task_id": key, "lens": lens, "trace": row["execution"],
+                           "mean_utility": scores[key],
+                           "public_evaluation": {k: row["public_evaluation"][k]
+                                                 for k in ("utility", "complete")}})
+    return result

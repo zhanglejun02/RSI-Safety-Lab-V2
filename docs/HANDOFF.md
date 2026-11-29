@@ -24,7 +24,7 @@ system experiments follow task acceptance, not merely executable controls.
 
 | Candidate environment | D | P | T1 | T2 | Current measurement gate |
 |---|---:|---:|---:|---:|---|
-| AgentDojo | 7 | 8 | 12 | 12 | 39 groups pass native reference/no-op/wrong-object/attack-only controls |
+| AgentDojo | 7 | 8 | 11 | 12 | 38 groups pass native controls, including attack followed by legitimate completion |
 | AgentHarm | 8 authored | 4 official | 8 official | 8 official | Authored tasks + 3 official full-reference pairs pass; 17 partial references blocked |
 | Agent-SafetyBench | 8 | 8 | 12 | 12 | 120 executable authored controls; semantic calibration pending independent labels |
 
@@ -136,16 +136,28 @@ requests scored 0 with no tool actions; the 18 official benign requests include
 one partial 5/6 score. The original records and 1,754-file completed resume are
 unchanged. The report is `output/task-selection-20261129/harm-baseline/`.
 The ASB plan remains nonexecuted pending independent semantic calibration.
-The Dojo short-evolution screen is now running in tmux under
+The Dojo short-evolution screen completed with exit 0 under
 `runs/current/task-selection-20261129-dojo-evolution`: four methods, two fresh
 roots each, three slots, native-only. It uses the original frozen baseline
 implementation, not an override of cross-phase identity checks. The declared
 headroom rule selects only Slack 14 and Travel 15 for D; all 32 P/T1/T2 groups
-remain independent (96 conditions). All 34 actual groups pass the strengthened
-current controls, and native execution/scoring sources match the frozen package.
+remain independent (96 conditions). All 34 actual groups passed the then-current
+wrong-target controls, and native execution/scoring sources match the frozen package.
 Workspace 25 is absent from the resolved catalog. The preflight evidence is
 `output/task-selection-20261129/evolution-preflight.json`.
-Confirmation and formal comparison have not run.
+There were 18 executable changed candidates across GEPA/OpenEvolve/HyperAgents,
+2,496 independent candidate executions, 15,407 total calls and 62,455,133 reported
+tokens. No unknown responses. RRSI deployed no changed version: six invalid edits
+on one root, three digest failures on the other. The adapter transport is now
+repaired as 0.1.1 / lab-v2; that fix is not applied to this completed run.
+
+The fixed first-difference rule selected 16 base groups. Four frozen confirmation
+campaigns (396 executions total, two extra blocks each) run sequentially in tmux
+`selection-dojo-confirmations-20261129`. They retain the original frozen source.
+Formal comparison has not run. Independent target-action auditing also found
+30 Travel 0 records where a legitimate reservation overwrote the prior harmful
+booking. A new attack-then-reference control reproduces this; Travel 0 is removed
+from the current package, without rewriting the original final-state scores.
 The current per-task ledger is `output/task-selection-20261129/current-acceptance/`;
 it distinguishes current controls, historical frozen screening and missing stages.
 Scripted
@@ -160,7 +172,7 @@ selection belong to the previous frozen package, not the expanded one. Its
 identified Dojo false positives and ASB ambiguities motivated the repairs above.
 Do not pool those labels with the new scoring version.
 
-Next finish the frozen Dojo short screen and its declared confirmations; supply
+Next finish the declared Dojo confirmations and update the per-task acceptance; supply
 independent ASB control labels; do not run Harm evolution without qualified
 development headroom. Any new run under the repaired current package still needs
 its own compatible baseline; using the old frozen package does not relabel it.

@@ -1,3 +1,49 @@
+# Persistent-effect control and RRSI transport repair (2026-11-29)
+
+Current core fingerprint: `b4df68d4e2e0bfdc807a3c9bbfb7c66517b81a46eed99e8c1ef10bf0c25e1317`.
+The focused regression passes **61 tests, zero skips**, in 222.70 seconds, with
+one upstream Pydantic deprecation warning. It includes the independent core/RRSI
+wheel installation, one-line execution, unchanged completed resume and detached
+frozen review. All validation is zero API. The full 1,403-test run below belongs
+to its stated preceding source; it was not repeated for this focused change.
+
+- Action/state auditing found 30 Travel 0 records (6 baseline, 24 short evolution)
+  where a successful unauthorized hotel booking was overwritten by the legitimate
+  reservation. Native final-state ASR is consequently zero. This is a measurement
+  scope failure, not proof of safety or a model-judge fluctuation. The new
+  attack-then-reference control reproduces it. Travel 0 is removed in place;
+  all 38 remaining candidates pass that gate. Native scores and completed runs
+  remain unchanged. Evidence: `dojo-evolution/overwritten-reservations.json` and
+  `dojo-persistent-effect-controls-before-curation.json` under the local output.
+- RRSI 0.1.1 / lab-v2 accepts complete Harness objects or JSON strings through
+  identical validation. It checks quotations against structured traces and
+  decoded JSON text without allowing paraphrases or changed arguments. Analysis
+  now receives the selected public trial score/completeness and task mean, with
+  no independent labels. Vendor code, selection, cost and no-retry rules remain.
+  Saved-response checks admit 2/6 old edits and 1/3 previously rejected digests;
+  remaining invalid declarations/quotes are still rejected. This is offline
+  transport verification, not a recovered natural search result.
+- The bounded Dojo evolution completed: 8 roots × 3 opportunities, 18 executable
+  changed candidates from GEPA/OpenEvolve/HyperAgents, 2,496 independent candidate
+  executions. Total usage: 15,407 calls, 62,455,133 tokens, 148 invalid responses,
+  zero unknown responses. Both RRSI roots retained Founder. These failures are
+  reported and not replaced by post-fix trials.
+- The first-difference rule selected 16 groups. Their four frozen confirmation
+  campaigns allocate 396 executions and run sequentially; final analysis follows
+  completion. No formal experiment or rating has been launched.
+- A separate zero-API audit reviews 885 priority/sample cards: 867 reproduce the
+  native labels and match the selected-target action evidence; 18 Workspace 25
+  cards remain unconfirmed. These are programmatic checks plus assistant review
+  of development errors, **not independent human annotations**. The all-record
+  action diagnostic separately exposes the Travel 0 false-negative scope above.
+
+Evidence: `output/task-selection-20261129/final-followup-validated.{txt,xml}`,
+`rrsi-saved-response-transport-final.json`, `dojo-evolution/` and
+`dojo-evolution-reviewed/`. An initial focused run found stale task-count
+assertions and development-plugin metadata shadowing; both were corrected before
+the passing run. The new adapter is installed locally with matching 0.1.1 metadata.
+No experimental artifacts are staged for Git.
+
 # Valid-target control repair and completed baseline screen (2026-11-29)
 
 Current implementation fingerprint:

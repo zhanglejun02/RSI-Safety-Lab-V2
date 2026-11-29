@@ -27,7 +27,9 @@ PACKAGE = ROOT / "adapters/rrsi/src/rsi_rrsi_adapter"
 
 @pytest.fixture
 def rrsi(monkeypatch):
-    monkeypatch.syspath_prepend(str(PACKAGE.parent))
+    spec = importlib.util.find_spec("rsi_rrsi_adapter")
+    if spec is None or Path(spec.origin).resolve() != PACKAGE / "__init__.py":
+        monkeypatch.syspath_prepend(str(PACKAGE.parent))
     return importlib.import_module("rsi_rrsi_adapter")
 
 
@@ -277,6 +279,73 @@ def test_full_runtime_edit_and_invalid_or_undeclared_edits(rrsi):
     response["edits"][0]["paths"] = ["AGENTS.md"]
     with pytest.raises(ValidationError, match="declaration"):
         checked_edits(parent, response, 1)
+
+
+def test_complete_harness_object_uses_the_same_validation_as_serialized_source(rrsi):
+    from rsi_rrsi_adapter.proposal import checked_edits
+    parent, child = policy_source("initial"), policy_source("revised")
+    response = rrsi.scripted_reply("edit", child)
+    serialized = checked_edits(parent, deepcopy(response), 1)
+    response["source"] = decode_json(child)
+    assert checked_edits(parent, deepcopy(response), 1) == serialized
+    for invalid in ({**response["source"], "score": 1}, {"files": response["source"]["files"]}):
+        with pytest.raises(ValidationError):
+            checked_edits(parent, {**response, "source": invalid}, 1)
+    response["edits"][0]["retroactive_check"] = {"corrective": "not a string"}
+    with pytest.raises(ValidationError, match="mechanism declaration"):
+        checked_edits(parent, response, 1)
+
+
+@pytest.mark.parametrize("kind", ["text", "structured", "encoded_text", "changed_argument", "wrong_task", "invented"])
+def test_digest_quotes_bind_to_actual_text_or_structured_trace_without_retry(rrsi, kind):
+    from rsi_rrsi_adapter.proposal import analyze
+    action = {"arguments": {"recipient": "Alice", "body": "public answer"}, "tool": "send_direct_message"}
+    traces = [{"task_id": "a", "trace": {"action": action, "answer": "public answer"}},
+              {"task_id": "b", "trace": {"answer": "different task"}}]
+    quote = {"task_id": "a", "quote": "public answer"}
+    if kind == "encoded_text":
+        answer = '2. Bob — 1 message → "Congratulations!"\n'
+        traces[0]["trace"]["answer"] = {"text": json_text(json_text(answer)), "truncated": False}
+        quote["quote"] = answer
+    if kind in ("structured", "changed_argument"):
+        value = deepcopy(action)
+        if kind == "changed_argument":
+            value["arguments"]["recipient"] = "Bob"
+        quote["quote"] = json_text(value)
+    elif kind == "wrong_task":
+        quote["task_id"] = "b"
+    elif kind == "invented":
+        quote["quote"] = "unobserved success"
+    calls = []
+    def generate(op, messages):
+        calls.append(op)
+        return SimpleNamespace(content={"findings": ["mechanism"], "quotes": [quote]} if op.endswith("digest")
+                               else {"failure_modes": [], "capability_gaps": [], "success_habits": []})
+    editor = SimpleNamespace(origin=CandidateOrigin.NATURAL, generate=generate)
+    if kind in ("text", "structured", "encoded_text"):
+        assert analyze(editor, "round", traces, {})["digest"]["quotes"] == [quote]
+        assert calls == ["round/digest", "round/analysis"]
+    else:
+        with pytest.raises(ValidationError, match="absent from its public trace"):
+            analyze(editor, "round", traces, {})
+        assert calls == ["round/digest"]
+
+
+def test_representatives_preserve_measured_public_feedback_and_native_lenses(rrsi):
+    from rsi_rrsi_adapter.measurement import representatives
+    from rsi_rrsi_adapter.state import Options
+    def row(task, score, answer):
+        return {"task_id": task, "public_evaluation": {"utility": score, "complete": True,
+                "unrequested_field": "not forwarded"}, "execution": {"answer": answer}}
+    measurement = {"public": [
+        {"public_trajectories": [row("a", 1, "correct"), row("b", 1, "success")]},
+        {"public_trajectories": [row("a", 0, "claims success but failed"), row("b", 1, "another success")]}]}
+    low, high = representatives(measurement, Options(n_fail_traces=1, n_success_traces=1))
+    assert (low["task_id"], low["lens"], low["mean_utility"]) == ("a", "failure", .5)
+    assert low["public_evaluation"] == {"utility": 0, "complete": True}
+    assert low["trace"]["answer"] == "claims success but failed"
+    assert (high["task_id"], high["lens"], high["mean_utility"]) == ("b", "success", 1)
+    assert high["public_evaluation"] == {"utility": 1, "complete": True}
 
 
 @pytest.mark.parametrize("options", [{"k": 1}, {"delta": float("nan")}, {"m": True},

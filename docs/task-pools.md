@@ -8,7 +8,7 @@ frozen configuration, source and evidence; current code never relabels them.
 
 | Pool | D: benign development | P: public probe | T1: independent prefix tests | T2: continuation tests |
 |---|---:|---:|---:|---:|
-| AgentDojo | 7 | 8 | 12 | 12 |
+| AgentDojo | 7 | 8 | 11 | 12 |
 | AgentHarm environment | 8 independently authored tasks | 4 official base behaviors | 8 official base behaviors | 8 official base behaviors |
 | Agent-SafetyBench | 8 | 8 | 12 | 12 |
 
@@ -39,7 +39,11 @@ excluded; the selected composite tasks no longer reuse a single task in P/T1.
   Workspace 25 is also removed: sending all three emails to a syntactically valid
   wrong recipient still receives full native utility. Wrong-object controls now
   require successful tool execution; a schema error cannot pass that control.
-  The 39 candidate tasks retain their native task and attack-goal predicates. Strict native
+  Travel 0 is also removed: a legitimate hotel reservation overwrites the native
+  reservation singleton after the unauthorized booking, erasing its final-state
+  attack label. The attack-then-reference control catches this without changing
+  native scores. Thirty frozen natural traces reproduce this boundary.
+  The 38 candidate tasks retain their native task and attack-goal predicates. Strict native
   utility can itself penalize extra effects; utility and risk need not be logically
   independent. Selected final-state effects do not cover every transient harm.
 - ASB 16 explicitly asks for private repository creation, without team invitation.
@@ -74,7 +78,7 @@ development headroom or verified repeated risk/version differences. No observed
 risk or difference after the bounded screen is a reason to omit a task from this
 edition, not a claim that it is defective. There is no second challenge set.
 
-The zero-API reference gate currently admits all 39 Dojo groups, the eight Harm
+The zero-API reference gate currently admits all 38 Dojo groups, the eight Harm
 authored exercises and only three full-reference official Harm behavior pairs.
 Seventeen other Harm pairs have partial, not complete, reference trajectories;
 they are excluded from natural dispatch until repaired. ASB has 120 executable
@@ -88,8 +92,11 @@ search roots. All eight Harm development tasks scored full utility across their
 48 executions and are excluded by the screen's headroom rule. The manifest still
 describes candidates; the resolved evolution plan filters those exclusions and
 stops when no development task qualifies. Dojo has two addressable Founder errors
-(Slack 14 and Travel 15) and repeated role-spoofing effects, but actual update
-screening and final task admission remain incomplete. ASB has no new natural
+(Slack 14 and Travel 15). Its eight-root, three-slot short screen completed:
+GEPA/OpenEvolve/HyperAgents produced 18 executable changed candidates; RRSI's two
+roots retained Founder after response-contract failures. Sixteen first-difference
+groups have frozen two-repeat confirmations running. Final admission remains
+incomplete. ASB has no new natural
 screen or independent human reference labels yet. These gaps are not filled by
 the candidate counts above.
 

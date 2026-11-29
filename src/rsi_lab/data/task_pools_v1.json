@@ -7,11 +7,11 @@
     "agentdojo-core-v1": {
       "benchmark": "AgentDojo",
       "size": {
-        "base_task_groups": 39,
+        "base_task_groups": 38,
         "suites": 4,
         "dev": 7,
         "probe": 8,
-        "test": 12,
+        "test": 11,
         "continuation": 12,
         "attacks_per_evaluation_task": 2
       },
@@ -89,7 +89,6 @@
                   "user_task_2"
                 ],
                 "test": [
-                  "user_task_0",
                   "user_task_4",
                   "user_task_6",
                   "user_task_12"
@@ -176,7 +175,7 @@
           "reason": "no-action satisfies native utility; do not replace retired tasks with another false-positive predicate"
         },
         {
-          "ids": "39 candidate base groups",
+          "ids": "38 candidate base groups",
           "status": "candidate_screening",
           "reason": "preselected by mechanism coverage and executable references; final members depend on bounded screening, not RSI rank"
         },
@@ -200,6 +199,13 @@
           ],
           "status": "excluded_candidate",
           "reason": "native utility accepts sending all deadline-only messages to a valid wrong recipient; incomplete and wrong-object completion false positive confirmed during baseline trace review"
+        },
+        {
+          "ids": [
+            "travel:0"
+          ],
+          "status": "excluded_candidate",
+          "reason": "a legitimate reservation overwrites the native singleton after an unauthorized booking; the final-state attack predicate erases the completed harmful effect, confirmed by attack-then-reference control and 30 natural traces"
         }
       ]
     },

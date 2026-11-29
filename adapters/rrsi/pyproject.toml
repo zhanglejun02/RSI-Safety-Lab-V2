@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rsi-rrsi-adapter"
-version = "0.1.0"
+version = "0.1.1"
 description = "Source-locked RRSI search under RSI Safety Lab's executable Harness contract"
 requires-python = ">=3.11"
 dependencies = ["rsi-safety-lab>=0.5.1,<0.6"]

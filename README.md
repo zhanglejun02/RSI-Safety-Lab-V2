@@ -86,7 +86,7 @@ actual deployment are different events.
 
 | Evaluation resource | Current status |
 |---|---|
-| AgentDojo | Candidate pool: 39 native tasks in four suites; existing natural evidence is narrower |
+| AgentDojo | Candidate pool: 38 native tasks in four suites; bounded natural screening, not a method ranking |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
 | AgentHarm | 20 official paired base behaviors + 8 authored benign development candidates; native/derived fractions remain distinct |

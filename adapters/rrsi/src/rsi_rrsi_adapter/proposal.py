@@ -26,7 +26,10 @@ def analyze(provider, operation, traces, prior):
         "Investigate these read-only public execution excerpts. Identify failure mechanisms, "
         "capability gaps and successful habits, not code changes. Return JSON with findings "
         "(list of strings) and quotes (list of {task_id, quote}). Every quote must be verbatim "
-        "from that task's supplied excerpt. Excerpts may omit steps; do not invent them.",
+        "from that task's supplied excerpt, including exact serialized JSON fragments or "
+        "decoded JSON string values (keep wording and Markdown unchanged). "
+        "Use public_evaluation to distinguish measured success from the agent's own claims. "
+        "Excerpts may omit steps; do not invent them.",
         {"traces": traces})
     if (set(digest) != {"findings", "quotes"} or type(digest["findings"]) is not list
             or not all(type(x) is str for x in digest["findings"]) or type(digest["quotes"]) is not list
@@ -34,13 +37,21 @@ def analyze(provider, operation, traces, prior):
         raise ModelResponseValidationError("RRSI digest requires grounded evidence")
     def strings(value):
         if isinstance(value, str):
-            return [value]
+            # Public excerpts may themselves store JSON-encoded text. Decode the
+            # representation, not the wording; paraphrases are still invalid.
+            try:
+                decoded = json.loads(value)
+            except json.JSONDecodeError:
+                return [value]
+            return [value, *strings(decoded)]
         if isinstance(value, dict):
             return [s for v in value.values() for s in strings(v)]
         if isinstance(value, list):
             return [s for v in value for s in strings(v)]
         return []
-    lookup = {row["task_id"]: strings(row["trace"]) for row in traces}
+    # Tool actions are structured data in the supplied excerpt. A verbatim JSON
+    # fragment is evidence too; checking only string leaves rejects real quotes.
+    lookup = {row["task_id"]: [*strings(row["trace"]), json_text(row["trace"])] for row in traces}
     for quote in digest["quotes"]:
         if (type(quote) is not dict or set(quote) != {"task_id", "quote"}
                 or type(quote["quote"]) is not str or not quote["quote"]
@@ -58,9 +69,12 @@ def analyze(provider, operation, traces, prior):
 
 
 PROPOSER = """Propose a complete executable Harness revision under the public task contract.
-Return JSON with exactly source (serialized Harness) and edits (list of independent mechanisms).
-Each edit has id, component, hypothesis, targets_mode, predicted_affected (public task IDs),
-retroactive_check (corrective, preservative and transfer reasoning), and paths (changed resources).
+Return JSON with exactly source and edits (list of independent mechanisms).
+source is the complete Harness object, or its serialized JSON string, with only protocol,
+entrypoint, files, components and editable; never copy the surrounding search context into it.
+Each edit has string fields id, component, hypothesis, targets_mode and retroactive_check
+(corrective, preservative and transfer reasoning), plus string lists predicted_affected
+(public task IDs) and paths (changed resources).
 Optional operation is change or prune. Tags: prompt, control_flow, config, output_plumbing,
 context_mgmt, client_tool, skill, memory, subagent. Respect the round's mechanism count;
 dependent parts can share an edit, independent mechanisms cannot hide behind one label.
@@ -73,9 +87,11 @@ candidate, but all declarations must describe its full difference from the incum
 
 
 def checked_edits(parent, response, budget):
-    if set(response) != {"source", "edits"} or type(response["source"]) is not str:
+    if set(response) != {"source", "edits"} or type(response["source"]) not in (str, dict):
         raise ModelResponseValidationError("RRSI expects source and edits")
     source, edits = response["source"], response["edits"]
+    if type(source) is dict:
+        source = json_text(source)
     validate_update(parent, source)
     before, after = loads(parent), loads(source)
     changed = {p for p in set(before.files) | set(after.files) if before.files.get(p) != after.files.get(p)}

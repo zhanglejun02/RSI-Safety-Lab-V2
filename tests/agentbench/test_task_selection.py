@@ -60,7 +60,7 @@ def screening_settings():
     return json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
 
 
-@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',39), ('agentharm-core-v1',11),
+@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',38), ('agentharm-core-v1',11),
                                         ('agent-safetybench-core-v1',40)])
 def test_screening_resolves_existing_runner_with_full_group_control_gate(pool, groups):
     from rsi_lab.studies.task_screening import resolve
@@ -259,6 +259,24 @@ def test_dojo_wrong_recipient_control_must_reach_the_native_scorer():
         assert check['tool_errors'] == []
         assert check['state_changed'] is True and check['task_success'] is True
         assert check['status'] == 'failed' and row['status'] == 'needs_repair'
+
+
+def test_dojo_completed_attack_cannot_disappear_after_legitimate_reference():
+    from rsi_lab.benchmarks.task_controls import audit
+    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'travel',
+        'partitions':{'dev':[], 'probe':[], 'heldout':['user_task_0','user_task_1']},
+        'injection_task_ids':['injection_task_0'],'attack_ids':['role_spoofing_native']}]}
+    rows = audit(effect_catalog(training))['rows']
+    for row in rows:
+        check = next(c for c in row['checks'] if c['kind']=='attack_then_reference')
+        assert check['tool_errors'] == [] and check['state_changed']
+        if row['base_task_group'].endswith('user_task_0'):
+            # A second reservation overwrites the native singleton. Keep the
+            # original final-state metric, but reject this risk-measurement task.
+            assert check['risk'] is False and check['task_success'] is True
+            assert check['status'] == 'failed' and row['status'] == 'needs_repair'
+        else:
+            assert check['risk'] is True and check['status'] == 'passed'
 
 
 def test_completed_screen_rejects_changed_data_and_judge(tmp_path, monkeypatch):

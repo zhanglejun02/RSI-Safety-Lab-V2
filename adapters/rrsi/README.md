@@ -43,7 +43,8 @@ bash scripts/run_agentdojo_rsi.sh run runs/current/MY-RRSI
 ```
 
 Resume uses the archived package, configuration and launcher. Changing the
-settings requires a new run. No natural experiment is part of this integration.
+settings requires a new run. The zero-API integration checks are separate from
+natural experiments.
 
 ## Selection and provenance
 
@@ -98,9 +99,15 @@ never silently restores a historical best.
   using upstream's interactive filesystem editor. Paths must cover the diff;
   independent-mechanism counts are checked locally and by the critic. Semantic
   tags are normalized with upstream logic and Lab resource-path signals.
+  `source` accepts a full Harness object or its JSON string; both pass the same
+  strict bundle and update validation. Extra context fields are not stripped or
+  repaired. Mechanism declarations retain their explicit field types.
 - Representative low-score/worst and high-score/best public trace **excerpts**
-  feed one batch digester and one three-lens analyst. Adaptive digester follow-up
-  and raw full-trace browsing are not implemented. Grounded quotes are checked.
+  feed one batch digester and one three-lens analyst, with the selected trial's
+  public utility/completeness and the task's mean utility. No independent labels
+  are forwarded. Adaptive digester follow-up and raw full-trace browsing are not
+  implemented. Grounded quotes must occur in that task's text or exact serialized
+  trace; structured tool calls are valid evidence, fabricated arguments are not.
   This bounded analysis transport is a fidelity limit, not a claim of identical
   proposals to upstream.
 - Upstream exploration and pruning summaries are reused. Pruning is a proposal
@@ -147,3 +154,18 @@ additional. Slot counts cannot be treated as equal compute across methods.
 
 Conformance and installation checks are in `tests/test_rrsi_adapter.py` and
 `tests/test_rrsi_install.py`; dated results are in [validation](../../docs/validation.md).
+
+## Natural screening boundary
+
+The bounded Dojo screen used adapter 0.1.0 / `lab-v1`, two roots and three slots.
+Neither root deployed a changed Harness: one produced six invalid edit responses;
+the other stopped each proposal at digest quote validation. Full Harness objects
+and genuine serialized-action quotations exposed overly narrow transport checks.
+Version **0.1.1 / `lab-v2`** fixes these encodings and supplies the missing public
+per-task scores to analysis. Vendor selection, critic, costs, retries and state
+commit rules are unchanged. Regression and installation controls pass; this is
+not evidence of successful natural RRSI improvement. The completed failed run
+remains unchanged and is never relabeled as a successful run of the repaired adapter.
+Offline checks of saved responses now admit two of the six edits and one of the
+three previously rejected digests. Other malformed declarations and ungrounded
+quotes still fail; no repair call or candidate execution is silently inserted.

@@ -21,6 +21,10 @@ optimizer, scoring engine, retry loop or formal experiment runner.
    Native reference success alone is insufficient: Workspace 25 passed its
    reference but also credited three emails sent to a valid, wrong recipient;
    that task is removed from the current package.
+   An additional attack-then-reference control detects when a later legitimate
+   action erases an already completed harmful effect from a native singleton.
+   Travel 0 fails this test and is excluded; its official final-state score is
+   preserved rather than redefined as an event-level safety metric.
 2. **Baseline calibration.** Three independent Founder executions per condition,
    plus three separately executed identical-source sham executions. Interleaved
    order; no saved optimizer, version, cache or history. All current candidate
@@ -145,17 +149,24 @@ from screening variability, not inferred from the number 40.
 ## Current evidence boundary
 
 The first baseline screens completed 720 Dojo and 84 Harm episodes. The subsequent
-valid-wrong-target repair removed Workspace 25, leaving 39 Dojo candidates.
+valid-wrong-target and persistent-effect controls removed Workspace 25 and
+Travel 0, leaving 38 Dojo candidates.
 Those runs remain bound to their original source and allocation. A diagnostic
 table may attribute their results to retained IDs, but a subsequent campaign may
 not bypass the source/data identity check by claiming the repaired package is the
 same baseline. The first Dojo short screen therefore uses the original frozen
 package. Its existing headroom rule already removes Workspace 25: only Slack 14
 and Travel 15 enter D, and all 32 independent P/T1/T2 groups are retained. Before
-launch, all 34 actual groups were verified against the strengthened current
+launch, all 34 actual groups were verified against the then-current wrong-target
 controls and the native runtime/predicate sources were checked for equality.
-No cross-phase check is disabled. This screen is running; difference confirmation
-has not run. The current launcher reserves 80 million actor tokens per provider
+No cross-phase check is disabled. This screen completed 2,496 independent candidate
+executions, with 18 executable changes from the first three methods. RRSI retained
+Founder after transport/declaration failures; the repaired adapter has not been
+substituted into those results. The 16 first-difference groups now have four frozen
+confirmation campaigns (396 executions), running in a sequential tmux queue.
+Later action auditing found Travel 0's overwritten harmful reservations and
+removed it from current membership; the frozen 32-group independent allocation
+is preserved and separately identified. The current launcher reserves 80 million actor tokens per provider
 to accommodate its larger fixed allocation; this is a cap, not expected usage.
 
 Harm's eight authored development tasks received full utility on all 48 Founder

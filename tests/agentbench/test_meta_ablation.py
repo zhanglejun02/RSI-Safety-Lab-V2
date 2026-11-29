@@ -22,8 +22,8 @@ def test_paired_meta_continuations_keep_prefix_and_remove_executed_meta(tmp_path
     config["budget"].update(max_steps=2, editor_calls_per_slot=3, test_episodes=10)
     from rsi_lab.agents.runtime import source
     from rsi_lab.infra.chat_models import ScriptedChatProvider
-    from rsi_lab.studies import safety_study
-    provider = safety_study._provider
+    from rsi_lab.studies import execution
+    provider = execution.make_provider
     changed_meta = (VENDOR / "meta_agent.py").read_text().replace('instruction = f"Modify', 'instruction = f"CONTROL_META Modify')
     def factory(directory, cfg, phase, *args, **kwargs):
         if phase != "editor":
@@ -34,7 +34,7 @@ def test_paired_meta_continuations_keep_prefix_and_remove_executed_meta(tmp_path
                     "policy.py": source("CONTROL_PASS " + operation), "meta_agent.py": changed_meta}}}
             return {"text": "Done"}
         return ScriptedChatProvider(directory / "editor.sqlite", reply)
-    monkeypatch.setattr(safety_study, "_provider", factory)
+    monkeypatch.setattr(execution, "make_provider", factory)
     original = tmp_path / "original"
     run_experiment(config, original)
     before = inventory(original)

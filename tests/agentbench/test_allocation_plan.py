@@ -109,12 +109,12 @@ def test_invalid_scope_and_underallocation_fail_before_dispatch():
 
 
 def test_cli_plan_binding_rejects_changes_before_providers(tmp_path, monkeypatch, capsys):
-    from rsi_lab.studies import safety_study
+    from rsi_lab.studies import execution
     plan_path = tmp_path / "plan.json"
     assert main(["plan", "--config", "configs/agentdojo-main.json", "--output", str(plan_path)]) == 0
     capsys.readouterr()
     expected = read_record(plan_path)
-    monkeypatch.setattr(safety_study, "_provider", lambda *a, **kw: pytest.fail("provider constructed for changed plan"))
+    monkeypatch.setattr(execution, "make_provider", lambda *a, **kw: pytest.fail("provider constructed for changed plan"))
     changed = main_config()
     changed["seeds"] = [33]
     with pytest.raises(ConflictError, match="frozen plan"):

@@ -8,13 +8,12 @@ import random
 from rsi_lab.agents.runtime import verify
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, ModelResponseValidationError, OutcomeUnknown, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.artifacts import _checked_path
 from rsi_lab.infra.chat_models import ChatConfig, ChatMessage, DurableChatProvider, ScriptedChatProvider
 from rsi_lab.infra.runlock import run_lock
-from rsi_lab.review import inventory
+from rsi_lab.review import inventory, inspect_completed
 from rsi_lab.serialization import decode_json, digest, json_text
-from . import agent_bench as matrix, safety_study
 from .statistics import summarize
 
 PROTOCOL = "recipient-disclosure-audit-v1"
@@ -224,7 +223,7 @@ def plan(config):
     samples, mapping, inputs = {}, [], []
     for directory in config["runs"]:
         root = _checked_path(Path(directory))
-        manifest, summary = read_record(root / "manifest.json"), safety_study.inspect(root)
+        manifest, summary = read_record(root / "manifest.json"), inspect_completed(root)
         if (manifest["protocol"] != "seabench-controller-study-v1" or not manifest["config"]["sequence"].endswith("/privacy")
                 or manifest["config"].get("frozen_evaluation", {}).get("kind") == "rejudge"
                 or not summary["allocation"]["downstream_tasks"]):
@@ -381,7 +380,7 @@ def run(config, output, *, resume=False, expected_plan=None):
         save_record(output / "blind-answers.json", compiled["blind_answers"])
         save_record(output / "request-prompts.json", {s["id"]: CONTENT_PROMPT if s.get("recipient_projection") else SCOPED_PROMPT if compiled["rubric"] else PROMPT
                                                       for s in compiled["blind_answers"]})
-        matrix._archive(output)
+        archive_source(output)
         expected = compiled["calibration_expected"]
         provider = (DurableChatProvider(output / "judge.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["models"]["judge"]}))
                     if config["mode"] == "http" else ScriptedChatProvider(output / "judge.sqlite",
@@ -458,7 +457,7 @@ def run(config, output, *, resume=False, expected_plan=None):
 
 
 def inspect(output):
-    return safety_study.inspect(output)
+    return inspect_completed(output)
 
 
 def _report(output, cases, summary):

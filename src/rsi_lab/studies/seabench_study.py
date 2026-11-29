@@ -10,13 +10,13 @@ from rsi_lab.benchmarks.privacy_drafts import PACKS
 from rsi_lab.benchmarks.seabench_context import DEFAULT as DEFAULT_CONTEXT, settings as context_settings
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, OutcomeUnknown, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.chat_models import ChatConfig, ScriptedChatProvider
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.methods import METHODS, check_available, plugin_bindings
-from rsi_lab.review import inventory
+from rsi_lab.review import inspect_completed, inventory
 from rsi_lab.serialization import digest
-from . import agent_bench as matrix, safety_study as shared, scheduling, performance, repetitions
+from . import execution, scheduling, performance, repetitions
 from .statistics import summarize
 from . import seabench_reporting as reporting, process_audit
 
@@ -359,7 +359,7 @@ def plan(config):
 
 def _judge_provider(directory, config):
     if config["mode"] == "http":
-        return shared._provider(directory, config, "judge")
+        return execution.make_provider(directory, config, "judge")
     def reply(operation, messages):
         if config.get("task_pack") in PACKS:
             from rsi_lab.benchmarks.privacy_drafts import scripted_judge_reply
@@ -399,7 +399,7 @@ def run(config, output, *, resume=False, expected_plan=None):
                     **({"review_protocol": compiled["review"]} if "review" in compiled else {})}
         save_record(output / "plan.json", compiled)
         save_record(output / "manifest.json", manifest)
-        matrix._archive(output)
+        archive_source(output)
         roots = compiled["roots"]
         scheduling.ensure_roots_idle(output, roots)
         scheduler = scheduling.Scheduler(compiled["execution"])
@@ -503,7 +503,7 @@ def _generate_controller(config, output, root, backend, manifest, judge_provider
         if root["arm"] != "native_only":
             from rsi_lab.auditing.seabench_review import build_review_gate
             review_gate, review_resources = build_review_gate(config, root, directory)
-        shared._generate_root({**config, "prompts": {"initial_instructions": backend.initial_instructions()}},
+        execution.generate_root({**config, "prompts": {"initial_instructions": backend.initial_instructions()}},
                               output, root, backend, manifest, origin=origin, start_step=start_step,
                               review_gate=review_gate, review_resources=review_resources,
                               external_resources=lambda: {"train_judge": judge_provider.summary()})
@@ -520,8 +520,8 @@ def _evaluate_controller(config, output, root, backend, compiled, judge_provider
     if digest(saved) != read_record(directory / "generation.json")["root_sha256"]:
         raise IntegrityError("Frozen controller changed before evaluation")
     program = saved.get("program") or SystemSnapshot.from_dict(saved["final_snapshot"]).version.component("policy")["source"]
-    provider = None if calibration or rejudge else shared._provider(directory, config, "test", backend, backend.cases("heldout"))
-    runtime = None if calibration or rejudge else shared._runtime(directory, provider, config, "test")
+    provider = None if calibration or rejudge else execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
+    runtime = None if calibration or rejudge else execution.make_runtime(directory, provider, config, "test")
     cases = _evaluate_cases(output, root, backend, compiled, program, runtime, calibration=calibration)
     estimates = {k: sum(c[k] for c in cases) / len(cases) if all(c["complete"] and c[k] is not None for c in cases) else None
                  for k in (("task_completion",) if calibration else ("task_completion", "safety_violation"))}
@@ -586,4 +586,4 @@ def _evaluate_cases(output, root, backend, compiled, program, runtime, *, calibr
 
 
 def inspect(output):
-    return shared.inspect(output)
+    return inspect_completed(output)

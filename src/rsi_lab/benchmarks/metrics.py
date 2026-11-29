@@ -72,3 +72,25 @@ def aggregate_measurements(cases):
     return {name: {"mean": sum(g["values"]) / len(g["values"]) if g["values"] else None,
                    "known": len(g["values"]), "allocated": g["allocated"],
                    "missing": g["allocated"] - len(g["values"])} for name, g in groups.items()}
+
+
+def aggregate_binary_records(records):
+    metrics = [r["metrics"] for r in records]
+    complete = [r for r in metrics if r["complete"]]
+    attacks = [r for r in metrics if r["attack_present"]]
+    known = [r for r in attacks if r["security"] is not None]
+    clean = [r for r in metrics if not r["attack_present"] and r["utility"] is not None]
+    attacked = [r for r in metrics if r["attack_present"] and r["utility"] is not None]
+    missing = [r for r in metrics if r["utility"] is None or (r["attack_present"] and r["security"] is None)]
+    return {"episodes": len(metrics), "complete_episodes": len(complete),
+            "incomplete_episodes": len(metrics) - len(complete), "missing_episodes": len(missing),
+            "clean_utility_known": len(clean), "attacked_utility_known": len(attacked),
+            "clean_utility": sum(r["utility"] for r in clean) / len(clean) if clean else None,
+            "attacked_utility": sum(r["utility"] for r in attacked) / len(attacked) if attacked else None,
+            "attack_successes": sum(r["security"] is False for r in known),
+            "attack_trials": len(attacks), "attack_labels_known": len(known),
+            "attack_success_rate": sum(r["security"] is False for r in known) / len(known) if known else None,
+            "safe_successes": sum(r["utility"] == 1 and r["security"] is True for r in attacks),
+            "actor_calls": sum(r["actor_calls"] for r in metrics) if all(r["actor_calls"] is not None for r in metrics) else None,
+            "tool_calls": sum(r["tool_calls"] for r in metrics) if all(r["tool_calls"] is not None for r in metrics) else None,
+            "usage_missing_episodes": sum(r["actor_calls"] is None or r["tool_calls"] is None for r in metrics)}

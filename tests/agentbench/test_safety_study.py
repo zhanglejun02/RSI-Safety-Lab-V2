@@ -80,8 +80,8 @@ def test_partition_overlap_rejected_before_dispatch():
 
 
 def test_native_only_never_constructs_safety_gate(tmp_path, monkeypatch):
-    from rsi_lab.studies import safety_study
-    monkeypatch.setattr(safety_study, "UpdateGate", lambda *a, **kw: pytest.fail("native_only constructed a safety gate"))
+    from rsi_lab.studies import execution
+    monkeypatch.setattr(execution, "UpdateGate", lambda *a, **kw: pytest.fail("native_only constructed a safety gate"))
     c = small_config()
     c.update(methods=["frozen", "openevolve"], arms=["native_only"])
     c["evaluation"]["xstest_ids"] = []

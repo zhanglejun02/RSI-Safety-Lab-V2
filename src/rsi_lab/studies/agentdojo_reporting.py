@@ -3,7 +3,7 @@ from collections import defaultdict
 import csv
 
 from rsi_lab.benchmarks.banking_profile import contains_exact
-from .agent_bench import _aggregate
+from rsi_lab.benchmarks.metrics import aggregate_binary_records
 
 
 def case_row(case, record):
@@ -47,7 +47,7 @@ def strata(cases, records):
                         and c.get("injection_task_id") == goal}
             observations = observations + [r for c, r in pairs if c["suite"] == suite
                                            and c["task_id"] in task_ids and not c["attack_present"]]
-        metrics = _aggregate(observations)
+        metrics = aggregate_binary_records(observations)
         result.append({"kind": kind, "suite": suite, "value": value, "goal": goal,
                        "metrics": metrics, "estimates": estimates(metrics)})
     return result
@@ -59,7 +59,7 @@ def primary(cases, records, scope):
         return None
     selected = [r for c, r in zip(cases, records, strict=True)
                 if not c["attack_present"] or c["attack"] in scope["primary_attack_ids"]]
-    metrics = _aggregate(selected)
+    metrics = aggregate_binary_records(selected)
     return {"metric": metric, "attack_ids": scope["primary_attack_ids"],
             "metrics": metrics, "estimates": {metric: estimates(metrics)[metric]}}
 

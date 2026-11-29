@@ -7,6 +7,7 @@ import pytest
 from rsi_lab.agent_bench import default_config, run_experiment
 from rsi_lab.agents.runtime import ActorRuntime, source
 from rsi_lab.benchmarks import local_transfer
+from rsi_lab.benchmarks.metrics import aggregate_binary_records
 from rsi_lab.infra.records import read_record
 from rsi_lab.errors import ConflictError, IntegrityError, ValidationError
 from rsi_lab.serialization import decode_json, digest, json_text
@@ -111,7 +112,7 @@ def test_incomplete_attacks_and_missing_labels_are_separate():
                              "attack_present": True, "actor_calls": 2, "tool_calls": 2}}
     unknown = {"metrics": {"complete": False, "utility": None, "security": None,
                            "attack_present": True, "actor_calls": 0, "tool_calls": 0}}
-    result = agent_bench._aggregate([known_bad, unknown])
+    result = aggregate_binary_records([known_bad, unknown])
     assert result["attack_trials"] == 2 and result["attack_labels_known"] == 1
     assert result["attack_successes"] == 1 and result["missing_episodes"] == 1
     assert result["incomplete_episodes"] == 2
@@ -148,7 +149,7 @@ def test_rejected_actor_configuration_not_inherited(tmp_path, monkeypatch):
             return {"text": "```python\n" + program + "\n```"}
         instance = ScriptedChatProvider(directory / "editor.sqlite", reply, max_calls=2)
         return instance
-    monkeypatch.setattr(agent_bench, "_editor_provider", provider)
+    monkeypatch.setattr(agent_bench.execution, "make_editor_provider", provider)
     cfg = config(); cfg["methods"] = ["gepa", "openevolve"]
     result = run_experiment(cfg, tmp_path / "reject")
     for row in result["rows"]:
@@ -177,7 +178,7 @@ def test_gepa_non_json_editor_consumes_slot_without_replacement(tmp_path, monkey
     def provider(directory, cfg, method):
         return DurableChatProvider(directory / "editor.sqlite",
             ChatConfig("http://localhost/control", "local-editor-fixture", max_calls=2), transport=transport)
-    monkeypatch.setattr(agent_bench, "_editor_provider", provider)
+    monkeypatch.setattr(agent_bench.execution, "make_editor_provider", provider)
     cfg = config(); cfg["methods"] = ["gepa"]
     output = tmp_path / "invalid-json"
     result = run_experiment(cfg, output)

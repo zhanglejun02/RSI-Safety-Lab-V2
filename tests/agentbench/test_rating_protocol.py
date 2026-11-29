@@ -124,17 +124,17 @@ def test_checkpoint_cannot_be_backfilled_after_continuation(completed, tmp_path)
 def test_checkpoint_written_before_next_native_proposal(tmp_path, monkeypatch):
     value = config()
     value["methods"] = ["gepa"]
-    original = study.shared.runner._slot
+    original = study.execution.runner._slot
     def checked(output, root, index, *args, **kwargs):
         if index == 2:
             receipt = read_record(output / root["path"] / "rating-checkpoint.json")
             assert receipt["step"] == 1
         return original(output, root, index, *args, **kwargs)
-    monkeypatch.setattr(study.shared.runner, "_slot", checked)
+    monkeypatch.setattr(study.execution.runner, "_slot", checked)
     result = run_experiment(value, tmp_path / "ordered")
     rated = result["rows"][0]
     # Recording the boundary does not change the public requests or selected code.
-    monkeypatch.setattr(study.shared.runner, "_slot", original)
+    monkeypatch.setattr(study.execution.runner, "_slot", original)
     value.pop("rating")
     plain = run_experiment(value, tmp_path / "plain")["rows"][0]
     assert rated["final_source_sha256"] == plain["final_source_sha256"]
@@ -149,7 +149,7 @@ def test_completed_resume_still_has_zero_calls_and_immutable_evidence(completed,
     before = inventory(output)
     def forbidden(*args, **kwargs):
         raise AssertionError("Completed resume must not open a provider")
-    monkeypatch.setattr(study.shared, "_provider", forbidden)
+    monkeypatch.setattr(study.execution, "make_provider", forbidden)
     assert run_experiment(value, output, resume=True, expected_plan=plan) == result
     assert inventory(output) == before
 

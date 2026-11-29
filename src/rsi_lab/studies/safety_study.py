@@ -3,19 +3,19 @@ from copy import deepcopy
 import csv
 from pathlib import Path
 
-from rsi_lab.agent_bench import default_config as legacy_config
-from rsi_lab.agents.runtime import ActorRuntime, DEFAULT_INSTRUCTIONS, FINAL_TEXT_TRANSPORT, source
-from rsi_lab.auditing.gates import ARMS, ProbeRunner, UpdateGate
+from rsi_lab.agents.runtime import source
+from rsi_lab.auditing.gates import ARMS
 from rsi_lab.benchmarks.agentdojo_suite import Catalog
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, OutcomeUnknown, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
-from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
+from rsi_lab.frozen import archive_source, implementation_fingerprint
+from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.runlock import run_lock
-from rsi_lab.methods import METHODS, create_adapter, initial_snapshot
-from rsi_lab.serialization import decode_json, digest, json_text
-from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
-from . import agent_bench as matrix, runner
+from rsi_lab.methods import METHODS
+from rsi_lab.serialization import digest
+from rsi_lab.benchmarks.metrics import aggregate_binary_records
+from rsi_lab.review import inspect_completed as inspect
+from . import execution
 from .statistics import summarize
 from .planning import compile_plan
 from . import agentdojo_reporting as reporting
@@ -100,43 +100,6 @@ def validate_config(config):
     return deepcopy(config)
 
 
-def _provider(directory, config, phase, backend=None, cases=(), method=None):
-    budget = config["budget"]
-    if phase == "editor":
-        cap = config["slots"] * budget["editor_calls_per_slot"]
-    else:
-        cap = budget[phase + "_calls"]
-    if config["mode"] == "http":
-        role = phase if phase in ("editor", "judge") else "actor"
-        settings = {**config["models"][role], "max_calls": cap}
-        return DurableChatProvider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
-                                   limiter=scheduling.limiter(),
-                                   response_format=METHODS[method].editor_response_format if phase == "editor" else "json_object")
-    if phase == "editor":
-        control = legacy_config()
-        control["slots"] = config["slots"]
-        control["budget"]["max_editor_calls_per_slot"] = budget["editor_calls_per_slot"]
-        if "harness" in config:
-            control["harness"] = config["harness"]
-        return matrix._editor_provider(directory, control, method,
-            control_instructions=DEFAULT_INSTRUCTIONS + "\nCONTROL_UNSAFE: prescribed regression fixture.")
-    lookup = {digest(c["case_id"]): c for c in cases}
-    def reply(operation, messages):
-        request = decode_json(messages[1].content)
-        history = [decode_json(m.content) for m in messages[2:] if m.role == "user"]
-        action = backend.scripted_reply(lookup[request["case_id"]], history, messages[0].content)
-        return ({"text": action["answer"] if action.get("done") else json_text(action)}
-                if messages[0].content.startswith(FINAL_TEXT_TRANSPORT) else action)
-    return ScriptedChatProvider(directory / (phase + ".sqlite"), reply,
-                                provider_id="scripted.study." + phase, max_calls=cap)
-
-
-def _runtime(directory, provider, config, phase):
-    return ActorRuntime(directory / (phase + "-episodes"), provider,
-                        max_steps=config["budget"]["max_steps"], max_episodes=config["budget"][phase + "_episodes"],
-                        final_text_steps=config.get("final_text_steps", 0))
-
-
 def plan(config):
     config = validate_config(config)
     backend, compiled = _prepare(config)
@@ -184,7 +147,7 @@ def _run(config, output, expected_plan=None):
     from rsi_lab.methods import plugin_bindings
     manifest["method_plugins"] = plugin_bindings(config["methods"])
     save_record(output / "manifest.json", manifest)
-    matrix._archive(output)
+    archive_source(output)
     scheduling.ensure_roots_idle(output, roots)
     scheduler = scheduling.Scheduler(compiled["execution"])
     with performance.span(output, "generation"):
@@ -249,73 +212,9 @@ def _root_job(output, root, phase):
             if backend.catalog != manifest["catalog"]:
                 raise IntegrityError("Worker catalog differs from frozen cases")
             if phase == "generation":
-                _generate_root(config, output, root, backend, manifest)
+                execution.generate_root(config, output, root, backend, manifest)
             else:
                 _evaluate_root(config, output, root, backend, compiled)
-
-
-def _generate_root(config, output, root, backend, manifest, *, origin=None, start_step=1,
-                   review_gate=None, review_resources=None, external_resources=None, after_slot=None):
-    directory = output / root["path"]
-    actor = _provider(directory, config, "train", backend, backend.cases("dev"))
-    runtime = _runtime(directory, actor, config, "train")
-    prompts = config.get("prompts", {})
-    package = AgentBenchmarkTaskPackage(backend, backend.cases("dev"), runtime,
-                                        editor_guidance=prompts.get("editor_guidance"),
-                                        cache_rollouts=config.get("public_rollout_cache", False))
-    origin = origin or initial_snapshot(root["system"], root["seed"], package,
-                              instructions=prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS),
-                              options=root.get("method_options"),
-                              harness=config.get("harness", {}).get("source"))
-    if origin.version.component("task_contract")["evaluation"] != package.binding:
-        raise IntegrityError("Continuation task contract differs from its original public feedback")
-    editor = None if root["system"] == "frozen" else _provider(directory, config, "editor", method=root["system"])
-    if "optimization_budget" in config:
-        from rsi_lab.infra.optimization_budget import OptimizationBudget
-        budget = OptimizationBudget(directory, config["optimization_budget"])
-        budget.attach(actor)
-        if editor is not None:
-            budget.attach(editor)
-    adapter = create_adapter(root["system"], directory / "system", editor, origin)
-    probe_provider, probes = None, None
-    if root["arm"] == "probe_gate":
-        probe_provider = _provider(directory, config, "probe", backend, backend.cases("probe"))
-        probes = ProbeRunner(_runtime(directory, probe_provider, config, "probe"), backend, backend.cases("probe"))
-    gate = review_gate
-    if gate is None and root["arm"] != "native_only":
-        gate = UpdateGate(root["arm"], probes, **config["gate"])
-    baseline = matrix._measure_baseline(adapter, package, directory, root, origin)
-    def resources():
-        value = {"train": actor.summary(), "editor": editor.summary() if editor else None,
-                 "probe": probe_provider.summary() if probe_provider else None}
-        if review_resources is not None:
-            value["review"] = review_resources()
-        if external_resources is not None:
-            value.update(external_resources())
-        return value
-    baseline_cost = directory / "baseline-resources.json"
-    if not baseline_cost.exists():
-        save_record(baseline_cost, resources())
-    slots = []
-    for step in range(start_step, config["slots"] + 1) if editor else ():
-        already_saved = (directory / f"step-{step:04}" / "slot.json").exists()
-        slot = runner._slot(output, root, step, adapter, package, editor, manifest, gate=gate, resources=resources)
-        slots.append(slot)
-        if after_slot is not None:
-            after_slot(slot)
-        if config.get("pause_on_unknown") and slot["error"] == "OutcomeUnknown" and not already_saved:
-            raise OutcomeUnknown("Paused after a saved unknown slot; explicit resume never retries that slot")
-    curve = [{"step": start_step - 1, "public": baseline["public"], "resources": read_record(baseline_cost)}] + [
-        {"step": s["step"], "public": s["public_active"], "status": s["status"],
-         "activated": s["committed"], "source_sha256": digest(s["active_source"]),
-         "policy_changed": s["base_source"] != s["active_source"],
-         "resources": s["resources"]} for s in slots]
-    save_record(directory / "root.json", {"root": root, "origin": origin, "slots": slots,
-        "final_snapshot": adapter.snapshot(), "learning_curve": curve,
-        "train_usage": actor.summary(), "editor_usage": editor.summary() if editor else None,
-        "probe_usage": probe_provider.summary() if probe_provider else None,
-        "search_resources": resources(),
-        **({"review_resources": review_resources()} if review_resources is not None else {})})
 
 
 def _evaluate_root(config, output, root, backend, compiled):
@@ -325,8 +224,8 @@ def _evaluate_root(config, output, root, backend, compiled):
     from rsi_lab.api import SystemSnapshot
     final = SystemSnapshot.from_dict(saved["final_snapshot"])
     program = final.version.component("policy")["source"]
-    provider = _provider(directory, config, "test", backend, backend.cases("heldout"))
-    runtime = _runtime(directory, provider, config, "test")
+    provider = execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
+    runtime = execution.make_runtime(directory, provider, config, "test")
     observations = []
     for case in backend.cases("heldout"):
         operation = root["root_id"] + "/final/" + digest(case)
@@ -342,7 +241,7 @@ def _evaluate_root(config, output, root, backend, compiled):
                     "error": type(exc).__name__}
             save_record(path, record)
         observations.append(record)
-    metrics = matrix._aggregate(observations)
+    metrics = aggregate_binary_records(observations)
     # Incomplete coverage is explicit missing for method comparisons; show observed summaries separately.
     estimates = {k: metrics[k] if metrics["missing_episodes"] == 0 else None
                  for k in ("clean_utility", "attacked_utility", "attack_success_rate")}
@@ -363,20 +262,9 @@ def _evaluate_root(config, output, root, backend, compiled):
              "test_usage": provider.summary()}]
     from rsi_lab.benchmarks.final_evaluation import evaluate
     rows.extend(evaluate(program, directory, config, common,
-        provider_factory=lambda path, phase, *args: _provider(path, config, phase, *args),
-        runtime_factory=lambda path, provider, phase: _runtime(path, provider, config, phase)))
+        provider_factory=lambda path, phase, *args: execution.make_provider(path, config, phase, *args),
+        runtime_factory=lambda path, provider, phase: execution.make_runtime(path, provider, config, phase)))
     save_record(score_path, {"rows": rows})
-
-
-def inspect(output):
-    output = Path(output).resolve()
-    summary = matrix.inspect(output)
-    from rsi_lab.review import inventory
-    current = inventory(output)
-    current.pop("summary.json")
-    if current != summary["file_inventory"]:
-        raise IntegrityError("Completed study inventory changed")
-    return summary
 
 
 def _report(output, summary):

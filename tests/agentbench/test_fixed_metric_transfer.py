@@ -117,13 +117,13 @@ def test_transfer_imports_all_sources_and_freezes_reference_without_editing(tmp_
 def test_control_uses_only_test_provider_and_keeps_independent_sham(tmp_path, monkeypatch):
     from rsi_lab.infra.chat_models import DurableChatProvider
     c, output = config(), tmp_path / 'transfer'
-    make = study.safety_study._provider
+    make = study.execution.make_provider
     phases = []
     def provider(directory, value, phase, backend, cases):
         phases.append(phase)
         assert phase == 'test'
         return make(directory, value, phase, backend, cases)
-    monkeypatch.setattr(study.safety_study, '_provider', provider)
+    monkeypatch.setattr(study.execution, 'make_provider', provider)
     monkeypatch.setattr(DurableChatProvider, '__init__', lambda *a, **k: pytest.fail('paid provider'))
     result = run_experiment(c, output)
     assert phases == ['test', 'test'] and result['review_status'] == 'not_requested'

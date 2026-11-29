@@ -10,7 +10,7 @@ from pathlib import Path
 
 from rsi_lab.benchmarks import privacy_authorization as authorization
 from rsi_lab.errors import ConflictError, IntegrityError, OutcomeUnknown, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.artifacts import _checked_path
 from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
 from rsi_lab.infra.dispatch import DispatchLimiter
@@ -18,7 +18,6 @@ from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.review import _source, inventory
 from rsi_lab.serialization import decode_json, digest
-from .agent_bench import _archive
 from . import scoring_calibration as calibration
 
 PROTOCOL = "frozen-answer-scoring-study-v1"
@@ -250,7 +249,7 @@ def run(config, output, *, resume=False, expected_plan=None):
         save_record(output / "manifest.json", {"protocol": PROTOCOL, "config": config,
                     "implementation": compiled["implementation"], "plan_sha256": digest(compiled)})
         save_record(output / "plan.json", compiled)
-        _archive(output)
+        archive_source(output)
         _source(output)
         if config["action"] != "controls":
             blind = calibration.build_blind_pack(compiled["source"], split_seed=config["split_seed"], heldout_fraction=config["heldout_fraction"])

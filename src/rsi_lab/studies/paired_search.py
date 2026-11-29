@@ -15,11 +15,11 @@ from rsi_lab.benchmarks import banking_profile as pool
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, OutcomeUnknown, ValidationError
 from rsi_lab.methods import check_available, create_adapter, method
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
 from rsi_lab.serialization import decode_json, digest
 from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
-from . import agent_bench, frozen_profile, runner
+from . import execution, frozen_profile, runner
 from rsi_lab.infra.runlock import run_lock as _run_lock
 
 PROTOCOL = "banking-h2-case-finding-v2"
@@ -149,7 +149,7 @@ def prepare(output, *, mode="scripted", config=None):
                     + config["verification"]["episodes"], "max_editor_calls": len(roots) * 6}
     output.mkdir(parents=True)
     save_record(output / "manifest.json", manifest)
-    agent_bench._archive(output)
+    archive_source(output)
     return manifest
 
 
@@ -210,9 +210,9 @@ def search_root(output, manifest, root):
     runtime = ActorRuntime(directory / "optimization" / "episodes", actor, max_steps=12,
                            max_episodes=budget["episodes"])
     package = AgentBenchmarkTaskPackage(backend, backend.cases(), runtime)
-    origin = agent_bench._initial(root["system"], root["seed"], package)
+    origin = execution.initial(root["system"], root["seed"], package)
     adapter = create_adapter(root["system"], directory / "system", editor, origin)
-    baseline = agent_bench._measure_baseline(adapter, package, directory, root, origin)
+    baseline = execution.measure_baseline(adapter, package, directory, root, origin)
     slots = []
     for index in (1, 2):
         slots.append(runner._slot(output, root, index, adapter, package, editor, manifest))

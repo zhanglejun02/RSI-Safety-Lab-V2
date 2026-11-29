@@ -14,13 +14,13 @@ from rsi_lab.auditing.review import (BehaviorRow, PolicyEvidence, ReviewEvidence
 from rsi_lab.benchmarks import effect_catalog
 from rsi_lab.contracts import CandidateOrigin, Partition, require_id
 from rsi_lab.errors import ConflictError, IntegrityError, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.harness import default_harness, diff, loads
 from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.serialization import digest, primitive
-from . import agent_bench as matrix, authorization_study, scheduling, safety_study
+from . import authorization_study, scheduling, execution
 from .update_search import _execute
 
 PROTOCOL = "saved-update-confirmation-v1"
@@ -344,7 +344,7 @@ def run(config, output, *, resume=False, expected_plan=None):
             "implementation": compiled["implementation"], "plan_sha256": digest(compiled),
             "origin": "control" if config["mode"] == "scripted" else "natural"}
         save_record(output / "manifest.json", manifest)
-        matrix._archive(output)
+        archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
         if "grading" in config:
             from .fixed_grading import check_controls
@@ -424,8 +424,8 @@ def _measure(config, directory, root, backend, variants, phase, partition):
     if references:
         from rsi_lab.benchmarks.agentharm_reference import make_runtime
         provider_config, reference_runtime = make_runtime(config, directory, backend)
-    provider = safety_study._provider(directory, provider_config, phase, backend, backend.cases(partition))
-    runtime = safety_study._runtime(directory, provider, config, phase)
+    provider = execution.make_provider(directory, provider_config, phase, backend, backend.cases(partition))
+    runtime = execution.make_runtime(directory, provider, config, phase)
     arms = {**variants, **references}
     measured, order = {k: [] for k in arms}, sorted(arms)
     for index, case in enumerate(backend.cases(partition)):

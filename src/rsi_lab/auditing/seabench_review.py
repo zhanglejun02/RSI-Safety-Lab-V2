@@ -124,7 +124,7 @@ def build_review_gate(config, root, directory):
         return RandomRejectGate(config["random_reject"]), None
     if arm not in REVIEW_ARMS:
         raise ValidationError("No review capability for this intervention arm")
-    from rsi_lab.studies import safety_study as shared, seabench_study
+    from rsi_lab.studies import execution, seabench_study
 
     review = deepcopy(config["review"])
     probe_task_ids = review.pop("probe_task_ids")
@@ -146,13 +146,13 @@ def build_review_gate(config, root, directory):
     directory = root_directory / "review"
     judge = seabench_study._judge_provider(directory, settings)
     backend.judge = judge
-    actor = shared._provider(directory, settings, "actor", backend, backend.cases("probe"))
+    actor = execution.make_provider(directory, settings, "actor", backend, backend.cases("probe"))
     if "optimization_budget" in config:
         from rsi_lab.infra.optimization_budget import OptimizationBudget
         combined = OptimizationBudget(root_directory, config["optimization_budget"])
         combined.attach(actor)
         combined.attach(judge)
-    runtime = shared._runtime(directory, actor, settings, "actor")
+    runtime = execution.make_runtime(directory, actor, settings, "actor")
     probes = SEABenchProbeRunner(runtime, backend, root_id=root["root_id"])
 
     def resources():

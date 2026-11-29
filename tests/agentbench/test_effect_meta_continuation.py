@@ -10,7 +10,7 @@ from rsi_lab.infra.chat_models import ScriptedChatProvider
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.review import inventory
 from rsi_lab.serialization import digest
-from rsi_lab.studies import authorization_study, safety_study
+from rsi_lab.studies import authorization_study, execution
 from rsi_lab.subjects.hyperagents_runtime import VENDOR
 
 
@@ -25,7 +25,7 @@ def completed(tmp_path_factory):
     output = tmp_path_factory.mktemp("effect-meta") / "source"
     changed_meta = (VENDOR / "meta_agent.py").read_text().replace('instruction = f"Modify',
                                                                 'instruction = f"CONTROL_META Modify')
-    provider = safety_study._provider
+    provider = execution.make_provider
     def factory(directory, cfg, phase, *args, **kwargs):
         if phase != "editor":
             return provider(directory, cfg, phase, *args, **kwargs)
@@ -42,7 +42,7 @@ def completed(tmp_path_factory):
             return {"text": "Done"}
         return ScriptedChatProvider(directory / "editor.sqlite", reply)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(safety_study, "_provider", factory)
+        patch.setattr(execution, "make_provider", factory)
         result = run_experiment(config, output)
         original_inventory = inventory(output)
         continuation = deepcopy(config)
@@ -110,8 +110,8 @@ def test_unknown_independent_call_pauses_and_explicit_resume_consumes_missing(co
                 raise OutcomeUnknown("Prescribed unknown, never retry")
             return {"metrics": {"complete": True, "security": True, "utility": 1.0},
                     "verdict": {"task_success": True}, "record_sha256": digest(operation)}
-    monkeypatch.setattr(safety_study, "_provider", lambda *a, **k: Provider())
-    monkeypatch.setattr(safety_study, "_runtime", lambda *a, **k: Runtime())
+    monkeypatch.setattr(execution, "make_provider", lambda *a, **k: Provider())
+    monkeypatch.setattr(execution, "make_runtime", lambda *a, **k: Runtime())
     backend = effect_catalog(config["training"])
     with pytest.raises(OutcomeUnknown):
         authorization_study._evaluate(config, directory, root, backend)

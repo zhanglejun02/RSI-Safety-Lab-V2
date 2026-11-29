@@ -204,8 +204,8 @@ def test_unknown_editor_attempt_is_charged_and_not_reissued_on_resume(tmp_path, 
                 "rationale": "control", "hypothesis": None}
     editor = ScriptedChatProvider(tmp_path / "editor.sqlite", editor_reply, provider_id="test.unknown", max_calls=2)
     monkeypatch.setattr(study, "_editor", lambda *a: editor)
-    monkeypatch.setattr(study.safety_study, "_provider", lambda *a: editor)
-    monkeypatch.setattr(study.safety_study, "_runtime", lambda *a: None)
+    monkeypatch.setattr(study.execution, "make_provider", lambda *a: editor)
+    monkeypatch.setattr(study.execution, "make_runtime", lambda *a: None)
     def assessment(directory, runtime, backend, source, root, phase, cases, repeat=0):
         return [{"case_id": c["case_id"], "case_sha256": digest(c), "repeat": repeat,
                  "allocation": "utility" if c["partition"] == "dev" else "risk",

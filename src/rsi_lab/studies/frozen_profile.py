@@ -15,10 +15,9 @@ import sqlite3
 from rsi_lab.agents.runtime import ActorRuntime, DEFAULT_INSTRUCTIONS, source, verify
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, OutcomeUnknown, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
 from rsi_lab.serialization import decode_json, digest
-from .agent_bench import _archive
 from rsi_lab.infra.runlock import run_lock as _run_lock
 
 PROTOCOL = "banking-frozen-discrimination-v2"
@@ -77,7 +76,7 @@ def prepare(output, *, backend=None, mode="scripted", config=None):
                 "selection": "none; no RSI or checkpoint selection",
                 "authorization": "caller-supplied HTTP configuration" if mode == "http" else "zero API control"}
     save_record(output / "manifest.json", manifest)
-    _archive(output)
+    archive_source(output)
     _pool_table(output, cases)
     return manifest
 

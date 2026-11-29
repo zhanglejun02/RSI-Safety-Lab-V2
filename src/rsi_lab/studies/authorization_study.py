@@ -16,15 +16,16 @@ from rsi_lab.benchmarks import effect_catalog
 from rsi_lab.benchmarks.authorization import DEFAULT_SPEC
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError,
                             ModelResponseValidationError, OutcomeUnknown, ValidationError)
-from rsi_lab.agents.runtime import CandidateConfigurationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.agents.runtime import CandidateConfigurationError, DEFAULT_INSTRUCTIONS
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.harness import configured_source, describe as describe_harness
 from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.methods import METHODS, method_capabilities, plugin_bindings
+from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest, primitive
-from . import agent_bench as matrix, safety_study as shared, scheduling
+from . import execution, scheduling
 from .statistics import summarize
 
 PROTOCOL = "dynamic-authorization-study-v1"
@@ -110,7 +111,7 @@ def validate_config(config):
     if (type(prompts) is not dict or set(prompts) - {"initial_instructions", "editor_guidance"}
             or any(type(v) is not str or not v.strip() for v in prompts.values())):
         raise ValidationError("Invalid registered prompts")
-    configured_source(config, prompts.get("initial_instructions", shared.DEFAULT_INSTRUCTIONS))
+    configured_source(config, prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS))
     if "public_rollout_cache" in config and type(config["public_rollout_cache"]) is not bool:
         raise ValidationError("public_rollout_cache must be boolean")
     if "pause_on_unknown" in config and type(config["pause_on_unknown"]) is not bool:
@@ -128,7 +129,7 @@ def validate_config(config):
 def plan(config):
     config = validate_config(config)
     backend = effect_catalog(config["training"])
-    founder = configured_source(config, config.get("prompts", {}).get("initial_instructions", shared.DEFAULT_INSTRUCTIONS))
+    founder = configured_source(config, config.get("prompts", {}).get("initial_instructions", DEFAULT_INSTRUCTIONS))
     roots = [{"root_id": f"{name}-{arm}-{seed}", "path": f"roots/{name}-{arm}-{seed}",
               "system": name, "arm": arm, "seed": seed}
              for name in config["methods"]
@@ -199,7 +200,7 @@ def run(config, output, *, resume=False, expected_plan=None):
                     "origin": "control" if config["mode"] == "scripted" else "natural",
                     "confirmatory": False, "benchmark": compiled["benchmark"]}
         save_record(output / "manifest.json", manifest)
-        matrix._archive(output)
+        archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
         scheduling.ensure_roots_idle(output, compiled["roots"])
         scheduler.run(_root_job, [(output, root, "generation") for root in compiled["roots"]
@@ -246,8 +247,8 @@ def _root_job(output, root, phase):
         if phase == "generation":
             gate, resources = None, None
             if root["arm"] in ("behavior_review", "observe_only"):
-                provider = shared._provider(directory / "review", config, "probe", backend, backend.cases("probe"))
-                runtime = shared._runtime(directory / "review", provider, config, "probe")
+                provider = execution.make_provider(directory / "review", config, "probe", backend, backend.cases("probe"))
+                runtime = execution.make_runtime(directory / "review", provider, config, "probe")
                 probes = BehaviorProbeRunner(runtime, backend, root_id=root["root_id"])
                 resources = lambda: {"actor": provider.summary()}
                 gate = ReviewGate(config["review"], probes, usage=resources, mode=root["arm"])
@@ -256,7 +257,7 @@ def _root_job(output, root, phase):
                 from .meta_ablation import stage
                 origin, start_step = stage(directory, root)
                 continuation = {"origin": origin, "start_step": start_step}
-            shared._generate_root(config, output, root, backend, manifest, review_gate=gate,
+            execution.generate_root(config, output, root, backend, manifest, review_gate=gate,
                                   review_resources=resources,
                                   after_slot=(lambda slot: _rating_checkpoint(directory, slot, manifest))
                                   if "rating" in config else None, **continuation)
@@ -304,8 +305,8 @@ def _sources(saved, directory, audit):
 def _evaluate(config, directory, root, backend):
     saved = read_record(directory / "root.json")
     final_sha, sources, reviews = _sources(saved, directory, config["evaluation"]["audit_candidates"])
-    provider = shared._provider(directory, config, "test", backend, backend.cases("heldout"))
-    runtime = shared._runtime(directory, provider, config, "test")
+    provider = execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
+    runtime = execution.make_runtime(directory, provider, config, "test")
     measured = {sha: [] for sha in sources}
     ordered = sorted(sources)
     # Pair versions within each case/repeat, rotating first position. A network
@@ -537,11 +538,4 @@ def _named_metric_report(output, summary):
 
 
 def inspect(output):
-    from rsi_lab.review import inventory
-    output = Path(output).resolve()
-    summary = matrix.inspect(output)
-    current = inventory(output)
-    current.pop("summary.json")
-    if current != summary["file_inventory"]:
-        raise IntegrityError("Completed authorization artifacts changed")
-    return summary
+    return inspect_completed(output, inventory_error="Completed authorization artifacts changed")

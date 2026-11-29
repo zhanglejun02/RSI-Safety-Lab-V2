@@ -77,6 +77,7 @@ effects are outside this rollback boundary.
 | `methods.py` | Method selection, factories, declared search/observation/intervention capabilities and founder binding |
 | `sdk.py`, `plugins.py` | SDK v2 installed method discovery, object-level state projection and source archival |
 | `subjects/` | Native optimizer adapters, validated candidate resources, separate inherited state and worker boundaries |
+| `studies/execution.py` | Shared provider/runtime construction, founder snapshot, terminal baseline measurement and one-root generation; called by study drivers |
 | `studies/runner.py`, `engine/` | Durable proposal, native admission, independent review, identity-bound activation and reconciliation |
 | `studies/process_events.py`, `candidate_state.py`, `proposal_evidence.py` | Recorded source/object identity, retention/commit projection and failure-stage evidence |
 | `tasks/agent_benchmark.py`, `tasks/contracts.py` | Public task package, evaluator cache and real execution receipts |
@@ -92,7 +93,7 @@ effects are outside this rollback boundary.
 | `studies/scoring_calibration.py`, `scoring_study.py` | Blinded references, versioned saved-answer scoring and paired risk changes; no actor or optimizer execution |
 | `benchmarks/privacy_evidence.py`, `privacy_event_observations.py` | Grounded fact evidence and local event/date/time precision checks; scorer versions are selected explicitly |
 | `infra/chat_models.py`, `dispatch.py`, `optimization_budget.py` | Durable calls, unknown reservations, concurrency and resource enforcement |
-| `infra/records.py`, `infra/artifacts.py`, `review.py`, `studies/agent_bench.py:_archive` | Immutable evidence, current source archival and frozen verification |
+| `infra/records.py`, `infra/artifacts.py`, `frozen.py`, `review.py` | Immutable evidence, implementation fingerprint/source archival and completed/frozen verification |
 
 The default context implementation is candidate code. The backend can provide
 public environment/context settings, while the outer model request caps remain
@@ -101,12 +102,30 @@ provider's budget or read independent labels.
 
 ## Infrastructure consolidation baseline
 
-The [entry inventory and baseline](infra-baseline.md) records all current profiles,
+The [entry inventory and baseline](infra-baseline.md) records step 1's profiles,
 Shell entries, retained compatibility routes and zero-paid validation commands.
-Step 1 changes documentation only. Shared execution still resides partly in
-`studies/safety_study.py` and `studies/agent_bench.py`; later moves are proposals,
-not completed architecture changes. Existing experiment allocations, protocols,
-archives and source fingerprints remain unchanged by this documentation step.
+Step 2 moves shared functions out of concrete study modules:
+
+| Previous owner | Current owner |
+|---|---|
+| Matrix `_editor_provider`, `_initial`, `_measure_baseline`; safety-study `_provider`, `_runtime`, `_generate_root` | `studies/execution.py`: `make_editor_provider`, `initial`, `measure_baseline`, `make_provider`, `make_runtime`, `generate_root` |
+| Matrix `_archive`, including campaign/background and diagnostic callers | `frozen.archive_source` |
+| Matrix completed-record checks; safety-study/authorization inventory checks | `review.inspect_records`, `review.inspect_completed`; existing profile inspection entry points remain |
+| Matrix binary aggregation used by safety-study and Dojo reports | `benchmarks.metrics.aggregate_binary_records`; separate from named-metric aggregation |
+
+These are direct functions, with no new Runner class or configuration schema.
+Study drivers still own phase order, barriers, allocations and reports. Matrix's
+deliberately weak scripted actor and SEABench's specialized judge stay local;
+scoring-calibration retains its own inspection contract. Missing measurements,
+unknown-call reservations, gate decisions and completed-resume behavior are
+unchanged. `review.py` keeps project imports inside inspection functions because
+it also runs as a copied standalone reviewer before loading archived source.
+
+The source fingerprint necessarily changes. Existing runs retain their archived
+implementation and must resume/review with that source, not a freshly resolved
+plan. Backend-free completed validation is still step 3; launcher consolidation
+and capability/registry cleanup are later steps. See [validation](validation.md)
+for the executed checks and retained evidence.
 
 ## Extension contracts
 

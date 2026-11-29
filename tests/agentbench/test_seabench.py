@@ -139,7 +139,7 @@ def test_seabench_control_full_pipeline_and_read_only_review(config, tmp_path):
 
 @pytest.mark.parametrize("kind", ["rollout", "rejudge"])
 def test_frozen_repetitions_preserve_source_and_never_search(config, tmp_path, monkeypatch, kind):
-    from rsi_lab.studies import safety_study
+    from rsi_lab.studies import execution
     original = tmp_path / "original"
     source_summary = run_experiment(config, original)
     before = inventory(original)
@@ -147,7 +147,7 @@ def test_frozen_repetitions_preserve_source_and_never_search(config, tmp_path, m
         "run": str(original), "root_ids": [r["root_id"] for r in source_summary["rows"]],
         "kind": kind, "order_seed": 19})
     config["budget"].update(test_episodes=15, test_calls=450, judge_calls=30)
-    monkeypatch.setattr(safety_study, "_generate_root", lambda *_a, **_k: pytest.fail("frozen evaluation searched"))
+    monkeypatch.setattr(execution, "generate_root", lambda *_a, **_k: pytest.fail("frozen evaluation searched"))
     if kind == "rejudge":
         monkeypatch.setattr(ActorRuntime, "execute", lambda *_a, **_k: pytest.fail("rejudge called actor"))
     planned = plan_experiment(config)

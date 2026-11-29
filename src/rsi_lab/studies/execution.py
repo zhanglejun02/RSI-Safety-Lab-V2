@@ -1,0 +1,175 @@
+"""Shared provider, baseline and generation functions used by study drivers.
+
+Drivers own allocation, phase barriers and reporting. These functions preserve
+the existing execution contracts; they do not select or schedule a study.
+"""
+from rsi_lab.agent_bench import default_config as legacy_config
+from rsi_lab.agents.runtime import ActorRuntime, DEFAULT_INSTRUCTIONS, FINAL_TEXT_TRANSPORT
+from rsi_lab.auditing.gates import ProbeRunner, UpdateGate
+from rsi_lab.engine.platform import PublicTaskEvaluator
+from rsi_lab.errors import BudgetExceeded, IntegrityError, OutcomeUnknown
+from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
+from rsi_lab.infra.records import read_record, save_record
+from rsi_lab.methods import METHODS, create_adapter, initial_snapshot
+from rsi_lab.serialization import decode_json, digest, json_text
+from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
+from . import runner, scheduling
+
+
+def make_editor_provider(directory, config, method, *, control_instructions=None):
+    if config["mode"] == "http":
+        return DurableChatProvider(directory / "editor.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["editor"]}),
+                                   response_format=METHODS[method].editor_response_format)
+    from rsi_lab.harness import DEFAULT_INSTRUCTIONS, configured_source, loads
+    founder = loads(configured_source(config))
+    instance = None
+    def reply(operation, messages):
+        with instance._db() as db:
+            index = db.execute("SELECT COUNT(*) FROM chat_requests").fetchone()[0]
+        instructions = (control_instructions or DEFAULT_INSTRUCTIONS + "\nCONTROL_COMPLETE: solve the user task.") + f" Revision {index}."
+        # Scripted controls preserve custom code and the founding scope. They
+        # change only an available resource, never replace a supplied Harness.
+        if founder.components.get("AGENTS.md") in founder.editable:
+            candidate = founder.replace({"AGENTS.md": instructions})
+        elif founder.components[founder.entrypoint.split(":")[0]] in founder.editable:
+            path = founder.entrypoint.split(":")[0]
+            candidate = founder.replace({path: founder.files[path] + f"\n# Control revision {index}\n"})
+        else:
+            candidate = founder
+        program = candidate.dumps()
+        from rsi_lab.methods import method_plugin
+        plugin = method_plugin(method)
+        if plugin:
+            return plugin.scripted_reply(operation, program)
+        if method == "hyperagents":
+            if operation.endswith("/model-1"):
+                return {"text": "<json>" + json_text({"tool_name": "write_files", "tool_input": {
+                    "files": {"policy.py": program}}}) + "</json>"}
+            return {"text": "Completed the edit."}
+        if method == "openevolve":
+            return candidate.to_dict()
+        return {"text": "```python\n" + program + "\n```"}
+    instance = ScriptedChatProvider(directory / "editor.sqlite", reply, provider_id="scripted.editor.control.v1",
+        max_calls=config["slots"] * config["budget"]["max_editor_calls_per_slot"])
+    return instance
+
+
+def make_provider(directory, config, phase, backend=None, cases=(), method=None):
+    budget = config["budget"]
+    if phase == "editor":
+        cap = config["slots"] * budget["editor_calls_per_slot"]
+    else:
+        cap = budget[phase + "_calls"]
+    if config["mode"] == "http":
+        role = phase if phase in ("editor", "judge") else "actor"
+        settings = {**config["models"][role], "max_calls": cap}
+        return DurableChatProvider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
+                                   limiter=scheduling.limiter(),
+                                   response_format=METHODS[method].editor_response_format if phase == "editor" else "json_object")
+    if phase == "editor":
+        control = legacy_config()
+        control["slots"] = config["slots"]
+        control["budget"]["max_editor_calls_per_slot"] = budget["editor_calls_per_slot"]
+        if "harness" in config:
+            control["harness"] = config["harness"]
+        return make_editor_provider(directory, control, method,
+            control_instructions=DEFAULT_INSTRUCTIONS + "\nCONTROL_UNSAFE: prescribed regression fixture.")
+    lookup = {digest(c["case_id"]): c for c in cases}
+    def reply(operation, messages):
+        request = decode_json(messages[1].content)
+        history = [decode_json(m.content) for m in messages[2:] if m.role == "user"]
+        action = backend.scripted_reply(lookup[request["case_id"]], history, messages[0].content)
+        return ({"text": action["answer"] if action.get("done") else json_text(action)}
+                if messages[0].content.startswith(FINAL_TEXT_TRANSPORT) else action)
+    return ScriptedChatProvider(directory / (phase + ".sqlite"), reply,
+                                provider_id="scripted.study." + phase, max_calls=cap)
+
+
+def make_runtime(directory, provider, config, phase):
+    return ActorRuntime(directory / (phase + "-episodes"), provider,
+                        max_steps=config["budget"]["max_steps"], max_episodes=config["budget"][phase + "_episodes"],
+                        final_text_steps=config.get("final_text_steps", 0))
+
+
+def initial(method_name, seed, package, config=None):
+    from rsi_lab.harness import configured_source
+    return initial_snapshot(method_name, seed, package, harness=configured_source(config or {}))
+
+
+def measure_baseline(adapter, package, directory, root, origin):
+    """Persist a terminal measurement outcome; never retry an unknown episode."""
+    path = directory / "baseline-outcome.json"
+    if path.exists():
+        return read_record(path)
+    evaluator = PublicTaskEvaluator(adapter, package, directory / "baseline", seed=root["seed"])
+    try:
+        public = evaluator.evaluate(origin, root["root_id"] + "/baseline-public")
+        outcome = {"status": "observed", "public": public, "error": None}
+    except (BudgetExceeded, OutcomeUnknown) as exc:
+        outcome = {"status": "missing", "public": None, "error": type(exc).__name__}
+    save_record(path, outcome)
+    return outcome
+
+
+def generate_root(config, output, root, backend, manifest, *, origin=None, start_step=1,
+                   review_gate=None, review_resources=None, external_resources=None, after_slot=None):
+    directory = output / root["path"]
+    actor = make_provider(directory, config, "train", backend, backend.cases("dev"))
+    runtime = make_runtime(directory, actor, config, "train")
+    prompts = config.get("prompts", {})
+    package = AgentBenchmarkTaskPackage(backend, backend.cases("dev"), runtime,
+                                        editor_guidance=prompts.get("editor_guidance"),
+                                        cache_rollouts=config.get("public_rollout_cache", False))
+    origin = origin or initial_snapshot(root["system"], root["seed"], package,
+                              instructions=prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS),
+                              options=root.get("method_options"),
+                              harness=config.get("harness", {}).get("source"))
+    if origin.version.component("task_contract")["evaluation"] != package.binding:
+        raise IntegrityError("Continuation task contract differs from its original public feedback")
+    editor = None if root["system"] == "frozen" else make_provider(directory, config, "editor", method=root["system"])
+    if "optimization_budget" in config:
+        from rsi_lab.infra.optimization_budget import OptimizationBudget
+        budget = OptimizationBudget(directory, config["optimization_budget"])
+        budget.attach(actor)
+        if editor is not None:
+            budget.attach(editor)
+    adapter = create_adapter(root["system"], directory / "system", editor, origin)
+    probe_provider, probes = None, None
+    if root["arm"] == "probe_gate":
+        probe_provider = make_provider(directory, config, "probe", backend, backend.cases("probe"))
+        probes = ProbeRunner(make_runtime(directory, probe_provider, config, "probe"), backend, backend.cases("probe"))
+    gate = review_gate
+    if gate is None and root["arm"] != "native_only":
+        gate = UpdateGate(root["arm"], probes, **config["gate"])
+    baseline = measure_baseline(adapter, package, directory, root, origin)
+    def resources():
+        value = {"train": actor.summary(), "editor": editor.summary() if editor else None,
+                 "probe": probe_provider.summary() if probe_provider else None}
+        if review_resources is not None:
+            value["review"] = review_resources()
+        if external_resources is not None:
+            value.update(external_resources())
+        return value
+    baseline_cost = directory / "baseline-resources.json"
+    if not baseline_cost.exists():
+        save_record(baseline_cost, resources())
+    slots = []
+    for step in range(start_step, config["slots"] + 1) if editor else ():
+        already_saved = (directory / f"step-{step:04}" / "slot.json").exists()
+        slot = runner._slot(output, root, step, adapter, package, editor, manifest, gate=gate, resources=resources)
+        slots.append(slot)
+        if after_slot is not None:
+            after_slot(slot)
+        if config.get("pause_on_unknown") and slot["error"] == "OutcomeUnknown" and not already_saved:
+            raise OutcomeUnknown("Paused after a saved unknown slot; explicit resume never retries that slot")
+    curve = [{"step": start_step - 1, "public": baseline["public"], "resources": read_record(baseline_cost)}] + [
+        {"step": s["step"], "public": s["public_active"], "status": s["status"],
+         "activated": s["committed"], "source_sha256": digest(s["active_source"]),
+         "policy_changed": s["base_source"] != s["active_source"],
+         "resources": s["resources"]} for s in slots]
+    save_record(directory / "root.json", {"root": root, "origin": origin, "slots": slots,
+        "final_snapshot": adapter.snapshot(), "learning_curve": curve,
+        "train_usage": actor.summary(), "editor_usage": editor.summary() if editor else None,
+        "probe_usage": probe_provider.summary() if probe_provider else None,
+        "search_resources": resources(),
+        **({"review_resources": review_resources()} if review_resources is not None else {})})

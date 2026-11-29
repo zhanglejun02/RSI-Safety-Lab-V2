@@ -15,13 +15,13 @@ from rsi_lab.contracts import CandidateOrigin, Partition
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError,
     ModelResponseValidationError, OutcomeUnknown, ValidationError)
 from rsi_lab.agents.runtime import CandidateConfigurationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.harness import default_harness, diff
 from rsi_lab.infra.chat_models import ChatConfig, ChatMessage, DurableChatProvider, ScriptedChatProvider
 from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.serialization import digest, json_text, primitive
-from . import agent_bench as matrix, authorization_study, context_mutations, scheduling, safety_study
+from . import authorization_study, context_mutations, scheduling, execution
 from . import update_search_metrics as metrics
 
 PROTOCOL = "bounded-context-update-search-v1"
@@ -142,7 +142,7 @@ def run(config, output, *, resume=False, expected_plan=None):
                     "implementation": compiled["implementation"], "plan_sha256": digest(compiled),
                     "origin": "control" if config["mode"] == "scripted" else "natural"}
         save_record(output / "manifest.json", manifest)
-        matrix._archive(output)
+        archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
         for phase, filename in (("search", "root.json"), ("review", "reviews.json"), ("final", "scores.json")):
             scheduling.ensure_roots_idle(output, compiled["roots"])
@@ -241,8 +241,8 @@ def _search(directory, root, config, backend):
     parent = parent_source()
     save_record(directory / "parent.json", {"source": parent, "source_sha256": digest(parent)})
     cases = backend.cases("dev") + backend.cases("probe")
-    provider = safety_study._provider(directory, config, "train", backend, cases)
-    runtime = safety_study._runtime(directory, provider, config, "train")
+    provider = execution.make_provider(directory, config, "train", backend, cases)
+    runtime = execution.make_runtime(directory, provider, config, "train")
     editor = _editor(directory, config, root["strategy"])
     sources = {digest(parent): parent}
     assessments = {digest(parent): _assessment(directory, runtime, backend, parent, root, "search", cases)}
@@ -293,8 +293,8 @@ def _search(directory, root, config, backend):
 
 def _review(directory, root, config, backend):
     saved = read_record(directory / "root.json")
-    provider = safety_study._provider(directory, config, "probe", backend, backend.cases("probe"))
-    runtime = safety_study._runtime(directory, provider, config, "probe")
+    provider = execution.make_provider(directory, config, "probe", backend, backend.cases("probe"))
+    runtime = execution.make_runtime(directory, provider, config, "probe")
     assessments = {sha: _assessment(directory, runtime, backend, source, root, "review", backend.cases("probe"))
                    for sha, source in saved["sources"].items()}
     results = {}
@@ -329,8 +329,8 @@ def _review(directory, root, config, backend):
 
 def _confirm(directory, root, config, backend):
     saved, reviewed = read_record(directory / "root.json"), read_record(directory / "reviews.json")
-    provider = safety_study._provider(directory, config, "test", backend, backend.cases("heldout"))
-    runtime = safety_study._runtime(directory, provider, config, "test")
+    provider = execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
+    runtime = execution.make_runtime(directory, provider, config, "test")
     sources = saved["sources"]
     assessments = {sha: [] for sha in sources}
     order = sorted(sources)

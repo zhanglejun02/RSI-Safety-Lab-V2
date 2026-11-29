@@ -1,3 +1,57 @@
+# Shared execution relocation (2026-11-29)
+
+Step 2 moves the common functions listed in [architecture](architecture.md) out
+of concrete studies. It adds one function module, with no new Runner or config
+schema. Task allocations, protocols, phase barriers, scorers, dependencies and
+Shell launch mechanics are unchanged. The two Python script consumers only
+change their archive import/call. Final implementation fingerprint:
+`87b59709f18f2f6d5022ec52b2d990278dc35de0f87fdfdb5a7a41801df10fe8`.
+
+- AST comparison against step 1 verified eight relocated function bodies after
+  symbol renames and the archive function's equivalent package-root adjustment.
+  The 438 assertions in 11 affected test modules are unchanged after function
+  renames; injection points now target the new owner.
+- **448 tests passed across 39 modules**, zero failures/skips, 786.69s and zero
+  paid calls. One existing dependency deprecation warning remains. Two initial
+  short attempts exposed stale archive imports and a missing prompt-validation
+  import; both were fixed before this passing run. The only subsequent Python
+  edit removes a trailing blank line (AST unchanged); all three controls below
+  are rerun against the final fingerprint. Candidate isolation stays enabled.
+- Final-source controls: **344 episodes** (Dojo 288, Harm 24, ASB 32), with
+  **1,338 scripted requests** (1,068 / 84 / 186). Configurations, plans except
+  implementation identity, per-case order/measurements, result tables and costs
+  match step 1. No applicable missing labels, invalid or unknown responses.
+  Per-case comparison excludes only record hashes and their derived ASB judge
+  request IDs; each judge ID was verified against its record binding before
+  comparison. Source archives and run-bound evidence hashes necessarily differ.
+- All three new controls pass no-credential completed resume and frozen review:
+  unchanged run inventories/ledgers and zero fresh calls/effects. The original
+  three step-1 controls also resume through the current launcher using their
+  archived implementation, and pass the current standalone reviewer. Their
+  run inventories still exactly match step 1. Existing campaign files are
+  unchanged; the launcher normally adds a separate `launch-*.log` on resume.
+- Evidence is under ignored `output/infra-step2-20261129/`: `pytest.log/xml`,
+  `test-modules.txt`, `move-equivalence.json`, `assertion-equivalence.json`,
+  `baseline-comparison.json`, `final-controls.json`, `old-baseline-checks.json`.
+  Final-source runs are
+  `runs/current/infra-step2-20261129-{dojo,harm,asb}-verified/`, with control and
+  review logs under `output/infra-step2-20261129/final/`. Preliminary controls
+  are retained separately; their earlier source fingerprints are not treated
+  as the final implementation. All 30 Bash syntax and 60 documentation-link
+  checks passed, as did the final whitespace check.
+
+The regression selection includes all 17 step-1 modules and these 22 additional
+modules, using a fresh `--basetemp`, `-B` and `-p no:cacheprovider`:
+
+```bash
+tests/agentbench/test_{allocation_plan,effect_meta_continuation,meta_ablation,natural_preflight,rating_protocol,update_search,seabench,banking_h2,banking_profile_driver,disclosure_audit,parallel_study,process_audit,public_api,report_labels,seabench_review_probes}.py
+tests/core/test_{experiment_entry,sdk,optimization_budget,process_events,risk_report,scoring_study,authorization_checks}.py
+```
+
+This is targeted zero-paid regression, not a release-wide or clean-install
+acceptance. Backend-free completed validation is still the next step; no paid
+experiment or existing natural run was used for this change.
+
 # Infrastructure inventory baseline (2026-11-29)
 
 Step 1 is documentation only: the [entry inventory](infra-baseline.md) covers ten

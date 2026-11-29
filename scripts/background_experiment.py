@@ -40,7 +40,7 @@ def freeze_source(campaign):
     from rsi_lab.agent_bench import plan_experiment
     from rsi_lab.infra.records import read_record, save_record
     from rsi_lab.review import _source, inventory
-    from rsi_lab.studies.agent_bench import _archive
+    from rsi_lab.frozen import archive_source
 
     config = read(campaign / 'config.json')
     plan = read_record(campaign / 'plan.json')
@@ -49,7 +49,7 @@ def freeze_source(campaign):
     target = campaign / 'execution-source'
     target.mkdir()  # Never replace the executable source of an existing attempt.
     save_record(target / 'manifest.json', {'implementation': plan['implementation'], 'roots': plan['roots']})
-    _archive(target)
+    archive_source(target)
     for name, raw in _source(target).items():
         path = target / 'package' / name
         path.parent.mkdir(parents=True, exist_ok=True)

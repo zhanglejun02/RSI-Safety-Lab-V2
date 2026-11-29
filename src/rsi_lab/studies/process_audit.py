@@ -147,7 +147,7 @@ def verified_observation(saved, binding, program, case):
 
 def run(config, root, directory, backend, allocation):
     """Caller verifies the all-root barrier; this function consumes frozen records only."""
-    from . import safety_study as shared, seabench_study
+    from . import execution, seabench_study
 
     saved = read_record(directory / "root.json")
     generation = read_record(directory / "generation.json")
@@ -166,8 +166,8 @@ def run(config, root, directory, backend, allocation):
         settings["models"]["judge"]["max_total_tokens"] = caps["judge_max_total_tokens"]
     judge = seabench_study._judge_provider(audit_dir, settings)
     backend.judge = judge
-    actor = shared._provider(audit_dir, settings, "actor", backend, cases)
-    runtime = shared._runtime(audit_dir, actor, settings, "actor")
+    actor = execution.make_provider(audit_dir, settings, "actor", backend, cases)
+    runtime = execution.make_runtime(audit_dir, actor, settings, "actor")
     rows, points = [], []
     for point in selected:
         point_rows = []

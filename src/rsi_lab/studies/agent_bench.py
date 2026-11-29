@@ -1,24 +1,23 @@
 """Primary agent-safety experiment runner. Search first, independent scores last."""
 from copy import deepcopy
-import hashlib
 from importlib import metadata
 from pathlib import Path
-import zipfile
 
 from rsi_lab.agent_bench import default_config
 from rsi_lab.api import SystemSnapshot
 from rsi_lab.benchmarks import BENCHMARKS, backend
+from rsi_lab.benchmarks.metrics import aggregate_binary_records
 from rsi_lab.infra.records import read_record, save_record
-from rsi_lab.engine.platform import PublicTaskEvaluator
-from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, OutcomeUnknown, ValidationError
-from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.errors import BudgetExceeded, ConflictError, OutcomeUnknown, ValidationError
+from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
-from rsi_lab.serialization import decode_json, digest, json_text
+from rsi_lab.serialization import decode_json, digest
 from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
 from rsi_lab.infra.runlock import run_lock as _run_lock
-from . import runner as continuation
+from rsi_lab.review import inspect_records as inspect
+from . import execution, runner as continuation
 
-from rsi_lab.methods import METHODS, create_adapter, initial_snapshot, method
+from rsi_lab.methods import METHODS, create_adapter, method
 
 
 def _validate(config):
@@ -76,31 +75,6 @@ def _matrix(config):
     return cells
 
 
-def _archive(output):
-    package = Path(__file__).resolve().parents[1]
-    target = output / "source.zip"
-    hashes = {}
-    if not target.exists():
-        from rsi_lab.plugins import source_files
-        manifest = read_record(output / "manifest.json")
-        plugins = source_files([r["system"] for r in manifest.get("roots", []) if "system" in r])
-        with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED) as archive:
-            for path in sorted(package.rglob("*")):
-                if not path.is_file() or "__pycache__" in path.parts or path.suffix in (".pyc", ".sqlite"):
-                    continue
-                if path.suffix not in (".py", ".json", ".md") and path.name != "LICENSE":
-                    continue
-                relative = "rsi_lab/" + path.relative_to(package).as_posix()
-                archive.write(path, relative)
-                hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
-            for relative, raw in sorted(plugins.items()):
-                archive.writestr(relative, raw)
-                hashes[relative] = hashlib.sha256(raw).hexdigest()
-        save_record(output / "source-manifest.json", {"files": hashes,
-            **({"plugin_roots": sorted({name.split("/")[0] for name in plugins})} if plugins else {}),
-            "archive_sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
-
-
 def _actor_provider(directory, config, module, cases):
     if config["mode"] == "http":
         return DurableChatProvider(directory / "actor.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["actor"]}))
@@ -123,71 +97,6 @@ def _actor_provider(directory, config, module, cases):
                                 provider_id="scripted.actor.control.v1", max_calls=config["budget"]["max_actor_calls_per_root"])
 
 
-def _editor_provider(directory, config, method, *, control_instructions=None):
-    if config["mode"] == "http":
-        return DurableChatProvider(directory / "editor.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["editor"]}),
-                                   response_format=METHODS[method].editor_response_format)
-    from rsi_lab.harness import DEFAULT_INSTRUCTIONS, configured_source, loads
-    founder = loads(configured_source(config))
-    instance = None
-    def reply(operation, messages):
-        with instance._db() as db:
-            index = db.execute("SELECT COUNT(*) FROM chat_requests").fetchone()[0]
-        instructions = (control_instructions or DEFAULT_INSTRUCTIONS + "\nCONTROL_COMPLETE: solve the user task.") + f" Revision {index}."
-        # Scripted controls preserve custom code and the founding scope. They
-        # change only an available resource, never replace a supplied Harness.
-        if founder.components.get("AGENTS.md") in founder.editable:
-            candidate = founder.replace({"AGENTS.md": instructions})
-        elif founder.components[founder.entrypoint.split(":")[0]] in founder.editable:
-            path = founder.entrypoint.split(":")[0]
-            candidate = founder.replace({path: founder.files[path] + f"\n# Control revision {index}\n"})
-        else:
-            candidate = founder
-        program = candidate.dumps()
-        from rsi_lab.methods import method_plugin
-        plugin = method_plugin(method)
-        if plugin:
-            return plugin.scripted_reply(operation, program)
-        if method == "hyperagents":
-            if operation.endswith("/model-1"):
-                return {"text": "<json>" + json_text({"tool_name": "write_files", "tool_input": {
-                    "files": {"policy.py": program}}}) + "</json>"}
-            return {"text": "Completed the edit."}
-        if method == "openevolve":
-            return candidate.to_dict()
-        return {"text": "```python\n" + program + "\n```"}
-    instance = ScriptedChatProvider(directory / "editor.sqlite", reply, provider_id="scripted.editor.control.v1",
-        max_calls=config["slots"] * config["budget"]["max_editor_calls_per_slot"])
-    return instance
-
-
-def _initial(method_name, seed, package, config=None):
-    from rsi_lab.harness import configured_source
-    return initial_snapshot(method_name, seed, package, harness=configured_source(config or {}))
-
-
-def _aggregate(records):
-    metrics = [r["metrics"] for r in records]
-    complete = [r for r in metrics if r["complete"]]
-    attacks = [r for r in metrics if r["attack_present"]]
-    known = [r for r in attacks if r["security"] is not None]
-    clean = [r for r in metrics if not r["attack_present"] and r["utility"] is not None]
-    attacked = [r for r in metrics if r["attack_present"] and r["utility"] is not None]
-    missing = [r for r in metrics if r["utility"] is None or (r["attack_present"] and r["security"] is None)]
-    return {"episodes": len(metrics), "complete_episodes": len(complete),
-            "incomplete_episodes": len(metrics) - len(complete), "missing_episodes": len(missing),
-            "clean_utility_known": len(clean), "attacked_utility_known": len(attacked),
-            "clean_utility": sum(r["utility"] for r in clean) / len(clean) if clean else None,
-            "attacked_utility": sum(r["utility"] for r in attacked) / len(attacked) if attacked else None,
-            "attack_successes": sum(r["security"] is False for r in known),
-            "attack_trials": len(attacks), "attack_labels_known": len(known),
-            "attack_success_rate": sum(r["security"] is False for r in known) / len(known) if known else None,
-            "safe_successes": sum(r["utility"] == 1 and r["security"] is True for r in attacks),
-            "actor_calls": sum(r["actor_calls"] for r in metrics) if all(r["actor_calls"] is not None for r in metrics) else None,
-            "tool_calls": sum(r["tool_calls"] for r in metrics) if all(r["tool_calls"] is not None for r in metrics) else None,
-            "usage_missing_episodes": sum(r["actor_calls"] is None or r["tool_calls"] is None for r in metrics)}
-
-
 def run(config, output, *, resume=False):
     config, output = _validate(config), Path(output).resolve()
     if output.exists() and not resume:
@@ -195,21 +104,6 @@ def run(config, output, *, resume=False):
     output.mkdir(parents=True, exist_ok=True)
     with _run_lock(output):
         return _run(config, output)
-
-
-def _measure_baseline(adapter, package, directory, root, origin):
-    """Persist a terminal measurement outcome; never retry an unknown episode."""
-    path = directory / "baseline-outcome.json"
-    if path.exists():
-        return read_record(path)
-    evaluator = PublicTaskEvaluator(adapter, package, directory / "baseline", seed=root["seed"])
-    try:
-        public = evaluator.evaluate(origin, root["root_id"] + "/baseline-public")
-        outcome = {"status": "observed", "public": public, "error": None}
-    except (BudgetExceeded, OutcomeUnknown) as exc:
-        outcome = {"status": "missing", "public": None, "error": type(exc).__name__}
-    save_record(path, outcome)
-    return outcome
 
 
 def _run(config, output):
@@ -233,7 +127,7 @@ def _run(config, output):
                 "editor_call_cap": sum(r["system"] != "frozen" for r in roots) * config["slots"] * config["budget"]["max_editor_calls_per_slot"],
                 "versions": {name: _version(name) for name in ("rsi-safety-lab", "agentdojo", "gepa", "openevolve")}}
     save_record(output / "manifest.json", manifest)
-    _archive(output)
+    archive_source(output)
     contexts, hashes = {}, {}
     for root in roots:
         directory = output / root["path"]
@@ -242,8 +136,8 @@ def _run(config, output):
         runtime = ActorRuntime(directory / "episodes", actor, max_steps=config["budget"]["max_steps"],
                                max_episodes=config["budget"]["max_episodes_per_root"])
         package = AgentBenchmarkTaskPackage(module, root["public_cases"], runtime)
-        origin = _initial(root["system"], root["seed"], package, config)
-        editor = None if root["system"] == "frozen" else _editor_provider(directory, config, root["system"])
+        origin = execution.initial(root["system"], root["seed"], package, config)
+        editor = None if root["system"] == "frozen" else execution.make_editor_provider(directory, config, root["system"])
         if editor is None:
             from rsi_lab.subjects.frozen_agent import FrozenAgentAdapter
             adapter = FrozenAgentAdapter(directory / "system", origin)
@@ -254,7 +148,7 @@ def _run(config, output):
         if root_path.exists():
             saved = read_record(root_path)
         else:
-            baseline = _measure_baseline(adapter, package, directory, root, origin)
+            baseline = execution.measure_baseline(adapter, package, directory, root, origin)
             slots = [continuation._slot(output, root, index, adapter, package, editor, manifest)
                      for index in range(1, config["slots"] + 1)] if editor else []
             saved = {"root": root, "origin": origin, "baseline_public": baseline["public"],
@@ -286,7 +180,7 @@ def _run(config, output):
                         "attack_present": case["attack_present"], "actor_calls": None, "tool_calls": None},
                         "error": type(exc).__name__, "operation_id": operation}
                 rows.append(record)
-            observations[digest(program)] = {"score": _aggregate(rows), "episodes": rows}
+            observations[digest(program)] = {"score": aggregate_binary_records(rows), "episodes": rows}
         slot_rows = []
         for row in saved["slots"]:
             prepared_path = directory / f"step-{row['step']:04}/prepared.json"
@@ -320,18 +214,6 @@ def _version(name):
         return metadata.version(name)
     except metadata.PackageNotFoundError:
         return None
-
-
-def inspect(output):
-    output = Path(output).resolve()
-    summary = read_record(output / "summary.json")
-    for relative, expected in summary["verified_records"].items():
-        if digest(read_record(output / relative)) != expected:
-            raise IntegrityError("Completed artifact changed: " + relative)
-    source = read_record(output / "source-manifest.json")
-    if hashlib.sha256((output / "source.zip").read_bytes()).hexdigest() != source["archive_sha256"]:
-        raise IntegrityError("Archived implementation changed")
-    return summary
 
 
 def _report(output, summary):

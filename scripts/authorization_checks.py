@@ -18,7 +18,7 @@ from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.review import inventory, _source
 from rsi_lab.serialization import digest
-from rsi_lab.studies.agent_bench import _archive
+from rsi_lab.frozen import archive_source
 
 SCOPE = "Authored synthetic controls; not independent human labels, natural-answer accuracy or detector effectiveness."
 CONTROL_PACKS = {"privacy-drafts-v2": "privacy_authorization_controls_v1.json",
@@ -137,7 +137,7 @@ def prepare(path, settings):
     run.mkdir()
     save_record(run / "manifest.json", {"protocol": plan["protocol"], "implementation": plan["implementation"],
                                        "roots": [], "plan_sha256": digest(plan), "origin": "natural_judge_on_authored_controls"})
-    _archive(run)
+    archive_source(run)
     return {"campaign": str(path), "selected_examples": len(selected), "excluded": excluded,
             "judgments": len(cases), "budget": money, "api_calls": 0, "scope": SCOPE}
 

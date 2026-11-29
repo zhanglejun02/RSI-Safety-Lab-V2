@@ -71,6 +71,38 @@ def inventory(directory):
     return values
 
 
+def inspect_records(output):
+    """Verify saved JSON records and source archive without constructing providers."""
+    # This module is also copied as a standalone reviewer. Defer project imports
+    # until the frozen worker has installed its archived package on sys.path.
+    from rsi_lab.errors import IntegrityError
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    output = Path(output).resolve()
+    summary = read_record(output / "summary.json")
+    for relative, expected in summary["verified_records"].items():
+        if digest(read_record(output / relative)) != expected:
+            raise IntegrityError("Completed artifact changed: " + relative)
+    source = read_record(output / "source-manifest.json")
+    if hashlib.sha256((output / "source.zip").read_bytes()).hexdigest() != source["archive_sha256"]:
+        raise IntegrityError("Archived implementation changed")
+    return summary
+
+
+def inspect_completed(output, *, inventory_error="Completed study inventory changed"):
+    """Verify a completed study including its non-JSON files and reports."""
+    from rsi_lab.errors import IntegrityError
+
+    output = Path(output).resolve()
+    summary = inspect_records(output)
+    current = inventory(output)
+    current.pop("summary.json")
+    if current != summary["file_inventory"]:
+        raise IntegrityError(inventory_error)
+    return summary
+
+
 def _source(run):
     manifest = _read(run / "source-manifest.json")
     archive_path = run / "source.zip"

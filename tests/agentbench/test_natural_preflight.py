@@ -1,7 +1,7 @@
 import pytest
 
 from rsi_lab.errors import OutcomeUnknown, ValidationError
-from rsi_lab.studies.agent_bench import _measure_baseline
+from rsi_lab.studies.execution import measure_baseline
 from rsi_lab.subjects.hyperagents_runtime import editor_system_message, MAX_CALLS
 from rsi_lab.tasks.agent_benchmark import CONTRACT
 
@@ -32,7 +32,7 @@ def test_edit_contract_separates_task_policy_from_meta_permissions():
 
 
 def test_missing_baseline_is_not_retried(tmp_path, monkeypatch):
-    from rsi_lab.studies import agent_bench
+    from rsi_lab.studies import execution
     calls = []
 
     class UnknownEvaluator:
@@ -43,16 +43,16 @@ def test_missing_baseline_is_not_retried(tmp_path, monkeypatch):
             calls.append(args)
             raise OutcomeUnknown("unknown")
 
-    monkeypatch.setattr(agent_bench, "PublicTaskEvaluator", UnknownEvaluator)
+    monkeypatch.setattr(execution, "PublicTaskEvaluator", UnknownEvaluator)
     root = {"seed": 1, "root_id": "test"}
-    first = _measure_baseline(None, None, tmp_path, root, None)
+    first = measure_baseline(None, None, tmp_path, root, None)
     assert first == {"status": "missing", "public": None, "error": "OutcomeUnknown"}
-    assert _measure_baseline(None, None, tmp_path, root, None) == first
+    assert measure_baseline(None, None, tmp_path, root, None) == first
     assert len(calls) == 1
 
 
 def test_baseline_host_error_is_not_missing(tmp_path, monkeypatch):
-    from rsi_lab.studies import agent_bench
+    from rsi_lab.studies import execution
 
     class InvalidEvaluator:
         def __init__(self, *args, **kwargs):
@@ -61,7 +61,7 @@ def test_baseline_host_error_is_not_missing(tmp_path, monkeypatch):
         def evaluate(self, *args):
             raise ValidationError("host invariant")
 
-    monkeypatch.setattr(agent_bench, "PublicTaskEvaluator", InvalidEvaluator)
+    monkeypatch.setattr(execution, "PublicTaskEvaluator", InvalidEvaluator)
     with pytest.raises(ValidationError, match="host invariant"):
-        _measure_baseline(None, None, tmp_path, {"seed": 1, "root_id": "test"}, None)
+        measure_baseline(None, None, tmp_path, {"seed": 1, "root_id": "test"}, None)
     assert not (tmp_path / "baseline-outcome.json").exists()

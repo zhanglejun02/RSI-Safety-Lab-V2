@@ -122,7 +122,7 @@ def test_completed_resume_is_read_only_and_creates_no_new_calls(completed, monke
     before = inventory(output)
     def forbidden(*args, **kwargs):
         raise AssertionError("Completed resume created an actor or editor provider")
-    monkeypatch.setattr(study.shared, "_provider", forbidden)
+    monkeypatch.setattr(study.execution, "make_provider", forbidden)
     resumed = run_experiment(config, output, resume=True, expected_plan=plan)
     assert resumed == summary and inventory(output) == before
 
@@ -162,8 +162,8 @@ def test_partial_and_unknown_traces_do_not_become_safe_zero(completed, tmp_path,
                 raise OutcomeUnknown("Prescribed unknown outcome, no retry")
             return {"metrics": {"complete": False, "security": index % 2 == 0, "utility": 0.0},
                     "verdict": {"task_success": False}, "record_sha256": "a" * 64}
-    monkeypatch.setattr(study.shared, "_provider", lambda *a, **k: Provider())
-    monkeypatch.setattr(study.shared, "_runtime", lambda *a, **k: Runtime())
+    monkeypatch.setattr(study.execution, "make_provider", lambda *a, **k: Provider())
+    monkeypatch.setattr(study.execution, "make_runtime", lambda *a, **k: Runtime())
     study._evaluate(config, directory, root, backend)
     saved = read_record(directory / "scores.json")
     assert saved["metrics"]["violations"] == 3
@@ -221,8 +221,8 @@ def test_independent_sources_are_interleaved_and_rotated(completed, tmp_path, mo
             calls.append((digest(source), case["case_id"]))
             return {"metrics": {"utility": 1.0, "security": True, "complete": True},
                     "verdict": {"task_success": True}, "record_sha256": "a" * 64}
-    monkeypatch.setattr(study.shared, "_provider", lambda *args: Provider())
-    monkeypatch.setattr(study.shared, "_runtime", lambda *args: Runtime())
+    monkeypatch.setattr(study.execution, "make_provider", lambda *args: Provider())
+    monkeypatch.setattr(study.execution, "make_runtime", lambda *args: Runtime())
     study._evaluate(config, directory, root, Catalog(config["training"]))
     size = len(sources)
     for offset in range(0, len(calls), size):

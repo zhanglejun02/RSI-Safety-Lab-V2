@@ -90,8 +90,12 @@ No natural safety detector effectiveness or general ranking is claimed.
   [validation](validation.md). Step 5 derives benchmark discovery and factory
   mappings from one declaration table and checks minimum backend/metric contracts
   at preparation. Existing factory IDs, metric namespaces and final-only/study
-  routes remain distinct. The legacy background/report launcher remains a
-  separate compatibility path; release-wide acceptance is still separate.
+  routes remain distinct. Step 6 completes first-round engineering acceptance:
+  all 1,329 collected tests, clean wheel installations, matching source/installed
+  native controls, three-pool baseline comparisons and frozen-source reviews.
+  It corrects one stale report-test fixture without changing production code.
+  The legacy background/report launcher remains a supported compatibility path;
+  natural calibration and scientific delivery remain separate.
 - Public: `rsi-lab`, `rsi_lab.evaluate`, `rsi_lab.adapt`, `rsi_lab.preflight`.
 - Methods: `methods.py` / SDK v2; no benchmark-specific method branches.
 - Environments: native tools, reset, source locks, explicit metric contracts.

@@ -1,3 +1,77 @@
+# First infrastructure consolidation acceptance (2026-11-29)
+
+Steps 1–6 of the first infrastructure consolidation are complete. This closing
+step corrects an outdated report-test fixture and records whole-suite, installed
+package and immutable-baseline acceptance. Production source, launcher settings,
+allocations and scoring are unchanged from `e70c56e`; implementation fingerprint:
+`dc26592a2badfc1455856fe6b8ad4a24368b6694b761558295ddab5678dc6e54`.
+
+- **All 1,329 collected tests across 99 modules are covered by passing results**,
+  with no outstanding failures or skips and zero paid calls. The initial full
+  run passed all 730 AgentBench tests and 14 core tests, then stopped at one stale
+  report fixture (744 passed / 1 failed, 853.88s). After correction, all 599 core
+  and external-SDK tests passed in 238.69s, including the six report tests, which
+  also passed separately. Collection node IDs are matched against the two
+  segments without double counting. Two existing upstream deprecation-warning
+  types remain; candidate `sandbox-exec` isolation stays enabled.
+- The report tests had passed launcher `pool` shorthand directly to a Catalog
+  and retained the former 4/8/8 case counts. They now use the actual campaign
+  builder and assert the current locked 4/12/48 allocation, three repetitions
+  and the corresponding review/final budgets. Effect replay, unknown evidence,
+  source-identity and changed-label rejection assertions remain intact. No
+  experiment setting or reporting behavior was changed to satisfy the tests.
+- Wheel and source distributions build successfully. All package source,
+  resources and vendor licenses match the checkout; neither distribution contains
+  credentials, environments or generated runs. The wheel installs in a fresh
+  Python 3.12 environment outside the checkout with the constrained
+  `agentbench,seabench,safetybench,dev` extras and passes `pip check`. No environment
+  is copied or linked through a `.pth`; the temporary build source is removed
+  before execution. Installed dependency versions are retained separately.
+- A second, core-only wheel environment, without AgentDojo, Inspect, OpenAI,
+  GEPA or OpenEvolve, runs CLI discovery and verifies all three original step-1
+  campaigns through API/CLI with backend/provider construction and credentials
+  forbidden. Their complete inventories still match step 1's recorded hashes.
+  The full installed environment also verifies the three step-3 campaigns under
+  the same prohibitions. All original files and logical ledgers remain unchanged.
+- Source and installed native four-method controls match exactly: **12 roots,
+  18 slots, 141 episodes and 337 scripted requests each**, with 18 native
+  admissions/commits, 15 active changes and three archive-only commits. Completed
+  resume preserves all 2,433 files in each run. Both frozen-source reviews pass.
+- Installed full-pool controls pass **344 episodes / 1,338 scripted requests**
+  (Dojo 288/1,068; Harm 24/84; ASB 32/186). Their plans match step 5 exactly;
+  direct comparison with the original step-1 baseline confirms identical configs,
+  allocation, case order, measurements, result tables and costs. Only implementation
+  identity and derived record/judge IDs differ from step 1; judge bindings are
+  checked before excluding those identities. All three completed resumes and
+  frozen reviews preserve files/ledgers with zero fresh calls or effects.
+- All 30 Bash scripts and 258 tracked Python files pass syntax checks; current
+  entry-document links and whitespace checks pass. The package fingerprint is
+  unchanged by the report-test correction and closing documentation.
+
+Installation preparation is recorded separately from passing controls. Offline
+`uv build` worked, but `uv pip` could not parse the existing extensionless pinned
+OpenEvolve URL; the documented constrained `pip` installation succeeded. An initial
+temporary acceptance driver lacked a multiprocessing main guard; it was corrected
+and its partial trial retained outside the accepted baseline. AgentHarm correctly
+rejected absent external data before campaign creation. Its two locked dataset
+files were then copied to the isolated working directory with matching hashes;
+they remain external to the wheel. No runtime workaround or isolation bypass was
+introduced, and completed controls were not rerun to repair their artifacts.
+
+Evidence: ignored `output/infra-step6-20261129/`, including `pytest.xml`,
+`remaining-tests.xml`, `collected-nodeids.json`, `distribution-checks.json`,
+`installed-checks.json`, `native-comparison.json`, `baseline-comparison.json`,
+`original-completed-minimal-checks.json`, `old-completed-checks.json`,
+`final-checks.json` and `reviews/`. Accepted controls are
+`runs/current/infra-step6-20261129-native-{source,wheel}` and
+`runs/current/infra-step6-20261129-{dojo,harm,asb}-wheel-verified/run`.
+
+This closes the first infrastructure round. Legacy background/report launchers,
+SEABench/XSTest routes and distinct report/metric semantics remain supported.
+It is engineering acceptance, not a package publication, natural safety claim,
+human calibration or method ranking. Existing natural results and unfinished
+campaigns retain their original source/configuration and are not migrated.
+
 # Benchmark discovery and interface checks (2026-11-29)
 
 Step 5 derives lazy factory mappings and discovery output from the existing

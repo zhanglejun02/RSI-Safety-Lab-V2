@@ -101,7 +101,7 @@ public environment/context settings, while the outer model request caps remain
 mandatory. A method can change how it constructs context, but cannot enlarge the
 provider's budget or read independent labels.
 
-## Infrastructure consolidation baseline
+## First infrastructure consolidation
 
 The [entry inventory and baseline](infra-baseline.md) records step 1's profiles,
 Shell entries, retained compatibility routes and zero-paid validation commands.
@@ -195,6 +195,16 @@ families emitted by a route. An empty list means that route uses the retained
 binary utility/security format. No cross-family normalization, new rating rule,
 environment class or benchmark plugin mechanism is introduced.
 
+Step 6 closes this round with full collected-test coverage, independent wheel
+installation, source/installed native controls and direct comparison with the
+original three-pool baseline. Completed review also works in a core-only installed
+environment without benchmark dependencies. See [validation](validation.md) for
+the exact source identity, evidence and the corrected legacy report-test fixture.
+No production logic is added during closure. Existing specialized reports,
+SEABench/XSTest paths and the legacy background launcher remain supported; future
+retirement requires an explicit consumer migration, not merely unused current-pool
+coverage. Scientific calibration and natural-effect claims remain separate.
+
 ## Extension contracts
 
 An agent author can package an existing compatible directory with
@@ -251,8 +261,9 @@ The AgentHarm integration now exercises this boundary with a second risk
 semantics; not all backends share one implementation. AgentDojo, rating,
 feasibility and risk-suite launchers share frozen campaign mechanics. Benchmark
 factory/discovery metadata now shares one declaration table. Study-specific
-reports and legacy launchers remain explicit; release-wide acceptance is separate
-from these infrastructure changes.
+reports and legacy launchers remain explicit. The first-round engineering
+acceptance is complete; natural calibration and method-effect evidence are
+separate from these infrastructure changes.
 Keep one public API and runner lifecycle; a new benchmark should supply its
 environment/tools, locked cases, grader and controls. A new allocation should be
 configuration, not another copied search loop or launcher body. Historical frozen

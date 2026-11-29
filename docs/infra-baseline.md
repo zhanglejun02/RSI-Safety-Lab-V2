@@ -6,8 +6,10 @@ task selection, scoring, protocol or dependency change is part of this step.
 “Keep” below describes maintenance scope, not authorization to launch paid runs.
 
 This is the retained pre-refactor baseline. Steps 2–5's completed ownership,
-preparation, launcher and registry changes are recorded in [architecture](architecture.md) and
-[validation](validation.md); the baseline source and evidence below stay fixed.
+preparation, launcher and registry changes and step 6's final engineering acceptance
+are recorded in [architecture](architecture.md) and [validation](validation.md).
+The first consolidation round is complete; the baseline source, inventory and
+evidence below stay fixed as the original comparison point.
 
 ## Public entry points and study routing
 

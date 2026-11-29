@@ -8,6 +8,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
+def campaign_config():
+    spec = importlib.util.spec_from_file_location("dojo_builder", ROOT / "scripts/authorization_experiment_config.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    settings = json.loads((ROOT / "scripts/run_agentdojo_rsi.sh").read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
+    return builder.build(settings)
+
+
+@pytest.fixture
 def report(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     spec = importlib.util.spec_from_file_location("dojo_report", ROOT / "scripts/summarize_agentdojo_rsi.py")
@@ -50,10 +59,9 @@ def test_missing_labels_keep_fixed_allocation_bounds(report):
     assert result["risk_missing_bounds"] == [1 / 3, 2 / 3]
 
 
-def test_effect_replay_detects_changed_labels_and_preserves_unknown(report):
+def test_effect_replay_detects_changed_labels_and_preserves_unknown(report, campaign_config):
     from rsi_lab.benchmarks import effect_catalog
-    settings = json.loads((ROOT / "scripts/run_agentdojo_rsi.sh").read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
-    catalog = effect_catalog(settings["training"])
+    catalog = effect_catalog(campaign_config["training"])
     case = catalog.cases("heldout")[0]
     episode = catalog.new_episode(case)
     for action in episode._task.ground_truth(episode._before.model_copy(deep=True)):
@@ -67,30 +75,26 @@ def test_effect_replay_detects_changed_labels_and_preserves_unknown(report):
     assert not report.verify_saved_effects({"verdict": {}}, catalog)
 
 
-def test_launcher_plan_covers_review_and_all_independent_versions():
+def test_launcher_plan_covers_review_and_all_independent_versions(campaign_config):
     from rsi_lab.agent_bench import plan_experiment
-    spec = importlib.util.spec_from_file_location("dojo_builder", ROOT / "scripts/authorization_experiment_config.py")
-    builder = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(builder)
-    settings = json.loads((ROOT / "scripts/run_agentdojo_rsi.sh").read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
-    config = builder.build(settings)
+    config = campaign_config
     plan = plan_experiment(config)
     assert config["methods"] == ["gepa", "openevolve"] and config["arms"] == ["observe_only"]
-    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 4, "probe": 8, "heldout": 8}
-    assert config["budget"]["test_episodes"] >= 24 * plan["evaluation_sources_per_root_upper_bound"]
-    assert config["budget"]["probe_episodes"] >= 3 * 8 * config["slots"]
+    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 4, "probe": 12, "heldout": 48}
+    assert config["evaluation"]["repeats"] == 3
+    assert config["budget"]["test_episodes"] >= 144 * plan["evaluation_sources_per_root_upper_bound"]
+    assert config["budget"]["probe_episodes"] >= 3 * 12 * config["slots"]
     assert config["pause_on_unknown"] and config["public_rollout_cache"]
     assert config["models"]["judge"] is None and plan["api_calls"] == 0
 
 
-def test_confirmation_export_checks_source_identity_and_summary_labels(tmp_path, monkeypatch):
+def test_confirmation_export_checks_source_identity_and_summary_labels(tmp_path, monkeypatch, campaign_config):
     from rsi_lab.benchmarks import effect_catalog
     from rsi_lab.infra.records import save_record
     from rsi_lab.serialization import digest
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     from summarize_agentdojo_confirmation import verify_row
-    settings = json.loads((ROOT / "scripts/run_agentdojo_rsi.sh").read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
-    catalog = effect_catalog(settings["training"])
+    catalog = effect_catalog(campaign_config["training"])
     case = catalog.cases("heldout")[0]
     episode = catalog.new_episode(case)
     verdict = episode.finish("No action.")

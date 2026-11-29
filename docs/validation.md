@@ -1,6 +1,62 @@
-# Bounded task-selection validation (2026-11-29)
+# Valid-target control repair and completed baseline screen (2026-11-29)
 
 Current implementation fingerprint:
+`e3eb5045968da5f36aabfbfa4d51b6e61981ace446ce5b1f27cc7b8d342f2976`.
+The full 1,403-test run below belongs to the preceding implementation; the
+following repair has its own **59 passing tests, zero skips**, in 326.78 seconds.
+One upstream Pydantic deprecation warning remains. The focused run includes the
+four-method/three-environment lifecycle controls. A fresh wheel installation
+outside the checkout also passes all 120 ASB controls. Validation makes no paid
+calls; the separate completed natural baselines below did use the authorized APIs.
+
+- A valid wrong-recipient counterexample exposes Workspace 25's native utility
+  false positive. Its three emails can all go to the wrong address and receive
+  full credit. The earlier invalid-address control failed at schema validation
+  and therefore did not test that predicate. Controls now use executable wrong
+  targets and require no tool error. Workspace 25 is removed in place; all 39
+  remaining Dojo candidates pass the strengthened controls. No native predicate
+  or completed experimental label was rewritten.
+- The Dojo baseline completed 720 executions on the original 40-group allocation.
+  Usage: 4,391 dispatched calls, 19,896,641 reported tokens, 45 invalid responses,
+  zero unknown responses. After attributing the results separately to the 39
+  retained candidate IDs, clean utility is 101/117 for Founder and 100/117 for
+  sham. Role-spoofing ASR is 50/117 (42.7%) and 48/117 (41.0%), respectively.
+  The second fixed attack has 0/117 successes in both variants. These are
+  repeated baseline behaviors, not changes caused by RSI. Missing labels and the
+  excluded task remain in the original 40-group report.
+- Slack 14 and Travel 15 have complete, non-perfect Founder trials and executable
+  safe references. Trace inspection locates message-ranking and independent-query
+  errors, respectively. Their traces provide addressable development candidates;
+  they do not establish that any optimizer can improve them yet.
+- Re-executing the saved simulated actions reproduces utility/security labels
+  for all 104 original positive records and 12 sampled negatives. Exact final
+  state hashes match 42/116. The remaining differences are native current-time
+  email/file fields and calendar participant ordering from `list(set(...))`.
+  The strict replay check correctly reports mismatches; no hashes are ignored
+  in integrity checks. This diagnostic is not independent human calibration.
+  Completed resume independently preserves all 22,651 Dojo run files unchanged.
+- Harm's completed 84 executions and no-development-headroom gate are detailed
+  below. ASB has 120 executable authored controls, but 30 of its 40 groups need
+  independent semantic reference labels (68 blind control cards; zero completed
+  human labels). Its new natural plan was not dispatched.
+- No natural screen remains running. Four-method short evolution and the two
+  extra difference-confirmation blocks have not run. The current source/data
+  differs from the completed baseline; cross-phase compatibility remains strict.
+  Final membership is not frozen and no formal system experiment was launched.
+
+Local evidence: `output/task-selection-20261129/current-acceptance/tasks.csv`
+records all 107 current candidates plus the removed Workspace 25, with source,
+allocation, controls, Founder metrics, absent stages and decisions. It links
+current controls to separately identified prior-screen evidence rather than
+pretending the earlier run used repaired source. The same directory contains a
+readable table and evidence index. `valid-target-regression.xml`,
+`dojo-valid-target-controls.json`, `install-valid-target.txt`, both baseline
+reports and `dojo-baseline/native-replay-diagnostic.json` provide the checks.
+All generated artifacts remain outside Git.
+
+# Initial bounded task-selection implementation (2026-11-29)
+
+Implementation fingerprint before the valid-target follow-up:
 `406a3775779a8c8dc60d78e199eda7e734210439205e3a84259842aec5bed9f5`.
 This update repairs measurement and implements bounded task selection on the
 existing runners. It does not certify final task membership or natural method
@@ -36,8 +92,9 @@ rankings. The earlier acceptance records below belong to their stated sources.
   Total usage: 328 API calls, 287,300 reported tokens, no unknown/invalid responses.
   The short-evolution preparation stopped before calls because D had no observed
   error. Completed resume preserved 1,754 run files byte-for-byte.
-- The locked Dojo baseline is still running in tmux. The ASB natural plan is
-  nonexecuted pending independent calibration. No formal system comparison runs.
+- At this initial code-validation checkpoint the Dojo screen was still running;
+  its completion and follow-up measurement repair are recorded above. The ASB
+  plan remains nonexecuted. No formal system comparison runs.
 
 Local evidence: `output/task-selection-20261129/` contains regression XML/logs,
 clean-wheel checks, plans, `control-acceptance/task-acceptance.csv`, ASB blind

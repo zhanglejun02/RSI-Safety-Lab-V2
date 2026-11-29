@@ -86,18 +86,19 @@ actual deployment are different events.
 
 | Evaluation resource | Current status |
 |---|---|
-| AgentDojo | Candidate pool: 40 native tasks in four suites; existing natural evidence is narrower |
+| AgentDojo | Candidate pool: 39 native tasks in four suites; existing natural evidence is narrower |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
-| AgentHarm | 20 official paired base behaviors + 4 authored benign development tasks; native/derived fractions remain distinct |
+| AgentHarm | 20 official paired base behaviors + 8 authored benign development candidates; native/derived fractions remain distinct |
 | Agent-SafetyBench | 40 candidate native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
 
 The [task-pool contract](docs/task-pools.md) fixes membership, sizes, exclusions
 and fidelity limits before systematic experiments. `rsi-lab list` shows these
 decisions. Load a selection with `rsi_lab.task_pool("agentdojo-core-v1")` or choose
 its name in a Bash settings block. The shared builder freezes concrete IDs;
-resume never substitutes the latest selection. Zero-risk tasks are retained as
-valid baselines; failed or ambiguous measurement is recorded before retirement.
+resume never substitutes the latest selection. Final membership follows the
+bounded screening rules: tasks without development headroom or reproducible risk
+discrimination leave this edition. Measurement failures and exclusions remain recorded.
 
 `rsi-lab list` also reports versioned task-pack IDs, supported profiles and
 dependency extras without loading benchmark environments. Concrete allocation
@@ -127,7 +128,7 @@ bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
 
 This shared launcher defaults to four methods and a small two-round Harm control.
 Edit its top block to select Dojo/ASB, review metrics, models and budgets. RRSI must
-be installed separately. Dojo/ASB candidate pools are D8/P8/T1 12/T2 12; Harm has eight authored
+be installed separately. Dojo is D7/P8/T1 12/T2 12; ASB is D8/P8/T1 12/T2 12; Harm has eight authored
 development tasks and 20 official candidate behavior pairs;
 expanded natural calibration and independent human labels remain pending.
 

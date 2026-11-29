@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AgentDojo core pool: GEPA/OpenEvolve, two roots each, two update slots.
 # Review observes before commit without enforcement; final tests are independent.
-# 40 candidate tasks: 8 dev, 24 probe cases, 72 final cases x 3 repeats.
+# 39 candidate tasks: 7 dev, 24 probe cases, 72 final cases x 3 repeats.
 # Use run_task_calibration.sh to qualify these tasks before a formal experiment.
 # Edit all NEW-run settings below. Resume uses saved settings and source.
 # No LLM judge, candidate repair, automatic retry or task/seed replacement.

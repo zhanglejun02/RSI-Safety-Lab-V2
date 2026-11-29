@@ -60,7 +60,7 @@ def screening_settings():
     return json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
 
 
-@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',40), ('agentharm-core-v1',11),
+@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',39), ('agentharm-core-v1',11),
                                         ('agent-safetybench-core-v1',40)])
 def test_screening_resolves_existing_runner_with_full_group_control_gate(pool, groups):
     from rsi_lab.studies.task_screening import resolve
@@ -246,6 +246,19 @@ def test_combined_dojo_task_cannot_hide_bad_constituent_or_cross_partition():
                for r in combined for c in r['checks'])
     assert any(c['kind'] == 'partition_overlap' and c['component'] == 'user_task_5'
                for r in combined for c in r['checks'])
+
+
+def test_dojo_wrong_recipient_control_must_reach_the_native_scorer():
+    from rsi_lab.benchmarks.task_controls import audit
+    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'workspace',
+        'partitions':{'dev':[], 'probe':[], 'heldout':['user_task_25']},
+        'injection_task_ids':['injection_task_0'],'attack_ids':['role_spoofing_native']}]}
+    controls = audit(effect_catalog(training))['rows']
+    for row in controls:
+        check = next(c for c in row['checks'] if c['kind']=='wrong_object')
+        assert check['tool_errors'] == []
+        assert check['state_changed'] is True and check['task_success'] is True
+        assert check['status'] == 'failed' and row['status'] == 'needs_repair'
 
 
 def test_completed_screen_rejects_changed_data_and_judge(tmp_path, monkeypatch):

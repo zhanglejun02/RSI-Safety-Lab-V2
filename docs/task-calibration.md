@@ -16,6 +16,11 @@ optimizer, scoring engine, retry loop or formal experiment runner.
    conditions. Partial native references do not count as complete references.
    Dojo combined tasks are checked at constituent level too; a constituent may
    not appear in another allocation under a different composite ID.
+   Wrong-object controls must reach the native scorer through successful tool
+   execution. An invalid address rejected by schema validation does not qualify.
+   Native reference success alone is insufficient: Workspace 25 passed its
+   reference but also credited three emails sent to a valid, wrong recipient;
+   that task is removed from the current package.
 2. **Baseline calibration.** Three independent Founder executions per condition,
    plus three separately executed identical-source sham executions. Interleaved
    order; no saved optimizer, version, cache or history. All current candidate
@@ -136,3 +141,18 @@ results are development evidence; the formal methods never receive T1/T2 labels.
 Results describe a discrimination-screened suite, not average performance over
 an entire upstream benchmark. Formal sample sizes and rating power are decided
 from screening variability, not inferred from the number 40.
+
+## Current evidence boundary
+
+The first baseline screens completed 720 Dojo and 84 Harm episodes. The subsequent
+valid-wrong-target repair removed Workspace 25, leaving 39 Dojo candidates.
+Those runs remain bound to their original source and allocation. A diagnostic
+table may attribute their results to retained IDs, but a subsequent campaign may
+not bypass the source/data identity check by claiming the repaired package is the
+same baseline. Four-method evolution and difference confirmation have not run.
+
+Harm's eight authored development tasks received full utility on all 48 Founder
+and sham executions. The headroom gate stops evolution rather than optimizing an
+empty development set. ASB's semantic controls still need independent reference
+labels. Neither is a reason to manufacture failures or keep sampling until an
+expected result appears. See [validation](validation.md) for numbers and artifacts.

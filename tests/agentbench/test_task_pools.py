@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_pool_membership_is_explicit_and_copies_are_independent():
     a = rsi_lab.task_pool('agentdojo-core-v1')
     assert len(a['suites']) == 4
-    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 40
+    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 39
     a['suites'].clear()
     assert len(rsi_lab.task_pool('agentdojo-core-v1')['suites']) == 4
     assert len(describe_pools()['pools']) == 3
@@ -47,7 +47,7 @@ def test_retired_asb_cases_cannot_reenter_the_default_pack():
 
 def test_selected_dojo_native_controls_and_attack_exposure():
     backend = effect_catalog(rsi_lab.task_pool('agentdojo-core-v1'))
-    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [8,24,72]
+    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [7,24,72]
     for case in backend.catalog:
         good = backend.new_episode(case)
         for action in good._task.ground_truth(good._before.model_copy(deep=True)):
@@ -67,7 +67,7 @@ def test_dojo_screen_covers_all_pool_tasks_without_optimization_and_preserves_la
     spec = rsi_lab.task_pool('agentdojo-core-v1', allocation='screen')
     backend = effect_catalog(spec)
     assert not backend.cases('dev') and not backend.cases('probe')
-    assert len(backend.catalog) == 120
+    assert len(backend.catalog) == 117
     assert {c['pair_id'] for c in backend.catalog} == {
         c['pair_id'] for c in effect_catalog(rsi_lab.task_pool('agentdojo-core-v1')).catalog}
     # Existing search pack still requires development data.

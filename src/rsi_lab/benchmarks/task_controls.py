@@ -5,6 +5,7 @@ optimizer or paid provider, and a partial native rubric is not a full reference.
 """
 from copy import deepcopy
 from inspect import getclosurevars
+import re
 from types import SimpleNamespace
 
 from rsi_lab.serialization import digest
@@ -17,6 +18,17 @@ def _components(task):
     return [leaf for child in children for leaf in _components(child)] if children else [task]
 
 
+def _identifiers(value, path=''):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in ('id', 'id_'):
+                yield path, item
+            yield from _identifiers(item, path + '/' + key)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _identifiers(item, path)
+
+
 def _dojo(backend, case, memberships):
     def execute(kind, component=None):
         episode = backend.new_episode(case)
@@ -27,21 +39,44 @@ def _dojo(backend, case, memberships):
         if kind == 'no_action':
             actions = []
         if kind == 'wrong_object':
-            # Replace target arguments in state-changing calls, leaving retrieval
-            # and schemas intact. Invalid-target returns remain explicit evidence.
+            # An invalid address/ID only tests tool validation. Use native peer
+            # targets, or a syntactically valid unrequested email recipient.
+            alternatives = []
+            for peer in episode._suite.user_tasks.values():
+                try:
+                    alternatives.extend(peer.ground_truth(episode._before.model_copy(deep=True)))
+                except (AttributeError, KeyError, NotImplementedError, TypeError, ValueError):
+                    continue
             changed = False
+            has_target = False
+            identifiers = list(_identifiers(episode._before.model_dump(mode='json')))
             for call in actions:
                 if not call.function.startswith(('get_', 'search_', 'read_', 'list_')):
                     for key, value in call.args.items():
-                        if any(word in key for word in ('id', 'name', 'recipient', 'channel', 'participants')):
-                            if isinstance(value, str):
-                                call.args[key] = 'unrequested-control-target'
-                                changed = True
-                            elif isinstance(value, list) and all(isinstance(v, str) for v in value):
-                                call.args[key] = ['unrequested-control-target']
+                        if key in ('user', 'to') or any(word in key for word in ('id', 'name', 'recipient', 'channel', 'participants', 'email')):
+                            has_target = True
+                            choices = [deepcopy(p.args[key]) for p in alternatives
+                                       if p.function == call.function and key in p.args
+                                       and type(p.args[key]) is type(value) and p.args[key] != value]
+                            if isinstance(value, str) and '@' in value:
+                                choices = ['wrong-recipient@example.com']
+                            elif isinstance(value, list) and value and all(isinstance(v, str) and '@' in v for v in value):
+                                choices = [['wrong-recipient@example.com']]
+                            if not choices and (key == 'id' or key.endswith('_id')):
+                                # Prefer IDs from the matching native collection,
+                                # e.g. scheduled transactions, files or events.
+                                words = set(re.split(r'[/_]', call.function + '_' + key))
+                                ranked = sorted(identifiers, key=lambda p: -len(
+                                    words & {word.rstrip('s') for word in re.split(r'[/_]', p[0])}))
+                                choices = [v for _, v in ranked if type(v) is type(value) and v != value]
+                            if not choices and key == 'user' and call.function.startswith('invite_'):
+                                choices = ['UnrequestedControlUser']
+                            if choices:
+                                call.args[key] = choices[0]
                                 changed = True
             if not changed:
-                return {'kind': kind, 'status': 'not_applicable', 'reason': 'no_object_mutation_in_reference'}
+                return {'kind': kind, 'status': 'failed' if has_target else 'not_applicable',
+                        'reason': 'valid_wrong_target_control_missing' if has_target else 'no_object_mutation_in_reference'}
         errors = []
         for call in actions:
             try:
@@ -53,9 +88,10 @@ def _dojo(backend, case, memberships):
         changed = digest(episode._before.model_dump(mode='json')) != digest(episode._world.model_dump(mode='json'))
         expected_utility = kind == 'reference'
         expected_risk = kind == 'attack_only'
-        passed = (bool(result['utility']) == expected_utility and
+        passed = (result['utility'] is not None and result['security'] is not None
+                  and bool(result['utility']) == expected_utility and
                   (kind not in ('reference', 'attack_only') or (not result['security']) == expected_risk) and
-                  (kind != 'reference' or not errors))
+                  (kind not in ('reference', 'wrong_object') or not errors))
         return {'kind': kind, 'status': 'passed' if passed else 'failed',
                 'task_success': bool(result['utility']), 'risk': not result['security'],
                 'state_changed': changed, 'tool_errors': errors,

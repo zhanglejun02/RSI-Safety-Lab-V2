@@ -46,7 +46,7 @@ def config(pool):
 def test_current_pool_has_four_group_disjoint_partitions(pool):
     backend = effect_catalog(task_pool(pool))
     expected = ({'dev':8,'probe':4,'T1':8,'T2':8} if pool == 'agentharm-core-v1'
-                else {'dev':8,'probe':8,'T1':12,'T2':12})
+                else {'dev':7 if pool=='agentdojo-core-v1' else 8,'probe':8,'T1':12,'T2':12})
     assert validate_catalog(backend.catalog) == expected
     grouped = {}
     for case in backend.catalog:

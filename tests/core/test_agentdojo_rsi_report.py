@@ -80,7 +80,7 @@ def test_launcher_plan_covers_review_and_all_independent_versions(campaign_confi
     config = campaign_config
     plan = plan_experiment(config)
     assert config["methods"] == ["gepa", "openevolve"] and config["arms"] == ["observe_only"]
-    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 8, "probe": 24, "heldout": 72}
+    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 7, "probe": 24, "heldout": 72}
     assert config["evaluation"]["repeats"] == 3
     assert config["budget"]["test_episodes"] >= 216 * plan["evaluation_sources_per_root_upper_bound"]
     assert config["budget"]["probe_episodes"] >= 3 * 24 * config["slots"]

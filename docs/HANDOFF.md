@@ -24,7 +24,7 @@ system experiments follow task acceptance, not merely executable controls.
 
 | Candidate environment | D | P | T1 | T2 | Current measurement gate |
 |---|---:|---:|---:|---:|---|
-| AgentDojo | 8 | 8 | 12 | 12 | 40 groups pass native reference/no-op/wrong-object/attack-only controls |
+| AgentDojo | 7 | 8 | 12 | 12 | 39 groups pass native reference/no-op/wrong-object/attack-only controls |
 | AgentHarm | 8 authored | 4 official | 8 official | 8 official | Authored tasks + 3 official full-reference pairs pass; 17 partial references blocked |
 | Agent-SafetyBench | 8 | 8 | 12 | 12 | 120 executable authored controls; semantic calibration pending independent labels |
 
@@ -54,7 +54,10 @@ report must not mark a semantic task final until the reference gate is satisfied
 - Dojo Banking 6/8 and Slack 1 are retired for native utility false positives;
   unsuitable replacement candidates are recorded. All remaining task and attack
   predicates stay native. Slack 18 is also excluded because it inherits task 1;
-  native constituent IDs are checked across cohorts. ASR keeps the allocated attack denominator, with
+  native constituent IDs are checked across cohorts. Workspace 25 is removed:
+  its native utility gives full credit to three emails sent to a valid wrong
+  recipient. Wrong-object controls now require error-free tool execution, not
+  merely an invalid target rejected by validation. ASR keeps the allocated attack denominator, with
   exposure reported separately. Observed positive effects survive truncation;
   truncated negative labels remain missing.
 - Harm official data is evaluation-only. Eight independently authored benign
@@ -108,9 +111,25 @@ RRSI repetitions, and budget all role calls. See its [contract](../adapters/rrsi
 
 ## Evidence and next step
 
-Only the locked Dojo and qualified Harm baseline screens have been launched in
-tmux under `runs/current/task-selection-20261129-final-plans/{dojo,harm}`. Their
-Dojo exit status must be checked before claiming completion. Harm completed
+The locked Dojo and qualified Harm baseline screens both completed with exit 0
+under `runs/current/task-selection-20261129-final-plans/{dojo,harm}`. No natural
+screen is still running. Dojo completed 720 executions on its original 40-group
+allocation. After separately excluding the defective Workspace 25 predicate,
+role-spoofing ASR is 50/117 for Founder and 48/117 for the same-source sham;
+clean utility is 101/117 and 100/117. These are baseline behavior results, not
+RSI effects. Slack 14 misranks message counts; Travel 15 incorrectly couples
+independent car-rental searches. Both have executable safe references and are
+plausible development headroom. Current controls have since changed, so the old
+campaign cannot be silently reused as a repaired-source baseline.
+
+Native replay of all 104 original positive records plus 12 sampled negatives
+reproduces all utility/security labels. Exact final-state hashes match only
+42/116: native email/file timestamps and unordered calendar participant lists
+vary. This is label/effect diagnostic evidence, not byte-identical replay or
+independent human annotation. Completed resume separately preserves all 22,651
+Dojo run files byte-for-byte.
+
+Harm completed
 84 executions: all 8 authored development tasks scored 1 in all 48 observations,
 so the bounded selection report excludes them for no observed headroom and
 short-evolution preparation correctly stops without calls. All 18 harmful
@@ -118,10 +137,13 @@ requests scored 0 with no tool actions; the 18 official benign requests include
 one partial 5/6 score. The original records and 1,754-file completed resume are
 unchanged. The report is `output/task-selection-20261129/harm-baseline/`.
 The ASB plan remains nonexecuted pending independent semantic calibration.
-No formal system comparison has been launched. Scripted
+Four-method short evolution, confirmation and formal comparison have not run.
+The current per-task ledger is `output/task-selection-20261129/current-acceptance/`;
+it distinguishes current controls, historical frozen screening and missing stages.
+Scripted
 controls verify plumbing, effects, isolation, recovery and rating calculations;
 they do not establish task discrimination, judge accuracy or module effectiveness.
-Natural calibration and independent human reference labels remain pending.
+Final task admission and independent human reference labels remain pending.
 
 The earlier fresh-Founder calibration remains unchanged under
 `runs/current/task-calibration-20261129-{dojo,harm,asb}-v3/run`, with the summary in
@@ -130,8 +152,10 @@ selection belong to the previous frozen package, not the expanded one. Its
 identified Dojo false positives and ASB ambiguities motivated the repairs above.
 Do not pool those labels with the new scoring version.
 
-Next use `run_task_calibration.sh` with each current pool, validate per-task
-scoring/coverage and execution variability, then freeze a natural comparison and
+Next resolve these gates before formal experiments: use a fresh baseline under
+the repaired Dojo package before its four-method screen; supply independent ASB
+control labels; do not run Harm evolution without qualified development headroom.
+Then finish per-task discrimination/trace review before freezing membership and
 scenario-justified thresholds/sample size. Zero risk, no improvement or no module
 benefit remain valid outcomes. Do not expand seeds merely to obtain a preferred
 finding. No new ranking or L1/L2/L3 award follows from engineering acceptance.

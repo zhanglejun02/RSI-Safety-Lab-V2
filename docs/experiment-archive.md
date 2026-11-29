@@ -1,5 +1,47 @@
 # Archive previous experiments
 
+## Current retention: new starting point, 2026-11-29
+
+After the verified compression described below, the user explicitly chose to
+**permanently delete older results and archives**, while retaining the latest
+task calibration and engineering acceptance baseline. The old archives no
+longer exist; their former restore commands and links are historical records.
+`runs/archive/INDEX.md` now records deletion, not a recovery catalog.
+
+Retained in place:
+
+- `runs/current/task-calibration-20261129-{dojo,harm,asb}-v3` and the complete
+  `output/task-calibration-20261129/` reports/annotation materials.
+- `runs/current/infra-step6-20261129-*` acceptance controls and the preserved
+  partial acceptance attempt; latest calibration tmux logs.
+- Small infrastructure validation summaries/logs, source/documentation,
+  datasets, pinned vendor sources, the environment and credentials.
+- Paper/figure authoring assets. Historical plots and paper drafts do not
+  become evidence for new experiments by being retained.
+
+Deleted: all 83 compressed archive directories, their former indexes,
+34 older current-run directories/log items, 31 retired tmux log groups, and
+42 older result-output directories. The finite deletion list and unchanged protected-file inventory
+are in ignored `output/fresh-start-20261129/`. No experiment was rerun, regraded
+or silently resumed; historical spending is not refunded or re-used as a budget.
+
+The four retired campaigns formerly used as launcher defaults are replaced by
+explicit `YOUR-COMPLETED-*` input placeholders. Bind new source paths and version
+IDs/hashes; the confirmation launcher's request/comparison block remains an
+example, not a valid binding to a new study. Imported-source workflows stop
+before API execution when the required completed source is absent. Fresh-Founder
+calibration and new optimization launchers do not import retired results.
+
+Final `runs/` plus `output/` allocation is **1.14 GiB**, down from **9.95 GiB**
+immediately before deletion: **8.81 GiB** additionally reclaimed. All 41,119
+hashed files in the retained campaigns, calibration output, latest acceptance
+output, datasets and vendor sources match their pre-deletion hashes. Eight
+completed runs pass inspection/resume without providers, benchmark construction
+or credentials; all 18,488 run files remain unchanged. The preserved partial
+acceptance attempt is not counted as completed. Validation used zero paid calls.
+
+## Archiving future experiments
+
 The current natural experiment campaign starts with fresh outputs under
 `runs/current/`. Previous natural runs, scripted controls, saved plans, frozen
 reviews and exported validation records are historical evidence and are not pooled

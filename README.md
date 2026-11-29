@@ -155,6 +155,13 @@ scores and uncalibrated judge results are not pooled into current AgentDojo evid
 
 ## Recovery, migration and validation
 
+The current framework is the new experimental starting point. The latest
+November 29 task calibration and infrastructure acceptance baseline remain local;
+older experiment data and historical archives were permanently deleted at the
+user's request. See the [retention record](docs/experiment-archive.md). Launchers
+that import a completed study now use `YOUR-COMPLETED-*` input placeholders;
+bind a newly completed source and its version selections before preparing them.
+
 A completed GEPA experiment can be reopened through the same API:
 
 ```python

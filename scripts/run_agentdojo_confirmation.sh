@@ -2,13 +2,15 @@
 # Frozen updates, unchanged review, new-task confirmation and old-task replication.
 # Edit NEW-run settings here. Existing campaigns always use saved inputs/source.
 # No new optimization, automatic retries, candidate repair, or task replacement.
+# Required for a NEW study: set source_run and replace the example source_requests
+# (root IDs, steps, hashes), comparisons and allocation with your new study's bindings.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "profile": "update-confirmation",
   "protocol": "saved-update-confirmation-v1",
-  "source_run": "runs/current/agentdojo-rsi-20261126-v1/run",
+  "source_run": "runs/current/YOUR-COMPLETED-STUDY/run",
   "source_requests": [
     {
       "id": "founder",

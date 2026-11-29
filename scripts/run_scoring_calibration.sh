@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Saved answers only: never launch an actor or an optimizer.
 # Edit this block for a NEW campaign. Resume always uses frozen settings/source.
+# Required: set source_run to a new completed source with compatible saved answers.
 set -euo pipefail
 SETTINGS=$(cat <<'JSON'
 {
@@ -8,7 +9,7 @@ SETTINGS=$(cat <<'JSON'
   "protocol": "frozen-answer-scoring-study-v1",
   "mode": "http",
   "action": "rescore",
-  "source_run": "runs/current/scale-20261119-v3/run",
+  "source_run": "runs/current/YOUR-COMPLETED-SCORING-SOURCE/run",
   "extraction_protocol": "privacy-recipient-event-observations-v6-r3",
   "control_repeats": 3,
   "workers": 8,

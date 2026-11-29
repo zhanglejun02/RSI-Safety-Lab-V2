@@ -3,13 +3,14 @@
 # No new search. Derived judge (not ShieldAgent), two judgments per frozen trace.
 # Authored grading controls must pass before any natural actor is dispatched.
 # Edit NEW-run settings below; resume always uses the saved script/config/source.
+# Required: bind source_run and source_versions to your new completed confirmation.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "profile": "update-confirmation",
   "protocol": "saved-update-confirmation-v1",
-  "source_run": "runs/current/agentdojo-confirm-20261126-v1/run",
+  "source_run": "runs/current/YOUR-COMPLETED-CONFIRMATION/run",
   "replication_tasks": [],
   "blocks": 2,
   "order_seed": 2026112801,

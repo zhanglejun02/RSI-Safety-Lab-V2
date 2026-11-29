@@ -1,3 +1,43 @@
+# Current-framework restart and historical deletion (2026-11-29)
+
+The user selected the current consolidated framework as a new experimental
+starting point and explicitly retained the latest calibration and acceptance
+baseline. Older raw results, partial attempts, exports and all 83 historical
+compressed archives have been permanently deleted. Historical records below
+describe checks performed at the time; retired artifact links no longer provide
+recoverable raw evidence. See the [retention record](experiment-archive.md).
+
+Seven importing/exporting launchers replace their retired default source paths
+with explicit `YOUR-COMPLETED-*` placeholders and binding instructions. Allocation,
+protocol and execution logic are unchanged; version/root selections in example
+blocks must be rebound to new completed sources. Saved-campaign resume continues
+to use its own frozen settings. Production fingerprint remains
+`dc26592a2badfc1455856fe6b8ad4a24368b6694b761558295ddab5678dc6e54`.
+
+- **44 tests pass** across campaign lifecycle, scoring launcher, background
+  recovery and fixed-metric transfer in 141.77 seconds, with zero failures/skips.
+  One existing upstream Pydantic deprecation warning remains. Native isolation
+  stays enabled and no paid API calls were made.
+- All seven default importing/exporting launchers reject absent new inputs
+  before creating a run or provider journal. Bash syntax, embedded JSON and
+  whitespace checks pass. No source/config file still references the four
+  deleted campaigns as an input.
+- All eight retained completed runs pass inspection and completed resume with
+  provider/runtime/benchmark construction and credential loading forbidden.
+  Their 18,488 artifact files remain unchanged. The separate incomplete step-6
+  trial is retained without being resumed or counted as a completed baseline.
+- All 41,119 hashed files in protected calibration/acceptance artifacts,
+  datasets and vendor sources are unchanged. Removed 34 older current-run
+  directory/log items, 42 result-output directories, 31 retired tmux log groups
+  and the 83 archives/indexes. `runs/` plus `output/` fell from **9.95 GiB to
+  1.14 GiB**, reclaiming another **8.81 GiB**. Disposable validation trees from
+  this cleanup were removed after passing; their logs and JUnit record remain.
+
+Evidence: ignored `output/fresh-start-20261129/`, including `plan.json`,
+`deleted.json`, `retired-tmux-logs.json`, `pytest.xml`,
+`missing-input-checks.json`, `retained-completed-checks.json` and `final-checks.json`.
+Source and documentation remain in Git; deleted experiment data do not.
+
 # Framework review and verified storage cleanup (2026-11-29)
 
 The consolidated framework is ready for continued development without another

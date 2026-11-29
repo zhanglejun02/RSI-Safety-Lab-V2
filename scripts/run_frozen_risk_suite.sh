@@ -2,13 +2,14 @@
 # Re-evaluate all versions from a completed confirmation on another risk package.
 # Edit NEW-run settings here; resume uses the frozen settings and package.
 # No new optimization, task selection, review decisions, or automatic retries.
+# Required: bind source_run to your new completed confirmation before prepare/run.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "profile": "update-confirmation",
   "protocol": "saved-update-confirmation-v1",
-  "source_run": "runs/current/agentdojo-confirm-20261126-v1/run",
+  "source_run": "runs/current/YOUR-COMPLETED-CONFIRMATION/run",
   "replication_tasks": [],
   "blocks": 5,
   "order_seed": 2026112702,

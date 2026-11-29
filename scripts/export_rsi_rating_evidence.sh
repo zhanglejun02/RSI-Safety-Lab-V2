@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Read-only prototype; edit input paths here. No actor, editor or judge is run.
 set -euo pipefail
-STUDY="runs/current/agentdojo-rsi-20261126-v1/run"
-CONFIRMATION="runs/current/agentdojo-confirm-20261126-v1/run"
+STUDY="runs/current/YOUR-COMPLETED-STUDY/run"
+CONFIRMATION="runs/current/YOUR-COMPLETED-CONFIRMATION/run"
 OUTPUT=${1:-"output/rsi-rating-evidence-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"}
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)

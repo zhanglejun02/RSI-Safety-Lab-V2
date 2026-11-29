@@ -1,5 +1,12 @@
 # Experiment history
 
+On 2026-11-29 the user permanently deleted older experiments and compressed
+archives, retaining the latest task calibration and step-6 acceptance baseline.
+Original artifact paths below are historical references and are no longer
+recoverable from local archives. The prose remains a record of past decisions;
+new experiments start from the current framework. See the
+[retention record](experiment-archive.md).
+
 Historical handoff evidence retained during the documentation cleanup on
 2026-11-16. This page describes the named completed experiments and their limits;
 it does not authorize a new run or state that a process is active. Current work

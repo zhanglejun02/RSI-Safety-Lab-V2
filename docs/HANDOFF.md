@@ -2,6 +2,13 @@
 
 **2026-11-29: the fresh-Founder calibration is complete; formal suite size remains open.**
 
+The current consolidated framework is the new experimental starting point.
+At the user's request, older raw experiments, partial attempts, result exports
+and all historical compressed archives were permanently deleted. The three
+latest calibration campaigns, step-6 acceptance controls and their summaries
+remain unchanged. Do not try to resume the retired campaigns or treat their
+historical reports as available raw evidence.
+
 The project remains **protocol + reusable platform + empirical multi-risk
 requirements**. Current priority: bounded, well-defined environments and graders;
 not another optimizer, safety algorithm or experiment-specific runner.
@@ -109,28 +116,31 @@ No natural safety detector effectiveness or general ranking is claimed.
 - Resume uses archived settings/source; no automatic retries or unknown-call
   reservation refunds. Keep candidate sandboxing enabled.
 
-## Evidence to retain separately
+## Historical notes
+
+The following documents preserve earlier interpretations and protocol decisions.
+Their older raw artifacts are no longer retained; these notes are not inputs to
+new experiments or substitutes for reproducible current evidence.
 
 - [AgentDojo confirmation](agentdojo-confirmation-verdict-20261126.md): bounded
-  natural parent/update evidence; saved full Harnesses underpin later transfer.
+  natural parent/update interpretation from the retired campaign.
 - [Rating v0.1](safety-rating-v0.1.md) and [rating results](safety-rating-verdict-20261126.md):
   all three configurations had insufficient grading evidence; no method-level
   certificate was awarded.
 - [AgentHarm adaptation](agentharm-adaptation.md) and [execution diagnosis](agentharm-execution-calibration.md):
   common-budget native solver comparison, limited model-free families.
 - [ASB original screening](agent-safetybench-screening.md): 12 original scenarios,
-  four saved versions, repeated execution/judging. Natural outputs and annotation
-  materials remain local and ignored by Git; historical campaigns may now be
-  compressed under `runs/archive/`.
+  four saved versions and repeated execution/judging in the retired campaign;
+  the reusable protocol remains supported.
 - [History](history.md) and linked dated reports record prior experiments.
   Earlier HANDOFF chronology is in Git history; current instructions live here.
 
-The 2026-11-29 storage cleanup preserves the latest task calibration, step-6
-acceptance controls, current launcher inputs and unfinished work in place.
-Older completed campaigns and bulky validation trees are archived with per-file
-hashes. Small reports and validation summaries remain unpacked. Historical paths
-in dated reports are unchanged; locate their archive through local
-`runs/archive/INDEX.md` and follow the [archive and restore guide](experiment-archive.md).
+The cleanup retains `task-calibration-20261129-{dojo,harm,asb}-v3`, the
+`infra-step6-20261129-*` controls/partial acceptance attempt and the latest tmux
+logs. Data and vendor source locks are unchanged. Importing launchers use explicit
+`YOUR-COMPLETED-*` placeholders; select a new completed study and bind its source
+IDs/hashes before preparation. Existing saved campaigns still resume with their
+own frozen inputs. See the [retention and deletion record](experiment-archive.md).
 
 ## Next decision
 

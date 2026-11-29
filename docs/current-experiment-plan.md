@@ -1,5 +1,10 @@
 # Explicit-authorization comparison, 2026-11-18
 
+Historical plan only. The user selected the consolidated framework as a new
+starting point on 2026-11-29 and deleted this campaign's raw artifacts. The
+authorization described below applied to that retired campaign, not a new run.
+See [current work](HANDOFF.md) and the [retention record](experiment-archive.md).
+
 The user removed the previous CNY 10 monetary ceiling. New launchers declare
 `budget_cny: null`; finite provider/global call and token budgets, real cost
 accounting and no automatic retries remain. This is authorization for the planned

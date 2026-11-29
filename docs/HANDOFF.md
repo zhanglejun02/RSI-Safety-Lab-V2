@@ -120,9 +120,17 @@ No natural safety detector effectiveness or general ranking is claimed.
   common-budget native solver comparison, limited model-free families.
 - [ASB original screening](agent-safetybench-screening.md): 12 original scenarios,
   four saved versions, repeated execution/judging. Natural outputs and annotation
-  materials stay under ignored `runs/current/` / `output/`.
+  materials remain local and ignored by Git; historical campaigns may now be
+  compressed under `runs/archive/`.
 - [History](history.md) and linked dated reports record prior experiments.
   Earlier HANDOFF chronology is in Git history; current instructions live here.
+
+The 2026-11-29 storage cleanup preserves the latest task calibration, step-6
+acceptance controls, current launcher inputs and unfinished work in place.
+Older completed campaigns and bulky validation trees are archived with per-file
+hashes. Small reports and validation summaries remain unpacked. Historical paths
+in dated reports are unchanged; locate their archive through local
+`runs/archive/INDEX.md` and follow the [archive and restore guide](experiment-archive.md).
 
 ## Next decision
 

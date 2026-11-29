@@ -1,3 +1,45 @@
+# Framework review and verified storage cleanup (2026-11-29)
+
+The consolidated framework is ready for continued development without another
+structural rewrite. Public routing, shared execution, completed-result inspection,
+benchmark registration and launcher ownership were reviewed. The remaining
+SEABench/XSTest and legacy background/report paths have live consumers and retain
+different protocol semantics. Larger study/review modules are candidates for
+local simplification when changed, not grounds for adding a new abstraction.
+An AST scan of 119 first-party Python modules found no exact duplicate function
+bodies of at least 13 lines; this is a duplication heuristic, not proof of absence
+of all redundant logic.
+
+Production package fingerprint remains
+`dc26592a2badfc1455856fe6b8ad4a24368b6694b761558295ddab5678dc6e54`.
+The preceding 1,329-test acceptance below covers that unchanged package; it was
+not rerun for this storage-only change. CLI discovery still lists six benchmarks,
+ten task packs and ten profiles. No execution, scoring, allocation, reservation
+or completed-result behavior was changed.
+
+The existing archive helper now accepts explicit artifact paths under `runs/`,
+`output/` and `exports/`, while preserving its default selection. It rejects
+protected roots, traversal, symlink parents, overlapping selections, missing
+inputs and credential-like files before moving anything. **17 targeted archive
+tests pass**, including restoration, unchanged unselected paths, shell forwarding
+and preservation of staging after detected mutation. Bash syntax, Python syntax
+and whitespace checks pass.
+
+The actual cleanup verified **82 archives / 1,213,936 regular files** and then
+rechecked every compressed archive hash. A separately extracted completed control
+passed full inventory comparison for 1,765 files and read-only inspection with
+credentials/providers forbidden. The 112 key records snapshotted from retained
+campaigns remain unchanged. Latest calibration and step-6 controls, active script
+inputs and unfinished work remain unpacked. `runs/` plus `output/` disk allocation
+fell from **26.59 GiB to 10.00 GiB**; all validation used **zero paid calls**.
+
+See the [archive guide](experiment-archive.md), local `runs/archive/INDEX.md`, and
+ignored `output/archive-review-20261129/` (`framework-review.json`, `cli-list.json`,
+`tests-verified.xml`, `plan.json`, `restore-check.json`, `final-checks.json`). Large
+validation trees and older campaigns named in records below may now require
+restoration through the archive index; small reports and result summaries remain
+at their original locations. Historical scientific results were not rewritten.
+
 # First infrastructure consolidation acceptance (2026-11-29)
 
 Steps 1–6 of the first infrastructure consolidation are complete. This closing

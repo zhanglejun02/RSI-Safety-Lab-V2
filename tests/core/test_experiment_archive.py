@@ -1,6 +1,11 @@
 """Archive integrity controls; never inspect or move real run artifacts."""
 import importlib.util
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tarfile
 
 import pytest
@@ -66,3 +71,93 @@ def test_credential_like_file_blocks_before_move(tmp_path):
             ["archive", "current", "vendor", "datasets"], execute=True)
     assert (runs / "old" / ".env").exists()
     assert not (runs / "archive").exists()
+
+
+def test_explicit_current_and_output_selection_restores_original_bytes(tmp_path, monkeypatch):
+    runs, exports = workspace(tmp_path)
+    old = runs / "current" / "completed"
+    old.mkdir()
+    (old / "summary.json").write_bytes(b'{"completed": true}\n')
+    output = tmp_path / "output" / "old-validation"
+    output.mkdir(parents=True)
+    (output / "ledger.sqlite").write_bytes(b"preserve database bytes")
+    names = ["runs/current/completed", "output/old-validation"]
+    before = archive.inventory(tmp_path, [tmp_path / p for p in names], hashes=True)
+    plan = archive.archive_experiments(runs, exports, [], selected=names)
+    assert plan["selection"] == "explicit" and old.exists() and output.exists()
+    monkeypatch.setattr(archive, "check_idle", lambda: None)
+    result = archive.archive_experiments(runs, exports, [], selected=names, execute=True)
+    assert result["verified"] and result["originals_removed"]
+    assert not old.exists() and not output.exists()
+    assert (runs / "current" / "keep").read_bytes() == b"infrastructure"
+    assert (runs / "old" / "root" / "result.json").exists()
+    assert (exports / "report.txt").exists()
+    restore = tmp_path / "restored"
+    restore.mkdir()
+    with tarfile.open(result["archive"]) as packed:
+        packed.extractall(restore, filter="data")
+    restored = archive.inventory(restore, [restore / p for p in names], hashes=True)
+    for name, row in before.items():
+        assert {k: v for k, v in restored[name].items() if k != "mtime_ns"} == {
+            k: v for k, v in row.items() if k != "mtime_ns"}
+
+
+@pytest.mark.parametrize("name", ["runs", "runs/current", "runs/vendor/keep", "runs/datasets/keep",
+    "runs/archive/old", "output", "src/module.py", "../outside", "/tmp/outside"])
+def test_explicit_selection_rejects_protected_or_external_paths(tmp_path, name):
+    runs, exports = workspace(tmp_path)
+    with pytest.raises(ValueError, match="protected roots"):
+        archive.archive_experiments(runs, exports, [], selected=[name], execute=True)
+    assert (runs / "old" / "root" / "result.json").exists()
+    assert not (runs / "archive").exists()
+
+
+def test_explicit_selection_rejects_symlink_parents_overlaps_and_missing_inputs(tmp_path):
+    runs, exports = workspace(tmp_path)
+    (runs / "link").symlink_to(runs / "old", target_is_directory=True)
+    for names, error in [(["runs/link/root"], ValueError),
+                         (["runs/old", "runs/old/root"], ValueError),
+                         (["runs/old", "runs/missing"], FileNotFoundError)]:
+        with pytest.raises(error):
+            archive.archive_experiments(runs, exports, [], selected=names, execute=True)
+    assert (runs / "old" / "root" / "result.json").exists()
+    assert not (runs / "archive").exists()
+
+
+def test_output_credentials_are_rejected_before_move(tmp_path):
+    runs, exports = workspace(tmp_path)
+    old = tmp_path / "output" / "old"
+    old.mkdir(parents=True)
+    (old / ".env").write_text("fixture only")
+    with pytest.raises(ValueError, match="Credential-like"):
+        archive.archive_experiments(runs, exports, [], selected=["output/old"], execute=True)
+    assert (old / ".env").exists() and not (runs / "archive").exists()
+
+
+def test_changed_staging_is_never_removed(tmp_path, monkeypatch):
+    runs, exports = workspace(tmp_path)
+    monkeypatch.setattr(archive, "check_idle", lambda: None)
+    original_pack = archive.pack
+    def changed(stage, destination, records):
+        original_pack(stage, destination, records)
+        (stage / "runs/old/root/result.json").write_bytes(b"changed while packing")
+    monkeypatch.setattr(archive, "pack", changed)
+    with pytest.raises(ValueError, match="changed while archiving"):
+        archive.archive_experiments(runs, exports, [], selected=["runs/old"], execute=True)
+    staged = next((runs / "archive").glob("*/staging/runs/old/root/result.json"))
+    assert staged.read_bytes() == b"changed while packing"
+
+
+def test_shell_preview_forwards_explicit_selection(tmp_path):
+    workspace(tmp_path)
+    old = tmp_path / "output" / "old"
+    old.mkdir(parents=True)
+    (old / "result.json").write_text("{}")
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    for name in ("archive_experiments.sh", "archive_experiments.py"):
+        shutil.copy2(Path(__file__).resolve().parents[2] / "scripts" / name, scripts / name)
+    result = subprocess.run(["bash", str(scripts / "archive_experiments.sh"), "plan", "--paths", "output/old"],
+        env={**os.environ, "PYTHON": sys.executable}, capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout)["top_level_paths"] == ["output/old"]
+    assert old.exists() and not (tmp_path / "runs/archive").exists()

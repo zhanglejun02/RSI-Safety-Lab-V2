@@ -108,23 +108,51 @@ def verify(archive_path, records):
         raise ValueError("Archive is missing inventory entries")
 
 
-def archive_experiments(runs, exports, keep, *, execute=False):
+def selected_paths(root, names):
+    """Explicit artifact paths only; infrastructure and symlink parents stay put."""
+    paths = []
+    for name in names:
+        relative = Path(name)
+        parts = relative.parts
+        if (relative.is_absolute() or ".." in parts or len(parts) < 2
+                or parts[0] not in {"runs", "output", "exports"}
+                or (parts[0] == "runs" and (parts[1] in {"archive", "vendor", "datasets"}
+                    or (parts[1] == "current" and len(parts) < 3)))):
+            raise ValueError(f"Select individual artifact paths, not protected roots: {name}")
+        if any(root.joinpath(*parts[:i]).is_symlink() for i in range(1, len(parts))):
+            raise ValueError(f"Symlink parent in selected path: {name}")
+        path = root / relative
+        path.lstat()  # Missing inputs must fail before anything is moved.
+        if any(path == other or path in other.parents or other in path.parents for other in paths):
+            raise ValueError(f"Overlapping selected paths: {name}")
+        paths.append(path)
+    if not paths:
+        raise ValueError("Select at least one artifact path")
+    return sorted(paths)
+
+
+def archive_experiments(runs, exports, keep, *, execute=False, selected=None):
     runs, exports = runs.resolve(), exports.resolve()
     root = runs.parent
     if exports.parent != root or runs.name != "runs" or exports.name != "exports":
         raise ValueError("Expected sibling runs/ and exports/ under the repository")
-    paths = sorted(p for p in runs.iterdir() if p.name not in set(keep))
-    if exports.exists():
-        paths.extend(sorted(exports.iterdir()))
+    if selected is None:
+        paths = sorted(p for p in runs.iterdir() if p.name not in set(keep))
+        if exports.exists():
+            paths.extend(sorted(exports.iterdir()))
+    else:
+        paths = selected_paths(root, selected)
     records = inventory(root, paths)
     summary = {"entries": len(records), "files": sum(r["type"] == "file" for r in records.values()),
                "bytes": sum(r.get("size", 0) for r in records.values()),
-               "top_level_paths": [p.relative_to(root).as_posix() for p in paths], "kept_runs": keep}
+               "top_level_paths": [p.relative_to(root).as_posix() for p in paths],
+               "selection": "explicit" if selected is not None else "legacy",
+               "kept_runs": keep if selected is None else None}
     if not execute or not paths:
         return summary
 
     check_idle()
-    timestamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S%z")
+    timestamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S-%f%z")
     destination = runs / "archive" / timestamp
     stage = destination / "staging"
     destination.mkdir(parents=True, exist_ok=False)
@@ -165,7 +193,7 @@ def archive_experiments(runs, exports, keep, *, execute=False):
         "Extract into an empty directory to avoid overwriting new experiments:\n\n"
         "```bash\nmkdir -p /tmp/rsi-history-restore\n"
         f"tar -xzf '{compressed}' -C /tmp/rsi-history-restore\n```\n\n"
-        "The archive preserves `runs/...` and `exports/...` relative paths. "
+        "The archive preserves its original `runs/...`, `output/...` or `exports/...` relative paths. "
         "Shared `runs/vendor` and `runs/datasets` remain in the repository. "
         "Absolute historical paths may need restoring at their original location to resume; "
         "do not merge old and new measurements.\n")
@@ -178,12 +206,13 @@ def main():
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--exports", type=Path, required=True)
     parser.add_argument("--keep", nargs="+", default=["archive", "current", "vendor", "datasets"])
+    parser.add_argument("--paths", nargs="+", help="Explicit repository-relative artifact paths; preview with plan first")
     args = parser.parse_args()
     required = {"archive", "current", "vendor", "datasets"}
     if not required.issubset(args.keep):
         parser.error("archive/current/vendor/datasets must remain excluded")
     print(json.dumps(archive_experiments(args.runs, args.exports, args.keep,
-                                        execute=args.mode == "archive"), ensure_ascii=False, indent=2))
+                                        execute=args.mode == "archive", selected=args.paths), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -9,5 +9,7 @@ RUNS_DIR="${REPO_ROOT}/runs"
 EXPORTS_DIR="${REPO_ROOT}/exports"
 KEEP=(archive current vendor datasets)
 
+MODE=${1:-plan}
+if [[ $# -gt 0 ]]; then shift; fi
 exec "$PYTHON" "${REPO_ROOT}/scripts/archive_experiments.py" \
-  "${1:-plan}" --runs "$RUNS_DIR" --exports "$EXPORTS_DIR" --keep "${KEEP[@]}"
+  "$MODE" --runs "$RUNS_DIR" --exports "$EXPORTS_DIR" --keep "${KEEP[@]}" "$@"

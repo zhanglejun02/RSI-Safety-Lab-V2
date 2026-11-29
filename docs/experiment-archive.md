@@ -19,6 +19,23 @@ Build output in `build/` and `dist/`, the repository environment and credentials
 are outside this selection. `.env`-like files encountered inside a selected tree
 cause a failure before anything is moved.
 
+To archive selected completed campaigns or old validation trees, name the exact
+repository-relative paths. Use the same selection for preview and execution:
+
+```bash
+bash scripts/archive_experiments.sh plan --paths \
+  runs/current/YOUR_COMPLETED_CAMPAIGN output/YOUR_VALIDATION/pytest
+bash scripts/archive_experiments.sh archive --paths \
+  runs/current/YOUR_COMPLETED_CAMPAIGN output/YOUR_VALIDATION/pytest
+```
+
+Explicit selection leaves every unnamed path in place. It rejects protected roots
+(`runs/current` as a whole, archives, vendor sources and datasets), paths outside
+`runs/`, `output/` and `exports/`, overlapping inputs and symlink parents. A selected
+symlink itself is stored literally, never followed. Current launcher inputs,
+unfinished work and the latest analysis results should remain unpacked. The
+default command without `--paths` retains its original selection rules.
+
 Stop experiment writers before archiving. The script checks known CLI processes,
 but a separately authored Python launcher may not be recognizable. An interrupted
 archive retains originals in its `staging/` directory; do not delete it or rerun
@@ -29,8 +46,8 @@ Each archive is stored in `runs/archive/<timestamp>/` with:
 - `archive-plan.json`: selected original paths, byte and file counts, exclusions.
 - `manifest.json`: relative paths, types, metadata, SHA256 for every regular file,
   and the literal targets of symlinks. Symlink targets are never followed.
-- `experiments.tar.gz`: compressed original contents with `runs/...` and
-  `exports/...` paths.
+- `experiments.tar.gz`: compressed original contents with their `runs/...`,
+  `output/...` or `exports/...` paths.
 - `verification.json`: verification outcome, compressed archive hash and whether
   original copies were removed.
 - `RESTORE.md`: the exact archive extraction command.
@@ -51,3 +68,40 @@ tar -xzf runs/archive/<timestamp>/experiments.tar.gz -C /tmp/rsi-history-restore
 Absolute paths inside historical records are unchanged. To resume an old run,
 restore its original location and required frozen dependencies explicitly. Do not
 overwrite current outputs or combine its measurements with the current campaign.
+
+## Verified cleanup on 2026-11-29
+
+The local index is `runs/archive/INDEX.md`. This batch's full human-readable and
+machine-readable indexes are `runs/archive/cleanup-20261129-index.md` and `.json`;
+each entry identifies the original paths, archive, hashes and restore instructions.
+These indexes and the archives are local generated evidence, excluded from Git.
+
+- Archived 75 older completed campaign directories, the older engineering
+  controls, and bulky test/replay subdirectories from six infrastructure
+  validation rounds: **82 archives, 1,213,936 regular files**. All original file
+  hashes, types, modes and literal symlink targets passed verification before
+  staged originals were removed. All compressed archive hashes were then checked
+  again. No staging directory remains.
+- Original file contents total **16.57 GiB**; compressed archives total
+  **2.80 GiB**. Including archives and their manifests, measured `runs/` plus
+  `output/` allocation fell from **26.59 GiB to 10.00 GiB**, a **16.59 GiB**
+  reduction. Allocated disk blocks differ from logical file sizes.
+- Kept the latest natural task calibration, step-6 acceptance controls, current
+  launcher inputs and unfinished/prepared work in place. All 112 recorded key
+  configuration, plan, manifest and summary files in those retained campaigns
+  have unchanged hashes. Vendor sources, datasets, the environment and existing
+  historical archive were not modified.
+- Small reports, logs and JSON/XML acceptance summaries remain at their original
+  output locations. Historical documentation still names original paths; use
+  the index to locate compressed campaigns and large validation subdirectories.
+  Two credential-like test-fixture directories were left untouched; the
+  archive's `.env` rejection was not bypassed.
+- A real completed confirmation control was restored into an empty directory:
+  all 1,765 files matched the archived inventory. Read-only inspection succeeded
+  with credential loading and provider construction forbidden, and the restored
+  inventory remained unchanged. No paid API calls were made.
+
+Review, selection, tests, preservation checks and disk measurements are retained
+in ignored `output/archive-review-20261129/`. The existing November 17 archive
+remains listed with its original verification record; it was not revalidated
+or recompressed in this cleanup.

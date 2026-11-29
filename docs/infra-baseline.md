@@ -5,8 +5,8 @@ existing behavior and verification evidence. No runtime, launcher, configuration
 task selection, scoring, protocol or dependency change is part of this step.
 “Keep” below describes maintenance scope, not authorization to launch paid runs.
 
-This is the retained pre-refactor baseline. Steps 2–4's completed ownership,
-preparation and launcher changes are recorded in [architecture](architecture.md) and
+This is the retained pre-refactor baseline. Steps 2–5's completed ownership,
+preparation, launcher and registry changes are recorded in [architecture](architecture.md) and
 [validation](validation.md); the baseline source and evidence below stay fixed.
 
 ## Public entry points and study routing

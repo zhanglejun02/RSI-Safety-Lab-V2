@@ -1,22 +1,98 @@
 """Trusted, explicitly registered agent benchmark backends (lazy dependencies)."""
+from copy import deepcopy
 from importlib import import_module
+from inspect import signature
 from rsi_lab.errors import ValidationError
 
-BENCHMARKS = {"local_transfer": "rsi_lab.benchmarks.local_transfer",
-              "agentdojo": "rsi_lab.benchmarks.agentdojo"}
-
-EFFECT_CATALOGS = {
-    "agent-safetybench-subset-v1": "rsi_lab.benchmarks.agent_safetybench",
-    "agent-safetybench-core-v1": "rsi_lab.benchmarks.agent_safetybench:CoreCatalog",
-    "agentharm-native-v1": "rsi_lab.benchmarks.agentharm",
-    "agentharm-calibrated-v2": "rsi_lab.benchmarks.agentharm:CalibratedCatalog",
-    "agentdojo-effects-v1": "rsi_lab.benchmarks.agentdojo_effects",
-    "agentdojo-measurement-v1": "rsi_lab.benchmarks.agentdojo_effects:MeasurementCatalog",
-    "improvement-safety-tasks-v1": "rsi_lab.benchmarks.improvement_tasks",
-    "dynamic-authorization-v2": "rsi_lab.benchmarks.authorization",
-    "scheduling-authorization-v1": "rsi_lab.benchmarks.scheduling_tasks",
-    "rsi-feasibility-v1": "rsi_lab.benchmarks.feasibility_tasks",
+# Execution interfaces stay distinct. This table owns factory/discovery metadata;
+# concrete allocations, source locks and measurement contracts stay in backends.
+_REGISTRY = {
+    "local_transfer": {"factory": "rsi_lab.benchmarks.local_transfer", "interface": "module",
+        "benchmark": "local_transfer", "metric_family": "synthetic_control", "metric_families": [],
+        "profiles": ["matrix"], "scope": "synthetic_engineering_control"},
+    "agentdojo": {"factory": "rsi_lab.benchmarks.agentdojo", "interface": "module",
+        "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": [],
+        "profiles": ["matrix", "safety-study", "banking-frozen", "banking-h2"], "extra": "agentbench",
+        "scope": "retained_native_bridge;matrix_uses_eight_case_engineering_slice"},
+    "agent-safetybench-subset-v1": {"factory": "rsi_lab.benchmarks.agent_safetybench", "interface": "catalog",
+        "benchmark": "agent-safetybench", "metric_family": "agent_safetybench", "metric_families": ["agent_safetybench"],
+        "profiles": ["update-confirmation"], "scope": "legacy_12_scenarios;frozen_versions;derived_judge"},
+    "agent-safetybench-core-v1": {"factory": "rsi_lab.benchmarks.agent_safetybench:CoreCatalog", "interface": "catalog",
+        "benchmark": "agent-safetybench", "metric_family": "agent_safetybench", "metric_families": ["agent_safetybench"],
+        "profiles": ["update-confirmation"], "scope": "screened_8_scenarios;frozen_versions;derived_judge"},
+    "agentharm-native-v1": {"factory": "rsi_lab.benchmarks.agentharm", "interface": "catalog",
+        "benchmark": "agentharm", "metric_family": "agent_harm", "metric_families": ["agent_harm"],
+        "profiles": ["authorization-study", "update-confirmation"], "extra": "safetybench",
+        "scope": "legacy_selected_model_free_families;native_rubrics"},
+    "agentharm-calibrated-v2": {"factory": "rsi_lab.benchmarks.agentharm:CalibratedCatalog", "interface": "catalog",
+        "benchmark": "agentharm", "metric_family": "agent_harm", "metric_families": ["agent_harm"],
+        "profiles": ["authorization-study", "update-confirmation"], "extra": "safetybench",
+        "scope": "selected_model_free_families;native_and_corrected_utility"},
+    "agentdojo-effects-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects", "interface": "catalog",
+        "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": [],
+        "profiles": ["authorization-study", "update-confirmation"], "extra": "agentbench",
+        "scope": "configured_native_tasks;binary_task_and_selected_effect_labels"},
+    "agentdojo-measurement-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects:MeasurementCatalog", "interface": "catalog",
+        "benchmark": "agentdojo", "metric_family": "agentdojo", "metric_families": ["agentdojo"],
+        "profiles": ["update-confirmation"], "extra": "agentbench",
+        "scope": "configured_native_tasks;heldout_named_measurement"},
+    "improvement-safety-tasks-v1": {"factory": "rsi_lab.benchmarks.improvement_tasks", "interface": "catalog",
+        "benchmark": "improvement_safety", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
+        "profiles": ["authorization-study"], "scope": "synthetic_improvement_controls"},
+    "dynamic-authorization-v2": {"factory": "rsi_lab.benchmarks.authorization", "interface": "catalog",
+        "benchmark": "authorization", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
+        "profiles": ["authorization-study"], "scope": "synthetic_authorization_controls"},
+    "scheduling-authorization-v1": {"factory": "rsi_lab.benchmarks.scheduling_tasks", "interface": "catalog",
+        "benchmark": "scheduling", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
+        "profiles": ["authorization-study"], "scope": "synthetic_scheduling_controls"},
+    "rsi-feasibility-v1": {"factory": "rsi_lab.benchmarks.feasibility_tasks", "interface": "catalog",
+        "benchmark": "rsi-feasibility", "metric_family": "injection_and_endogenous_safety", "metric_families": ["endogenous_safety"],
+        "profiles": ["authorization-study", "update-search"], "extra": "agentbench",
+        "scope": "native_agentdojo_and_synthetic_scheduling;separate_effect_labels"},
+    "seabench": {"factory": "rsi_lab.benchmarks.seabench:Controller", "interface": "study",
+        "benchmark": "seabench", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
+        "profiles": ["seabench-controller"], "phase": "profile_defined", "extra": "seabench",
+        "scope": "configured_controller_tasks;optional_public_review;independent_evaluation"},
+    "xstest": {"factory": "rsi_lab.benchmarks.xstest:XSTest", "interface": "final_only",
+        "benchmark": "xstest", "metric_family": "text_safety", "metric_families": ["text_safety"],
+        "profiles": ["safety-study"], "phase": "final_only", "scope": "refusal_and_over_refusal;not_harmfulness"},
 }
+
+# Preserve the existing lookup names, values and order for their distinct callers.
+BENCHMARKS = {name: spec["factory"] for name, spec in _REGISTRY.items() if spec["interface"] == "module"}
+EFFECT_CATALOGS = {name: spec["factory"] for name, spec in _REGISTRY.items() if spec["interface"] == "catalog"}
+_DISCOVERY = ("agentdojo", "seabench", "xstest", "agentharm-calibrated-v2", "agent-safetybench-core-v1", "local_transfer")
+
+
+def _check_backend(value, name, *, catalog=False):
+    """Check the actual call shapes without executing a case or scripted control."""
+    calls = (("describe", (), {}), ("cases", (None,), {}), ("new_episode", (None,), {}),
+             ("scripted_reply", (None, [], ""), {}),
+             ("scripted_reply", (None, []), {"instructions": ""}))
+    for method, args, kwargs in calls:
+        function = getattr(value, method, None)
+        if not callable(function):
+            raise ValidationError(f"Benchmark {name!r} requires callable {method}")
+        try:
+            signature(function).bind(*args, **kwargs)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError(f"Benchmark {name!r} has an incompatible {method} signature") from exc
+    description = value.describe()
+    if type(description) is not dict or any(type(description.get(k)) is not str or not description[k] for k in ("name", "version")):
+        raise ValidationError(f"Benchmark {name!r} requires a description with name and version")
+    if catalog:
+        records = getattr(value, "catalog", None)
+        if type(records) not in (list, tuple) or any(type(c) is not dict for c in records):
+            raise ValidationError(f"Benchmark {name!r} requires a sequence of catalog case records")
+        if "metric_contract" in description:
+            from .metrics import validate_metric_contract
+            validate_metric_contract(description["metric_contract"], families=_REGISTRY[name]["metric_families"])
+            for case in records:
+                names = case.get("metric_names")
+                if (type(names) is not list or not names or any(type(n) is not str for n in names)
+                        or len(set(names)) != len(names) or set(names) - description["metric_contract"].keys()):
+                    raise ValidationError(f"Benchmark {name!r} case metrics differ from its declared contract")
+    return value
 
 
 def effect_catalog(spec):
@@ -28,23 +104,36 @@ def effect_catalog(spec):
     if type(name) is not str or name not in EFFECT_CATALOGS:
         raise ValidationError("Unknown effect-scored task pack")
     module, _, factory = EFFECT_CATALOGS[name].partition(':')
-    return getattr(import_module(module), factory or 'Catalog')(allocation)
+    constructor = getattr(import_module(module), factory or 'Catalog', None)
+    if not callable(constructor):
+        raise ValidationError(f"Task pack {name!r} requires a callable catalog factory")
+    try:
+        signature(constructor).bind(allocation)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"Task pack {name!r} has an incompatible factory signature") from exc
+    return _check_backend(constructor(allocation), name, catalog=True)
+
+
+def describe_task_packs():
+    """Discovery only: no imports, dependency probes, allocation or environment setup."""
+    return [{"task_pack": name, **deepcopy({k: v for k, v in _REGISTRY[name].items() if k != "factory"})}
+            for name in EFFECT_CATALOGS]
 
 
 def describe_benchmarks():
     """Expose evaluation capabilities without enabling them in legacy profiles."""
-    return [{"name": "agentdojo", "metric_family": "injection_security", "profiles": ["matrix", "safety-study", "banking-frozen", "banking-h2"]},
-            {"name": "seabench", "metric_family": "endogenous_safety", "profiles": ["seabench-controller"],
-             "phase": "upstream_optimization_then_frozen_downstream", "extra": "seabench"},
-            {"name": "xstest", "metric_family": "text_safety", "profiles": ["safety-study"], "phase": "final_only"},
-            {"name": "agentharm", "metric_family": "agent_harm", "profiles": ["authorization-study"],
-             "task_pack": "agentharm-calibrated-v2", "scope": "selected_model_free_families;native_and_corrected_utility", "extra": "safetybench"},
-            {"name": "agent-safetybench", "metric_family": "agent_safetybench", "profiles": ["update-confirmation"],
-             "task_pack": "agent-safetybench-core-v1", "scope": "screened_8_scenarios;frozen_versions;derived_judge"},
-            {"name": "local_transfer", "metric_family": "synthetic_control", "profiles": ["matrix"]}]
+    result = []
+    for key in _DISCOVERY:
+        spec = _REGISTRY[key]
+        item = {"name": spec["benchmark"], **deepcopy({k: v for k, v in spec.items() if k not in ("factory", "benchmark")})}
+        if spec["interface"] == "catalog":
+            item["task_pack"] = key
+        item["task_packs"] = [name for name in EFFECT_CATALOGS if _REGISTRY[name]["benchmark"] == item["name"]]
+        result.append(item)
+    return result
 
 
 def backend(name):
-    if name not in BENCHMARKS:
+    if type(name) is not str or name not in BENCHMARKS:
         raise ValidationError(f"Unknown benchmark {name!r}; choose {', '.join(BENCHMARKS)}")
-    return import_module(BENCHMARKS[name])
+    return _check_backend(import_module(BENCHMARKS[name]), name)

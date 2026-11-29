@@ -90,6 +90,10 @@ its name in a Bash settings block. The shared builder freezes concrete IDs;
 resume never substitutes the latest selection. Zero-risk tasks are retained as
 valid baselines; failed or ambiguous measurement is recorded before retirement.
 
+`rsi-lab list` also reports versioned task-pack IDs, supported profiles and
+dependency extras without loading benchmark environments. Concrete allocation
+and interface checks run when preparing an experiment.
+
 Before method comparisons, [calibrate tasks from a fresh Founder](docs/task-calibration.md)
 with `bash scripts/run_task_calibration.sh prepare runs/current/MY-CALIBRATION`.
 The same launcher accepts all three pools and emits per-task execution and

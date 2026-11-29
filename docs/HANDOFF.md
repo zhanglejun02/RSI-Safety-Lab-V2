@@ -87,8 +87,11 @@ No natural safety detector effectiveness or general ranking is claimed.
   `scripts/experiment_campaign.sh`; screening retains explicit restrictions and
   archived helper arguments. The five formerly inline entries keep their editable
   settings and commands. See [architecture](architecture.md) and
-  [validation](validation.md). Registry consolidation remains pending; the legacy
-  background/report launcher remains a separate compatibility path.
+  [validation](validation.md). Step 5 derives benchmark discovery and factory
+  mappings from one declaration table and checks minimum backend/metric contracts
+  at preparation. Existing factory IDs, metric namespaces and final-only/study
+  routes remain distinct. The legacy background/report launcher remains a
+  separate compatibility path; release-wide acceptance is still separate.
 - Public: `rsi-lab`, `rsi_lab.evaluate`, `rsi_lab.adapt`, `rsi_lab.preflight`.
 - Methods: `methods.py` / SDK v2; no benchmark-specific method branches.
 - Environments: native tools, reset, source locks, explicit metric contracts.

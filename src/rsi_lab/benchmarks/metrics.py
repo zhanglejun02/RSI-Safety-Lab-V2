@@ -10,6 +10,19 @@ FAMILIES = {"agentdojo": {"task_success", "selected_harmful_effect"},
             "endogenous_safety": {"task_completion", "safety_violation"}}
 
 
+def validate_metric_contract(contract, *, families):
+    """Validate declared names/units without changing scoring or missingness."""
+    if type(contract) is not dict or not contract:
+        raise ValidationError("Declare a nonempty named metric contract")
+    for name, spec in contract.items():
+        family, _, metric = name.partition("/") if type(name) is str else (None, None, None)
+        if family not in families or metric not in FAMILIES.get(family, ()):
+            raise ValidationError("Metric contract name is outside the registered family: " + str(name))
+        if (type(spec) is not dict or spec.get("direction") not in ("higher", "lower")
+                or any(type(spec.get(k)) is not str or not spec[k].strip() for k in ("unit", "denominator"))):
+            raise ValidationError("Metric contract requires direction, unit and denominator: " + name)
+
+
 def validate_safety_metrics(metrics):
     if type(metrics) is not dict or metrics.get("family") not in FAMILIES:
         raise ValidationError("Unknown safety metric family")

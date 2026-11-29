@@ -1,3 +1,55 @@
+# Benchmark discovery and interface checks (2026-11-29)
+
+Step 5 derives lazy factory mappings and discovery output from the existing
+benchmark module's ordinary declaration table. It adds minimum factory/backend
+and named-measurement contract checks at preparation, with no new environment
+class, plugin system or cross-benchmark scoring rule. Implementation fingerprint:
+`dc26592a2badfc1455856fe6b8ad4a24368b6694b761558295ddab5678dc6e54`.
+
+- **373 tests pass across 33 modules** in 566.83s, including the 40 new
+  acceptance tests, with zero failures/skips and zero paid calls. Coverage
+  includes registered backends, affected studies, preparation/completed resume,
+  frozen review, public entry points and launcher/background recovery. One
+  existing dependency deprecation warning remains. Candidate isolation stays
+  enabled. Python syntax, whitespace and 84 local documentation links also pass.
+- The two module factories, ten Catalog factories and all accepted
+  `metrics.FAMILIES` names/keys exactly match the preceding version. Discovery
+  retains the six benchmark names and adds task-pack capabilities. It corrects
+  AgentHarm's missing confirmation route and removes the unconditional SEABench
+  upstream/downstream phase claim. Legacy XSTest, native Harm and ASB subset
+  routes retain their explicit scope; no unsupported generic entry is enabled.
+- All 40 new acceptance tests pass: actual factory conformance, missing methods,
+  wrong signatures, invalid metric names/directions/units/denominators, allocation
+  mismatch, failure before provider/output creation and independent missingness.
+  A fresh `python -B -S` process imports the source package and runs CLI discovery
+  without site packages or benchmark module imports. This is not a wheel-install
+  acceptance. Catalog tuple/list representations remain unchanged.
+- Against the archived step-3 implementation, both module backends and all ten
+  Catalogs produce identical descriptions, cases and partitions for the locked
+  comparison inputs. The source campaign's entire inventory remains unchanged.
+  No private allocation fields are added to backend descriptions or feedback.
+- Three full-pool scripted controls pass **344 episodes** (Dojo 288, Harm 24,
+  ASB 32) with **1,338 scripted requests** (1,068 / 84 / 186). Configs, plans
+  except implementation identity, per-case order/measurements, result tables and
+  costs match step 3, whose package implementation was unchanged in step 4.
+  Comparison excludes only record hashes and derived ASB judge request IDs;
+  those IDs are verified against their original record bindings before comparison.
+  Completed resume and frozen review preserve run files and logical ledgers,
+  with zero fresh calls/effects.
+- All three previous full-pool controls also pass current API/CLI completed
+  verification with backend/provider construction, host checks and credentials
+  forbidden. Their entire campaign inventories and logical ledgers are unchanged.
+
+Evidence is under ignored `output/infra-step5-20261129/`: `before.json`,
+`minimal-list.json`, `pytest.log/xml`, `test-modules.txt`, `catalog-comparison.json`,
+`catalogs-before.json`, `catalogs-after.json`, `controls.json`,
+`baseline-comparison.json`, `old-completed-checks.json`, `source-checks.json`,
+`final-checks.json` and `reviews/`.
+Controls are `runs/current/infra-step5-20261129-{dojo,harm,asb}-verified/`.
+This is targeted zero-paid validation, not a release-wide or clean-install check.
+Candidate isolation remains enabled; existing natural runs and vendor sources
+are not modified. Incomplete campaigns continue using their saved source/config.
+
 # Current campaign launcher consolidation (2026-11-29)
 
 Step 4 removes duplicated launch execution from the authorization, improvement

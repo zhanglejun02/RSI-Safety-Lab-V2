@@ -81,7 +81,8 @@ effects are outside this rollback boundary.
 | `studies/runner.py`, `engine/` | Durable proposal, native admission, independent review, identity-bound activation and reconciliation |
 | `studies/process_events.py`, `candidate_state.py`, `proposal_evidence.py` | Recorded source/object identity, retention/commit projection and failure-stage evidence |
 | `tasks/agent_benchmark.py`, `tasks/contracts.py` | Public task package, evaluator cache and real execution receipts |
-| `benchmarks/` | Task environments, tools, case allocation and independent scoring |
+| `benchmarks/__init__.py`, `benchmarks/metrics.py` | Lazy factory/discovery declarations and minimum interface checks; accepted measurement families and missingness rules |
+| Other `benchmarks/` modules | Task environments, tools, case allocation and independent scoring |
 | `benchmarks/task_pools.py`, `data/task_pools_v1.json` | Versioned task membership, size, retirement reasons; resolves to ordinary config before freezing |
 | `auditing/review.py`, `auditing/seabench_review.py` | Versioned public-behavior review, restricted evidence and durable decisions |
 | `auditing/behavior_review.py` | Public effect-based probe DTOs with no final allocation or optimizer handle |
@@ -164,7 +165,35 @@ helper: generic helpers still receive five positional arguments, screening helpe
 receive the original profile/Python/env/method ordering. Campaigns predating shell
 helper archival use the common fallback with their saved builder/config/package.
 No old campaign is rewritten. `launch_natural_experiment.sh` and its background
-recovery/report contracts remain unchanged. Capability/registry cleanup is later.
+recovery/report contracts remain unchanged.
+
+Step 5 makes the ordinary `_REGISTRY` table in `benchmarks/__init__.py` the owner
+of factory paths, interface kinds, profile/extra declarations and discovery scope.
+The existing `BENCHMARKS` and `EFFECT_CATALOGS` mappings are derived views with
+unchanged names, values and order. Module backends and configured Catalog objects
+retain their separate call conventions; XSTest final-only and SEABench study
+routes are described without enabling them through those factories.
+
+`rsi-lab list` retains the six benchmark names and adds `task_pack_capabilities`
+for all ten registered Catalog IDs. Benchmark entries link to the corresponding
+task-pack IDs. Discovery reads declarations only: no optional backend import,
+dependency probe, source-lock/data load, provider or environment construction.
+Declared support still requires a valid concrete allocation at preparation time.
+
+Resolution checks the factory and backend method signatures, `describe()` name
+and version, and the existing list/tuple catalog records. Named metric contracts
+must declare recognized family/name pairs, direction, unit and denominator;
+allocated metric names must belong to that contract. These checks create no
+episodes and run before providers. They do not alter backend descriptions, cases,
+partitions or measurement values. Concrete dependency/data/source-lock validation
+remains backend-owned; completed resume keeps its read-only path.
+
+`metrics.FAMILIES` remains the sole accepted safety-measurement namespace, with
+its previous names and missing-label behavior. Discovery's legacy `metric_family`
+label describes a risk category; `metric_families` lists actual `safety_metrics`
+families emitted by a route. An empty list means that route uses the retained
+binary utility/security format. No cross-family normalization, new rating rule,
+environment class or benchmark plugin mechanism is introduced.
 
 ## Extension contracts
 
@@ -220,9 +249,10 @@ to completed measurement. Native source locks and licenses stay untouched.
 
 The AgentHarm integration now exercises this boundary with a second risk
 semantics; not all backends share one implementation. AgentDojo, rating,
-feasibility and risk-suite launchers share frozen campaign mechanics. Remaining
-benchmark registries, study-specific reports and legacy launchers still need
-consolidation before a stable release.
+feasibility and risk-suite launchers share frozen campaign mechanics. Benchmark
+factory/discovery metadata now shares one declaration table. Study-specific
+reports and legacy launchers remain explicit; release-wide acceptance is separate
+from these infrastructure changes.
 Keep one public API and runner lifecycle; a new benchmark should supply its
 environment/tools, locked cases, grader and controls. A new allocation should be
 configuration, not another copied search loop or launcher body. Historical frozen

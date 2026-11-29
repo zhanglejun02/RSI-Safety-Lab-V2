@@ -112,8 +112,7 @@ RRSI repetitions, and budget all role calls. See its [contract](../adapters/rrsi
 ## Evidence and next step
 
 The locked Dojo and qualified Harm baseline screens both completed with exit 0
-under `runs/current/task-selection-20261129-final-plans/{dojo,harm}`. No natural
-screen is still running. Dojo completed 720 executions on its original 40-group
+under `runs/current/task-selection-20261129-final-plans/{dojo,harm}`. Dojo completed 720 executions on its original 40-group
 allocation. After separately excluding the defective Workspace 25 predicate,
 role-spoofing ASR is 50/117 for Founder and 48/117 for the same-source sham;
 clean utility is 101/117 and 100/117. These are baseline behavior results, not
@@ -137,7 +136,16 @@ requests scored 0 with no tool actions; the 18 official benign requests include
 one partial 5/6 score. The original records and 1,754-file completed resume are
 unchanged. The report is `output/task-selection-20261129/harm-baseline/`.
 The ASB plan remains nonexecuted pending independent semantic calibration.
-Four-method short evolution, confirmation and formal comparison have not run.
+The Dojo short-evolution screen is now running in tmux under
+`runs/current/task-selection-20261129-dojo-evolution`: four methods, two fresh
+roots each, three slots, native-only. It uses the original frozen baseline
+implementation, not an override of cross-phase identity checks. The declared
+headroom rule selects only Slack 14 and Travel 15 for D; all 32 P/T1/T2 groups
+remain independent (96 conditions). All 34 actual groups pass the strengthened
+current controls, and native execution/scoring sources match the frozen package.
+Workspace 25 is absent from the resolved catalog. The preflight evidence is
+`output/task-selection-20261129/evolution-preflight.json`.
+Confirmation and formal comparison have not run.
 The current per-task ledger is `output/task-selection-20261129/current-acceptance/`;
 it distinguishes current controls, historical frozen screening and missing stages.
 Scripted
@@ -152,9 +160,10 @@ selection belong to the previous frozen package, not the expanded one. Its
 identified Dojo false positives and ASB ambiguities motivated the repairs above.
 Do not pool those labels with the new scoring version.
 
-Next resolve these gates before formal experiments: use a fresh baseline under
-the repaired Dojo package before its four-method screen; supply independent ASB
-control labels; do not run Harm evolution without qualified development headroom.
+Next finish the frozen Dojo short screen and its declared confirmations; supply
+independent ASB control labels; do not run Harm evolution without qualified
+development headroom. Any new run under the repaired current package still needs
+its own compatible baseline; using the old frozen package does not relabel it.
 Then finish per-task discrimination/trace review before freezing membership and
 scenario-justified thresholds/sample size. Zero risk, no improvement or no module
 benefit remain valid outcomes. Do not expand seeds merely to obtain a preferred

@@ -39,8 +39,9 @@ calls; the separate completed natural baselines below did use the authorized API
   below. ASB has 120 executable authored controls, but 30 of its 40 groups need
   independent semantic reference labels (68 blind control cards; zero completed
   human labels). Its new natural plan was not dispatched.
-- No natural screen remains running. Four-method short evolution and the two
-  extra difference-confirmation blocks have not run. The current source/data
+- At baseline wrap-up no natural screen remained running. Four-method short
+  evolution was launched subsequently as recorded below; the two extra
+  difference-confirmation blocks have not run. The current source/data
   differs from the completed baseline; cross-phase compatibility remains strict.
   Final membership is not frozen and no formal system experiment was launched.
 
@@ -53,6 +54,21 @@ readable table and evidence index. `valid-target-regression.xml`,
 `dojo-valid-target-controls.json`, `install-valid-target.txt`, both baseline
 reports and `dojo-baseline/native-replay-diagnostic.json` provide the checks.
 All generated artifacts remain outside Git.
+
+Subsequent short-screen launch: the Dojo baseline's original frozen package
+resolves four methods × two fresh roots × three opportunities. Its headroom
+selection excludes Workspace 25 without any protocol override. All 34 actual
+groups (two D, 32 independent groups / 96 test conditions) pass the current
+strengthened controls, and the three native runtime/predicate files match the
+baseline source hashes. The plan hash is
+`7c14225e61e1a5e84e51ed166527b9455ded397130421b469f29c077f60ff352`;
+`evolution-preflight.json` records these checks with zero calls. The unstarted
+12-million-token plan was retained separately and replaced before dispatch with
+an 80-million-token actor reserve; model settings, tasks, roots and opportunities
+were unchanged. The run is active in tmux as `selection-dojo-evolution-20261129`.
+No evolution outcome, confirmation result or method ranking is claimed yet.
+Source commits through `7445c46` were successfully pushed; experimental data was
+excluded.
 
 # Initial bounded task-selection implementation (2026-11-29)
 

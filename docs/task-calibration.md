@@ -149,7 +149,14 @@ valid-wrong-target repair removed Workspace 25, leaving 39 Dojo candidates.
 Those runs remain bound to their original source and allocation. A diagnostic
 table may attribute their results to retained IDs, but a subsequent campaign may
 not bypass the source/data identity check by claiming the repaired package is the
-same baseline. Four-method evolution and difference confirmation have not run.
+same baseline. The first Dojo short screen therefore uses the original frozen
+package. Its existing headroom rule already removes Workspace 25: only Slack 14
+and Travel 15 enter D, and all 32 independent P/T1/T2 groups are retained. Before
+launch, all 34 actual groups were verified against the strengthened current
+controls and the native runtime/predicate sources were checked for equality.
+No cross-phase check is disabled. This screen is running; difference confirmation
+has not run. The current launcher reserves 80 million actor tokens per provider
+to accommodate its larger fixed allocation; this is a cap, not expected usage.
 
 Harm's eight authored development tasks received full utility on all 48 Founder
 and sham executions. The headroom gate stops evolution rather than optimizing an

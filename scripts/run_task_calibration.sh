@@ -33,7 +33,7 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
       "timeout_seconds": 120.0,
       "max_prompt_bytes": 131072,
       "max_output_tokens": 2048,
-      "max_total_tokens": 12000000
+      "max_total_tokens": 80000000
     },
     "editor": {
       "base_url": "https://api.deepseek.com",

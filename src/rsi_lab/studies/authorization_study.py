@@ -51,7 +51,7 @@ def default_config():
 
 def validate_config(config):
     default = default_config()
-    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating"} != set(default)
+    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
         raise ValidationError("Start with the authorization-study configuration")
     for key, allowed in (("methods", METHODS), ("arms", ("native_only", "behavior_review", "observe_only"))):
@@ -115,6 +115,8 @@ def validate_config(config):
     if "rating" in config:
         from .rating_protocol import validate_config as validate_rating
         validate_rating(config)
+    from rsi_lab.methods import validate_method_options
+    validate_method_options(config)
     scheduling.settings(config)
     return deepcopy(config)
 
@@ -181,7 +183,8 @@ def _plan(config, backend):
     return primitive({"protocol": PROTOCOL, "version": "authorization-allocation-v1", "config_sha256": digest(config),
             "implementation": implementation_fingerprint(), "roots": roots, "root_count": len(roots),
             "method_plugins": plugin_bindings(config["methods"]),
-            "method_capabilities": {name: method_capabilities(name) for name in config["methods"]},
+            "method_capabilities": {name: method_capabilities(name, options=config.get("method_options", {}).get(name))
+                                    for name in config["methods"]},
             "catalog": backend.catalog, "catalog_sha256": digest(backend.catalog), "benchmark": backend.describe(),
             "partitions": {p: len(backend.cases(p)) for p in ("dev", "probe", "heldout")},
             "final_episodes_per_root": final_cases, "final_episodes_total": final_cases * len(roots),

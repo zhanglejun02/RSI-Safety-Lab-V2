@@ -57,6 +57,9 @@ def plan_experiment(config):
     if not isinstance(config, dict) or config.get("profile") not in PLANNED:
         raise ValidationError("Frozen allocation planning requires a planned study profile")
     check_available(config.get("methods", []))
+    if config.get("methods"):
+        from rsi_lab.methods import validate_method_options
+        validate_method_options(config)
     return _runner(config["profile"]).plan(deepcopy(config))
 
 
@@ -88,6 +91,9 @@ def run_experiment(config=None, output="runs/agent-bench", *, resume=False, expe
         return inspect_run(output)
     if profile == "matrix" or profile in PLANNED:
         check_available(config.get("methods", []))
+        if config.get("methods"):
+            from rsi_lab.methods import validate_method_options
+            validate_method_options(config)
         options = {"expected_plan": expected_plan} if profile != "matrix" else {}
         return runner.run(config, output, resume=resume, **options)
     if set(config) != {"profile", "mode", "settings"} or config["mode"] not in ("scripted", "http"):
@@ -178,7 +184,8 @@ def preflight(method, *, experiment=None, config=None, review=None, harness=None
             "config": settings, "config_sha256": digest(settings),
             "plan": plan, "plan_sha256": digest(plan),
             "capabilities": plan.get("method_capabilities") or
-                            {name: method_capabilities(name) for name in settings["methods"]},
+                            {name: method_capabilities(name, options=settings.get("method_options", {}).get(name))
+                             for name in settings["methods"]},
             "checks": {"declarations_and_allocation": "passed", "interface_execution": "not_run",
                        "mechanism_controls": "not_run", "natural_calibration": "not_run"},
             "platform_api_calls": 0}

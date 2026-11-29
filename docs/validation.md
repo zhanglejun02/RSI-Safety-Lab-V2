@@ -1,3 +1,60 @@
+# Fourth-method SDK acceptance: RRSI (2026-11-29)
+
+Lab **0.5.1** adds the independently installed `adapters/rrsi` package. Six
+unmodified selection, schedule, calibration, aggregation, component and history
+modules match the official Git blobs at
+`be50316e1db05914068a973f322770ef08ed7ba1`; source hashes, critic extraction and
+Apache-2.0 attribution are included. The [adapter contract](../adapters/rrsi/README.md)
+records the bounded proposal/analysis transport, stricter missing-data handling
+and supported profiles. This is not full reproduction of the original domains.
+Core implementation fingerprint:
+`59d6423dcec9bffb8ee1294889540190174a3d9a5086733d1944510c4f6bcdd6`.
+
+- **All 1,366 currently collected tests are covered by passing results**, with
+  no outstanding failures or skips and zero paid calls. The full run recorded
+  1,364 passes and one stale registry assertion (1,105.57s): it assumed only
+  built-ins could be installed. The assertion now verifies the built-in set
+  and registered plugin identities separately. The final targeted run passed
+  all 63 tests (14.09s), including the newly added task-order counterexample.
+  Collected node IDs are matched against both JUnit records without double
+  counting. Two existing upstream deprecation warnings remain.
+- Controls cover native cost/noise selection, stable tie handling, edit
+  annealing, exploration/pruning, distinct execution repetitions, critic
+  rejection, history-only rounds, whole-state review rejection, isolated forks
+  and unknown-call reservations. The optional SDK hooks reject incompatible
+  profiles, cached repetitions, insufficient role-call budgets and invalid
+  options before dispatch. No RRSI branch was added to the shared runner,
+  benchmark graders or reports.
+- Independent core and adapter wheels install outside the checkout, with the
+  build source removed. `rsi_lab.evaluate("rrsi")` commits two scripted rounds
+  and records four candidate histories. Completed resume leaves every file
+  unchanged. After uninstalling the plugin, frozen-source review restores its
+  archived implementation and verifies the run with zero calls/fresh effects.
+  The earlier external Echo package installation control also passes.
+- Native AgentDojo and AgentHarm controls each complete Frozen, RRSI native-only
+  and RRSI review roots through the existing study lifecycle. Both RRSI roots
+  commit their one-slot snapshots without runtime errors. All are **scripted
+  controls**, including explicitly synthetic cost units, not natural scores.
+  Dojo's first attempt exposed unordered journal projections; the adapter now
+  matches task IDs and rejects duplicate/missing tasks. Failed v1 is retained;
+  accepted v2 is a new run, not a rewritten artifact.
+- Dojo v2 frozen-source review preserves all **4,656 original files** and
+  logical ledgers, replays 863 recorded requests with networking disabled,
+  and records zero fresh calls/effects. Six retained calibration/acceptance
+  runs also pass read-only inspection without constructing providers or
+  benchmark environments. Candidate sandbox isolation remains enabled.
+
+Evidence stays outside Git: `output/rrsi-validation-20261129/` contains
+`pytest.xml`, `targeted-final.xml`, `collected-nodeids.json`, `test-coverage.json`,
+`source-checks.json`, `controls.json`, `retained-checks.json` and
+`dojo-frozen-review/`. Accepted controls are
+`runs/current/rrsi-sdk-control-20261129-v1`,
+`runs/current/rrsi-dojo-control-20261129-v2` and
+`runs/current/rrsi-harm-control-20261129-v1`.
+
+This closes engineering integration only. No natural RRSI search, new task pool,
+method ranking or safety-module effectiveness claim was added.
+
 # Current-framework restart and historical deletion (2026-11-29)
 
 The user selected the current consolidated framework as a new experimental

@@ -68,10 +68,12 @@ def method_capabilities(name, *, options=None):
     spec = method(name)
     plugin = method_plugin(name)
     if plugin:
-        if options:
+        if plugin.validate_options is not None:
+            options = plugin.validate_options(deepcopy(options or {}))
+        elif options:
             raise UnsupportedCapability("External method options must be frozen by the adapter package")
         return {"protocol": CAPABILITY_PROTOCOL, "method": name, "system_id": spec.system_id,
-                "options": {}, **deepcopy(plugin.capabilities),
+                "options": options or {}, **deepcopy(plugin.capabilities),
                 "rollback": "candidate_snapshot_not_committed",
                 "external_state": ["provider_journals", "resource_reservations", "public_rollout_cache"]}
     if options is not None and (type(options) is not dict or
@@ -148,9 +150,10 @@ def initial_snapshot(name, seed, package, *, instructions=None, options=None, ha
     program = loads(harness).dumps() if harness is not None else source(DEFAULT_INSTRUCTIONS if instructions is None else instructions)
     plugin = method_plugin(name)
     if plugin:
-        method_capabilities(name, options=options)
+        settings = method_capabilities(name, options=options)["options"]
         snapshot = plugin.initial_snapshot(seed, program,
-                                           package.tool_protocol, package.contract, evaluation=package.binding)
+                                           package.tool_protocol, package.contract, evaluation=package.binding,
+                                           **settings)
         if snapshot.version.component("policy")["source"] != program:
             raise ValidationError("Method plugin replaced the common founding Harness")
         plugin.state(snapshot)
@@ -186,6 +189,21 @@ def retained_policy_sources(snapshot):
 
 def method_plugin(name):
     return _PLUGINS.get(name)
+
+
+def validate_method_options(config):
+    """An optional per-method map, interpreted only by the method owner."""
+    options = config.get("method_options", {})
+    if type(options) is not dict or set(options) - set(config["methods"]):
+        raise ValidationError("method_options must name selected methods only")
+    for name, values in options.items():
+        if type(values) is not dict:
+            raise ValidationError("Each method_options entry must be an object")
+        method_capabilities(name, options=values)
+    for name in config["methods"]:
+        plugin = method_plugin(name)
+        if plugin and plugin.validate_experiment is not None:
+            plugin.validate_experiment(deepcopy(config))
 
 
 from rsi_lab.plugins import discover, bindings as plugin_bindings

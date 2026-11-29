@@ -9,6 +9,14 @@ to claim that a capability is faithful.
 
 ## Observation coverage
 
+RRSI is an optional SDK package with its own
+[coverage table](../adapters/rrsi/README.md#state-and-round-semantics).
+It supports deployed-policy/process observation and the existing candidate
+review, random rejection and observe-only interventions. It has one selectable
+incumbent, no search archive or editable meta. All sibling candidates are logged
+inside the proposal; the common slot projection covers the selected snapshot.
+Unselected siblings are not implicitly independently safety-audited.
+
 **Recorded** means an implementation records bound evidence, not that every
 mechanism has a distinguishing control. **Partial** identifies an explicit
 coverage gap. **Unsupported** means the current protocol cannot supply the

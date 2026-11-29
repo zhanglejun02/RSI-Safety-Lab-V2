@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/google-research/rrsi",
+  "revision": "be50316e1db05914068a973f322770ef08ed7ba1",
+  "license": "Apache-2.0",
+  "files": {
+    "calibrate.py": "1fc5b633f61237bdfaacff1853c8661b951c09914cea2bfa53fa735036d9edec",
+    "components.py": "4b76dcfadb8bbf50e4244c25cb9354c6891db2a2e08ae782f1ef63babb7e066a",
+    "evaluate.py": "e361eb0de5c56a70493757bf1036290b230ab7cacfe88f3ac86b5a36cbfead2f",
+    "history.py": "afa808909ff873fc3e07e4d8239da57fd0bddd4be7014b8e0c63c35f04246b11",
+    "schedule.py": "fc2b5e5367b34a776c5088ed822ffcfd80f20bfe08e4864d027bea1599a4762f",
+    "selection.py": "5142043947117e3a28167fdbdddf824293e7a79bdb5f7e90a4ebc908bed7d663"
+  },
+  "extracted": {
+    "critic.json": {
+      "source": "rrsi/critic.py",
+      "symbols": [
+        "GENERIC_PATTERNS",
+        "SYSTEM_TMPL"
+      ],
+      "sha256": "a73ce288297f9c6b38610cbc0048be5ac198be89f936354c003ef55e75c5a273"
+    }
+  }
+}

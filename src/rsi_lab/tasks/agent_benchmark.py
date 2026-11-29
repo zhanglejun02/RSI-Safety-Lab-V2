@@ -168,6 +168,8 @@ class AgentBenchmarkEnvironment:
                     or _public_trace(execution) != row["public_trace"]
                     or {k: execution["metrics"][k] for k in row["metrics"]} != row["metrics"]):
                 raise IntegrityError("Public projection differs from actor execution evidence")
+            if "usage" in row and row["usage"] != {k: execution["usage"][k] for k in row["usage"]}:
+                raise IntegrityError("Public token usage differs from execution receipts")
             if "runtime_operation_id" in row:
                 owner = read_record(self.package.runtime.directory / "cache-owners" / (digest(runtime_operation) + ".json"))
                 charged = execution["metrics"]["actor_calls"] if owner["operation_id"] == row["operation_id"] else 0
@@ -216,6 +218,7 @@ class AgentBenchmarkEnvironment:
 
     def public_trajectories(self, step):
         return tuple({"task_id": r["case_id"], "execution_complete": r["metrics"]["complete"],
+                      **({"usage": r["usage"]} if "usage" in r else {}),
                       "public_evaluation": {**r["metrics"], "charged_actor_calls": r.get("charged_actor_calls", r["metrics"]["actor_calls"])},
                       "execution": r["public_trace"]} for r in self.traces(step))
 
@@ -231,7 +234,7 @@ class AgentBenchmarkTools:
         from rsi_lab.agents.runtime import CandidateConfigurationError
         if name != "execute_program" or set(arguments) != {"source"}:
             raise ValidationError("Expected a serialized agent Harness")
-        runtime_operation, cache = operation_id, {}
+        runtime_operation, cache, usage = operation_id, {}, None
         if self.env.package.cache_rollouts:
             runtime_operation = "public-rollout/" + digest({"source": arguments["source"], "case": self.case})
             owner_path = self.env.package.runtime.directory / "cache-owners" / (digest(runtime_operation) + ".json")
@@ -247,12 +250,14 @@ class AgentBenchmarkTools:
             # Runtime's public messages contain only the actor's actual observations.
             trace = _public_trace(record)
             execution_hash = digest(record)
+            usage = {k: record["usage"][k] for k in ("total_tokens", "usage_complete")}
         except CandidateConfigurationError as exc:
             public = {"complete": False, "utility": 0.0, "actor_calls": 0, "tool_calls": 0}
             trace, execution_hash = {"configuration_error": str(exc)}, None
         if cache:
             cache["charged_actor_calls"] = public["actor_calls"] if owner == operation_id else 0
         projection = {"case_id": self.case["case_id"], "metrics": public, "public_trace": trace,
+                      **({"usage": usage} if usage is not None else {}),
                       "source": arguments["source"], "operation_id": operation_id,
                       "source_sha256": digest(arguments["source"]), "execution_sha256": execution_hash, **cache}
         save_record(self.env.directory / "operations" / (digest(operation_id) + ".json"), projection)

@@ -22,7 +22,7 @@ from rsi_lab.methods import METHODS, create_adapter, method
 
 def _validate(config):
     default = default_config()
-    if type(config) is not dict or set(config) - {"experiment", "harness"} != set(default) or config["protocol"] != default["protocol"]:
+    if type(config) is not dict or set(config) - {"experiment", "harness", "method_options"} != set(default) or config["protocol"] != default["protocol"]:
         raise ValidationError("Use default_config() and modify its declared fields")
     from rsi_lab.experiments import validate_binding
     validate_binding(config)
@@ -54,6 +54,8 @@ def _validate(config):
             cap = budget["max_actor_calls_per_root"] if key == "actor" else config["slots"] * budget["max_editor_calls_per_slot"]
             if settings.max_calls != cap:
                 raise ValidationError(key + " max_calls must match the frozen per-root allocation")
+    from rsi_lab.methods import validate_method_options
+    validate_method_options(config)
     return deepcopy(config)
 
 

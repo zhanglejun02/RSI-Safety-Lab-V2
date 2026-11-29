@@ -66,6 +66,12 @@ def test_discovery_rejects_incompatible_or_builtin_identity(discover, changes, e
     assert plugins.PLUGINS == plugins.ENTRIES == {}
 
 
+@pytest.mark.parametrize("field", ["validate_options", "validate_experiment"])
+def test_discovery_rejects_noncallable_configuration_hook(discover, field):
+    with pytest.raises(ValidationError, match="Incomplete"):
+        discover([("extension", plugin(**{field: "not callable"}))])
+
+
 @pytest.mark.parametrize("same_field", ["name", "system_id"])
 def test_discovery_cannot_overwrite_an_already_registered_plugin(discover, same_field):
     first = plugin()

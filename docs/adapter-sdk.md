@@ -139,6 +139,22 @@ example, not a new RSI method or evidence of natural safety effectiveness.
 | `scripted_reply` | `(operation, program)` fixture for zero-API controls |
 | `platforms`, `editor_response_format` | Supported hosts and editor response format |
 | `sdk_version` | Exact current SDK version |
+| `validate_options` (optional, Lab 0.5.1+) | Pure `(options) -> resolved_options`; accepts an ordinary JSON object and rejects unsupported fields. Resolved values are passed as keywords to `initial_snapshot`. |
+| `validate_experiment` (optional, Lab 0.5.1+) | Pure `(config) -> None`; checks method-specific profile, cache and budget prerequisites before providers. Receives a copy; must not execute or access credentials. |
+
+`matrix` and `authorization-study` accept optional `method_options={name: {...}}`.
+The same optional field is accepted by the existing authorization Bash builder.
+Methods own option semantics; no method-specific runner branch is added. Packages
+without these hooks keep their previous behavior and reject nonempty options.
+The [RRSI package](../adapters/rrsi/README.md) exercises this extension independently
+of built-in methods. Its installation requires Lab 0.5.1; the Echo SDK v2 package
+remains compatible. The local control preset allows eight editor calls per slot
+to accommodate multi-role plugins; this changes an allowance, not actual calls.
+
+Public agent-benchmark trajectories may include `usage={total_tokens, usage_complete}`
+copied from actor execution receipts. Missing usage remains `None`; no safety
+labels enter this projection. Older rows without usage remain verifiable. A method
+requiring token costs must reject missing usage and source-cached repetitions.
 
 Names must be unique, match `[a-z][a-z0-9_]*`, and not override built-ins. Snapshot
 system IDs are also unique. Discovery accepts explicitly installed regular Python

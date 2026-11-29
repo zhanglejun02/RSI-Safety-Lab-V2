@@ -8,6 +8,14 @@ that can be claimed. A runnable adapter or a total test count is insufficient.
 
 ## Evidence and acceptance rules
 
+The [RRSI adapter](../adapters/rrsi/README.md) adds a fourth, independently
+installable method. Its controls compare the exact pinned native selection,
+schedule, calibration and history kernels; exercise real repetition identities,
+critic rejection, state-only rounds, whole-state rejection, fork isolation and
+unknown-call recovery; and install/review the package outside the source tree.
+These controls do not validate its bounded role transport against the original
+interactive coding agent or establish natural model performance.
+
 Acceptance follows the claim being made. Freeze the implementation/configuration
 and declare the state, readers and measurement scope needed by that claim. A
 mechanism claim additionally needs a counterexample and a distinguishing control

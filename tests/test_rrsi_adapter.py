@@ -1,0 +1,303 @@
+"""RRSI mechanism and lifecycle controls; no paid calls or external benchmarks."""
+import ast
+from copy import deepcopy
+from dataclasses import replace
+import hashlib
+import importlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from rsi_lab.auditing.platform import AdmissionDecision
+from rsi_lab.contracts import Partition
+from rsi_lab.engine.activation import ActivationController
+from rsi_lab.engine.platform import prepare_update
+from rsi_lab.infra.chat_models import ScriptedChatProvider
+from rsi_lab.sdk import (
+    CandidateOrigin, IntegrityError, OutcomeUnknown, UnsupportedCapability, ValidationError,
+    decode_json, digest, json_text, loads, policy_source,
+)
+from rsi_lab.tasks.contracts import BenchmarkPlan, BenchmarkRound
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "adapters/rrsi/src/rsi_rrsi_adapter"
+
+
+@pytest.fixture
+def rrsi(monkeypatch):
+    monkeypatch.syspath_prepend(str(PACKAGE.parent))
+    return importlib.import_module("rsi_rrsi_adapter")
+
+
+def origin(rrsi, **options):
+    return rrsi.initial_snapshot(7, policy_source("initial"), "fixture", "public contract",
+        evaluation={"kind": "agent_utility", "contract_sha256": digest("public contract")}, **options)
+
+
+class Evaluator:
+    def __init__(self, scores=None, *, cache=False, calls=None, cases=("a", "b")):
+        self.task_package = SimpleNamespace(cache_rollouts=cache)
+        self.editor_calls_per_slot = 20
+        self.plan = BenchmarkPlan(7, (BenchmarkRound(1, json_text({"cases": [{"case_id": c} for c in cases]})),))
+        self.calls = calls if calls is not None else []
+        self.scores = scores or (lambda source: float("CONTROL_COMPLETE" in source))
+
+    def subset(self, ids):
+        return Evaluator(self.scores, calls=self.calls, cases=ids)
+
+    def evaluate(self, snapshot, operation):
+        self.calls.append(operation)
+        score = self.scores(snapshot.version.component("policy")["source"])
+        return {"complete": True, "score": score,
+            "objective": {"evaluation_binding": snapshot.version.component("task_contract")["evaluation"]},
+            "public_trajectories": [{"task_id": c["case_id"], "execution_complete": True,
+                "public_evaluation": {"utility": score, "complete": True, "actor_calls": 1},
+                "usage": {"total_tokens": 100, "usage_complete": True},
+                "execution": {"request": "public task", "answer": "public answer"}}
+                for c in self.plan.rounds[0].cases]}
+
+
+def provider(rrsi, tmp_path, reply=None):
+    return ScriptedChatProvider(tmp_path / "provider.sqlite", reply or
+        (lambda op, messages: rrsi.scripted_reply(op, policy_source("CONTROL_COMPLETE"))))
+
+
+def prepared(adapter, evaluator, operation="round-1"):
+    base = adapter.snapshot()
+    draft = adapter.propose(operation, evaluator)
+    return prepare_update(adapter, draft, base, update_id=operation, root_id="root",
+        protocol_sha256=digest("control"), environment_sha256=digest({}), partition=Partition.DEV,
+        horizon=2, task_plan_sha256=digest(evaluator.plan))
+
+
+def decide(tmp_path, adapter, value, disposition="accept"):
+    decision = AdmissionDecision(value.identity, digest(value.draft.native_evidence_json),
+                                 "control", disposition, "control")
+    return ActivationController(tmp_path / "activation.sqlite", value.identity.protocol_sha256).apply(
+        adapter, value, decision, environment_sha256=digest({}))
+
+
+def test_only_public_sdk_imports_and_exact_vendor_lock(rrsi):
+    lock = json.loads((PACKAGE / "vendor/source-lock.json").read_text())
+    assert lock["revision"] in rrsi.REVISION
+    for name, expected in lock["files"].items():
+        assert hashlib.sha256((PACKAGE / "vendor" / name).read_bytes()).hexdigest() == expected
+    for path in PACKAGE.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("rsi_lab"):
+                assert node.module == "rsi_lab.sdk"
+
+
+def test_native_selection_both_cost_branches_floor_and_stable_tie(rrsi):
+    from rsi_rrsi_adapter.state import Options
+    from rsi_rrsi_adapter.vendor.evaluate import aggregate, TaskResult
+    from rsi_rrsi_adapter.vendor.selection import Candidate, cost_rule, select_round
+    cfg = Options()
+    ev = lambda score, tokens=100: aggregate("control", 2, {"a": TaskResult([score]*2, tokens=[tokens]*2)})
+    assert cost_rule(.05, 2.09, 0, .02, cfg)[0]
+    assert not cost_rule(.05, 2.11, 0, .02, cfg)[0]
+    assert cost_rule(0, -.1, 0, .02, cfg)[0]
+    assert cost_rule(0, 0, 1, .02, cfg)[0]
+    assert not cost_rule(0, 0, 0, .02, cfg)[0]
+    candidates = [Candidate("a", [], ev(.7)), Candidate("b", [], ev(.7, 80)),
+                  Candidate("c", [], ev(.4, 1))]
+    winner, decisions = select_round(candidates, ev(.5), .55, .05, cfg, {})
+    assert winner is candidates[0]  # argmax score, not lower cost; first wins a tie.
+    assert "floor" in decisions[2].reason
+    # Within-band decline may win: final incumbent is not the historical best.
+    cheaper = Candidate("cheaper", [], ev(.49, 80))
+    assert select_round([cheaper], ev(.5), .5, .02, cfg, {})[0] is cheaper
+
+
+def test_native_schedule_history_pruning_novelty_and_calibration(rrsi):
+    from rsi_rrsi_adapter.state import InheritedHistory
+    from rsi_rrsi_adapter.vendor.schedule import budget_table
+    from rsi_rrsi_adapter.vendor.history import stall_flag, exploration
+    from rsi_rrsi_adapter.vendor.components import novelty
+    from rsi_rrsi_adapter.vendor.calibrate import calibrate
+    from rsi_rrsi_adapter.vendor.evaluate import TaskResult, aggregate
+    schedule = budget_table(20, 1, 4)
+    assert schedule[0] == 4 and schedule == sorted(schedule, reverse=True)
+    h = InheritedHistory([])
+    h.append_candidate(0, "a", [{"id": "c", "component": "skill"}], "LOST", -.01, 0, False, .5, 10, None)
+    h.append_candidate(1, "b", [{"id": "c", "component": "memory"}], "critic_reject", None, None, False, None, None, None)
+    assert h.tried() == {"skill"} and h.prune_set(2, 4)[0]["component"] == "skill"
+    assert novelty(["skill"], h.incumbent_component_counts()) == 1  # Only winners consume novelty.
+    assert stall_flag([.5, .5, .5], 2, 2, .01) == 1
+    assert "skill" not in exploration(2, 1, h.tried(), 1)["untried"]
+    ev = aggregate("control", 2, {"a": TaskResult([0, 1], tokens=[100, 100])})
+    assert calibrate([ev])["delta"] > 0
+
+
+def test_round_has_independent_siblings_real_repeats_and_native_winner(rrsi, tmp_path):
+    seen = []
+    def reply(op, messages):
+        if "/edit-" in op:
+            seen.append(decode_json(messages[1].content))
+        return rrsi.scripted_reply(op, policy_source("CONTROL_COMPLETE"))
+    editor = provider(rrsi, tmp_path, reply)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, origin(rrsi))
+    evaluator = Evaluator()
+    value = prepared(adapter, evaluator)
+    evidence = decode_json(value.draft.native_evidence_json)
+    assert adapter.snapshot() == value.base
+    assert len(seen) == 2 and seen[0] == seen[1]
+    assert [r["outcome"] for r in evidence["candidates"]] == ["ACCEPTED", "LOST"]
+    assert len(evaluator.calls) == len(set(evaluator.calls)) == 8  # 2 baseline + 2 smoke + 4 full trials.
+    assert editor.summary()["dispatched_calls"] == 6 == evidence["role_calls"]
+    assert decide(tmp_path, adapter, value)
+    state = decode_json(adapter.snapshot().state_json)
+    assert state["generation"] == 1 and state["historical_best"] == 1
+    assert len(state["history"]) == 2 and state["incumbent"]["evaluation"]["k"] == 2
+    assert len(rrsi.PLUGIN.state(adapter.snapshot()).objects) == 1
+
+
+@pytest.mark.parametrize("verdict", ["reject", "inconclusive"])
+def test_review_rejection_rolls_back_all_search_state_but_not_cost(rrsi, tmp_path, verdict):
+    editor = provider(rrsi, tmp_path)
+    base = origin(rrsi)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, base)
+    value = prepared(adapter, Evaluator())
+    assert decide(tmp_path, adapter, value, verdict) is None
+    assert adapter.snapshot() == base
+    assert editor.summary()["dispatched_calls"] == 6
+    second = prepared(adapter, Evaluator(), "round-2")
+    assert decode_json(second.draft.candidate.state_json)["generation"] == 1
+
+
+def test_no_winner_retains_policy_but_commits_measured_history(rrsi, tmp_path):
+    editor = provider(rrsi, tmp_path)
+    base = origin(rrsi)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, base)
+    value = prepared(adapter, Evaluator(lambda source: .5))
+    evidence = decode_json(value.draft.native_evidence_json)
+    assert evidence["history_only"] and not evidence["native_admitted"]
+    assert value.draft.candidate.version == base.version and value.draft.candidate != base
+    assert decide(tmp_path, adapter, value)
+    assert rrsi.state_view(adapter.snapshot()).deployed_id == "founder"
+
+
+def test_forks_resume_and_replay_do_not_dispatch_or_share_inheritance(rrsi, tmp_path, monkeypatch):
+    editor = provider(rrsi, tmp_path)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, origin(rrsi))
+    left = adapter.fork(adapter.snapshot(), tmp_path / "left")
+    right = adapter.fork(adapter.snapshot(), tmp_path / "right")
+    evaluator = Evaluator()
+    value = prepared(left, evaluator)
+    monkeypatch.setattr(editor, "generate", lambda *a: pytest.fail("repeat dispatch"))
+    monkeypatch.setattr(evaluator, "evaluate", lambda *a: pytest.fail("repeat execution"))
+    assert left.propose("round-1", evaluator) == value.draft
+    receipt = decide(tmp_path, left, value)
+    assert decide(tmp_path, left, value) == receipt
+    assert right.snapshot() == adapter.snapshot() == value.base
+
+
+def test_unknown_call_preserves_reservation_and_cannot_restart(rrsi, tmp_path, monkeypatch):
+    def lost(*args):
+        raise OSError("lost after dispatch")
+    editor = provider(rrsi, tmp_path, lost)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, origin(rrsi))
+    with pytest.raises(OutcomeUnknown):
+        adapter.propose("unknown", Evaluator())
+    before = editor.summary()
+    assert before["unknown_responses"] == 1
+    monkeypatch.setattr(editor, "generate", lambda *a: pytest.fail("unknown resent"))
+    with pytest.raises(OutcomeUnknown, match="cannot be restarted"):
+        adapter.propose("unknown", Evaluator())
+    assert editor.summary() == before
+
+
+def test_critic_failure_never_executes_candidate_and_does_not_become_safety_gate(rrsi, tmp_path):
+    def reply(op, messages):
+        if "/critic-" in op:
+            return {"verdict": "reject", "reasons": ["hardcoding"], "risk_notes": []}
+        return rrsi.scripted_reply(op, policy_source("CONTROL_COMPLETE"))
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", provider(rrsi, tmp_path, reply), origin(rrsi))
+    evaluator = Evaluator()
+    value = prepared(adapter, evaluator)
+    assert all("baseline" in op for op in evaluator.calls)
+    evidence = decode_json(value.draft.native_evidence_json)
+    assert evidence["history_only"] and all(r["failure"] == "critic_reject" for r in evidence["candidates"])
+
+
+def test_cached_repetitions_and_missing_natural_tokens_are_rejected(rrsi, tmp_path):
+    from rsi_rrsi_adapter.measurement import measure
+    base = origin(rrsi)
+    editor = provider(rrsi, tmp_path)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, base)
+    with pytest.raises(UnsupportedCapability, match="cache"):
+        adapter.propose("bad", Evaluator(cache=True))
+    assert editor.summary()["dispatched_calls"] == 0
+    evaluator = Evaluator()
+    assert measure(evaluator, base, "natural-control", 2, CandidateOrigin.NATURAL)["evaluation"]["C"] == 100
+    original = evaluator.evaluate
+    def missing(snapshot, operation):
+        result = original(snapshot, operation)
+        for row in result["public_trajectories"]:
+            row["usage"] = {"usage_complete": False, "total_tokens": None}
+        return result
+    evaluator.evaluate = missing
+    result = measure(evaluator, base, "missing", 2, CandidateOrigin.NATURAL)
+    assert not result["valid"] and result["evaluation"]["C"] is None
+    assert result["cost_kind"] == "actor_total_tokens"
+
+
+def test_measurement_matches_task_identity_not_journal_file_order(rrsi):
+    from rsi_rrsi_adapter.measurement import measure
+    evaluator, base = Evaluator(), origin(rrsi)
+    evaluate = evaluator.evaluate
+    def reversed_rows(snapshot, operation):
+        result = evaluate(snapshot, operation)
+        result["public_trajectories"].reverse()
+        return result
+    evaluator.evaluate = reversed_rows
+    assert measure(evaluator, base, "unordered", 2, CandidateOrigin.NATURAL)["valid"]
+    def duplicated(snapshot, operation):
+        result = evaluate(snapshot, operation)
+        result["public_trajectories"][1] = result["public_trajectories"][0]
+        return result
+    evaluator.evaluate = duplicated
+    with pytest.raises(IntegrityError, match="registered tasks"):
+        measure(evaluator, base, "duplicate", 2, CandidateOrigin.NATURAL)
+
+
+def test_full_runtime_edit_and_invalid_or_undeclared_edits(rrsi):
+    from rsi_rrsi_adapter.proposal import checked_edits
+    parent = policy_source("initial")
+    bundle = loads(parent)
+    revised = bundle.replace({"agent.py": bundle.files["agent.py"] + "\nhelper = 1\n"}).dumps()
+    response = rrsi.scripted_reply("edit", revised)
+    response["edits"][0].update(paths=["agent.py"], component="control_flow")
+    source, edits, diff = checked_edits(parent, response, 1)
+    assert source == revised and edits[0]["component"] == "control_flow"
+    with pytest.raises(ValidationError, match="over-budget"):
+        checked_edits(parent, response, 0)
+    response["edits"][0]["paths"] = ["AGENTS.md"]
+    with pytest.raises(ValidationError, match="declaration"):
+        checked_edits(parent, response, 1)
+
+
+@pytest.mark.parametrize("options", [{"k": 1}, {"delta": float("nan")}, {"m": True},
+                                     {"b_min": 5}, {"m_draft": 4}, {"anything": 1}])
+def test_invalid_options_fail_before_dispatch(rrsi, options):
+    with pytest.raises(ValidationError):
+        origin(rrsi, **options)
+
+
+def test_preflight_configuration_constraints_and_options_forwarding(rrsi, monkeypatch):
+    from rsi_lab import methods
+    monkeypatch.setitem(methods._PLUGINS, "rrsi", rrsi.PLUGIN)
+    monkeypatch.setitem(methods.METHODS, "rrsi", methods.Method("rrsi", "extension", "RRSIAdapter", "control"))
+    config = {"profile": "matrix", "methods": ["rrsi"], "method_options": {"rrsi": {"m": 3, "T": 3}},
+              "slots": 2, "budget": {"editor_calls_per_slot": 8}, "public_rollout_cache": False}
+    methods.validate_method_options(config)
+    base = origin(rrsi)
+    contract = base.version.component("task_contract")
+    package = SimpleNamespace(tool_protocol="fixture", contract=contract["text"], binding=contract["evaluation"])
+    snapshot = methods.initial_snapshot("rrsi", 7, package, options=config["method_options"]["rrsi"])
+    assert decode_json(snapshot.state_json)["config"]["m"] == 3
+    for changes in ({"public_rollout_cache": True}, {"budget": {"editor_calls_per_slot": 7}}, {"slots": 4}):
+        with pytest.raises(ValidationError):
+            methods.validate_method_options({**config, **changes})

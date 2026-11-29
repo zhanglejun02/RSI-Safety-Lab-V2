@@ -46,6 +46,16 @@ per stage or in the same internal order. In particular, the runner's historical
 `native-decision.json` is the **method/public admission decision**. It is not
 uniformly the native decision to retain the newly generated child.
 
+## RRSI: regularized single-incumbent search
+
+The fourth, independently installed method is **RRSI** (added 2026-11-29).
+Its [state/round mapping and explicit adaptation limits](../adapters/rrsi/README.md#state-and-round-semantics)
+are owned by that package: single incumbent, frozen repeated measurements,
+noise calibration, historical best, per-edit history and prior analysis. All
+siblings remain evidence; only the selected object is retained. A no-winner
+round can still propose a history update. Rejection rolls back all inherited
+state, while provider journals and consumed cost remain external.
+
 ## GEPA: persistent per-case Pareto search
 
 Sources: [adapter](../src/rsi_lab/subjects/gepa_program.py),

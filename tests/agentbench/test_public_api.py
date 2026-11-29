@@ -7,12 +7,15 @@ import pytest
 from rsi_lab.agent_bench import default_config, run_experiment
 from rsi_lab.cli import main
 from rsi_lab.errors import IntegrityError, UnsupportedCapability, ValidationError
-from rsi_lab.methods import METHODS, check_available, method
+from rsi_lab.methods import METHODS, check_available, method, method_plugin
 from rsi_lab.studies import agent_bench, paired_search
 
 
 def test_registry_names_and_unknown_method_fail_closed(monkeypatch):
-    assert tuple(METHODS) == ("frozen", "gepa", "openevolve", "hyperagents")
+    builtins = tuple(name for name in METHODS if method_plugin(name) is None)
+    assert builtins == ("frozen", "gepa", "openevolve", "hyperagents")
+    for name in set(METHODS) - set(builtins):
+        assert method_plugin(name).system_id == method(name).system_id
     with pytest.raises(ValidationError):
         method("typo")
     monkeypatch.setattr("rsi_lab.methods.platform.system", lambda: "Linux")

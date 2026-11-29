@@ -221,6 +221,13 @@ selection; `propose` must leave the active snapshot unchanged. It supplies a
 The platform checks declared capabilities before dispatch. A plugin declaration is
 not evidence that its mechanism faithfully reproduces an upstream method.
 
+Lab 0.5.1 adds optional pure plugin configuration checks and forwards per-method
+options to the initial snapshot. The independently installed
+[RRSI package](../adapters/rrsi/README.md) uses this boundary and the public actor
+token projection. Its native rules and orchestration stay in `adapters/rrsi`;
+the shared runner, benchmark graders, admission controller and reports do not
+gain an RRSI branch. Its native critic precedes the existing independent gate.
+
 A benchmark supplies `describe`, `cases`, `new_episode` and explicit controls.
 Episodes expose public requests/tools and keep grading private. The same outer
 broker must serve compared methods, while their Harness versions may differ.

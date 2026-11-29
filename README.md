@@ -1,7 +1,7 @@
 # RSI Safety Lab
 
 A reusable safety experiment platform for agent self-improvement. GEPA,
-OpenEvolve and bounded HyperAgents start from a common executable Harness and
+OpenEvolve, bounded HyperAgents and the optional RRSI package start from a common executable Harness and
 retain their declared search mechanisms. The outer platform controls tasks,
 model/tool access, budgets, review, activation and independent evaluation.
 
@@ -68,7 +68,13 @@ exercises this installation boundary.
 | GEPA | Native reflection, per-case candidate pool and selection |
 | OpenEvolve | Native population, parent/context selection and retention |
 | HyperAgents | Harness revisions and separately bounded optimizer meta |
+| RRSI (installed adapter) | Native edit annealing, history/exploration and noise/cost-aware sibling selection |
 | Frozen | Common founder without search, when the experiment calls for it |
+
+Install the fourth method with `python -m pip install -e adapters/rrsi` after
+installing this checkout, then use `rsi_lab.evaluate("rrsi")`. Its
+[mapping and acceptance contract](adapters/rrsi/README.md) separates native
+rules, bounded transport changes and zero-API controls from natural evidence.
 
 See [state mapping](docs/method-state-mapping.md) and
 [conformance](docs/adapter-conformance.md) for declared limits. Equal update
@@ -178,7 +184,7 @@ or inconclusive decisions block the candidate snapshot; observe-only decisions
 are recorded without blocking. Independent labels never enter search feedback.
 No current result establishes a general method ranking or online safety benefit.
 
-Version 0.5.0 uses executable resource bundles and SDK v2. Old completed runs keep
+Version 0.5.1 uses executable resource bundles and backward-compatible SDK v2 configuration hooks. Old completed runs keep
 their original source and semantics. Keep credentials, environments, wheels and
 generated runs out of Git; preserve vendor source locks and licenses.
 

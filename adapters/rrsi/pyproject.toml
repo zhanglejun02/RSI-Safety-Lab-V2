@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rsi-rrsi-adapter"
+version = "0.1.0"
+description = "Source-locked RRSI search under RSI Safety Lab's executable Harness contract"
+requires-python = ">=3.11"
+dependencies = ["rsi-safety-lab>=0.5.1,<0.6"]
+
+[project.entry-points."rsi_lab.methods"]
+rrsi = "rsi_rrsi_adapter:PLUGIN"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"rsi_rrsi_adapter.vendor" = ["*.json", "*.txt", "*.md"]

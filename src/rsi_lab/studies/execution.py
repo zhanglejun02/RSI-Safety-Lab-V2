@@ -93,7 +93,8 @@ def make_runtime(directory, provider, config, phase):
 
 def initial(method_name, seed, package, config=None):
     from rsi_lab.harness import configured_source
-    return initial_snapshot(method_name, seed, package, harness=configured_source(config or {}))
+    return initial_snapshot(method_name, seed, package, harness=configured_source(config or {}),
+                            options=(config or {}).get("method_options", {}).get(method_name))
 
 
 def measure_baseline(adapter, package, directory, root, origin):
@@ -122,7 +123,7 @@ def generate_root(config, output, root, backend, manifest, *, origin=None, start
                                         cache_rollouts=config.get("public_rollout_cache", False))
     origin = origin or initial_snapshot(root["system"], root["seed"], package,
                               instructions=prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS),
-                              options=root.get("method_options"),
+                              options=root.get("method_options", config.get("method_options", {}).get(root["system"])),
                               harness=config.get("harness", {}).get("source"))
     if origin.version.component("task_contract")["evaluation"] != package.binding:
         raise IntegrityError("Continuation task contract differs from its original public feedback")

@@ -28,7 +28,7 @@ def experiment_config(name, overrides=None):
         raise ValidationError("Experiment runtime configuration must be a JSON object")
     template = catalog[name]
     settings = deepcopy(template)
-    allowed = ({"seed", "slots", "budget", "harness"} if name == "local-control-v1" else
+    allowed = ({"seed", "slots", "budget", "harness", "method_options"} if name == "local-control-v1" else
                {"source", "mode", "models", "budget", "execution", "seeds", "slots",
                 "actor_context", "final_text_steps", "final_repeats", "optimization_budget",
                 "observations", "review", "harness"})

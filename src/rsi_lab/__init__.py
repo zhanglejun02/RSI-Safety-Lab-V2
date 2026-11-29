@@ -1,6 +1,6 @@
 """Safety evaluation and controlled update admission for self-improving systems."""
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 
 def task_pool(name, *, allocation='study', data_dir=None):

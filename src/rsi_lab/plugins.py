@@ -23,7 +23,9 @@ def discover(reserved_names, reserved_systems):
         if (not plugin.revision or not plugin.scope or not isinstance(plugin.adapter, type)
                 or any(not callable(f) for f in (plugin.initial_snapshot, plugin.state_view, plugin.scripted_reply))
                 or plugin.editor_response_format not in ("json_object", "text")
-                or not plugin.platforms or set(plugin.platforms) - {"Darwin", "Linux"}):
+                or not plugin.platforms or set(plugin.platforms) - {"Darwin", "Linux"}
+                or any(callback is not None and not callable(callback)
+                       for callback in (plugin.validate_options, plugin.validate_experiment))):
             raise ValidationError("Incomplete method plugin: " + entry.name)
         declaration = plugin.capabilities
         if (type(declaration) is not dict or set(declaration) != {"mutable_state", "observations", "interventions", "limits"}

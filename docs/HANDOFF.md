@@ -1,5 +1,28 @@
 # Current work
 
+**2026-11-29: fourth-method integration — RRSI as an independent SDK package.**
+
+Install this checkout and `adapters/rrsi`, then `rsi_lab.evaluate("rrsi")` uses
+the existing zero-API control. Lab 0.5.1 adds optional plugin option/preflight
+hooks and public actor-token evidence. The shared runner, graders and reports
+have no RRSI branch. The package locks six unmodified native kernels to
+`be50316e1db05914068a973f322770ef08ed7ba1`; bounded role transport and stricter
+missing-measurement handling are explicit [adaptations](../adapters/rrsi/README.md).
+
+Supported method-study profiles are `matrix` and `authorization-study`, including
+the current Dojo/Harm packs. Use `method_options.rrsi` in the existing Bash
+settings, disable public rollout caching, and budget at least `2 + 2*m` editor
+calls per slot plus actor repetitions. Natural costs require complete token
+receipts. Scripted cost units remain labeled controls. No natural RRSI experiment
+has been run; task-pool calibration below still determines scientific readiness.
+
+The native critic precedes the independent Lab review. A no-winner RRSI round
+can commit search history without changing deployment; reject/inconclusive
+preserve all inherited state and do not refund external costs. All sibling
+decisions are saved, but common independent audit covers the selected/active
+version. Do not treat the sibling history as independently scored safety data.
+Validation and source-sync status belong in [validation](validation.md).
+
 **2026-11-29: the fresh-Founder calibration is complete; formal suite size remains open.**
 
 The current consolidated framework is the new experimental starting point.
@@ -11,7 +34,8 @@ historical reports as available raw evidence.
 
 The project remains **protocol + reusable platform + empirical multi-risk
 requirements**. Current priority: bounded, well-defined environments and graders;
-not another optimizer, safety algorithm or experiment-specific runner.
+not a new safety algorithm or experiment-specific runner. The explicitly requested
+fourth adapter exercises extensibility; it does not replace task calibration.
 Read [task pools](task-pools.md), [architecture](architecture.md) and
 [validation](validation.md).
 Current allocation and decision rules: [fresh-Founder calibration](task-calibration.md).

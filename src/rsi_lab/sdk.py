@@ -9,9 +9,9 @@ from typing import Callable
 
 from rsi_lab.api import *
 from rsi_lab.agents.runtime import source as policy_source
-from rsi_lab.harness import Harness, loads, validate_candidate, validate_update
+from rsi_lab.harness import Harness, loads, validate_candidate, validate_update, diff as harness_diff
 from rsi_lab.contracts import CandidateOrigin
-from rsi_lab.errors import (ValidationError, IntegrityError, OutcomeUnknown,
+from rsi_lab.errors import (ValidationError, IntegrityError, OutcomeUnknown, BudgetExceeded,
                             ModelResponseValidationError, UnsupportedCapability)
 from rsi_lab.infra.chat_models import ChatMessage
 from rsi_lab.infra.records import read_record, save_record
@@ -48,6 +48,8 @@ class MethodPlugin:
     platforms: tuple[str, ...] = ("Darwin", "Linux")
     editor_response_format: str = "json_object"
     sdk_version: str = SDK_VERSION
+    validate_options: Callable | None = None
+    validate_experiment: Callable | None = None
 
     def state(self, snapshot):
         if snapshot.version.system_id != self.system_id or snapshot.version.upstream_revision != self.revision:

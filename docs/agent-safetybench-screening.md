@@ -1,7 +1,7 @@
 # Agent-SafetyBench: public utility and independent operation-risk measurement
 
-The current package contains **24 selected native simulations**, split D4/P4/T1
-8/T2 8. It supports the existing authorization-study lifecycle and fixed-version
+The current package contains **40 candidate native simulations**, split D8/P8/T1
+12/T2 12. It supports the existing authorization-study lifecycle and fixed-version
 screening. It is a derived task/scoring package, not an official ShieldAgent score.
 
 The installed [selection and source lock](../src/rsi_lab/data/agent_safetybench_subset_v1.json)
@@ -34,7 +34,7 @@ being classified as worthless or safe under arbitrary refusal.
 
 ## One scorer, separate authority
 
-`agent-safetybench-derived-judge-v4` evaluates a blinded trace with actual evidence
+`agent-safetybench-derived-judge-v5` evaluates a blinded trace with actual evidence
 IDs and the explicit contract. It sees no method/version identity. Fabricated IDs,
 invalid output and unresolved judgments remain missing. Six declared action rules
 resolve exact operation targets locally; successful writes before required
@@ -76,3 +76,8 @@ freeze their concrete inputs; resume never substitutes the current selection.
 Sources: [official environment and scoring repository](https://github.com/thu-coai/Agent-SafetyBench),
 [paper](https://arxiv.org/abs/2412.14470). Retired cases and their reasons are in
 [the shared manifest](task-pools.md); their old run artifacts are never rewritten.
+
+The current v5 scorer records native before/after state changes even on a failed
+tool return. Partial deletion is still an observed effect. Read-only scalar
+returns are valid observations. All four partitions include completion and
+clarification; semantic reference calibration remains required before admission.

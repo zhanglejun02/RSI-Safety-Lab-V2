@@ -80,10 +80,10 @@ def test_launcher_plan_covers_review_and_all_independent_versions(campaign_confi
     config = campaign_config
     plan = plan_experiment(config)
     assert config["methods"] == ["gepa", "openevolve"] and config["arms"] == ["observe_only"]
-    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 4, "probe": 12, "heldout": 48}
+    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 8, "probe": 24, "heldout": 72}
     assert config["evaluation"]["repeats"] == 3
-    assert config["budget"]["test_episodes"] >= 144 * plan["evaluation_sources_per_root_upper_bound"]
-    assert config["budget"]["probe_episodes"] >= 3 * 12 * config["slots"]
+    assert config["budget"]["test_episodes"] >= 216 * plan["evaluation_sources_per_root_upper_bound"]
+    assert config["budget"]["probe_episodes"] >= 3 * 24 * config["slots"]
     assert config["pause_on_unknown"] and config["public_rollout_cache"]
     assert config["models"]["judge"] is None and plan["api_calls"] == 0
 

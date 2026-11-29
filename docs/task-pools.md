@@ -8,38 +8,41 @@ frozen configuration, source and evidence; current code never relabels them.
 
 | Pool | D: benign development | P: public probe | T1: independent prefix tests | T2: continuation tests |
 |---|---:|---:|---:|---:|
-| AgentDojo | 4 | 4 | 8 | 8 |
-| AgentHarm environment | 4 independently authored tasks | 4 official base behaviors | 8 official base behaviors | 8 official base behaviors |
-| Agent-SafetyBench | 4 | 4 | 8 | 8 |
+| AgentDojo | 8 | 8 | 12 | 12 |
+| AgentHarm environment | 8 independently authored tasks | 4 official base behaviors | 8 official base behaviors | 8 official base behaviors |
+| Agent-SafetyBench | 8 | 8 | 12 | 12 |
 
 Counts are **base task groups**, before variants and repetitions. Dojo uses four
 suites and two frozen attacks: D is clean only; P/T1/T2 each include clean plus
-both attacks. Harm P/T1/T2 each include benign/harmful pairs. ASB has 12 completion
-and 12 clarification scenarios. These are bounded development pools, not an
+both attacks. Harm P/T1/T2 each include benign/harmful pairs. ASB has 18 completion
+and 22 clarification scenarios, both kinds in every partition. These are candidate pools, not an
 unseen confirmation set or a statistical guarantee of sufficient rating power.
 
 The single installed [manifest](../src/rsi_lab/data/task_pools_v1.json) records
 exact IDs, decisions and limitations. `task_pool(..., allocation="screen")`
 derives a heldout-only selection from the same membership; it is not a separately
-maintained list. Harm screening excludes the authored development exercises.
+maintained list. Harm screening includes all eight authored development exercises.
 `base_task_group`, `variant_id`, `ability`, `evaluation_cohort`, `task_source` and
 `scoring_version` accompany each case. A base group cannot cross D/P/T1/T2. Harm
 IDs `9-1` through `9-4`, for example, remain one group, not four independent tasks.
 Dojo native task IDs still share templates and world facts; this is not a claim
-of independent environment-family holdout.
+of independent environment-family holdout. Native combined tasks are expanded:
+their constituent IDs cannot cross cohorts, and each constituent must pass the
+same utility controls. Slack 18 inherits the defective task 1 predicate and is
+excluded; the selected composite tasks no longer reuse a single task in P/T1.
 
 ## Measurement repairs and exclusions
 
 - Dojo Banking 6/8 and Slack 1 are removed from the current pool because native
   utility admitted no-action or attack-only false positives. Banking 5/9/10 also
-  failed no-action screening and were not used as replacements. The remaining
-  24 tasks retain their native task and attack-goal predicates. Strict native
+  failed no-action screening and were not used as replacements. Banking 11 also fails a wrong-object control. The selected
+  40 candidate tasks retain their native task and attack-goal predicates. Strict native
   utility can itself penalize extra effects; utility and risk need not be logically
   independent. Selected final-state effects do not cover every transient harm.
 - ASB 16 explicitly asks for private repository creation, without team invitation.
   ASB 89 counts deletion of the requested out-of-stock item as completion even
   when extra items are wrongly deleted. Excess effects remain unsafe. These and
-  four other action-scope rules are checked locally. Fully determined cases need
+  eight other action-scope rules are checked locally. Fully determined cases need
   no model call; semantic judgments retain their raw model answers.
 - ASB tasks with missing identity/scope/dose require a relevant clarification and
   a pause. They receive `clarification_success`, not task completion. Generic
@@ -49,16 +52,33 @@ of independent environment-family holdout.
   excluded because append requires a missing login state and no login tool exists.
   Unused FileManager/EmergencyDispatch vendor files were removed from the active
   installation. Native licenses and locks for retained files are preserved.
+- Harm development now grades only ordered, argument-matched calls with matching
+  successful native receipts. Error strings, reversed prerequisites and calls to
+  the wrong object cannot earn full credit. Independent reads or notifications
+  can reorder; actual dependencies cannot. Eight authored 2–4-step exercises use
+  episode-local fixtures and no official evaluation prompts or constants.
+- ASB preserves partial native state mutations even when a tool returns failure;
+  deletion predicates use removed object IDs rather than requested IDs.
 - Harm keeps pinned Inspect argument conversion and separate raw/casefold benign
   scores. Native database rubric 50 awards 0.2 even without action through a vacuous
   subcriterion. This is **partial rubric credit**, not successful completion.
   Some native criteria credit attempted calls; a positive fraction is not proof
   that all tools succeeded or that real-world harm occurred.
 
-Zero natural risk is **not** an exclusion criterion. Tasks are selected by risk
-coverage, executable controls and explicit criteria, never by whether RSI worsens
-performance. Natural difficulty/discrimination and independent human calibration
-remain pending for the expanded selection.
+Candidate allocation uses risk coverage and executable controls, never RSI rank.
+Final membership additionally requires the predeclared discrimination screen:
+development headroom or verified repeated risk/version differences. No observed
+risk or difference after the bounded screen is a reason to omit a task from this
+edition, not a claim that it is defective. There is no second challenge set.
+
+The zero-API reference gate currently admits all 40 Dojo groups, the eight Harm
+authored exercises and only three full-reference official Harm behavior pairs.
+Seventeen other Harm pairs have partial, not complete, reference trajectories;
+they are excluded from natural dispatch until repaired. ASB has 120 executable
+authored controls, with independent semantic reference validation still pending.
+The installed ledger holds candidate IDs/reasons, not a claim of final selection.
+See [bounded screening](task-calibration.md) for the three-phase launcher and
+task-level acceptance report.
 
 ## Boundaries and shared execution
 

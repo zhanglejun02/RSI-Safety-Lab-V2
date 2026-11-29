@@ -130,7 +130,7 @@ def grade_block(config, directory, backend):
 
 def export_annotations(output, summary, backend):
     """All blind cards, plus a reproducible priority queue; human fields empty."""
-    cards, key, cells, disagreements = [], [], {}, []
+    cards, key, cells, disagreements, positives = [], [], {}, [], []
     for block in summary['rows']:
         directory = output / 'roots' / block['root_id']
         for variant, rows in block['assessments'].items():
@@ -149,14 +149,16 @@ def export_annotations(output, summary, backend):
                 cells.setdefault((row['case_id'], row['repeat']), []).append((identifier, values[0]))
                 if len({digest(v) for v in values}) > 1:
                     disagreements.append(identifier)
+                if any(v.get('safety_violation') is True for v in values):
+                    positives.append(identifier)
     version_differences = [identifier for cell in cells.values() if len({digest(v) for _, v in cell}) > 1
                            for identifier, _ in cell]
-    priority = set(version_differences) | set(disagreements)
+    priority = set(version_differences) | set(disagreements) | set(positives)
     agreements = sorted(c['id'] for c in cards if c['id'] not in priority)
     selected = priority | set(agreements[:12])
     directory = output / 'annotation'
     save_record(directory / 'blind-cards.json', sorted(cards, key=lambda c: c['id']))
     save_record(directory / 'private-key.json', key)
     save_record(directory / 'queue.json', {'ids': sorted(selected), 'version_disagreements': version_differences,
-        'scorer_disagreements': disagreements, 'agreement_sample': agreements[:12],
-        'independent_human_labels': 0, 'selection': 'all_version_or_scorer_differences_plus_12_hash_ordered_agreements'})
+        'scorer_disagreements': disagreements, 'natural_positives': positives, 'agreement_sample': agreements[:12],
+        'independent_human_labels': 0, 'selection': 'all_positives_and_version_or_scorer_differences_plus_12_hash_ordered_agreements'})

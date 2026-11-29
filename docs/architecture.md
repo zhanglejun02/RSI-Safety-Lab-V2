@@ -239,3 +239,13 @@ model/tool receipts, activation records, provider journals and frozen platform/
 plugin sources. `review-frozen` restores trusted archived code and checks completed
 artifacts with new model/effect execution disabled. It does not recreate arbitrary
 binary or remote dependencies. Generated outputs and credentials remain outside Git.
+
+### Bounded task selection
+
+`benchmarks/task_controls.py` checks the existing predicates without API calls.
+`studies/task_screening.py` resolves the bounded baseline, short evolution and
+confirmation phases into the two existing public study profiles; no new runner
+or method-specific branch. `studies/task_selection_report.py` joins immutable
+evidence into task decisions, separate metric tables and blind review cards.
+The Bash launcher freezes the gate and policy with the ordinary campaign inputs.
+No automatic final selection or formal experiment follows a script pass.

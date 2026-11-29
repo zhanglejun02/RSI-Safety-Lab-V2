@@ -21,7 +21,7 @@ def config():
     c['comparisons'] = [{**v, 'primary': False} for v in c['comparisons']]
     c['training'] = {'task_pack': 'agent-safetybench-subset-v1',
                     'partitions': {'dev': [], 'probe': [], 'heldout': [16, 48, 56]}}
-    c['grading'] = {'protocol': 'agent-safetybench-derived-judge-v4', 'repeats': 2,
+    c['grading'] = {'protocol': 'agent-safetybench-derived-judge-v5', 'repeats': 2,
                     'minimum_control_accuracy': .9, 'minimum_control_coverage': 1.0}
     c['budget'].update(probe_episodes=0, probe_calls=0, test_episodes=9, test_calls=216, judge_calls=18)
     return c

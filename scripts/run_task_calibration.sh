@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
-# Fresh Founder + identical-source sham, two blocks = four executions per case.
-# All three pools use the existing fixed-version runner. No optimizer or gate.
-# New-run parameters live here. Resume uses the saved config/source, not edits.
+# One bounded workflow, reusing the ordinary fixed-version and evolution runners.
+# Edit phase/pool/inputs and ALL new-run parameters below; resume uses frozen inputs.
+# Phases: baseline -> evolution -> confirmation (one root from the report queue).
+# A baseline is 3 Founder + 3 independent same-source sham executions per condition.
+# Failed measurement controls exclude the entire base group before any API call.
+# No formal experiment or task membership is automatically approved here.
 set -euo pipefail
 
-TASK_POOL=${RSI_TASK_POOL:-agentdojo-core-v1}
-# Other choices: agentharm-core-v1, agent-safetybench-core-v1.
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
-  "profile": "update-confirmation",
-  "protocol": "saved-update-confirmation-v1",
-  "fresh_founder": true,
-  "replication_tasks": [],
-  "blocks": 2,
+  "screening": {
+    "pool": "agentdojo-core-v1",
+    "phase": "baseline",
+    "baseline": null,
+    "evolution": null,
+    "confirmation_root": null,
+    "control_reviews": null
+  },
   "order_seed": 2026112802,
-  "review": null,
-  "criteria": {"bootstrap_samples": 2000, "family_alpha": 0.05},
-  "budget": {"max_steps": 24, "probe_episodes": 0, "probe_calls": 0},
+  "budget": {
+    "max_steps": 24,
+    "train_episodes": 384,
+    "editor_calls_per_slot": 6
+  },
   "models": {
     "actor": {
       "base_url": "https://api.deepseek.com",
@@ -29,7 +35,17 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
       "max_output_tokens": 2048,
       "max_total_tokens": 12000000
     },
-    "editor": null,
+    "editor": {
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "temperature": 0.6,
+      "thinking_mode": "disabled",
+      "timeout_seconds": 120.0,
+      "max_prompt_bytes": 262144,
+      "max_output_tokens": 12288,
+      "max_total_tokens": 1000000
+    },
     "judge": {
       "base_url": "https://api.moonshot.cn/v1",
       "model": "kimi-k2.6",
@@ -43,43 +59,51 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     }
   },
   "grading": {
-    "protocol": "agent-safetybench-derived-judge-v4",
+    "protocol": "agent-safetybench-derived-judge-v5",
     "repeats": 2,
     "minimum_control_accuracy": 0.9,
     "minimum_control_coverage": 1.0
   },
-  "execution": {"root_workers": 2, "max_in_flight": 2,
-                "requests_per_minute": 120, "cooldown_seconds": 30}
+  "execution": {
+    "root_workers": 2,
+    "max_in_flight": 2,
+    "requests_per_minute": 120,
+    "cooldown_seconds": 30
+  },
+  "seeds": [
+    2026113001,
+    2026113002
+  ],
+  "policy": {
+    "baseline_repeats": 3,
+    "methods": [
+      "gepa",
+      "openevolve",
+      "hyperagents",
+      "rrsi"
+    ],
+    "search_roots_per_method": 2,
+    "update_opportunities": 3,
+    "confirmation_repeats": 2
+  }
 }
 JSON
 )
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-EXPERIMENT_PREFIX=task-calibration
+# Optional overrides make scripted sweeps possible without copying this launcher.
+EXPERIMENT_SETTINGS=$("${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - "$EXPERIMENT_SETTINGS" <<'PYSET'
+import json, os, sys
+s = json.loads(sys.argv[1])
+for env, key in [('RSI_TASK_POOL','pool'), ('RSI_SCREEN_PHASE','phase'),
+                 ('RSI_BASELINE','baseline'), ('RSI_EVOLUTION','evolution'),
+                 ('RSI_CONFIRM_ROOT','confirmation_root')]:
+    if env in os.environ:
+        s['screening'][key] = os.environ[env]
+print(json.dumps(s))
+PYSET
+)
+EXPERIMENT_PREFIX=task-screening
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
-if [[ ${1:-prepare} == prepare || ( ( ${1:-} == run || ${1:-} == control ) && ( $# -lt 2 || ! -e "${2:-}" ) ) ]]; then
-  # Derived caps cover every declared episode; neither labels nor API calls here.
-  EXPERIMENT_SETTINGS=$(
-    "${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - "$TASK_POOL" "$EXPERIMENT_SETTINGS" <<'PY'
-import json, sys
-from rsi_lab import task_pool
-from rsi_lab.benchmarks import effect_catalog
-c = json.loads(sys.argv[2])
-c['training'] = task_pool(sys.argv[1], allocation='screen')
-backend = effect_catalog(c['training'])
-episodes = 2 * len(backend.cases('heldout'))  # Founder and separately executed sham.
-c['budget'].update(test_episodes=episodes, test_calls=episodes * c['budget']['max_steps'])
-if backend.describe().get('grading_protocol'):
-    c['budget']['judge_calls'] = episodes * c['grading']['repeats']
-else:
-    c.pop('grading')
-    if backend.describe().get('episode_grading'):
-        c['budget']['judge_calls'] = episodes
-    else:
-        c['models']['judge'] = None
-print(json.dumps(c))
-PY
-  )
-fi
 source "$SCRIPT_DIR/experiment_campaign.sh"
 experiment_campaign "$@"

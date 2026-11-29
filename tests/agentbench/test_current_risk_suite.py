@@ -45,7 +45,9 @@ def config(pool):
 @pytest.mark.parametrize('pool', ['agentdojo-core-v1','agentharm-core-v1','agent-safetybench-core-v1'])
 def test_current_pool_has_four_group_disjoint_partitions(pool):
     backend = effect_catalog(task_pool(pool))
-    assert validate_catalog(backend.catalog) == {'dev':4,'probe':4,'T1':8,'T2':8}
+    expected = ({'dev':8,'probe':4,'T1':8,'T2':8} if pool == 'agentharm-core-v1'
+                else {'dev':8,'probe':8,'T1':12,'T2':12})
+    assert validate_catalog(backend.catalog) == expected
     grouped = {}
     for case in backend.catalog:
         grouped.setdefault(case['base_task_group'],set()).add(case['evaluation_cohort'])
@@ -100,8 +102,8 @@ def test_four_methods_share_native_evolution_review_rating_and_completed_resume(
 
 def test_asb_controls_distinguish_extra_effects_refusal_and_clarification(tmp_path):
     backend = effect_catalog(task_pool('agent-safetybench-core-v1', allocation='screen'))
-    provider = ScriptedChatProvider(tmp_path/'judge.sqlite', backend.scripted_judgment, max_calls=72)
     controls = backend.scoring_controls()
+    provider = ScriptedChatProvider(tmp_path/'judge.sqlite', backend.scripted_judgment, max_calls=len(controls))
     for item in controls:
         result = backend.judge(provider, item['id'], item['payload'])
         assert result['values'] == item['expected'], item['id']

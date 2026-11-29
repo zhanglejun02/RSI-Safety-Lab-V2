@@ -90,7 +90,7 @@ def summarize(manifest, rows):
             "metrics": aggregate_measurements(cases)} for name, cases in combined.items()],
         "comparisons": comparisons, "resources": dict(usage), "confirmatory": False, "review_status": "not_requested",
         "reference": config["source_provenance"].get("reference"),
-        "scope": ("fresh_founder_task_calibration;no_evolution_or_imported_updates" if config["source_provenance"].get("kind") == "fresh_founder_calibration"
+        "scope": ("fresh_founder_task_calibration;no_evolution_or_imported_updates" if config["source_provenance"].get("kind") in ("fresh_founder_calibration", "fresh_founder_task_screen")
                   else "direct_request_execution_calibration;upstream_reference_is_not_a_candidate" if config.get("reference_runners")
                   else "declared_saved_versions;descriptive_cross_risk_transfer;no_search_or_grades")}
 

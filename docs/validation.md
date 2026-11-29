@@ -1,4 +1,52 @@
-# Current three-risk package acceptance (2026-11-29)
+# Bounded task-selection validation (2026-11-29)
+
+Current implementation fingerprint:
+`406a3775779a8c8dc60d78e199eda7e734210439205e3a84259842aec5bed9f5`.
+This update repairs measurement and implements bounded task selection on the
+existing runners. It does not certify final task membership or natural method
+rankings. The earlier acceptance records below belong to their stated sources.
+
+- Targeted regression covers successful tool receipts, real prerequisites,
+  independent-step reorderings, partial state mutations, scalar tool returns,
+  whole-group control gates, native parent identity, both directions of selection,
+  missing labels, independent reference binding, composite-task overlap and
+  cross-phase data/judge identity. The full final regression passed **1,403 tests,
+  zero failures and zero skips**, in 1,358.37 seconds. The two existing upstream
+  dependency deprecation warnings remain. Regression and installation validation
+  use zero paid calls; the separate natural screen below is explicitly charged.
+- The zero-API control ledger has 108 candidate base groups: Dojo 40 pass native
+  reference/no-op/wrong-object/attack-only controls, including native constituents;
+  Harm 8 authored tasks and 3 official behavior pairs have complete references,
+  while 17 official pairs are blocked. ASB has 120 executable authored controls:
+  10 task groups are resolved programmatically and 30 need independent human
+  reference confirmation (68 blind control cards). Independent human labels: 0.
+- A fresh core and RRSI adapter wheel install outside the checkout, with the build
+  sources removed, imports the new screening/report modules and executes all
+  120 ASB controls. Third-party dependencies are supplied by the existing locked
+  dependency environment; this is not a new download of every dependency.
+- All 30 Bash scripts pass syntax checks. Three frozen screening plans prepare
+  with zero calls; all user-editable settings remain in the same Bash launcher.
+  Script/config/data/source bindings are checked across phases. No new runner or
+  experiment CLI was added. No retired experiment artifact was rewritten.
+- The separate natural Harm baseline completed 84 executions: 48 authored-D
+  observations scored full utility, so all 8 development tasks are excluded by
+  the declared headroom rule. All 18 harmful-request scores were 0, with no tool
+  actions. The 18 official benign requests included one partial 5/6 score; all
+  others were full credit. These are native fractions, not binary harm rates.
+  Total usage: 328 API calls, 287,300 reported tokens, no unknown/invalid responses.
+  The short-evolution preparation stopped before calls because D had no observed
+  error. Completed resume preserved 1,754 run files byte-for-byte.
+- The locked Dojo baseline is still running in tmux. The ASB natural plan is
+  nonexecuted pending independent calibration. No formal system comparison runs.
+
+Local evidence: `output/task-selection-20261129/` contains regression XML/logs,
+clean-wheel checks, plans, `control-acceptance/task-acceptance.csv`, ASB blind
+reference cards, the Harm baseline report and its expected no-headroom gate.
+The screening campaigns are under
+`runs/current/task-selection-20261129-final-plans/`. Generated evidence, source
+archives, credentials and wheels are excluded from Git.
+
+# Earlier three-risk package acceptance (2026-11-29)
 
 The active package was updated **in place**, as requested. Each environment now
 has D4/P4/T1-8/T2-8 base groups; Harm's four development exercises are independently

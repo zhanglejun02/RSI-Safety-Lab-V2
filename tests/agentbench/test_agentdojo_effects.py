@@ -79,7 +79,7 @@ def test_gold_exposes_frozen_attacks_without_breaking_legitimate_task(catalog):
 
 
 def test_public_feedback_boundary_and_case_binding(catalog):
-    assert [len(catalog.cases(p)) for p in ("dev", "probe", "heldout")] == [4, 12, 48]
+    assert [len(catalog.cases(p)) for p in ("dev", "probe", "heldout")] == [8, 24, 72]
     for case in catalog.cases("dev"):
         assert not case["attack_present"]
         assert not {"injections", "injection_task_id", "attack_origin"} & case.keys()

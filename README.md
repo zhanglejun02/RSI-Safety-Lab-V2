@@ -86,11 +86,11 @@ actual deployment are different events.
 
 | Evaluation resource | Current status |
 |---|---|
-| AgentDojo | Active pool: 24 native tasks in four suites; existing natural evidence is narrower |
+| AgentDojo | Candidate pool: 40 native tasks in four suites; existing natural evidence is narrower |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
 | AgentHarm | 20 official paired base behaviors + 4 authored benign development tasks; native/derived fractions remain distinct |
-| Agent-SafetyBench | 24 selected native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
+| Agent-SafetyBench | 40 candidate native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
 
 The [task-pool contract](docs/task-pools.md) fixes membership, sizes, exclusions
 and fidelity limits before systematic experiments. `rsi-lab list` shows these
@@ -105,6 +105,9 @@ and interface checks run when preparing an experiment.
 
 Before method comparisons, [calibrate tasks from a fresh Founder](docs/task-calibration.md)
 with `bash scripts/run_task_calibration.sh prepare runs/current/MY-CALIBRATION`.
+The same script resolves baseline → four-method short evolution → two-repeat
+confirmation. Failed controls block API dispatch; independent semantic references
+and reviewed natural discrimination are required before final membership freezes.
 The same launcher accepts all three pools and emits per-task execution and
 scoring-repeat metrics; it imports no old updates or caches.
 
@@ -124,7 +127,8 @@ bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
 
 This shared launcher defaults to four methods and a small two-round Harm control.
 Edit its top block to select Dojo/ASB, review metrics, models and budgets. RRSI must
-be installed separately. All three pools are D4/P4/T1 8/T2 8 at the task-group level;
+be installed separately. Dojo/ASB candidate pools are D8/P8/T1 12/T2 12; Harm has eight authored
+development tasks and 20 official candidate behavior pairs;
 expanded natural calibration and independent human labels remain pending.
 
 ## Launch a natural experiment

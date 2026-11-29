@@ -83,6 +83,11 @@ def resolve_settings(settings, actor="deepseek", strategy="baseline"):
 def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="baseline"):
     from rsi_lab.benchmarks.task_pools import resolve_training
     settings = deepcopy(settings)
+    if 'screening' in settings:
+        if screen or actor != 'deepseek' or strategy != 'baseline':
+            raise ValueError('Task screening uses its frozen phase settings')
+        from rsi_lab.studies.task_screening import resolve
+        return resolve(settings, mode=mode)[0]
     if isinstance(settings, dict) and 'training' in settings:
         settings['training'] = resolve_training(settings['training'])
     if isinstance(settings, dict) and settings.get("profile") == "update-confirmation":
@@ -116,6 +121,13 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
 
 
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
+    if 'screening' in settings:
+        if screen or actor != 'deepseek' or strategy != 'baseline':
+            raise ValueError('Task screening uses its frozen phase settings')
+        from rsi_lab.studies.task_screening import resolve
+        config, evidence = resolve(settings, mode=mode)
+        return freeze_config(directory, {'request': settings, 'task_screening': evidence}, config,
+                             mode=mode, screen=screen, launcher=launcher, runtime=runtime)
     config = build(settings, mode=mode, screen=screen, actor=actor, strategy=strategy)
     packaged = ({**settings, "selected_actor": actor, "selected_strategy": strategy}
                 if "actor_presets" in settings else settings)

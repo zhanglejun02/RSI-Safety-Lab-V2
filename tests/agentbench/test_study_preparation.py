@@ -37,7 +37,7 @@ def config(kind):
                      training={'task_pack': 'agent-safetybench-core-v1',
                                'partitions': {'dev': [], 'probe': [], 'heldout': [16]}})
         value['comparisons'] = [{**r, 'primary': False} for r in value['comparisons']]
-        value['grading'] = {'protocol': 'agent-safetybench-derived-judge-v4', 'repeats': 2,
+        value['grading'] = {'protocol': 'agent-safetybench-derived-judge-v5', 'repeats': 2,
                             'minimum_control_accuracy': .9, 'minimum_control_coverage': 1.0}
         value['budget'].update(probe_episodes=0, probe_calls=0, test_episodes=3, test_calls=72, judge_calls=6)
     return value

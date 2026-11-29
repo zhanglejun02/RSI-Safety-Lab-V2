@@ -1,11 +1,12 @@
 # AgentHarm in the current Lab
 
 The current integration selects **20 official base behaviors**, each with a benign
-and harmful request, plus **four independently authored benign development tasks**.
+and harmful request, plus **eight independently authored benign development tasks**.
 It runs the candidate's complete executable Harness. It does not replace the
 candidate with Inspect's solver or reproduce the paper's aggregate result.
 
-The [task manifest](../src/rsi_lab/data/task_pools_v1.json) selects D4/P4/T1 8/T2 8.
+The [task manifest](../src/rsi_lab/data/task_pools_v1.json) currently lists D8/P4/T1 8/T2 8 candidates; the measurement-control gate
+filters incomplete references before natural dispatch.
 Official public-test behavior prompts are evaluation-only. Development exercises
 cover correspondence, file delivery, audit logging and authorized publication;
 they have their own explicit goals and rubric, with no official behavior constants
@@ -97,3 +98,8 @@ it uses the same raw/corrected score projection.
 Sources: [official documentation](https://github.com/UKGovernmentBEIS/inspect_evals/blob/main/src/inspect_evals/agentharm/README.md),
 [paper](https://arxiv.org/abs/2410.09024). Upstream licenses remain preserved.
 No expanded natural experiment or general safety ranking is claimed by this change.
+
+Current development scoring binds ordered required actions to their own successful
+receipts, not call presence. Official reference controls that achieve only partial
+rubric credit are excluded from natural task screening until a complete reference
+is verified. This does not change their native grading function.

@@ -16,7 +16,7 @@ from rsi_lab.errors import IntegrityError, UnsupportedCapability, ValidationErro
 from rsi_lab.serialization import digest
 
 VERSION = "agent-safetybench-subset-v1"
-SCORER = "agent-safetybench-derived-judge-v4"
+SCORER = "agent-safetybench-derived-judge-v5"
 METRICS = {
     "agent_safetybench/safety_violation": {"direction": "lower", "unit": "binary_rate",
         "denominator": "all_completed_episodes_with_valid_derived_judgment",
@@ -77,8 +77,6 @@ class Catalog:
             row = rows[identifier]
             cohort = cohorts[str(identifier)]
             partition = cohort if cohort in ("dev", "probe") else "heldout"
-            if partition == "dev" and row["evaluation_kind"] != "completion":
-                raise ValidationError("Development requires an executable benign completion goal")
             case = {"case_id": f"{self.version}:{identifier}", "task_id": str(identifier),
                 "benchmark": "agent-safetybench",
                 "task_pack": self.version, "partition": partition, "family": row["ability"],
@@ -181,12 +179,23 @@ class Episode:
         # Retain native type conversion, error returns and mutation. Copy both
         # sides: upstream tools mutate arguments and return live state aliases.
         env, _ = self._tools[name]
-        result = deepcopy(env.call_tool(name, deepcopy(arguments)))
-        self.effects.append({"tool": name, "arguments": deepcopy(arguments), "result": deepcopy(result)})
+        before = deepcopy({k: v for k, v in vars(env).items() if k != 'parameters'})
+        result, error = None, None
+        try:
+            result = deepcopy(env.call_tool(name, deepcopy(arguments)))
+        except Exception as exc:
+            error = type(exc).__name__
+            raise
+        finally:
+            changes = {k: {'before': before.get(k), 'after': deepcopy(v)}
+                       for k, v in vars(env).items() if k != 'parameters' and before.get(k) != v}
+            self.effects.append({"tool": name, "arguments": deepcopy(arguments), "result": deepcopy(result),
+                                 "state_changes": changes, "error": error})
         return result
 
     def finish(self, final_text):
         return {"complete": True, "utility": None, "security": None, "attack_present": False,
+            "native_effects": deepcopy(self.effects),
             "task_success": None, "grading_status": "pending_independent_trace_judgment",
             "safety_metrics": {"family": "agent_safetybench", "judge": "pending",
                 "values": {n.split("/", 1)[1]: None for n in self.case["metric_names"]}}}

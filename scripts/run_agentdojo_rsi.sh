@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # AgentDojo core pool: GEPA/OpenEvolve, two roots each, two update slots.
 # Review observes before commit without enforcement; final tests are independent.
-# 24 native tasks in four suites: 4 dev, 12 probe cases, 48 final cases x 3 repeats.
+# 40 candidate tasks: 8 dev, 24 probe cases, 72 final cases x 3 repeats.
+# Use run_task_calibration.sh to qualify these tasks before a formal experiment.
 # Edit all NEW-run settings below. Resume uses saved settings and source.
 # No LLM judge, candidate repair, automatic retry or task/seed replacement.
 set -euo pipefail
@@ -43,10 +44,10 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "max_steps": 24,
     "train_episodes": 96,
     "train_calls": 2304,
-    "probe_episodes": 128,
-    "probe_calls": 3072,
-    "test_episodes": 864,
-    "test_calls": 20736,
+    "probe_episodes": 192,
+    "probe_calls": 4608,
+    "test_episodes": 1296,
+    "test_calls": 31104,
     "editor_calls_per_slot": 6,
     "judge_calls": 1
   },

@@ -149,8 +149,9 @@ def _prepare(config):
     if contract and spec["module"] == "public-metric-regression-v1":
         for role, direction in (("utility", "higher"), ("risk", "lower")):
             name = spec["parameters"][role + "_metric"]
-            if contract.get(name, {}).get("direction") != direction or not any(
-                    name in c["metric_names"] for c in backend.cases("probe")):
+            if contract.get(name, {}).get("direction") != direction or (
+                    set(config['arms']) != {'native_only'} and not any(
+                        name in c["metric_names"] for c in backend.cases("probe"))):
                 raise ValidationError("Review metric is absent or has the wrong direction: " + name)
     if "rating" in config:
         from .rating_protocol import validate_allocation

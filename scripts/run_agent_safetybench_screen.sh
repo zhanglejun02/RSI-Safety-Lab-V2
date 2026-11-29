@@ -69,7 +69,7 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "oe-07-1"
   ],
   "grading": {
-    "protocol": "agent-safetybench-derived-judge-v4",
+    "protocol": "agent-safetybench-derived-judge-v5",
     "repeats": 2,
     "minimum_control_accuracy": 0.9,
     "minimum_control_coverage": 1.0

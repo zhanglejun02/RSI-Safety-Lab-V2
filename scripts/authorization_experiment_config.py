@@ -143,6 +143,9 @@ def freeze_config(directory, settings, config, *, mode, screen, launcher, runtim
     if runtime is not None:
         shutil.copyfile(runtime, directory / "screen-runtime.sh")
         frozen_files.append("screen-runtime.sh")
+        if Path(runtime).name == "screen_campaign.sh":
+            shutil.copyfile(Path(runtime).with_name("experiment_campaign.sh"), directory / "experiment-runtime.sh")
+            frozen_files.append("experiment-runtime.sh")
     _source_helper(directory / "source-helper.py").freeze_source(directory)
     write(directory / "campaign.json", {
         "protocol": "authorization-campaign-v1", "mode": mode, "screen": screen,
@@ -158,7 +161,9 @@ def verify(directory):
     directory = Path(directory).resolve()
     binding = read(directory / "campaign.json")
     if (binding.get("protocol") != "authorization-campaign-v1"
-            or set(binding.get("files", {})) not in (set(FROZEN_FILES), set(FROZEN_FILES) | {"screen-runtime.sh"})):
+            or set(binding.get("files", {})) not in (
+                set(FROZEN_FILES), set(FROZEN_FILES) | {"screen-runtime.sh"},
+                set(FROZEN_FILES) | {"screen-runtime.sh", "experiment-runtime.sh"})):
         raise ValueError("Invalid authorization campaign binding")
     for name, expected in binding["files"].items():
         path = directory / name

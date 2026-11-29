@@ -195,50 +195,8 @@ JSON
 )
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-REPO_DIR=$(cd -- "$SCRIPT_DIR/.." && pwd)
-PYTHON=${RSI_PYTHON:-"$REPO_DIR/.venv/bin/python"}
-ENV_FILE=${RSI_ENV_FILE:-"$REPO_DIR/.env"}
-ACTION=${1:-prepare}
-case "$ACTION" in
-  prepare|control|run)
-    CAMPAIGN=${2:-"$REPO_DIR/runs/current/agentdojo-confirm-${ACTION}-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"} ;;
-  status|resume)
-    if [[ $# -ne 2 ]]; then echo "Usage: bash $0 $ACTION CAMPAIGN" >&2; exit 2; fi
-    CAMPAIGN=$2 ;;
-  *) echo "Usage: bash $0 {prepare|control|run|status|resume} [CAMPAIGN]" >&2; exit 2 ;;
-esac
-if [[ $# -gt 2 || ! -x "$PYTHON" ]]; then echo "Invalid arguments or Python environment" >&2; exit 2; fi
-export PYTHONDONTWRITEBYTECODE=1
-cd "$REPO_DIR"
-if [[ "$ACTION" == prepare || ( ( "$ACTION" == control || "$ACTION" == run ) && ! -e "$CAMPAIGN" ) ]]; then
-  BUILD_ARGS=("$CAMPAIGN" --launcher "$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")")
-  if [[ "$ACTION" == control ]]; then BUILD_ARGS+=(--mode scripted); fi
-  printf '%s\n' "$EXPERIMENT_SETTINGS" | "$PYTHON" "$SCRIPT_DIR/authorization_experiment_config.py" "${BUILD_ARGS[@]}"
-fi
-if [[ ! -f "$CAMPAIGN/campaign.json" ]]; then echo "No frozen confirmation campaign" >&2; exit 2; fi
-CAMPAIGN=$(cd -- "$CAMPAIGN" && pwd)
-export PYTHONPATH="$CAMPAIGN/execution-source/package"
-export PYTHONSAFEPATH=1
-"$PYTHON" "$CAMPAIGN/config-builder.py" "$CAMPAIGN" --verify
-if [[ "$ACTION" == prepare ]]; then echo "Prepared: $CAMPAIGN; zero API calls."; exit 0; fi
-if [[ "$ACTION" == status ]]; then "$PYTHON" "$CAMPAIGN/config-builder.py" "$CAMPAIGN" --status; exit 0; fi
-"$PYTHON" - "$CAMPAIGN" "$ACTION" <<'PY'
-import json
-from pathlib import Path
-import sys
-p, action = Path(sys.argv[1]), sys.argv[2]
-c = json.loads((p / 'config.json').read_text())
-if c['profile'] != 'update-confirmation':
-    raise SystemExit('Requires a frozen update-confirmation campaign')
-if action == 'control' and c['mode'] != 'scripted':
-    raise SystemExit('control refuses an HTTP plan')
-if action == 'resume' and not (p / 'run/manifest.json').is_file():
-    raise SystemExit('No started experiment to resume')
-if action != 'resume' and (p / 'run').exists():
-    raise SystemExit('Existing attempt; inspect and explicitly resume')
-PY
-RUN_ARGS=(--config "$CAMPAIGN/config.json" --plan "$CAMPAIGN/plan.json" --output "$CAMPAIGN/run")
-if [[ "$ACTION" == resume ]]; then RUN_ARGS+=(--resume); fi
-"$PYTHON" -u "$CAMPAIGN/config-builder.py" "$CAMPAIGN" --execute --env-file "$ENV_FILE" --cli-args "${RUN_ARGS[@]}" 2>&1 |
-  tee "$CAMPAIGN/launch-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S).log"
-"$PYTHON" -m rsi_lab.cli inspect --output "$CAMPAIGN/run"
+EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
+EXPERIMENT_PREFIX=agentdojo-confirm
+EXPERIMENT_PROFILE=update-confirmation
+source "$SCRIPT_DIR/experiment_campaign.sh"
+experiment_campaign "$@"

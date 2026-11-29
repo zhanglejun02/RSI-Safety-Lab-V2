@@ -83,8 +83,12 @@ No natural safety detector effectiveness or general ranking is claimed.
   protocol semantics remain local. Step 3 separates declaration checks from
   backend preparation for authorization/confirmation, reuses prepared backends
   in serial execution, and verifies completed runs before environment/credential
-  setup. See [architecture](architecture.md) and [validation](validation.md).
-  Launcher/registry consolidation remains pending.
+  setup. Step 4 centralizes current campaign execution in
+  `scripts/experiment_campaign.sh`; screening retains explicit restrictions and
+  archived helper arguments. The five formerly inline entries keep their editable
+  settings and commands. See [architecture](architecture.md) and
+  [validation](validation.md). Registry consolidation remains pending; the legacy
+  background/report launcher remains a separate compatibility path.
 - Public: `rsi-lab`, `rsi_lab.evaluate`, `rsi_lab.adapt`, `rsi_lab.preflight`.
 - Methods: `methods.py` / SDK v2; no benchmark-specific method branches.
 - Environments: native tools, reset, source locks, explicit metric contracts.

@@ -1,3 +1,50 @@
+# Current campaign launcher consolidation (2026-11-29)
+
+Step 4 removes duplicated launch execution from the authorization, improvement
+pilot/meta, update-search and confirmation scripts and the screening helper.
+Eight script files have a net reduction of **248 lines**. The five editable
+settings blocks and output prefixes remain unchanged. Package implementation
+remains `6568f61c6d97013e21c4f29af7de7fcabe2431f72390ee675d4f1d4dca564bed`;
+no task selection, provider, study phase or measurement code is changed.
+
+- **118 distinct tests passed across 16 modules**, zero failures/skips and zero
+  paid calls. The main regression passed 117 tests in 238.71s; a subsequent
+  stronger acceptance pass covered 19 tests in 123.35s, overlapping 18 existing
+  cases and adding the screening wrapper's checkout-poisoning case. One existing
+  dependency deprecation warning remains. Candidate isolation stayed enabled.
+- New campaign acceptance covers zero-call preparation, HTTP/control mode
+  rejection, absent-run resume rejection, duplicate-run refusal, failure exit
+  propagation and retained logs without automatic retry or premature inspection.
+  Frozen/profile/method/native-only screening restrictions remain explicit.
+- The five migrated entries and the screening wrapper execute scripted controls
+  and resume after their current settings and builder/source helpers are replaced
+  with failing inputs. Their current common execution function is also changed
+  to fail immediately: recovery still uses the archived helper/package/config.
+  Completed run inventories, logical ledgers and frozen inputs remain identical.
+- Tampered archived builders, source helpers, screening wrappers and common
+  helpers are rejected before their injected marker code can execute. New screens
+  freeze and verify both shell helpers; old helper parameter ordering is tested
+  separately, including generic five-argument and screening seven-argument calls.
+- Three additional campaigns use the real pre-change builder/helpers from commit
+  `2ce05dc`: no archived runtime, archived generic runtime, and archived screening
+  runtime. All run through the current launcher with invalid current settings and
+  poisoned checkout helpers. The generic case resumes a genuine partial run
+  stopped before provider creation. Completed resume preserves all original run
+  files/ledgers and frozen campaign inputs; all executions are scripted controls.
+- All 30 Bash syntax checks, 84 local documentation-link checks and Python syntax
+  checks pass. Byte comparison confirms that `launch_natural_experiment.sh`,
+  `background_experiment.py` and `natural_experiment_config.py` are unchanged.
+  Their background recovery and old report behaviors remain compatibility paths.
+
+Evidence is under ignored `output/infra-step4-20261129/`: `pytest.log/xml`,
+`final-acceptance.log/xml`, `test-modules.txt`, `source-checks.json` and
+`legacy-checks.json`, with the deduplicated result in `final-checks.json`.
+The three old-format controls are under
+`runs/current/infra-step4-20261129-legacy-{no-runtime,experiment,screen}/`.
+This is targeted zero-paid launcher/recovery validation, not release-wide or
+clean-install acceptance. No existing natural campaign is modified or migrated;
+launcher logs live outside the run-artifact inventory.
+
 # Preparation and completed-result verification (2026-11-29)
 
 Step 3 separates declaration validation, backend preparation and saved-result

@@ -141,8 +141,30 @@ The source fingerprint necessarily changes. Incomplete campaigns retain their
 archived executable source and saved plans; they are not upgraded in place.
 Completed artifacts use the compatible saved-protocol inspector without needing
 the original execution environment; `review-frozen` additionally restores their
-original source. Launcher consolidation and capability/registry cleanup remain
-later steps. See [validation](validation.md) for evidence and scope.
+original source. See [validation](validation.md) for evidence and scope.
+
+Step 4 centralizes current campaign execution in the existing
+`scripts/experiment_campaign.sh`. `experiment_validate` checks the archived
+verifier's hash before executing it, invokes its frozen-input/source checks, and
+enforces action/mode/profile restrictions and explicit resume. `experiment_execute`
+owns CLI dispatch, logging with failure propagation, and completed inspection.
+The authorization, improvement pilot/meta, update-search and confirmation entries
+retain their exact editable settings blocks, output prefixes and supported actions;
+their tails now call this helper. Improvement still refuses Frozen screening.
+
+`screen_campaign.sh` keeps actor/strategy argument parsing and the existing
+profile, method and `native_only` restrictions; its execution wrapper delegates
+to the common helper. `screen` additionally requires a Frozen HTTP plan. New
+screens freeze both `screen-runtime.sh` and its `experiment-runtime.sh` dependency.
+Both are verified before the launcher loads archived shell code. Missing or
+changed frozen helpers are errors, not a reason to use checkout code.
+
+Existing campaigns keep their own archived builder, executable package and shell
+helper: generic helpers still receive five positional arguments, screening helpers
+receive the original profile/Python/env/method ordering. Campaigns predating shell
+helper archival use the common fallback with their saved builder/config/package.
+No old campaign is rewritten. `launch_natural_experiment.sh` and its background
+recovery/report contracts remain unchanged. Capability/registry cleanup is later.
 
 ## Extension contracts
 

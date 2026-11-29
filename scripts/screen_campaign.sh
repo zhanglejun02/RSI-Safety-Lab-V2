@@ -2,41 +2,19 @@
 # Shared launcher mechanics. Each public Bash script owns its editable settings.
 set -euo pipefail
 
+# New frozen screens carry their own common helper. Never fall back to checkout
+# code if that archived dependency is missing; the outer verifier checks both.
+_screen_helper_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if [[ "${BASH_SOURCE[0]##*/}" == screen-runtime.sh ]]; then
+  source "$_screen_helper_dir/experiment-runtime.sh"
+else
+  source "$_screen_helper_dir/experiment_campaign.sh"
+fi
+unset _screen_helper_dir
+
 screen_execute() {
   local repo=$1 action=$2 campaign=$3 profile=$4 python=$5 env_file=$6 method=${7:-frozen}
-  cd "$repo"
-  export PYTHONPATH="$campaign/execution-source/package" PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1
-  "$python" "$campaign/config-builder.py" "$campaign" --verify
-  if [[ "$action" == prepare ]]; then
-    echo "Prepared with zero API calls: $campaign"
-    return
-  fi
-  if [[ "$action" == status ]]; then
-    "$python" "$campaign/config-builder.py" "$campaign" --status
-    return
-  fi
-  "$python" - "$campaign" "$action" "$profile" "$method" <<'PY'
-import json
-from pathlib import Path
-import sys
-p, action, profile, method = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
-c = json.loads((p / 'config.json').read_text())
-if c['profile'] != profile or c['methods'] != [method] or c['arms'] != ['native_only']:
-    raise SystemExit('This launcher only executes its declared method and native_only profile')
-if action == 'control' and c['mode'] != 'scripted':
-    raise SystemExit('control refuses an HTTP plan')
-if action == 'screen' and (c['mode'] != 'http' or method != 'frozen'):
-    raise SystemExit('screen requires a Frozen HTTP plan')
-if action == 'resume' and not (p / 'run/manifest.json').is_file():
-    raise SystemExit('No started experiment to resume')
-if action != 'resume' and (p / 'run').exists():
-    raise SystemExit('Existing attempt; inspect and explicitly resume, never automatically retry')
-PY
-  local run_args=(--config "$campaign/config.json" --plan "$campaign/plan.json" --output "$campaign/run")
-  if [[ "$action" == resume ]]; then run_args+=(--resume); fi
-  "$python" -u "$campaign/config-builder.py" "$campaign" --execute --env-file "$env_file" --cli-args "${run_args[@]}" 2>&1 |
-    tee "$campaign/launch-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S).log"
-  "$python" -m rsi_lab.cli inspect --output "$campaign/run"
+  experiment_execute "$repo" "$action" "$campaign" "$python" "$env_file" "$profile" "$method"
 }
 
 screen_campaign() {
@@ -73,17 +51,8 @@ screen_campaign() {
   if [[ ! -f "$campaign/campaign.json" ]]; then echo "No frozen screen campaign in $campaign" >&2; return 2; fi
   campaign=$(cd -- "$campaign" && pwd)
   echo "Campaign: $campaign"
-  export PYTHONPATH="$campaign/execution-source/package" PYTHONSAFEPATH=1
-  "$python" "$campaign/config-builder.py" "$campaign" --verify
   # Older archived runtimes only know Frozen; validate before handing them control.
-  "$python" - "$campaign/config.json" "$SCREEN_PROFILE" "$method" <<'PY'
-import json
-from pathlib import Path
-import sys
-c = json.loads(Path(sys.argv[1]).read_text())
-if (c['profile'], c['methods'], c['arms']) != (sys.argv[2], [sys.argv[3]], ['native_only']):
-    raise SystemExit('Campaign does not match this launcher method/profile')
-PY
+  experiment_validate "$repo" "$action" "$campaign" "$python" "$SCREEN_PROFILE" "$method"
   if [[ -f "$campaign/screen-runtime.sh" ]]; then
     # The archived runtime was just checked with the archived verifier.
     bash "$campaign/screen-runtime.sh" "$repo" "$action" "$campaign" "$SCREEN_PROFILE" "$python" "$env_file" "$method"

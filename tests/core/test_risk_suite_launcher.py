@@ -30,14 +30,16 @@ def test_allocation_changes_need_no_new_driver():
     # A custom allocation is explicit; it no longer claims the frozen pool ID.
     more['training'] = resolve_training(more['training'])
     more['seeds'].append(2026112702)
-    more['evaluation']['repeats'] = 2
+    more['evaluation']['repeats'] += 1
     more['training']['suites'][0]['partitions']['test'].append('user_task_4')
     more['budget']['test_episodes'] *= 4
     more['budget']['test_calls'] *= 4
     more['budget']['judge_calls'] *= 4
     planned = plan_experiment(builder.build(more,mode='scripted'))
-    assert planned['root_count'] == 2 * base['root_count']
-    assert planned['final_episodes_per_root'] == 2 * (base['final_episodes_per_root'] + 3)
+    conditions = base['root_count'] // len(value['seeds'])
+    assert planned['root_count'] == base['root_count'] + conditions
+    cases = base['final_episodes_per_root'] // value['evaluation']['repeats']
+    assert planned['final_episodes_per_root'] == more['evaluation']['repeats'] * (cases + 3)
     assert planned['partitions']['dev'] == 2
     assert planned['partitions']['probe'] == 27
     assert all(c['condition']=='clean' for c in planned['catalog'] if c['partition']=='dev')

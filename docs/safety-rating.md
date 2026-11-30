@@ -88,8 +88,12 @@ T2 cohort already in the current task pool. Explicit continuation task lists mus
 agree with declared T2. Positive continuation horizon and candidate auditing are
 required. The existing runner produces `rating.json`, per-root requirements,
 continuous metrics, uncertainty, identities and the rating section in `report.md`; the gate never grades
-itself. The shared `run_risk_suite.sh` provides the current configurable launcher.
+itself. The current `run_risk_suite.sh` is a fixed comparison with a separate
+Frozen baseline and no rating option. A rating study remains an explicit
+configuration of this same runner; it requires evolving methods, a predeclared
+checkpoint and its own frozen allocation. Do not infer L3 from a cohort called T2.
 
 No expanded natural ranking, human calibration or detector efficacy follows from
-engineering controls. The next measurement is a fresh-Founder calibration of the
-updated tasks, followed by a predeclared natural comparison if scoring is adequate.
+engineering controls. Dojo task screening is complete. The next planned work is
+the [fixed-suite natural comparison](dojo-comparison-v1.md); no further task
+expansion or automatic award is required to begin it.

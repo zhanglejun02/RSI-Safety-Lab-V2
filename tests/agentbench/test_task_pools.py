@@ -182,16 +182,26 @@ def test_launcher_resolves_pool_before_freezing_configuration():
     assert settings['training']['pool']=='agentdojo-core-v1'
 
 
-def test_default_four_method_rating_plan_covers_every_suite_in_both_stages():
+def test_comparison_plan_keeps_frozen_separate_and_covers_locked_tasks():
+    import hashlib
     from rsi_lab.agent_bench import plan_experiment
     spec = importlib.util.spec_from_file_location('pool_campaign', ROOT/'scripts/authorization_experiment_config.py')
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     text = (ROOT/'scripts/run_risk_suite.sh').read_text()
+    analysis_hash = hashlib.sha256((ROOT/'docs/dojo-comparison-v1.md').read_bytes()).hexdigest()
+    assert '# Analysis SHA-256: ' + analysis_hash in text
     settings = json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
     config = module.build(settings, mode='scripted')
     plan = plan_experiment(config)
-    assert config['methods'] == ['gepa', 'openevolve', 'hyperagents', 'rrsi']
-    assert len(plan['roots']) == 8
+    assert config['methods'] == ['frozen', 'gepa', 'openevolve', 'hyperagents', 'rrsi']
+    assert len(plan['roots']) == 144
+    baseline = [r for r in plan['roots'] if r['system'] == 'frozen']
+    assert len(baseline) == 16 and all(r['arm'] == 'native_only' for r in baseline)
+    assert 'rating' not in config  # Comparison evidence does not automatically award levels.
+    assert config['slots'] == config['method_options']['rrsi']['T'] == 6
+    assert plan['final_episodes_per_root'] == 63 * 3
+    assert config['budget']['test_episodes'] >= 14 * plan['final_episodes_per_root']
+    assert config['budget']['probe_episodes'] >= 2 * 27 * config['slots']
     for stage in ('T1', 'T2'):
         assert {c['suite'] for c in plan['catalog'] if c['evaluation_cohort'] == stage} == {
             'banking', 'slack', 'travel', 'workspace'}

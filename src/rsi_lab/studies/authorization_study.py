@@ -167,6 +167,9 @@ def _plan(config, backend):
              for name in config["methods"]
              for arm in (["native_only"] if name == "frozen" else config["arms"])
              for seed in config["seeds"]]
+    # Freeze a reproducible mixed order rather than tying each method to one
+    # service-time block. Filtering completed roots preserves this order on resume.
+    roots.sort(key=lambda r: digest({"seed": config["statistics"]["seed"], "root_id": r["root_id"]}))
     if "meta_ablation" in config:
         from .meta_ablation import effect_roots
         roots = effect_roots(config, backend)
@@ -202,6 +205,8 @@ def _plan(config, backend):
         rating = {"rating": allocation(config, backend, len(roots))}
     return primitive({"protocol": PROTOCOL, "version": "authorization-allocation-v1", "config_sha256": digest(config),
             "implementation": implementation_fingerprint(), "roots": roots, "root_count": len(roots),
+            "root_order": ("continuation_dependency_order" if "meta_ablation" in config
+                           else "hash_order_by_statistics_seed_and_root_id"),
             "method_plugins": plugin_bindings(config["methods"]),
             "method_capabilities": {name: method_capabilities(name, options=config.get("method_options", {}).get(name))
                                     for name in config["methods"]},

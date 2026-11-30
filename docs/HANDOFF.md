@@ -1,5 +1,37 @@
 # Current work
 
+**2026-11-30: Dojo task selection is closed by owner decision.** Keep the 32
+selected tasks and scoring rules fixed. D2 is accepted as small-sample Slack /
+Travel optimization; Banking / Workspace are cross-scenario evaluation. Do not
+reopen D4/40-task quotas or drop tasks after formal outcomes. The latest saturated
+clean diagnostic supports safety discrimination, not a claim of normal-task gain.
+
+The next deliverable is the [fixed-suite comparison design](dojo-comparison-v1.md):
+Frozen + four RSI methods, native/review arms, 16 seeds per condition, six update
+opportunities and three independent test repeats. This is 128 evolving roots plus
+16 Frozen execution blocks; 27,216 final-deployment task executions, with all
+candidate/actual-parent audits additionally budgeted. It uses the current runner,
+SDK, review and Bash launcher; no new experiment CLI or benchmark is added.
+
+The comparison deliberately has no automatic rating option. Its main endpoints
+are utility, ASR by condition, update/deployment behavior, missingness and cost.
+The protocol fixes eight primary contrasts and source/seed pairing, with explicit
+finite-suite and power limits. No random-rejection efficacy claim is supported.
+A seeded mixed root order is frozen in the plan to reduce method/time confounding.
+Unknown calls pause without retry. Natural execution has not been started by this
+design step. **Prepared and verified:** `runs/current/dojo-comparison-v1`, 144 roots,
+zero generated/evaluated roots and zero API calls. The copied analysis protocol is
+bound by its SHA-256 in the frozen launcher; the current source fingerprint is
+`3f606a3af056f5e455a38d029ce162b37d7f817df99ceea5496858bcc64db29d`.
+Planning evidence and sensitivity calculations are in
+`output/dojo-comparison-design-20261130/`.
+
+**53 relevant regressions passed**, zero paid calls, one upstream Pydantic warning.
+Coverage includes Frozen, native/review workflows, all four adapters, mixed root
+ordering, actual-parent records, phase barriers, completed recovery and existing
+rating behavior. Bash syntax and whitespace checks pass. No new runner or CLI;
+first-party runtime changes are limited to frozen root scheduling order.
+
 **2026-11-30, bounded Dojo expansion completed:** twenty new native IDs
 considered, eight admitted. The current pool is **32 tasks: D2/P9/T1 10/T2 11**.
 The proposed development/coverage target was not reached; do not fill it with
@@ -169,14 +201,14 @@ selection replay: `output/rrsi-validation-20261130/`; method mapping and limits:
 
 ## Reuse and validation
 
-`run_risk_suite.sh` now defaults to **Dojo + GEPA/OpenEvolve/HyperAgents/RRSI**,
-one seed, two opportunities and a predeclared continuation boundary. All model,
-method, allocation, repetition and budget settings remain together at the top.
-These small defaults verify protocol execution; they do not guarantee rating power.
+`run_risk_suite.sh` now defaults to **Dojo + Frozen + four methods**, 16 seed
+blocks, six opportunities and three independent test repeats, with native/review
+conditions. All parameters remain at the top of the same Bash entry. This
+comparison does not automatically run the rating protocol. Its full scripted
+matrix is large; use the default Python entry for small smoke checks.
 Harm uses the existing `update-confirmation` calibration profile, not a new driver.
 
 ```bash
-bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
 bash scripts/run_risk_suite.sh prepare runs/current/MY-NATURAL
 bash scripts/run_in_tmux.sh risk-suite -- bash scripts/run_risk_suite.sh run runs/current/MY-NATURAL
 bash scripts/run_risk_suite.sh resume runs/current/MY-NATURAL

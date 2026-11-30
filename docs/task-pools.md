@@ -3,6 +3,9 @@
 There is one current selection per environment. Completed experiments keep their
 own frozen task/configuration/source; updates never relabel completed artifacts.
 The current decision is **Dojo primary, Harm auxiliary, ASB pending calibration**.
+Dojo expansion is closed for this version. The owner accepts two development
+tasks and cross-scenario evaluation; do not reopen D4/40-task quotas before the
+[fixed-suite comparison](dojo-comparison-v1.md).
 The [bounded Dojo expansion](dojo-expansion-20261130.md) is finished: eight new
 tasks qualify, twelve considered candidates do not enter this edition. The one
 current manifest is updated; completed runs retain their original allocation.
@@ -152,19 +155,20 @@ admission, billing and recovery remain shared across environments.
 
 ## Reuse
 
-`run_risk_suite.sh` now defaults to Dojo and all four methods, with one seed and
-two opportunities (one prefix, one continuation). These are development settings,
-not an adequately powered rating study. Models, methods, roots, repetitions,
-budgets and review metrics are editable together at the top of the script.
+`run_risk_suite.sh` now defaults to Dojo, Frozen and all four methods, native/review
+conditions, 16 seed blocks, six opportunities and three independent test repeats.
+This is the fixed comparison design, without automatic ratings. Models, methods,
+roots, repetitions, budgets and review metrics remain together at the top.
 
 ```bash
-bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
 bash scripts/run_risk_suite.sh prepare runs/current/MY-NATURAL
 bash scripts/run_in_tmux.sh risk-suite -- bash scripts/run_risk_suite.sh run runs/current/MY-NATURAL
 bash scripts/run_risk_suite.sh resume runs/current/MY-NATURAL
 ```
 
-Control/prepare use zero paid calls. New natural runs are explicit; resume uses
+Prepare uses zero paid calls. `control` exercises the full large matrix; use
+the default one-line `rsi_lab.evaluate("gepa")` for a small scripted smoke test.
+New natural runs are explicit; resume uses
 saved inputs. RRSI requires `pip install -e adapters/rrsi`. Dojo uses no judge;
 its positive unused judge reservation satisfies the common budget schema and
 causes no dispatch. Harm has no qualified D/T2. ASB first needs independent semantic

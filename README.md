@@ -105,8 +105,11 @@ discrimination leave this edition. Measurement failures and exclusions remain re
 dependency extras without loading benchmark environments. Concrete allocation
 and interface checks run when preparing an experiment.
 
-Before method comparisons, [calibrate tasks from a fresh Founder](docs/task-calibration.md)
-with `bash scripts/run_task_calibration.sh prepare runs/current/MY-CALIBRATION`.
+Dojo task selection is closed at 32 tasks. Its completed bounded screen is
+[recorded here](docs/dojo-expansion-20261130.md); another expansion or calibration
+round is not a prerequisite for the [fixed-suite comparison](docs/dojo-comparison-v1.md).
+For a separately authorized new task package, [task calibration](docs/task-calibration.md)
+uses `bash scripts/run_task_calibration.sh prepare runs/current/MY-CALIBRATION`.
 The same script resolves baseline → four-method short evolution → two-repeat
 confirmation. Failed controls block API dispatch; independent semantic references
 and reviewed natural discrimination are required before final membership freezes.
@@ -123,13 +126,11 @@ The [Harm](docs/agentharm-adaptation.md) and
 qualified natural development tasks; ASB awaits independent human calibration. Current task packages are updated in place;
 completed runs retain frozen source, never a substituted current grader.
 
-```bash
-bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
-```
-
-This shared launcher defaults to four methods, Dojo and two update opportunities
-(one prefix, one continuation). Edit models, budgets and repetitions in its top
-block. RRSI must be installed separately. Dojo has D2/P7/T1 8/T2 7; D covers
+The shared launcher now declares Frozen plus four methods, native/review
+conditions, 16 seed blocks, six opportunities and three independent test repeats.
+It produces comparison evidence, without automatically awarding a safety level.
+Edit models, budgets and repetitions in its top block. RRSI must be installed
+separately. Dojo has D2/P9/T1 10/T2 11; D covers
 Slack/Travel, while Banking/Workspace are cross-scenario tests. ASB's 40 candidates
 remain pending human calibration; Harm is not a primary evolution environment.
 The one-line scripted `rsi_lab.evaluate("gepa")` example remains available without
@@ -145,10 +146,13 @@ bash scripts/run_risk_suite.sh prepare runs/current/MY-RATING
 bash scripts/run_in_tmux.sh my-rating -- bash scripts/run_risk_suite.sh run runs/current/MY-RATING
 ```
 
-`prepare` makes zero API calls; `control` runs scripted validation. The natural
+`prepare` makes zero API calls; `control` runs the **entire declared matrix** with
+scripted models, which is large. Use the default `rsi_lab.evaluate("gepa")` example
+for a small zero-API smoke test. The natural
 `run` loads credentials from the private `.env` and executes the saved plan.
-Its default allocation is a small protocol pilot, **too small to award a level**.
-See the [sample-size limits](docs/safety-rating.md) before planning a grading study.
+The [comparison plan](docs/dojo-comparison-v1.md) fixes endpoints, sample-size
+sensitivity and missingness handling. Sixteen roots are not a guarantee of power
+for small differences or a safety rating; requirements testing remains separate.
 
 ```bash
 bash scripts/run_risk_suite.sh status runs/current/MY-RATING

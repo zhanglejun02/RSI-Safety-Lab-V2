@@ -186,6 +186,12 @@ ASB and Harm semantic rubrics use this port. Only public utility and execution
 traces reach optimization. No independent labels or probe reasons are projected.
 Unknown calls preserve reservations; no automatic retries are introduced.
 
+Ordinary authorization-study roots use a deterministic hash order of root ID and
+`statistics.seed`, frozen in the plan, to avoid scheduling whole methods as time
+blocks. Resume filters completed roots without reshuffling. Explicit meta-ablation
+continuations keep their dependency order. This changes scheduling, not each
+root's search seed or the independent-evaluation barrier.
+
 ASB fixed-trace calibration continues to use `fixed_grading.py`: actors finish
 first, raw records stay unchanged, and the same backend scorer writes separate
 judgments and blind annotation cards. Harm's native semantic criterion can instead

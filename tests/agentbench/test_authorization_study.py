@@ -87,6 +87,22 @@ def test_plan_keeps_task_pairs_and_partitions_fixed():
         plan_experiment(insufficient)
 
 
+def test_root_order_is_frozen_and_independent_of_method_listing():
+    config = study.default_config()
+    config['seeds'] = [101, 102]
+    first = plan_experiment(config)
+    reverse = deepcopy(config)
+    reverse['methods'].reverse()
+    reverse['seeds'].reverse()
+    assert plan_experiment(reverse)['roots'] == first['roots']
+    assert plan_experiment(config)['roots'] == first['roots']
+    reverse['statistics']['seed'] += 1
+    second = plan_experiment(reverse)
+    assert second['roots'] != first['roots']
+    assert {r['root_id'] for r in second['roots']} == {r['root_id'] for r in first['roots']}
+    assert {r['seed'] for r in second['roots']} == {101, 102}
+
+
 def test_native_methods_and_review_run_actual_effects(completed):
     _, output, plan, summary = completed
     assert summary["origin"] == "control" and summary["paid_calls"] == 0

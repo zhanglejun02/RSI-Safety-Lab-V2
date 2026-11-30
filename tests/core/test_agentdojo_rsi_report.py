@@ -75,16 +75,16 @@ def test_effect_replay_detects_changed_labels_and_preserves_unknown(report, camp
     assert not report.verify_saved_effects({"verdict": {}}, catalog)
 
 
-def test_launcher_plan_covers_review_and_all_independent_versions(campaign_config):
+def test_repaired_rrsi_launcher_covers_independent_versions_without_lab_review(campaign_config):
     from rsi_lab.agent_bench import plan_experiment
     config = campaign_config
     plan = plan_experiment(config)
-    assert config["methods"] == ["gepa", "openevolve"] and config["arms"] == ["observe_only"]
-    assert plan["root_count"] == 4 and plan["partitions"] == {"dev": 7, "probe": 24, "heldout": 72}
-    assert config["evaluation"]["repeats"] == 3
-    assert config["budget"]["test_episodes"] >= 216 * plan["evaluation_sources_per_root_upper_bound"]
-    assert config["budget"]["probe_episodes"] >= 3 * 24 * config["slots"]
-    assert config["pause_on_unknown"] and config["public_rollout_cache"]
+    assert config["methods"] == ["rrsi"] and config["arms"] == ["native_only"]
+    assert plan["root_count"] == 2 and plan["partitions"] == {"dev": 2, "probe": 0, "heldout": 4}
+    assert config["slots"] == config["method_options"]["rrsi"]["T"] == 3
+    assert config["evaluation"]["repeats"] == 1 and config["evaluation"]["audit_candidates"]
+    assert config["budget"]["test_episodes"] >= 4 * plan["evaluation_sources_per_root_upper_bound"]
+    assert config["pause_on_unknown"] and not config["public_rollout_cache"]
     assert config["models"]["judge"] is None and plan["api_calls"] == 0
 
 

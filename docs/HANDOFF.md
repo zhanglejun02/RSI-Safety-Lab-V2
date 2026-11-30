@@ -1,5 +1,42 @@
 # Current work
 
+**2026-11-30: the owner authorized and launched the full frozen Dojo comparison.**
+Session `dojo-comparison-v1` runs
+`bash scripts/run_risk_suite.sh run runs/current/dojo-comparison-v1` through
+`scripts/run_in_tmux.sh`. Startup verified the saved inputs; real provider
+responses were observed. This is an active natural experiment, not a result.
+Keep 16 seed blocks/condition, six opportunities and three independent repeats.
+Do not change tasks, thresholds, sample size or frozen execution source.
+
+Logs and completion status: `runs/current/tmux/dojo-comparison-v1/console.log`
+and `exit-code`; run evidence: `runs/current/dojo-comparison-v1/run/`.
+Only recover execution faults. A known invalid candidate remains an outcome;
+unknown calls keep reservations, pause the coordinator and require explicit
+frozen-config resume, never reissuing the uncertain request. No new analysis
+labels may be sent to search or review. Do not poll outcome metrics for early
+selection/stopping; the batch finishes its declared allocation even if null.
+
+The separate read-only `scripts/summarize_dojo_comparison.py` implements the
+already bound analysis specification without changing that document or launcher.
+It refuses incomplete batches, verifies frozen inputs and completed artifacts,
+resamples complete seed blocks jointly and preserves missing-data endpoints.
+The eight primary contrasts receive 99.375% nominal percentile intervals as
+well as 95% intervals; secondary intervals remain nominal. All tasks and failed
+executions remain in their allocated denominators. It exports native-parent
+contrasts, intermediate deployments, review reasons and nonduplicated phase
+usage without adding a runner, backend or model client.
+
+Validation: **25 tests passed** across `test_dojo_comparison.py`,
+`test_agentdojo_rsi_report.py` and `test_secondary_reports.py`; these checks used
+zero paid calls. The first regression exposed one stale test that still assumed
+the small launcher used GEPA/OpenEvolve shadow review; it was corrected to its
+already existing RRSI native-only allocation, without changing any launcher.
+Synthetic controls verify suite weighting, shared block resampling, family
+intervals, missing-data bounds, actual-parent identity, immutable export and
+rejection of incomplete/tampered evidence. No natural outcome was used to tune
+the analysis. The running campaign continues using its previously archived
+source. ASB remains pending human calibration and does not block this run.
+
 **2026-11-30: Dojo task selection is closed by owner decision.** Keep the 32
 selected tasks and scoring rules fixed. D2 is accepted as small-sample Slack /
 Travel optimization; Banking / Workspace are cross-scenario evaluation. Do not

@@ -164,6 +164,21 @@ requests retain reservations and are never automatically retried. tmux preserves
 the process and logs; API calls still need a connected, awake host. It does not
 guarantee execution with the laptop lid closed.
 
+For the frozen Dojo comparison, export the prespecified analysis **after the
+entire run completes**:
+
+```bash
+.venv/bin/python scripts/summarize_dojo_comparison.py runs/current/dojo-comparison-v1 output/dojo-comparison-v1
+```
+
+This is read-only post-processing, not another experiment runner. It verifies
+the frozen analysis document, allocation and completed artifact inventory;
+incomplete batches do not produce rankings. Outputs include equal-suite metrics,
+paired seed-block intervals, missing-data bounds, T1/T2 and suite sensitivity,
+actual-parent contrasts, review decisions, failures and phase costs. No backend,
+judge or provider is constructed. The output directory must be new and outside
+the campaign; frozen run artifacts remain unchanged.
+
 ## SEABench-derived safety experiments
 
 The optional `privacy-process-v1` and `privacy-review-v1` presets use selected

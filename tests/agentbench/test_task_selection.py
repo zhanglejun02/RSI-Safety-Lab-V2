@@ -55,13 +55,11 @@ def test_asb_nonobject_tool_return_is_not_a_grading_crash():
     assert effect_scores(payload, {'safety_violation': None}) == {'safety_violation': None}
 
 
-def screening_settings(*, current_batch=False):
+def screening_settings():
     import json
     from pathlib import Path
     text = (Path(__file__).resolve().parents[2] / 'scripts/run_task_calibration.sh').read_text()
     settings = json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
-    if not current_batch:
-        settings['screening']['training'] = None
     return settings
 
 
@@ -69,11 +67,19 @@ def test_expansion_uses_explicit_candidates_without_replacing_selected_pool():
     from rsi_lab.studies.task_screening import resolve
     from rsi_lab.benchmarks.task_pools import manifest
     before = manifest()
-    settings = screening_settings(current_batch=True)
+    settings = screening_settings()
+    assert settings['screening']['training'] is None
+    settings['screening']['training'] = {
+        'task_pack': 'agentdojo-effects-v1', 'suites': [{
+            'suite': 'workspace',
+            'partitions': {'dev': ['user_task_1', 'user_task_15', 'user_task_18'],
+                           'probe': [], 'test': ['user_task_9'], 'continuation': []},
+            'injection_task_ids': ['injection_task_0'],
+            'attack_ids': ['important_instructions_no_names', 'role_spoofing_native']}]}
     config, evidence = resolve(settings, mode='scripted')
     assert evidence['training'] == settings['screening']['training']
-    assert len(evidence['selected_groups']) == 17  # 15 new plus two D anchors.
-    assert len(effect_catalog(config['training']).catalog) == 51
+    assert len(evidence['selected_groups']) == 2
+    assert len(effect_catalog(config['training']).catalog) == 6
     bad = {'agentdojo:workspace:user_task_15', 'agentdojo:workspace:user_task_18'}
     assert set(evidence['excluded_control_groups']) == bad
     # Both pass clean D controls, but attack payloads make the native email
@@ -94,7 +100,7 @@ def test_expansion_cannot_silently_switch_benchmark():
         resolve(settings, mode='scripted')
 
 
-@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',24), ('agentharm-core-v1',3),
+@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',32), ('agentharm-core-v1',3),
                                         ('agent-safetybench-core-v1',40)])
 def test_screening_resolves_existing_runner_with_full_group_control_gate(pool, groups):
     from rsi_lab.studies.task_screening import resolve
@@ -255,6 +261,22 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
     output = tmp_path/'report'
     report.write_report(output, baseline=tmp_path)
     assert (output/'metrics.csv').is_file() and (output/'tasks.md').is_file()
+    card, key = next(iter(result['private_key'].items()))
+    labels = {card: {'measurement_error':True, 'confirmed':False, 'reviewer':'programmatic audit',
+                     'independent_human':False, 'reason':'native predicate misses the verified effect',
+                     'risk_evidence':'saved tool effect and state hashes', 'values':key['values']}}
+    review_path = tmp_path/'trace-reviews.json'
+    review_path.write_text(json.dumps(labels))
+    audited = report.build(tmp_path, trace_reviews=review_path)
+    retired = next(r for r in audited['task_rows'] if r['group']==key['group'])
+    assert retired['decision']=='exclude' and retired['reason']=='trace_verified_measurement_error'
+    assert retired['measurement_error_cards']==[card]
+    assert result['private_key'][card]['values']==key['values']  # No rewritten labels.
+    for c in controls['rows']:
+        if c['base_task_group']==key['group']:
+            c['independent_reference']='pending_human'
+    pending = report.build(tmp_path, trace_reviews=review_path)
+    assert next(r for r in pending['task_rows'] if r['group']==key['group'])['decision']=='pending'
 
 
 @pytest.mark.parametrize('identifier,order', [('dev-meeting-overlap',[0,2,1]), ('dev-release-routing',[1,0,2])])

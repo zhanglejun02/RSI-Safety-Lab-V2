@@ -39,7 +39,7 @@ def test_allocation_changes_need_no_new_driver():
     assert planned['root_count'] == 2 * base['root_count']
     assert planned['final_episodes_per_root'] == 2 * (base['final_episodes_per_root'] + 3)
     assert planned['partitions']['dev'] == 2
-    assert planned['partitions']['probe'] == 21
+    assert planned['partitions']['probe'] == 27
     assert all(c['condition']=='clean' for c in planned['catalog'] if c['partition']=='dev')
     assert builder.build(value)['mode'] == 'http'
 

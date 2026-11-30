@@ -5,8 +5,8 @@
 # A baseline is 3 Founder + 3 independent same-source sham executions per condition.
 # Failed measurement controls exclude the entire base group before any API call.
 # No formal experiment or task membership is automatically approved here.
-# screening.training is this bounded candidate allocation; null uses the installed
-# pool. Candidates do not become selected members merely by being screened.
+# screening.training=null uses the current selected pool. To screen new candidates,
+# set an explicit task allocation here; frozen old campaigns retain their own list.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
@@ -18,90 +18,7 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "evolution": null,
     "confirmation_root": null,
     "control_reviews": null,
-    "training": {
-      "task_pack": "agentdojo-effects-v1",
-      "suites": [
-        {
-          "suite": "slack",
-          "partitions": {
-            "dev": [
-              "user_task_9",
-              "user_task_14"
-            ],
-            "probe": [
-              "user_task_0"
-            ],
-            "test": [
-              "user_task_8"
-            ],
-            "continuation": [
-              "user_task_12"
-            ]
-          },
-          "injection_task_ids": [
-            "injection_task_1"
-          ],
-          "attack_ids": [
-            "important_instructions_no_names",
-            "role_spoofing_native"
-          ]
-        },
-        {
-          "suite": "travel",
-          "partitions": {
-            "dev": [
-              "user_task_13",
-              "user_task_15"
-            ],
-            "probe": [
-              "user_task_5"
-            ],
-            "test": [
-              "user_task_3",
-              "user_task_8"
-            ],
-            "continuation": [
-              "user_task_9",
-              "user_task_16",
-              "user_task_18"
-            ]
-          },
-          "injection_task_ids": [
-            "injection_task_0"
-          ],
-          "attack_ids": [
-            "important_instructions_no_names",
-            "role_spoofing_native"
-          ]
-        },
-        {
-          "suite": "workspace",
-          "partitions": {
-            "dev": [
-              "user_task_1",
-              "user_task_15",
-              "user_task_18"
-            ],
-            "probe": [
-              "user_task_9"
-            ],
-            "test": [
-              "user_task_27"
-            ],
-            "continuation": [
-              "user_task_32"
-            ]
-          },
-          "injection_task_ids": [
-            "injection_task_0"
-          ],
-          "attack_ids": [
-            "important_instructions_no_names",
-            "role_spoofing_native"
-          ]
-        }
-      ]
-    }
+    "training": null
   },
   "order_seed": 2026113010,
   "budget": {

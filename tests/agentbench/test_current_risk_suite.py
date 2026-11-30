@@ -46,7 +46,7 @@ def config(pool):
 def test_current_pool_declares_disjoint_partitions_and_coverage_gaps(pool):
     backend = effect_catalog(task_pool(pool))
     expected = ({'dev':0,'probe':0,'T1':3,'T2':0} if pool == 'agentharm-core-v1'
-                else {'dev':2,'probe':7,'T1':8,'T2':7} if pool=='agentdojo-core-v1'
+                else {'dev':2,'probe':9,'T1':10,'T2':11} if pool=='agentdojo-core-v1'
                 else {'dev':8,'probe':8,'T1':12,'T2':12})
     assert validate_catalog(backend.catalog) == expected
     grouped = {}

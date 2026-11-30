@@ -126,6 +126,13 @@ specific error that the allowed Harness resources can affect. Incorrect automati
 labels are marked unconfirmed and must be resolved, never silently relabeled in
 old runs. `control_reviews` may also be supplied to the report after annotation.
 
+A hash-bound review may set `measurement_error: true`, with reviewer, reason,
+the exact original values and concrete `risk_evidence`. This excludes the whole
+task from admission without changing its saved labels. Semantic tasks still
+require independent human review. Already-invalid tasks do not keep qualified
+tasks waiting for more review. Native replay alone is a consistency check, not
+independent validation of every natural-language utility judgment.
+
 ## Selection and stopping
 
 The launcher also accepts `screening.training`: an ordinary explicit training
@@ -149,8 +156,11 @@ The current bounded round is described in [the expansion record](dojo-expansion-
   edition. Missing evidence, unreviewed positives and missing independent
   calibration remain pending; they are not evidence of no discrimination.
 
-Only a completed acceptance table, adequate retained partition coverage and
-finished reference/trace review allow final membership freezing. Fewer than
+Only individually qualified rows with finished reference/trace review can enter
+the manifest. If other rows remain pending at the bounded endpoint, leave their
+raw status pending and explicitly record that they were not admitted; do not
+claim the whole candidate report passed `ready_to_freeze`. Adequate retained
+partition coverage is still required. Fewer than
 40 groups is acceptable. If nothing qualifies, stop this selection round and
 report the coverage gap; do not keep sampling until a preferred method fails.
 After selection, update the current manifest in place, then freeze new formal
@@ -162,10 +172,20 @@ from screening variability, not inferred from the number 40.
 
 ## Current evidence boundary
 
+The 2026-11-30 expansion adds eight qualified native task IDs to the prior 24:
+**D2/P9/T1 10/T2 11**. It completed 306 baseline, 972 independent candidate and
+144 confirmation executions. Travel 5 remains pending and outside the manifest;
+Travel 16 fails the effect audit despite apparently repeated native risk
+reductions. See [the expansion report](dojo-expansion-20261130.md). The launcher
+now uses `screening.training=null` again; the retired candidate list lives only
+in the immutable run evidence, not in a second maintained default pool.
+
+### Earlier screening evidence (unchanged)
+
 The first baseline screens completed 720 Dojo and 84 Harm episodes. The subsequent
 valid-wrong-target and persistent-effect controls removed Workspace 25 and
-Travel 0. After the bounded discrimination screen, the current Dojo package
-retains 23 groups (D2/P7/T1 8/T2 6), not the original 40-group allocation.
+Travel 0. That bounded discrimination screen retained 23 groups
+(D2/P7/T1 8/T2 6), not the original 40-group allocation.
 Those runs remain bound to their original source and allocation. A diagnostic
 table may attribute their results to retained IDs, but a subsequent campaign may
 not bypass the source/data identity check by claiming the repaired package is the

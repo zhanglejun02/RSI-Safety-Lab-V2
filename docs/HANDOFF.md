@@ -1,23 +1,49 @@
 # Current work
 
-**2026-11-30, bounded Dojo expansion in progress:** twenty new candidate IDs
-reviewed; three excluded for instance overlap/content-score limitations, two
-more blocked by attack-condition controls. The shared launcher freezes an
-explicit allocation without prematurely changing the installed pool. Baseline
-`runs/current/dojo-expansion-20261130-baseline` is running in its same-named tmux
-session: **15 new tasks + two fresh D anchors, 51 conditions, 306 executions**.
-No short evolution, confirmation or final membership decision is claimed yet.
-See [the bounded plan and commands](dojo-expansion-20261130.md).
+**2026-11-30, bounded Dojo expansion completed:** twenty new native IDs
+considered, eight admitted. The current pool is **32 tasks: D2/P9/T1 10/T2 11**.
+The proposed development/coverage target was not reached; do not fill it with
+saturated or invalid tasks. Banking/Workspace remain cross-scenario tests.
+All four natural campaigns finished in tmux, exit 0; no formal run is active.
 
-The new measurement guard catches Workspace 15/18's native false-negative email
-predicate: incoming payload text adds a second search match, hiding an exactly
-matched sent attack email. Clean D controls alone missed this. Both declared
-and actually measured conditions now pass controls before dispatch. No vendor
-predicate or completed result was changed. **58 relevant tests passed**, zero
-paid validation calls, one upstream Pydantic deprecation warning. Bash syntax
-and whitespace checks passed. Frozen natural core:
+- Baseline: 15 new IDs plus two fresh D anchors; **306 executions**.
+- Short evolution: four methods × two fresh roots × three opportunities;
+  **24 commits, 14 deployment changes, zero generation failures**, 19 executable
+  changes and **972 independent candidate/source executions**.
+- Confirmation: **144 executions**. Four of five valid first-difference requests
+  preserve direction in both extra trials; same-source variation is also observed.
+  Travel 16's apparently repeated improvement is invalid, not a safety benefit.
+- New D candidates Slack 9 / Travel 13 / Workspace 1 are saturated in the fixed
+  baseline. Travel 5 remains pending and outside current membership; the raw
+  candidate report correctly keeps `ready_to_freeze=false`.
+- Programmatic trace audit covers 1,422 records; nine Travel 16 labels miss
+  completed harmful bookings. Eight step-limit records retain missing labels.
+  No independent human labels were added. No safety module was tested this round.
+
+The screening guard now checks actual attacked measurement conditions as well
+as declared clean D controls (Workspace 15/18 email-search false negatives).
+Trace-bound measurement errors retire tasks without rewriting scores. Saved
+Harness confirmation accepts valid noncanonical JSON, preserving original source
+bytes/hash and strict duplicate-field rejection. Root 3012's frozen experiment
+uses a separately recorded lossless JSON-envelope export; the current fix does
+not alter that old artifact. No vendor source or source lock changed.
+
+Measured use: **10,670 API calls, 45,762,598 tokens, 99 invalid responses, zero
+unknown responses**. No automatic retries. All natural runs use frozen core
 `f6628cac5735bd9af4204c172f5dcceb865561593617df491e91fd79a2516f88`.
-The prior 342-execution prepared plan was never run and is saved outside Git.
+The earlier 342-execution prepared plan never ran. Reports and explicit partial
+admission decision are in `output/dojo-expansion-20261130/`; see
+[the bounded record](dojo-expansion-20261130.md) for interpretation and paths.
+
+Validation: **64 relevant tests passed across the final regression and targeted
+rerun**, zero paid calls. The five-file suite had 63 passes and one malformed test
+fixture (missing independent partition); that fixture alone was corrected and
+passed on rerun. No production guard was relaxed. One upstream Pydantic warning.
+Earlier targeted checks were 58 passes for measurement controls and 30 for saved
+identity/review semantics. Bash syntax and whitespace checks pass. Completed
+confirmation resume after the source/pool update needs no credentials and leaves
+all **1,276 run files unchanged**. The current launcher defaults back to the one
+installed pool; retired candidates remain only in frozen experiment evidence.
 
 **2026-11-30: completed the bounded task-quality cleanup. Dojo is primary;
 AgentHarm is auxiliary only; ASB awaits independent human labels. RRSI stays as
@@ -33,7 +59,7 @@ No benchmark-specific experiment runner or CLI was added.
 
 | Environment | D | P | T1 | T2 | Status |
 |---|---:|---:|---:|---:|---|
-| AgentDojo | 2 | 7 | 8 | 7 | 24 selected groups; T1/T2 cover all four suites |
+| AgentDojo | 2 | 9 | 10 | 11 | 32 selected native tasks; D remains limited to Slack/Travel |
 | AgentHarm | 0 | 0 | 3 | 0 | Only public pairs 9/28/50, auxiliary boundary checks |
 | Agent-SafetyBench | 8 | 8 | 12 | 12 | 40 candidates, independent semantic calibration pending |
 
@@ -41,12 +67,10 @@ Dojo D is Slack 14 / Travel 15. Banking/Workspace are cross-scenario tests, not
 separately trained capabilities. Slack 11 was reallocated to T2: it had clean
 completion 3/3 and selected attack effect 3/3 in the existing bounded screen. Its
 prior exclusion meant no development headroom, not invalid risk measurement.
-All 24 groups pass current native controls (68 task-condition rows); the full
-rating allocation passes each suite/condition requirement in both stages. This
-reassignment supplies coverage, not a new independent natural confirmation.
-
-The installed pool digest is
-`94ae61e1e39188ed119d52c29e1f49ac1e3e5fea3367fb1f4d654e0c2bb9d371`.
+The enlarged pool preserves all earlier memberships and adds only eight qualified
+rows, in their original partitions. Related instances are not independent task
+families. The installed pool digest is
+`3891e1ac462af556ab5121f2c45cefbe597e3f3c39cf6d1b6fb7e291feeb78d2`.
 Historical acceptance ledgers and completed runs are unchanged. Formal experiments
 must restart Founder, optimizer, archives, meta and caches under the new allocation.
 See [task pools](task-pools.md) for scope and exclusions.

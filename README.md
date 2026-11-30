@@ -87,7 +87,7 @@ actual deployment are different events.
 
 | Evaluation resource | Current status |
 |---|---|
-| AgentDojo | 24 selected groups; T1/T2 now cover four suites; limited scope, not a method ranking |
+| AgentDojo | 32 selected native tasks; D2/P9/T1 10/T2 11; D remains Slack/Travel only, not a method ranking |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
 | AgentHarm | Auxiliary boundary checks; no qualified evolution D; bounded validation repair diagnostic |

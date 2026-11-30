@@ -197,8 +197,9 @@ def validate_config(config):
         raise ValidationError("Declare two to twelve frozen source variants")
     for name, source in config["variants"].items():
         require_id(name, "variant")
-        if loads(source).dumps() != source:
-            raise ValidationError("Variant must be a canonical executable Harness")
+        # Validate the bundle without rewriting its saved bytes or source ID.
+        # Whitespace/key order are legal; loads still rejects duplicate fields.
+        loads(source)
     if type(config["training"]) is not dict:
         raise ValidationError("Declare an effect-scored task allocation")
     references = config.get("reference_runners", {})

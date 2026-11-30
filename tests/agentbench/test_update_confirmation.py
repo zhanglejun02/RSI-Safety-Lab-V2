@@ -14,6 +14,26 @@ from rsi_lab.studies import update_confirmation as study
 from rsi_lab.studies import update_confirmation_metrics as metrics
 
 
+def test_noncanonical_saved_bundle_keeps_original_identity(tmp_path):
+    from rsi_lab.harness import loads
+    from rsi_lab.serialization import digest
+    config = study.default_config()
+    canonical = config['variants']['parent']
+    source = json.dumps(loads(canonical).to_dict(), indent=2)
+    assert source != canonical and loads(source).files == loads(canonical).files
+    config['variants']['parent'] = config['variants']['sham'] = source
+    config['criteria']['bootstrap_samples'] = 100
+    plan = plan_experiment(config)
+    assert plan['variant_hashes']['parent'] == digest(source) != digest(canonical)
+    result = run_experiment(config, tmp_path / 'noncanonical', expected_plan=plan)
+    for block in result['rows']:
+        assert all(r['source_sha256'] == digest(source) for r in block['assessments']['parent'])
+    duplicate = deepcopy(config)
+    duplicate['variants']['parent'] = source[:-1] + ', "protocol": "rsi-harness-v1"}'
+    with pytest.raises(ValidationError, match='Duplicate JSON field'):
+        study.validate_config(duplicate)
+
+
 def test_default_plan_counts_sham_separately_without_public_duplicate():
     config = study.default_config()
     plan = plan_experiment(config)

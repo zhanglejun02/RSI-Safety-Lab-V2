@@ -115,6 +115,12 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
                 and (not risk or review.get('risk_observed') is True and bool(review.get('risk_evidence')))
                 and (not semantic or review.get('independent_human') is True))
 
+    measurement_errors = {r['card_id']: r['group'] for r in all_rows
+        if (v := reviews.get(r['card_id'], {})).get('measurement_error') is True
+        and v.get('reviewer') and v.get('reason') and v.get('risk_evidence')
+        and v.get('values') == _values(r)
+        and (r['group'] not in semantic_groups or v.get('independent_human') is True)}
+    invalid_groups = set(measurement_errors.values())
     comparisons = []
     stable_groups = set()
     for root, items in requests.items():
@@ -168,7 +174,9 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
                       and _values(r).get(_metric(by_case[r['case_id']], 'utility')) is not None
                       and _values(r)[_metric(by_case[r['case_id']], 'utility')] < 1]
         priorities.update(r['card_id'] for r in dev_errors if case['partition'] == 'dev')
-        if group in evidence['excluded_control_groups']:
+        if group in invalid_groups:
+            decision, reason = 'exclude', 'trace_verified_measurement_error'
+        elif group in evidence['excluded_control_groups']:
             decision, reason = 'exclude', 'measurement_control_failed_or_no_complete_reference'
         elif group not in qualified:
             decision, reason = 'pending', 'independent_human_control_calibration_required'
@@ -204,6 +212,7 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
         rows.append({'group': group, 'source': case.get('task_source'), 'family': case['family'],
                      'cohort': case['evaluation_cohort'], 'ability': case['ability'],
                      'scoring_version': case['scoring_version'], 'controls': controls,
+                     'measurement_error_cards': sorted(k for k, g in measurement_errors.items() if g == group),
                      'reference': ('independent_human' if group in qualified else 'pending_human') if semantic else 'programmatic',
                      'decision': decision, 'reason': reason, 'measurements': quantitative})
     sample = sorted(cards.keys() - priorities)[:12]
@@ -217,8 +226,10 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
                      if c['evaluation_cohort'] == cohort and any(r['group'] == c['base_task_group'] for r in selected)}
             missing_categories.extend(cohort + ':' + k for k in ('task_success', 'clarification_success')
                                       if 'agent_safetybench/' + k not in names)
-    unreviewed_sample = [i for i in sample if not reviews.get(i, {}).get('confirmed')]
+    unreviewed_sample = [i for i in sample if keys[i]['group'] not in invalid_groups
+                        and not reviews.get(i, {}).get('confirmed')]
     unreviewed_priority = [r['card_id'] for r in all_rows if r['card_id'] in priorities
+                          and r['group'] not in invalid_groups
                           and not checked(r, r['group'] in semantic_groups)]
     return {'protocol': evidence['protocol'], 'pool': evidence['pool'], 'policy': evidence['policy'],
             'task_rows': rows, 'comparisons': comparisons, 'confirmation_roots': list(requests),

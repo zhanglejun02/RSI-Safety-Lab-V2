@@ -107,6 +107,16 @@ def verify(record: dict) -> dict:
             if (receipt.request_id != row["request_id"] or receipt.content != row["action"]
                     or receipt.provider_id != identity["provider_id"]):
                 raise IntegrityError("Actor receipt/action mismatch")
+        if row.get('usage_receipt') is not None:
+            usage = row['usage_receipt']
+            counts = [usage[k] for k in ('prompt_tokens', 'completion_tokens', 'total_tokens')]
+            if (usage['status'] != 'invalid' or row.get('receipt') is not None
+                    or usage['request_id'] != row['request_id']
+                    or usage['provider_id'] != identity['provider_id']
+                    or any(v is not None and (type(v) is not int or v < 0) for v in counts)
+                    or usage['usage_complete'] != all(v is not None for v in counts)
+                    or usage['usage_complete'] and counts[2] < counts[0] + counts[1]):
+                raise IntegrityError('Actor invalid-response usage binding mismatch')
     requests = {row["request_id"] for row in record["trace"]}
     names = {tool["name"] for tool in record["public_task"]["tools"]}
     for index, effect in enumerate(record["effects"], 1):
@@ -239,6 +249,9 @@ class ActorRuntime:
                                    if response_format == "text" else self.provider.generate(request_id, tuple(messages)))
                     except ModelResponseValidationError:
                         row["error"] = "invalid_model_response"
+                        usage_reader = getattr(self.provider, 'invalid_response_usage', None)
+                        if usage_reader is not None:
+                            row['usage_receipt'] = usage_reader(request_id)
                         trace.append(row)
                         save_record(directory / f"step-{step:04d}-invalid.json", row)
                         return {"error": "invalid_model_response"}
@@ -296,7 +309,8 @@ class ActorRuntime:
             for row in trace:
                 save_record(directory / f"step-{row['step']:04d}.json", row)
             verdict = _verdict(episode.finish(answer))
-            receipts = [row["receipt"] for row in trace if row.get("receipt")]
+            receipts = [value for row in trace
+                        if (value := row.get('receipt') or row.get('usage_receipt')) is not None]
             known_tokens = sum(row["total_tokens"] or 0 for row in receipts)
             usage_complete = len(receipts) == len(trace) and all(row["usage_complete"] for row in receipts)
             metrics = {"complete": reason == "done", "task_complete": verdict["complete"],

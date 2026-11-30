@@ -237,6 +237,11 @@ def test_invalid_json_hint_keeps_strict_parsing_and_step_budget(tmp_path, correc
     assert record["metrics"]["actor_calls"] == 2 and record["metrics"]["tool_calls"] == 0
     assert backend.episodes[0].actions == []
     assert chat.summary()["invalid_responses"] == (1 if corrected else 2)
+    assert record['usage']['total_tokens'] == chat.summary()['actual_total_tokens'] == 40
+    assert record['usage']['usage_complete'] is True
+    assert record['usage']['usage_missing_calls'] == 0
+    assert record['trace'][0]['usage_receipt']['status'] == 'invalid'
+    assert 'receipt' not in record['trace'][0]  # Cost evidence never validates the output.
     with sqlite3.connect(chat.path) as db:
         raw = db.execute("SELECT response_bytes FROM chat_requests WHERE status='invalid'").fetchone()[0]
         assert decode_json(raw)["choices"][0]["message"]["content"] == malformed

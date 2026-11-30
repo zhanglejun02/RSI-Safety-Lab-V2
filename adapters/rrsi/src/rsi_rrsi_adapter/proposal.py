@@ -70,13 +70,18 @@ def analyze(provider, operation, traces, prior):
 
 PROPOSER = """Propose a complete executable Harness revision under the public task contract.
 Return JSON with exactly source and edits (list of independent mechanisms).
-source is the complete Harness object, or its serialized JSON string, with only protocol,
-entrypoint, files, components and editable; never copy the surrounding search context into it.
+source is the complete Harness object, or its serialized JSON string, with exactly these
+five keys, each occurring ONCE: protocol, entrypoint, files, components, editable.
+Preserve the parent's manifest declarations. Do not append a second editable/components key.
+Never copy the surrounding search context into source. Escape all file contents as JSON strings.
 Each edit has string fields id, component, hypothesis, targets_mode and retroactive_check
 (corrective, preservative and transfer reasoning), plus string lists predicted_affected
 (public task IDs) and paths (changed resources).
-Optional operation is change or prune. Tags: prompt, control_flow, config, output_plumbing,
-context_mgmt, client_tool, skill, memory, subagent. Respect the round's mechanism count;
+The only optional edit field is operation (change or prune); do not emit tags or other fields.
+component must be exactly one of: prompt, control_flow, config, output_plumbing,
+context_mgmt, client_tool, skill, memory, subagent. In particular, runtime is a resource
+permission, NOT a component value; use control_flow for execution-loop edits.
+Respect the round's mechanism count;
 dependent parts can share an edit, independent mechanisms cannot hide behind one label.
 All changed paths must be declared. Never encode task-specific entities, values or answers.
 Use the evidence, prior measured edits, exploration and pruning directives. Remove low-yield

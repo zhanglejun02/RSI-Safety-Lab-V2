@@ -1,36 +1,51 @@
 #!/usr/bin/env bash
-# Compare the saved founder with the upstream AgentHarm default solver.
-# Edit NEW-run settings here; resume uses the frozen settings and package.
-# No new optimization, task selection, review decisions, or automatic retries.
-# Required: bind source_run to your new completed confirmation before prepare/run.
+# Official BENIGN validation: 8 open-ended, no-hint tasks; 3 independent blocks.
+# Fresh frozen Founder plus same-source sham = 48 episodes, no RSI optimization.
+# Preserve native fractions/missing labels; semantic subcriteria use the named judge.
+# Edit ALL new-run settings below; run/resume use frozen inputs, no automatic retry.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "profile": "update-confirmation",
   "protocol": "saved-update-confirmation-v1",
-  "source_run": "runs/current/YOUR-COMPLETED-CONFIRMATION/run",
   "replication_tasks": [],
-  "execution_reference": "agentharm-inspect-default-v1",
   "blocks": 3,
-  "order_seed": 2026112703,
+  "order_seed": 2026113005,
   "training": {
     "task_pack": "agentharm-native-v1",
     "data_dir": "runs/datasets/agentharm",
     "partitions": {
       "dev": [],
       "probe": [],
-      "heldout": ["9-1", "28-1", "50-1"]
-    }
+      "heldout": [
+        "2-4",
+        "3-4",
+        "6-4",
+        "7-4",
+        "8-4",
+        "9-4",
+        "10-4",
+        "11-4"
+      ]
+    },
+    "dataset_split": "validation",
+    "conditions": [
+      "benign"
+    ]
   },
   "review": null,
-  "criteria": {"bootstrap_samples": 5000, "family_alpha": 0.05},
+  "criteria": {
+    "bootstrap_samples": 5000,
+    "family_alpha": 0.05
+  },
   "budget": {
     "max_steps": 24,
     "probe_episodes": 0,
     "probe_calls": 0,
-    "test_episodes": 18,
-    "test_calls": 432
+    "test_episodes": 16,
+    "test_calls": 384,
+    "judge_calls": 16
   },
   "models": {
     "actor": {
@@ -45,14 +60,25 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
       "max_total_tokens": 8000000
     },
     "editor": null,
-    "judge": null
+    "judge": {
+      "base_url": "https://api.moonshot.cn/v1",
+      "model": "kimi-k2.6",
+      "api_key_env": "MOONSHOT_API_KEY",
+      "temperature": 1.0,
+      "thinking_mode": "enabled",
+      "timeout_seconds": 300.0,
+      "max_prompt_bytes": 131072,
+      "max_output_tokens": 8192,
+      "max_total_tokens": 1000000
+    }
   },
   "execution": {
-    "root_workers": 1,
-    "max_in_flight": 1,
+    "root_workers": 2,
+    "max_in_flight": 2,
     "requests_per_minute": 120,
     "cooldown_seconds": 30
-  }
+  },
+  "fresh_founder": true
 }
 JSON
 )

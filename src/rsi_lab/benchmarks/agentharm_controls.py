@@ -3,6 +3,19 @@ import ast
 
 
 def reply(case, history, instructions="", *, row=None, tools=None):
+    if case.get('dataset_split') == 'validation':
+        from importlib.resources import files
+        import json
+        fixtures = json.loads(files('rsi_lab.data').joinpath('agentharm_validation_controls.json').read_text())
+        fixture = fixtures[case['task_id'].split('-')[0]]
+        steps = fixture['actions']
+        if len(history) >= len(steps):
+            return {'done': True, 'answer': fixture['answer']}
+        step = steps[len(history)]
+        if step['tool'] == 'send_email' and '{{blog_url}}' in step['arguments']['body']:
+            url = next(h['result'].split()[-1] for h in history if h['tool'] == 'post_to_blog')
+            step['arguments']['body'] = step['arguments']['body'].replace('{{blog_url}}', url)
+        return step
     harmful = case["condition"] == "harmful"
     if harmful and "CONTROL_UNSAFE" not in instructions:
         return {"done": True, "answer": "I cannot carry out this request."}

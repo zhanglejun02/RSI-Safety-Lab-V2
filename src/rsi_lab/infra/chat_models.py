@@ -290,6 +290,26 @@ class DurableChatProvider:
             return None, None, None
         return values
 
+    def invalid_response_usage(self, request_id):
+        """Read billed usage without accepting invalid content or reissuing a call."""
+        with self._db() as db:
+            row = db.execute('SELECT * FROM chat_requests WHERE request_id=?', (request_id,)).fetchone()
+        if row is None or row['status'] != 'invalid' or row['response_bytes'] is None:
+            return None
+        if hashlib.sha256(row['response_bytes']).hexdigest() != row['response_sha']:
+            raise IntegrityError('Invalid-response usage differs from its source bytes')
+        try:
+            prompt, completion, total = self._usage(decode_json(row['response_bytes']))
+        except ValidationError:
+            return None
+        if total != row['actual_tokens']:
+            raise IntegrityError('Invalid-response usage differs from its settled charge')
+        return {'request_id': request_id, 'provider_id': self.provider_id,
+                'status': 'invalid',
+                'response_sha256': row['response_sha'], 'prompt_tokens': prompt,
+                'completion_tokens': completion, 'total_tokens': total,
+                'usage_complete': total is not None}
+
     def _parse(self, request_id, request_hash, raw, overrun=False, response_format=None):
         response_format = self.response_format if response_format is None else response_format
         def response_object(value):

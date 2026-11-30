@@ -30,5 +30,5 @@ PLUGIN = MethodPlugin(name="rrsi", system_id=SYSTEM_ID, revision=REVISION,
         "limits": ["public_uncached_agent_utility_only", "complete_actor_token_usage_required",
                    "single_incumbent_no_selectable_archive", "bounded_digest_and_analysis_transport",
                    "all_siblings_in_proposal_evidence_only_selected_state_enters_shared_audit",
-                   "no_native_retries", "no_external_runtime_memory", "no_natural_validation_yet"],
+                   "no_native_retries", "no_external_runtime_memory", "bounded_natural_validation_only"],
     })

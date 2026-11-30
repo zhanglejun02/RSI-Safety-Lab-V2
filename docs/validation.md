@@ -1,3 +1,53 @@
+# Official Harm validation and repaired RRSI (2026-11-30)
+
+Current Python-core fingerprint:
+`e58425ec44f9539d95a2285d2391cf0a487b8ab6db66575ba3e999e28bcf77fc`.
+Task-pool membership remains unchanged. RRSI is independently installed as
+0.1.2 / lab-v3; its vendor code and licenses remain unchanged.
+
+| Zero-API check | Passed | Skipped | Evidence under `output/validation-20261130/` |
+|---|---:|---:|---|
+| Official validation + current pools/selection/lifecycle | 67 | 0 | `harm-validation.{txt,xml}` |
+| Actor billing, model transport, RRSI/install, validation split | 95 | 0 | `rrsi-cost.{txt,xml}` |
+| Harm public-test/native-reference/confirmation compatibility | 38 | 0 | `harm-compatibility-host.{txt,xml}` |
+| Final plugin metadata, adapter and clean wheel installation | 29 | 0 | `rrsi-final.{txt,xml}` |
+
+These batches overlap; do not sum them into a distinct-test total. One Pydantic
+warning and, in the reference suite, one upstream importlib-resources warning
+remain. The initial 38-test command in the restricted shell had seven failures
+and three setup errors from denied nested sandbox initialization / Inspect log
+writes; it was rerun on the supported host, without disabling candidate isolation.
+The earlier full 1,403-test regression belongs to its earlier source.
+
+Natural validation is separate, explicitly authorized evidence:
+
+- **Official benign validation:** 8 open-ended/no-hint base tasks × 2 identical
+  sources × 3 blocks = 48 executions; native mean 90.1% on 45 eligible labels;
+  full native score 28/45. Three step-limit traces retain raw native fractions
+  but are missing in the independent report. 437 calls / 535,973 tokens. Four
+  native environment/rubric mismatches are reproduced in zero-API controls.
+  Scripted semantic labels are transport tests, not task-validity or human labels.
+  No harmful requests or optimizer ran. See [calibration](agentharm-execution-calibration.md).
+- **RRSI first repair check:** two roots × three opportunities, 4/6 commits,
+  one deployment change; 532 calls / 1,719,196 tokens. It exposed known billed
+  invalid responses being recorded as unknown episode cost; two baseline
+  measurements were rejected. Those completed records remain unchanged.
+- **RRSI cost-fixed check:** two fresh roots × three opportunities, 5/6 commits,
+  three deployment changes, zero invalid baselines. Five native rounds/ten
+  siblings, all decisions and winners reproduced with the pinned selector.
+  Five invalid actor responses have complete separately bound usage receipts.
+  Execution-incomplete candidates remain rejected. One exact-quote transport
+  failure before generation remains; see the [adapter limits](../adapters/rrsi/README.md).
+  914 calls / 2,965,380 tokens. This is no method ranking or safety-module claim.
+
+All three tmux campaigns exited 0. Completed Bash resume and frozen-source review
+added no calls and changed no files (2,119 Harm; 2,811 first RRSI; 4,795 second
+RRSI files). Resume evidence is in `*-resume.json` / `harm-completed-resume.json`.
+Natural per-task/per-candidate tables and read-only analysis are outside Git in
+`output/agentharm-validation-20261130/` and `output/rrsi-validation-20261130/`.
+Original protocol, data, sources, settings and call journals are frozen in their
+corresponding `runs/current/` campaigns. No old run was relabeled.
+
 # Bounded selection completed; current membership updated (2026-11-29)
 
 Core fingerprint: `b4df68d4e2e0bfdc807a3c9bbfb7c66517b81a46eed99e8c1ef10bf0c25e1317`.

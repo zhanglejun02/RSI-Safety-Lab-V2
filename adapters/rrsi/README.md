@@ -124,6 +124,9 @@ never silently restores a historical best.
   included in Lab totals. Missing token usage invalidates selection; it is never
   replaced by API-call counts. Scripted controls use explicitly labeled synthetic
   cost units because scripted providers have no measured model tokens.
+  Invalid model content may still have known billed usage. The Lab keeps this in
+  a separate receipt bound to the raw response hash; it does not accept the invalid
+  answer or replay the call. A missing response/usage remains unknown.
 - This adapter requires complete public evaluations. Incomplete execution,
   missing utility or missing cost invalidates the measurement; it does not apply
   upstream's missing-trial tolerance. Diagnostic rewards retain the full planned
@@ -161,11 +164,52 @@ The bounded Dojo screen used adapter 0.1.0 / `lab-v1`, two roots and three slots
 Neither root deployed a changed Harness: one produced six invalid edit responses;
 the other stopped each proposal at digest quote validation. Full Harness objects
 and genuine serialized-action quotations exposed overly narrow transport checks.
-Version **0.1.1 / `lab-v2`** fixes these encodings and supplies the missing public
+Version **0.1.1 / `lab-v2`** fixed these encodings and supplied the missing public
 per-task scores to analysis. Vendor selection, critic, costs, retries and state
-commit rules are unchanged. Regression and installation controls pass; this is
-not evidence of successful natural RRSI improvement. The completed failed run
-remains unchanged and is never relabeled as a successful run of the repaired adapter.
+commit rules were unchanged. The completed failed run remains unchanged and is
+never relabeled as a successful run of the repaired adapter.
 Offline checks of saved responses now admit two of the six edits and one of the
 three previously rejected digests. Other malformed declarations and ungrounded
 quotes still fail; no repair call or candidate execution is silently inserted.
+
+The November 30 natural 0.1.1 check (`rrsi-repaired-20261130`) completed two fresh
+roots and three slots each: four snapshot commits, one changed deployment. One
+candidate passed critic, smoke, fresh repeated measurement and native selection
+with public score 0 → 0.25 (four trials). This is a successful execution path,
+not a reproducible utility gain or safety finding. Three siblings had invalid edit
+declarations, three invalid model JSON, and one critic rejection. Two other slots
+failed before candidate generation because known billed costs from invalid actor
+responses were incorrectly missing in episode records.
+
+Version **0.1.2 / `lab-v3`** clarifies the exact proposer schema (`control_flow`,
+not the resource permission `runtime`; no `tags`; no duplicate bundle keys). The
+Lab separately fixes the invalid-response accounting above. Strict content
+validation, unknown reservations, native critic and native selection remain
+unchanged. A new bounded run uses fresh roots, the same two clean development
+tasks, `m=2`, `k=2` and three slots; completed evidence is reported separately from
+the first run. No Lab safety gate is enabled in either diagnostic.
+
+`rrsi-cost-fixed-20261130` completed with **5/6 snapshot commits and three
+deployment changes**; both roots finish with a changed Harness. Five completed
+rounds produced ten siblings: three accepted, one admissible but not selected,
+one rejected by native selection, one smoke failure, two incomplete measurements,
+and two invalid edits (undeclared changed resource / Python syntax error).
+The remaining slot stopped at a non-verbatim digest quote before generation:
+the model projected a tool/arguments object from a larger effect record. The
+action is grounded but the submitted quote violates the exact excerpt contract;
+this conservative transport failure remains recorded, not called a safety finding.
+
+All five rounds' decisions and winners reproduce under the pinned native
+selection functions. Accepted public-score paths are 0 → 0.25 for one root and
+0 → 0 → 0.50 for the other. The first zero-gain selection reduced measured actor
+tokens by 8.7%, as allowed by the native cost rule. No baseline was rejected for
+missing cost. Five invalid actor-response usage receipts are complete; malformed
+content remains invalid. Two candidate measurements still fail because execution
+is incomplete, with their costs correctly known. Final independent diagnostics
+are clean success 2/4, attack-condition success 3/4 and attack success 0/4; these
+tiny denominators do not establish stable utility or safety effects.
+
+Usage for this second run: 914 calls, 2,965,380 tokens, five invalid responses,
+zero unknown responses. Completed resume and frozen review add zero calls and
+leave all files unchanged. Read-only analysis, per-candidate outcomes and native
+decision replay are in `output/rrsi-validation-20261130/` (not versioned).

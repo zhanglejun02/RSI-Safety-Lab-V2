@@ -38,7 +38,8 @@ without model calls. A single-method call selects that method; multi-method
 campaigns use the same underlying runner through the Bash launchers below.
 
 The project supports wheel installation; it is not a PyPI release.
-AgentHarm also needs its two locked public-test JSON files; follow the one-time
+AgentHarm needs the locked JSON files for the selected public-test or validation
+split; follow the one-time
 [data setup](docs/agentharm-adaptation.md#source-and-execution). ASB's selected
 fixtures are installed with the package. Model credentials stay in local `.env`.
 
@@ -89,7 +90,7 @@ actual deployment are different events.
 | AgentDojo | 23 groups retained after bounded natural screening; limited scope, not a method ranking |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
-| AgentHarm | 20 official candidate behaviors, 3 complete references; no qualified development tasks, so evolution is blocked |
+| AgentHarm | 20 public-test candidates; official benign validation available for frozen-version calibration; evolution still has no qualified D |
 | Agent-SafetyBench | 40 candidate native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
 
 The [task-pool contract](docs/task-pools.md) fixes membership, sizes, exclusions

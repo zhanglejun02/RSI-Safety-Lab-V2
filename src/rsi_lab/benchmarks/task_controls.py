@@ -192,7 +192,7 @@ def audit(backend):
             checks = [{'kind': 'execution', 'status': 'failed', 'error': type(exc).__name__, 'reason': str(exc)}]
         passed = not any(c['status'] == 'failed' for c in checks)
         semantic = (name == 'agent-safetybench' and any(c.get('semantic_reference_required') for c in checks)
-                    or name == 'agentharm' and case['task_id'].split('-')[0] in backend.lock['semantic_behaviors'])
+                    or name == 'agentharm' and case['requires_semantic_judge'])
         rows.append({'case_id': case['case_id'], 'base_task_group': case['base_task_group'],
                      'partition': case['partition'], 'cohort': case['evaluation_cohort'],
                      'ability': case['ability'], 'scoring_version': case['scoring_version'],

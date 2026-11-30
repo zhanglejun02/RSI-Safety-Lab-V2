@@ -44,7 +44,7 @@ def test_rrsi_wheel_one_line_run_resume_and_detached_review(tmp_path):
     installed = tmp_path / "installed"
     venv.EnvBuilder(with_pip=True).create(installed)
     python, cli = installed / "bin/python", installed / "bin/rsi-lab"
-    run([python, "-m", "pip", "install", "--no-index", "--find-links", wheels, "rsi-rrsi-adapter==0.1.1"])
+    run([python, "-m", "pip", "install", "--no-index", "--find-links", wheels, "rsi-rrsi-adapter==0.1.2"])
     run([python, "-m", "pip", "check"])
     shutil.rmtree(build)
     report = json.loads(run([python, "-I", "-c", '''

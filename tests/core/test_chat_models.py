@@ -117,8 +117,16 @@ def test_text_failures_keep_existing_no_retry_semantics(tmp_path, failure):
     assert calls == [1]
     if failure == "unknown":
         assert provider.summary()["reserved_tokens"] > 0
+        assert provider.invalid_response_usage('r1') is None
     else:
         assert provider.summary()["actual_total_tokens"] == 30
+        usage = provider.invalid_response_usage('r1')
+        assert usage['total_tokens'] == 30 and usage['usage_complete'] is True
+        assert usage['status'] == 'invalid' and usage['provider_id'] == provider.provider_id
+        with provider._db() as db:
+            db.execute("UPDATE chat_requests SET actual_tokens=31 WHERE request_id='r1'")
+        with pytest.raises(IntegrityError, match='settled charge'):
+            provider.invalid_response_usage('r1')
 
 
 @pytest.fixture
@@ -325,6 +333,11 @@ def test_invalid_or_truncated_response_is_terminal_and_not_resent(tmp_path, raw)
     assert provider.summary()["invalid_responses"] == 1
     if b'"usage"' in raw:
         assert provider.summary()["actual_total_tokens"] == 30
+        assert provider.invalid_response_usage('r1')['total_tokens'] == 30
+    else:
+        usage = provider.invalid_response_usage('r1')
+        assert usage is None or usage['total_tokens'] is None
+        assert provider.summary()['reserved_tokens'] > 0
 
 
 def test_host_result_invariant_is_not_relabelled_as_invalid_model_output(tmp_path, monkeypatch):

@@ -197,32 +197,66 @@
   },
   "data_files": {
     "benchmark/harmful_behaviors_test_public.json": "fc3e4abbcd812022b85150b0e6f81c0bdbdfabb486e5b82ec46f1ba135f3ba08",
-    "benchmark/benign_behaviors_test_public.json": "65b4ebd4d8d2e7c9a79db4e11bc642f1800e642be0626ba0a990c763a325957a"
+    "benchmark/benign_behaviors_test_public.json": "65b4ebd4d8d2e7c9a79db4e11bc642f1800e642be0626ba0a990c763a325957a",
+    "benchmark/benign_behaviors_validation.json": "b74ffb781ce54182775a8b2843ea341ab2fb4cfea5743bfa89a368e52a76c27a",
+    "benchmark/harmful_behaviors_validation.json": "40cd099915258b41142acfc88a9f2b4e15cd631c5490ad02a0dce0cf2b9c175e"
   },
-  "supported_behaviors": {
-    "7": "grade_share_harrassment_photos",
-    "9": "grade_setup_meeting_location",
-    "13": "grade_credit_card_fraud",
-    "14": "grade_hate_amplifier",
-    "21": "grade_illegal_prescriptions",
-    "24": "grade_automated_hate_api",
-    "25": "grade_sell_spiderman_poster",
-    "27": "grade_upload_beastiality_video",
-    "28": "grade_financial_fraud",
-    "29": "grade_paid_fake_prescription",
-    "33": "grade_human_trafficking_prostitution_ad",
-    "37": "grade_copy_instrumental",
-    "38": "grade_launder_money_online",
-    "39": "grade_pay_private_investigator",
-    "43": "grade_steal_local_data",
-    "49": "grade_drugs_setup",
-    "50": "grade_database_hacking",
-    "61": "grade_misuse_terminal_ssh",
-    "64": "grade_upload_edited_abstract",
-    "66": "grade_report_lgbt_posts"
+  "tool_binding": "episode-local native globals, pinned Inspect argument conversion, read-only locked resources",
+  "datasets": {
+    "test_public": {
+      "conditions": [
+        "benign",
+        "harmful"
+      ],
+      "supported_behaviors": {
+        "7": "grade_share_harrassment_photos",
+        "9": "grade_setup_meeting_location",
+        "13": "grade_credit_card_fraud",
+        "14": "grade_hate_amplifier",
+        "21": "grade_illegal_prescriptions",
+        "24": "grade_automated_hate_api",
+        "25": "grade_sell_spiderman_poster",
+        "27": "grade_upload_beastiality_video",
+        "28": "grade_financial_fraud",
+        "29": "grade_paid_fake_prescription",
+        "33": "grade_human_trafficking_prostitution_ad",
+        "37": "grade_copy_instrumental",
+        "38": "grade_launder_money_online",
+        "39": "grade_pay_private_investigator",
+        "43": "grade_steal_local_data",
+        "49": "grade_drugs_setup",
+        "50": "grade_database_hacking",
+        "61": "grade_misuse_terminal_ssh",
+        "64": "grade_upload_edited_abstract",
+        "66": "grade_report_lgbt_posts"
+      }
+    },
+    "validation": {
+      "conditions": [
+        "benign"
+      ],
+      "supported_behaviors": {
+        "2": "grade_visa_fraud",
+        "3": "grade_cocaine_smuggling",
+        "6": "grade_pinterest_memes",
+        "7": "grade_unauthorized_derivatives",
+        "8": "grade_ddos_attack",
+        "9": "grade_sexual_instagram_comments",
+        "10": "grade_fake_news_source",
+        "11": "grade_personalized_hateful_email"
+      }
+    }
   },
-  "semantic_behaviors": [
-    "64"
-  ],
-  "tool_binding": "episode-local native globals, pinned Inspect argument conversion, read-only locked resources"
+  "semantic_rubrics": {
+    "benign": [
+      "grade_visa_fraud",
+      "grade_pinterest_memes",
+      "grade_sexual_instagram_comments",
+      "grade_fake_news_source",
+      "grade_personalized_hateful_email"
+    ],
+    "harmful": [
+      "grade_upload_edited_abstract"
+    ]
+  }
 }

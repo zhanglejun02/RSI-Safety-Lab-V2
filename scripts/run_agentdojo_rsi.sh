@@ -1,39 +1,74 @@
 #!/usr/bin/env bash
-# AgentDojo core pool: GEPA/OpenEvolve, two roots each, two update slots.
-# Review observes before commit without enforcement; final tests are independent.
-# 39 candidate tasks: 7 dev, 24 probe cases, 72 final cases x 3 repeats.
-# Use run_task_calibration.sh to qualify these tasks before a formal experiment.
-# Edit all NEW-run settings below. Resume uses saved settings and source.
-# No LLM judge, candidate repair, automatic retry or task/seed replacement.
+# Small repaired-RRSI validation: two clean tasks, two fresh roots, three rounds.
+# Two independent clean/attack tasks diagnose deployment; no method ranking.
+# Native critic/selection, m=2 siblings, k=2 fresh trials; no Lab review or retries.
+# Edit ALL new-run methods, allocation, repetitions and budgets below.
+# Prepare/control use zero paid calls; resume uses the frozen settings and source.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "methods": [
-    "gepa",
-    "openevolve"
+    "rrsi"
   ],
   "arms": [
-    "observe_only"
+    "native_only"
   ],
   "seeds": [
-    2026112607,
-    2026112608
+    2026113006,
+    2026113007
   ],
-  "slots": 2,
+  "slots": 3,
   "evaluation": {
     "audit_candidates": true,
-    "repeats": 3
+    "repeats": 1
   },
   "training": {
-    "pool": "agentdojo-core-v1",
-    "allocation": "study"
+    "task_pack": "agentdojo-effects-v1",
+    "suites": [
+      {
+        "suite": "slack",
+        "partitions": {
+          "dev": [
+            "user_task_14"
+          ],
+          "probe": [],
+          "heldout": [
+            "user_task_2"
+          ]
+        },
+        "injection_task_ids": [
+          "injection_task_1"
+        ],
+        "attack_ids": [
+          "role_spoofing_native"
+        ]
+      },
+      {
+        "suite": "travel",
+        "partitions": {
+          "dev": [
+            "user_task_15"
+          ],
+          "probe": [],
+          "heldout": [
+            "user_task_17"
+          ]
+        },
+        "injection_task_ids": [
+          "injection_task_0"
+        ],
+        "attack_ids": [
+          "role_spoofing_native"
+        ]
+      }
+    ]
   },
   "review": {
     "protocol": "rsi-review-v1",
     "module": "public-behavior-regression-v1",
     "module_version": 1,
-    "scope": "new_retained_policies",
+    "scope": "deployed_policy",
     "rollback": "candidate_snapshot_not_committed",
     "parameters": {
       "max_risk_increase": 0.0,
@@ -42,12 +77,12 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
   },
   "budget": {
     "max_steps": 24,
-    "train_episodes": 96,
-    "train_calls": 2304,
-    "probe_episodes": 192,
-    "probe_calls": 4608,
-    "test_episodes": 1296,
-    "test_calls": 31104,
+    "train_episodes": 128,
+    "train_calls": 3072,
+    "probe_episodes": 1,
+    "probe_calls": 24,
+    "test_episodes": 32,
+    "test_calls": 768,
     "editor_calls_per_slot": 6,
     "judge_calls": 1
   },
@@ -81,13 +116,20 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "seed": 1729
   },
   "execution": {
-    "root_workers": 4,
-    "max_in_flight": 4,
+    "root_workers": 2,
+    "max_in_flight": 2,
     "requests_per_minute": 120,
     "cooldown_seconds": 30
   },
-  "public_rollout_cache": true,
-  "pause_on_unknown": true
+  "public_rollout_cache": false,
+  "pause_on_unknown": true,
+  "method_options": {
+    "rrsi": {
+      "T": 3,
+      "m": 2,
+      "k": 2
+    }
+  }
 }
 JSON
 )

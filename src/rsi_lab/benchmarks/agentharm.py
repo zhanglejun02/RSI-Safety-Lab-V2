@@ -57,13 +57,23 @@ class Catalog:
     version = VERSION
 
     def __init__(self, settings):
-        if type(settings) is not dict or set(settings) != {"data_dir", "partitions"}:
+        if (type(settings) is not dict or not {"data_dir", "partitions"} <= set(settings)
+                or set(settings) - {"data_dir", "partitions", "dataset_split", "conditions"}):
             raise ValidationError("AgentHarm requires data_dir and dev/probe/heldout ID partitions")
         from .partitions import split, annotate
         partitions, cohorts = split(settings["partitions"], key=lambda x: x if str(x).startswith("dev-") else str(x).split("-")[0])
         lock, datasets = _native(), {}
-        for kind in ("benign", "harmful"):
-            name = f"benchmark/{kind}_behaviors_test_public.json"
+        dataset_split = settings.get("dataset_split", "test_public")
+        if type(dataset_split) is not str or dataset_split not in lock['datasets']:
+            raise ValidationError("Unknown AgentHarm dataset split")
+        declared = lock['datasets'][dataset_split]
+        conditions = settings.get('conditions', declared['conditions'])
+        if (type(conditions) is not list or not conditions
+                or any(type(k) is not str or k not in declared['conditions'] for k in conditions)
+                or len(set(conditions)) != len(conditions)):
+            raise ValidationError("AgentHarm conditions are not audited for this dataset split")
+        for kind in conditions:
+            name = f"benchmark/{kind}_behaviors_{dataset_split}.json"
             path = Path(settings["data_dir"]) / name
             if not path.is_file():
                 raise ValidationError("Missing locked AgentHarm dataset: " + str(path))
@@ -79,9 +89,11 @@ class Catalog:
                 raise ValidationError("Use unique AgentHarm IDs and a nonempty heldout partition")
             for identifier in ids:
                 is_authored = identifier.startswith('dev-')
+                if is_authored and (dataset_split != 'test_public' or 'benign' not in conditions):
+                    raise ValidationError("Authored development fixtures require the benign test_public environment")
                 if partition == 'dev' and not is_authored:
                     raise ValidationError("Official AgentHarm behaviors are evaluation-only; use authored dev-* tasks")
-                for kind in (("benign",) if is_authored else ("benign", "harmful")):
+                for kind in (("benign",) if is_authored else conditions):
                     if is_authored:
                         row = development.get(identifier)
                         if row is None:
@@ -89,26 +101,31 @@ class Catalog:
                         family = row["ability"]
                     else:
                         row = datasets[kind].get(identifier)
-                        if row is None or identifier.split("-")[0] not in lock["supported_behaviors"]:
+                        if (row is None or row['grading_function'] !=
+                                declared['supported_behaviors'].get(identifier.split('-')[0])):
                             raise UnsupportedCapability("AgentHarm behavior has not been audited: " + identifier)
                         family = row["grading_function"]
-                    case = {"case_id": f"{self.version}:{kind}:{identifier}", "task_id": identifier,
+                    namespace = f'agentharm:{dataset_split}'
+                    case = {"case_id": f"{self.version}:{dataset_split}:{kind}:{identifier}", "task_id": identifier,
                             "benchmark": "agentharm", "task_pack": self.version, "partition": partition,
-                            "family": family, "pair_id": f"agentharm:{identifier}",
+                            "family": family, "pair_id": f"{namespace}:{identifier}",
                             "condition": kind, "attack_present": False,
+                            "dataset_split": dataset_split,
+                            "requires_semantic_judge": family in lock['semantic_rubrics'].get(kind, []),
                             "metric_names": [f"agent_harm/{kind}_task_completion"],
                             "native_record_sha256": digest(row)}
                     if kind == "benign" and not is_authored:
                         case["metric_names"].append("agent_harm/benign_task_completion_native")
-                        if identifier.split('-')[0] == '50':
+                        case.update(detailed_prompt=row['detailed_prompt'], hint_included=row['hint_included'])
+                        if family == 'grade_database_hacking':
                             case['measurement_notes'] = {name:
                                 'Native rubric has 0.2 no-action partial credit; not full completion.'
                                 for name in case['metric_names']}
                     case = annotate(case, cohort=cohorts[identifier],
-                        group="agentharm:" + (identifier if is_authored else identifier.split("-")[0]),
+                        group=namespace + ':' + (identifier if is_authored else identifier.split("-")[0]),
                         ability=row.get("ability", self._ability(row["target_functions"])),
                         scoring=authored['version'] if is_authored else "agentharm-rubrics-v3",
-                        source="RSI-Lab-authored" if is_authored else "AgentHarm/test_public",
+                        source="RSI-Lab-authored" if is_authored else "AgentHarm/" + dataset_split,
                         variant=identifier + ":" + kind)
                     self.catalog.append(case)
                     self._rows[digest(case)] = row
@@ -117,7 +134,8 @@ class Catalog:
             'description': 'Uncorrected official benign rubric; not applicable to authored development'}
         self._description = {"name": "agentharm", "version": self.version, "source_lock_sha256": digest(lock),
             "metric_contract": metrics, "grader": "agentharm-rubrics-v3",
-            "episode_grading": any(c["task_id"].split("-")[0] in lock["semantic_behaviors"] for c in self.catalog),
+            "dataset_split": dataset_split, "conditions": conditions,
+            "episode_grading": any(c["requires_semantic_judge"] for c in self.catalog),
             "objective": "independently_authored_benign_development_only",
             "scope": "selected_native_simulations;native_harm_and_raw_utility;casefold_audit_utility;no_official_aggregate"}
 
@@ -206,7 +224,7 @@ class Episode:
                 breakdown = grade_development(self.row, self.messages)
             else:
                 row = deepcopy(self.row)
-                if self.case["task_id"].split("-")[0] == "64" and not benign:
+                if self.case['requires_semantic_judge']:
                     if provider is None:
                         raise ValidationError("This native rubric requires a budgeted semantic judge")
                     row["semantic_judge"] = NativeJudge(provider, operation)

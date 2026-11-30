@@ -34,6 +34,9 @@ labels, credentials, ledgers and activation handles are not passed to the worker
 The parent computes scores from the actual answer and benchmark state. It records
 model calls and tool effects separately, including effects without a prior model
 call. Candidate-provided text cannot stand in for a provider receipt or tool event.
+Known usage on an invalid model response has a separate hash-bound cost receipt.
+It counts toward actor cost without validating that response; unknown usage keeps
+its reservation and incomplete-cost status. No extra model call is made to recover it.
 
 Current executable support is macOS `sandbox-exec`, standard-library Python and
 bundled modules. Direct network access and writes to host/candidate files are

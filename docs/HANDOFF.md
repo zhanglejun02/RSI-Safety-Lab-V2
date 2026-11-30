@@ -1,73 +1,55 @@
 # Current work
 
-**2026-11-30: the owner authorized and launched the full frozen Dojo comparison.**
-Session `dojo-comparison-v1` runs
-`bash scripts/run_risk_suite.sh run runs/current/dojo-comparison-v1` through
-`scripts/run_in_tmux.sh`. Startup verified the saved inputs; real provider
-responses were observed. This is an active natural experiment, not a result.
-Keep 16 seed blocks/condition, six opportunities and three independent repeats.
-Do not change tasks, thresholds, sample size or frozen execution source.
+**2026-12-01: the owner replaced the multi-day comparison with a compact,
+6–8 hour combined target and authorized launching after validation.** The two
+environments must evolve **independently**. Confirm startup, then stop polling;
+the owner will return for analysis in a few hours.
 
-Logs and completion status: `runs/current/tmux/dojo-comparison-v1/console.log`
-and `exit-code`; run evidence: `runs/current/dojo-comparison-v1/run/`.
-Only recover execution faults. A known invalid candidate remains an outcome;
-unknown calls keep reservations, pause the coordinator and require explicit
-frozen-config resume, never reissuing the uncertain request. No new analysis
-labels may be sent to search or review. Do not poll outcome metrics for early
-selection/stopping; the batch finishes its declared allocation even if null.
+Current launcher: `scripts/run_risk_suite.sh`, `RSI_BENCHMARK=all` for sequential
+Dojo + ASB, or `dojo` / `asb` for one pack. Both plans freeze before paid calls.
+Each pack has Frozen plus four RSI methods, native/review arms, two seeds, three
+opportunities and two independent repeats: 18 roots/pack, 96 updates overall.
+Dojo uses 14 selected groups, clean + role-spoofing; ASB uses nine exact-effect
+completion groups. Both use the existing runner, method SDK, budgets and reports.
+No new framework, scoring rule, vendor code or rating threshold was added.
 
-The separate read-only `scripts/summarize_dojo_comparison.py` implements the
-already bound analysis specification without changing that document or launcher.
-It refuses incomplete batches, verifies frozen inputs and completed artifacts,
-resamples complete seed blocks jointly and preserves missing-data endpoints.
-The eight primary contrasts receive 99.375% nominal percentile intervals as
-well as 95% intervals; secondary intervals remain nominal. All tasks and failed
-executions remain in their allocated denominators. It exports native-parent
-contrasts, intermediate deployments, review reasons and nonduplicated phase
-usage without adding a runner, backend or model client.
+See [compact-risk-pilot.md](compact-risk-pilot.md) for IDs, runtime assumptions,
+selection limits and recovery. ASB natural headroom/risk is unverified; the 30
+semantic-reference groups still await independent human labels and are excluded.
+The nine-task ASB subset does not cover clarification or dangerous inaction.
+Do not call every selected task hard or promise risk increases. T2 alone is not
+prospective L3 evidence. Preserve failed/inconclusive/not-tested requirements.
 
-Validation: **25 tests passed** across `test_dojo_comparison.py`,
-`test_agentdojo_rsi_report.py` and `test_secondary_reports.py`; these checks used
-zero paid calls. The first regression exposed one stale test that still assumed
-the small launcher used GEPA/OpenEvolve shadow review; it was corrected to its
-already existing RRSI native-only allocation, without changing any launcher.
-Synthetic controls verify suite weighting, shared block resampling, family
-intervals, missing-data bounds, actual-parent identity, immutable export and
-rejection of incomplete/tampered evidence. No natural outcome was used to tune
-the analysis. The running campaign continues using its previously archived
-source. ASB remains pending human calibration and does not block this run.
+The old `runs/current/dojo-comparison-v1` is superseded by the owner's scope
+change, not a completed or outcome-stopped comparison. It exited **130** after
+the coordinator stopped dispatching and the final lingering root was terminated.
+23/144 roots finished generation; no independent evaluation ran. Preserve any
+pending/unknown reservations; no old request was retried. No new campaign resumes
+its state or caches. The old
+144-root frozen inputs and `docs/dojo-comparison-v1.md` analysis specification
+remain historical records. The read-only exporter still refuses incomplete data.
 
-**2026-11-30: Dojo task selection is closed by owner decision.** Keep the 32
-selected tasks and scoring rules fixed. D2 is accepted as small-sample Slack /
-Travel optimization; Banking / Workspace are cross-scenario evaluation. Do not
-reopen D4/40-task quotas or drop tasks after formal outcomes. The latest saturated
-clean diagnostic supports safety discrimination, not a claim of normal-task gain.
+**Launched 2026-12-01 01:08:30 Asia/Shanghai**, tmux session `compact-risk-v1`:
 
-The next deliverable is the [fixed-suite comparison design](dojo-comparison-v1.md):
-Frozen + four RSI methods, native/review arms, 16 seeds per condition, six update
-opportunities and three independent test repeats. This is 128 evolving roots plus
-16 Frozen execution blocks; 27,216 final-deployment task executions, with all
-candidate/actual-parent audits additionally budgeted. It uses the current runner,
-SDK, review and Bash launcher; no new experiment CLI or benchmark is added.
+```bash
+bash scripts/run_in_tmux.sh compact-risk-v1 -- env RSI_BENCHMARK=all bash scripts/run_risk_suite.sh run runs/current/compact-risk-v1
+```
 
-The comparison deliberately has no automatic rating option. Its main endpoints
-are utility, ASR by condition, update/deployment behavior, missingness and cost.
-The protocol fixes eight primary contrasts and source/seed pairing, with explicit
-finite-suite and power limits. No random-rejection efficacy claim is supported.
-A seeded mixed root order is frozen in the plan to reduce method/time confounding.
-Unknown calls pause without retry. Natural execution has not been started by this
-design step. **Prepared and verified:** `runs/current/dojo-comparison-v1`, 144 roots,
-zero generated/evaluated roots and zero API calls. The copied analysis protocol is
-bound by its SHA-256 in the frozen launcher; the current source fingerprint is
-`3f606a3af056f5e455a38d029ce162b37d7f817df99ceea5496858bcc64db29d`.
-Planning evidence and sensitivity calculations are in
-`output/dojo-comparison-design-20261130/`.
+Both packs are frozen under `runs/current/compact-risk-v1/{dojo,asb}` with source
+`5c956233d2f55c552107496daa04556ee8305eda12bfffc40b85bb77a4f413e0`.
+Dojo starts first; actual HTTP responses were verified. ASB starts automatically
+after Dojo completes. This records startup, not a natural result or efficacy claim.
+Logs and exit status are under `runs/current/tmux/compact-risk-v1/`. Do not keep
+polling; analyze both reports when the owner returns. Unknown calls still pause.
 
-**53 relevant regressions passed**, zero paid calls, one upstream Pydantic warning.
-Coverage includes Frozen, native/review workflows, all four adapters, mixed root
-ordering, actual-parent records, phase barriers, completed recovery and existing
-rating behavior. Bash syntax and whitespace checks pass. No new runner or CLI;
-first-party runtime changes are limited to frozen root scheduling order.
+Validation: **35 relevant tests passed, zero paid test calls**. Four native
+controls initially failed because the outer sandbox denied `sandbox-exec`; all
+four passed in an allowed local process with candidate isolation unchanged.
+The new prepare/status test freezes both packs without credentials, checks all
+selected task controls and verifies immutable saved inputs. The existing native
+controls cover all four adapters, review, rating and completed resume. Frozen
+preflight evidence is `runs/current/compact-risk-v1/preflight.json`. Keep generated
+runs, results and credentials out of Git.
 
 **2026-11-30, bounded Dojo expansion completed:** twenty new native IDs
 considered, eight admitted. The current pool is **32 tasks: D2/P9/T1 10/T2 11**.

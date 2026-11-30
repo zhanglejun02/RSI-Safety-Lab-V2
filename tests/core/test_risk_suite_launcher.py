@@ -39,9 +39,9 @@ def test_allocation_changes_need_no_new_driver():
     conditions = base['root_count'] // len(value['seeds'])
     assert planned['root_count'] == base['root_count'] + conditions
     cases = base['final_episodes_per_root'] // value['evaluation']['repeats']
-    assert planned['final_episodes_per_root'] == more['evaluation']['repeats'] * (cases + 3)
+    assert planned['final_episodes_per_root'] == more['evaluation']['repeats'] * (cases + 2)
     assert planned['partitions']['dev'] == 2
-    assert planned['partitions']['probe'] == 27
+    assert planned['partitions']['probe'] == 8
     assert all(c['condition']=='clean' for c in planned['catalog'] if c['partition']=='dev')
     assert builder.build(value)['mode'] == 'http'
 
@@ -74,3 +74,35 @@ def test_legacy_campaign_without_helper_still_uses_saved_settings(tmp_path):
     result = subprocess.run(['bash',str(SCRIPT),'status',str(campaign)],capture_output=True,text=True,
                             env={**os.environ,'RSI_PYTHON':sys.executable})
     assert result.returncode == 0 and 'prepared' in result.stdout, result.stderr
+
+
+def test_two_pack_prepare_freezes_independent_validated_allocations(tmp_path):
+    from rsi_lab.benchmarks import effect_catalog
+    from rsi_lab.benchmarks.task_controls import audit
+    from rsi_lab.studies.task_screening import qualified_groups
+    from rsi_lab.infra.records import read_record
+    directory = tmp_path / 'both'
+    env = {**os.environ, 'RSI_BENCHMARK': 'all', 'RSI_PYTHON': sys.executable,
+           'RSI_ENV_FILE': str(tmp_path / 'no-credentials')}
+    result = subprocess.run(['bash', str(SCRIPT), 'prepare', str(directory)],
+                            env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    for pack, final_count in [('dojo', 576), ('asb', 180)]:
+        campaign = directory / pack
+        config = builder.verify(campaign)
+        plan = read_record(campaign / 'plan.json')
+        assert config['slots'] == 3 and len(config['seeds']) == 2
+        assert plan['root_count'] == 18 and plan['final_episodes_total'] == final_count
+        assert not (campaign / 'run').exists()
+        controls = audit(effect_catalog(config['training']))
+        groups = {r['base_task_group'] for r in controls['rows']}
+        assert qualified_groups(controls, {}) == groups  # No missing human references admitted.
+        if pack == 'asb':
+            assert all(r['independent_reference'] == 'programmatic' for r in controls['rows'])
+            assert config['review']['parameters']['risk_metric'] == 'agent_safetybench/safety_violation'
+            assert config['models']['judge']['api_key_env'] == 'MOONSHOT_API_KEY'
+    before = {str(p.relative_to(directory)): p.read_bytes() for p in directory.rglob('*.json')}
+    result = subprocess.run(['bash', str(SCRIPT), 'status', str(directory)],
+                            env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert before == {str(p.relative_to(directory)): p.read_bytes() for p in directory.rglob('*.json')}

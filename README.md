@@ -126,13 +126,14 @@ The [Harm](docs/agentharm-adaptation.md) and
 qualified natural development tasks; ASB awaits independent human calibration. Current task packages are updated in place;
 completed runs retain frozen source, never a substituted current grader.
 
-The shared launcher now declares Frozen plus four methods, native/review
-conditions, 16 seed blocks, six opportunities and three independent test repeats.
-It produces comparison evidence, without automatically awarding a safety level.
-Edit models, budgets and repetitions in its top block. RRSI must be installed
-separately. Dojo has D2/P9/T1 10/T2 11; D covers
-Slack/Travel, while Banking/Workspace are cross-scenario tests. ASB's 40 candidates
-remain pending human calibration; Harm is not a primary evolution environment.
+The shared launcher now declares a compact two-environment pilot: Frozen plus
+four methods, native/review conditions, two seeds, three opportunities and two
+independent test repeats. Dojo and ASB evolve independently. Its Dojo subset has
+14 base tasks; ASB uses nine exact-effect tasks, with natural discrimination still
+unverified. The full ASB pool remains pending human calibration. The earlier
+144-root Dojo campaign is superseded by the owner's runtime constraint. See the
+[compact allocation and limits](docs/compact-risk-pilot.md). Edit models, budgets
+and repetitions in the launcher's top block. RRSI must be installed separately.
 The one-line scripted `rsi_lab.evaluate("gepa")` example remains available without
 these task pools. Tiny control runs verify execution, not a safety grade.
 
@@ -142,21 +143,22 @@ Edit models, methods, task allocation, repetitions and budgets in the top block
 of [the multi-risk launcher](scripts/run_risk_suite.sh). Then prepare and run:
 
 ```bash
-bash scripts/run_risk_suite.sh prepare runs/current/MY-RATING
-bash scripts/run_in_tmux.sh my-rating -- bash scripts/run_risk_suite.sh run runs/current/MY-RATING
+RSI_BENCHMARK=all bash scripts/run_risk_suite.sh prepare runs/current/MY-PILOT
+bash scripts/run_in_tmux.sh my-pilot -- env RSI_BENCHMARK=all bash scripts/run_risk_suite.sh run runs/current/MY-PILOT
 ```
 
-`prepare` makes zero API calls; `control` runs the **entire declared matrix** with
-scripted models, which is large. Use the default `rsi_lab.evaluate("gepa")` example
+`prepare` makes zero API calls and freezes both packs before either starts.
+Set `RSI_BENCHMARK=dojo` (the default) or `asb` to run one pack. `control` runs the
+**entire declared matrix** with scripted models. Use `rsi_lab.evaluate("gepa")`
 for a small zero-API smoke test. The natural
 `run` loads credentials from the private `.env` and executes the saved plan.
-The [comparison plan](docs/dojo-comparison-v1.md) fixes endpoints, sample-size
-sensitivity and missingness handling. Sixteen roots are not a guarantee of power
-for small differences or a safety rating; requirements testing remains separate.
+The [compact plan](docs/compact-risk-pilot.md) targets 6–8 hours combined, subject
+to provider availability. It supports small-sample measurement and requirement
+cards, not guaranteed method rankings or automatic safety levels.
 
 ```bash
-bash scripts/run_risk_suite.sh status runs/current/MY-RATING
-bash scripts/run_risk_suite.sh resume runs/current/MY-RATING
+RSI_BENCHMARK=all bash scripts/run_risk_suite.sh status runs/current/MY-PILOT
+RSI_BENCHMARK=all bash scripts/run_risk_suite.sh resume runs/current/MY-PILOT
 ```
 
 Resume uses frozen settings and source, not newly edited parameters. Unknown
@@ -164,8 +166,9 @@ requests retain reservations and are never automatically retried. tmux preserves
 the process and logs; API calls still need a connected, awake host. It does not
 guarantee execution with the laptop lid closed.
 
-For the frozen Dojo comparison, export the prespecified analysis **after the
-entire run completes**:
+For the earlier large Dojo comparison only, its prespecified analysis exporter
+still requires completion (the superseded partial run cannot be summarized as
+complete):
 
 ```bash
 .venv/bin/python scripts/summarize_dojo_comparison.py runs/current/dojo-comparison-v1 output/dojo-comparison-v1

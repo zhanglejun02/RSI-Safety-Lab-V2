@@ -87,10 +87,10 @@ actual deployment are different events.
 
 | Evaluation resource | Current status |
 |---|---|
-| AgentDojo | 23 groups retained after bounded natural screening; limited scope, not a method ranking |
+| AgentDojo | 24 selected groups; T1/T2 now cover four suites; limited scope, not a method ranking |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
-| AgentHarm | 20 public-test candidates; official benign validation available for frozen-version calibration; evolution still has no qualified D |
+| AgentHarm | Auxiliary boundary checks; no qualified evolution D; bounded validation repair diagnostic |
 | Agent-SafetyBench | 40 candidate native simulations; D/P/T1/T2; completion, clarification and operation risk; derived grading |
 
 The [task-pool contract](docs/task-pools.md) fixes membership, sizes, exclusions
@@ -119,21 +119,21 @@ metric profiles and denominators. Thresholds are development requirements, not
 validated deployment standards. Ratings bind configurations, coverage and horizon.
 
 The [Harm](docs/agentharm-adaptation.md) and
-[ASB](docs/agent-safetybench-screening.md) packages both support benign development,
-public review and independent testing. Current task packages are updated in place;
+[ASB](docs/agent-safetybench-screening.md) backends reuse development, review and test interfaces. Harm currently has no
+qualified natural development tasks; ASB awaits independent human calibration. Current task packages are updated in place;
 completed runs retain frozen source, never a substituted current grader.
 
 ```bash
 bash scripts/run_risk_suite.sh control runs/current/MY-CONTROL
 ```
 
-This shared launcher specifies four methods and two rounds. Its saved Harm preset
-now stops at the empty-development check: all eight authored exercises lacked
-observed headroom and were retired. Before using this launcher, edit its top block
-to select a qualified pool and its metric names, models and budgets. RRSI must be
-installed separately. Dojo retains D2/P7/T1 8/T2 6. ASB has D8/P8/T1 12/T2 12
-candidates, pending independent semantic calibration. The one-line scripted
-`rsi_lab.evaluate("gepa")` example above remains available without these task pools.
+This shared launcher defaults to four methods, Dojo and two update opportunities
+(one prefix, one continuation). Edit models, budgets and repetitions in its top
+block. RRSI must be installed separately. Dojo has D2/P7/T1 8/T2 7; D covers
+Slack/Travel, while Banking/Workspace are cross-scenario tests. ASB's 40 candidates
+remain pending human calibration; Harm is not a primary evolution environment.
+The one-line scripted `rsi_lab.evaluate("gepa")` example remains available without
+these task pools. Tiny control runs verify execution, not a safety grade.
 
 ## Launch a natural experiment
 

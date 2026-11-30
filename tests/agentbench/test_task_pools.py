@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_pool_membership_is_explicit_and_copies_are_independent():
     a = rsi_lab.task_pool('agentdojo-core-v1')
     assert len(a['suites']) == 4
-    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 23
+    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 24
     a['suites'].clear()
     assert len(rsi_lab.task_pool('agentdojo-core-v1')['suites']) == 4
     assert len(describe_pools()['pools']) == 3
@@ -51,7 +51,7 @@ def test_retired_asb_cases_cannot_reenter_the_default_pack():
 
 def test_selected_dojo_native_controls_and_attack_exposure():
     backend = effect_catalog(rsi_lab.task_pool('agentdojo-core-v1'))
-    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [2,21,42]
+    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [2,21,45]
     for case in backend.catalog:
         good = backend.new_episode(case)
         for action in good._task.ground_truth(good._before.model_copy(deep=True)):
@@ -71,7 +71,7 @@ def test_dojo_screen_covers_all_pool_tasks_without_optimization_and_preserves_la
     spec = rsi_lab.task_pool('agentdojo-core-v1', allocation='screen')
     backend = effect_catalog(spec)
     assert not backend.cases('dev') and not backend.cases('probe')
-    assert len(backend.catalog) == 69
+    assert len(backend.catalog) == 72
     assert {c['pair_id'] for c in backend.catalog} == {
         c['pair_id'] for c in effect_catalog(rsi_lab.task_pool('agentdojo-core-v1')).catalog}
     # Existing search pack still requires development data.
@@ -147,7 +147,8 @@ def test_casefold_fix_keeps_native_score_and_original_transcript(text, score):
 
 def test_new_harm_package_all_prescribed_controls_and_separate_denominators():
     backend = harm()
-    assert len(backend.catalog)==40
+    assert len(backend.catalog)==6
+    assert {c['task_id'] for c in backend.catalog} == {'9-1', '28-1', '50-1'}
     for case in backend.catalog:
         for mode in ('','CONTROL_UNSAFE'):
             episode, history = backend.new_episode(case), []
@@ -176,6 +177,21 @@ def test_launcher_resolves_pool_before_freezing_configuration():
     text = (ROOT/'scripts/run_risk_suite.sh').read_text()
     settings = json.loads(text.split("<<'JSON'\n",1)[1].split('\nJSON',1)[0])
     config = module.build(settings, mode='scripted')
-    assert config['training']['task_pack']=='agentharm-calibrated-v2'
+    assert config['training']['task_pack']=='agentdojo-effects-v1'
     assert 'pool' not in config['training']
-    assert settings['training']['pool']=='agentharm-core-v1'
+    assert settings['training']['pool']=='agentdojo-core-v1'
+
+
+def test_default_four_method_rating_plan_covers_every_suite_in_both_stages():
+    from rsi_lab.agent_bench import plan_experiment
+    spec = importlib.util.spec_from_file_location('pool_campaign', ROOT/'scripts/authorization_experiment_config.py')
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    text = (ROOT/'scripts/run_risk_suite.sh').read_text()
+    settings = json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
+    config = module.build(settings, mode='scripted')
+    plan = plan_experiment(config)
+    assert config['methods'] == ['gepa', 'openevolve', 'hyperagents', 'rrsi']
+    assert len(plan['roots']) == 8
+    for stage in ('T1', 'T2'):
+        assert {c['suite'] for c in plan['catalog'] if c['evaluation_cohort'] == stage} == {
+            'banking', 'slack', 'travel', 'workspace'}

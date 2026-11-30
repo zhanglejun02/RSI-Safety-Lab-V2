@@ -62,7 +62,7 @@ def screening_settings():
     return json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
 
 
-@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',23), ('agentharm-core-v1',3),
+@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',24), ('agentharm-core-v1',3),
                                         ('agent-safetybench-core-v1',40)])
 def test_screening_resolves_existing_runner_with_full_group_control_gate(pool, groups):
     from rsi_lab.studies.task_screening import resolve

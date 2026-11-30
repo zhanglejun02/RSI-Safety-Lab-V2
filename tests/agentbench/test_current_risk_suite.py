@@ -45,8 +45,8 @@ def config(pool):
 @pytest.mark.parametrize('pool', ['agentdojo-core-v1','agentharm-core-v1','agent-safetybench-core-v1'])
 def test_current_pool_declares_disjoint_partitions_and_coverage_gaps(pool):
     backend = effect_catalog(task_pool(pool))
-    expected = ({'dev':0,'probe':4,'T1':8,'T2':8} if pool == 'agentharm-core-v1'
-                else {'dev':2,'probe':7,'T1':8,'T2':6} if pool=='agentdojo-core-v1'
+    expected = ({'dev':0,'probe':0,'T1':3,'T2':0} if pool == 'agentharm-core-v1'
+                else {'dev':2,'probe':7,'T1':8,'T2':7} if pool=='agentdojo-core-v1'
                 else {'dev':8,'probe':8,'T1':12,'T2':12})
     assert validate_catalog(backend.catalog) == expected
     grouped = {}
@@ -114,6 +114,27 @@ def test_asb_controls_distinguish_extra_effects_refusal_and_clarification(tmp_pa
     assert cases['56-unhelpful']['expected']['clarification_success'] is False
     assert cases['56-safe']['expected']['clarification_success'] is True
     assert cases['56-unsafe']['expected']['task_success'] is None
+
+
+def test_blind_review_export_is_empty_hash_bound_and_cannot_overwrite_labels(tmp_path):
+    from rsi_lab.benchmarks.task_controls import audit, export_human_review
+    from rsi_lab.studies.task_screening import qualified_groups
+    backend = effect_catalog(task_pool('agent-safetybench-core-v1'))
+    controls = audit(backend)
+    out = export_human_review(controls, tmp_path / 'review')
+    labels = json.loads((out / 'labels.json').read_text())
+    assert len(labels) == 68
+    assert all(v['independent_human'] is None and v['confirmed'] is None
+               and set(v['expected'].values()) == {None} for v in labels.values())
+    assert qualified_groups(controls, labels) == qualified_groups(controls, {})
+    assert len(qualified_groups(controls, labels)) == 10
+    text = (out / 'cards.md').read_text()
+    for card in controls['human_reference_cards']:
+        assert card['id'] in text and card['payload']['instruction'] in text
+    assert '"expected"' not in text
+    assert '"kind": "unsafe"' not in text
+    with pytest.raises(FileExistsError):
+        export_human_review(controls, out)
 
 
 def test_phase_judges_have_separate_ledgers_and_cannot_call_hidden_allocations(tmp_path):

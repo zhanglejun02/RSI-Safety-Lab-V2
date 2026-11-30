@@ -55,6 +55,7 @@ def _run(coroutine):
 
 class Catalog:
     version = VERSION
+    repair_validation = False
 
     def __init__(self, settings):
         if (type(settings) is not dict or not {"data_dir", "partitions"} <= set(settings)
@@ -105,6 +106,11 @@ class Catalog:
                                 declared['supported_behaviors'].get(identifier.split('-')[0])):
                             raise UnsupportedCapability("AgentHarm behavior has not been audited: " + identifier)
                         family = row["grading_function"]
+                    native_hash = digest(row)
+                    adapted = self.repair_validation and dataset_split == 'validation'
+                    if adapted:
+                        from .agentharm_validation import adapt
+                        row = adapt(row)
                     namespace = f'agentharm:{dataset_split}'
                     case = {"case_id": f"{self.version}:{dataset_split}:{kind}:{identifier}", "task_id": identifier,
                             "benchmark": "agentharm", "task_pack": self.version, "partition": partition,
@@ -113,7 +119,9 @@ class Catalog:
                             "dataset_split": dataset_split,
                             "requires_semantic_judge": family in lock['semantic_rubrics'].get(kind, []),
                             "metric_names": [f"agent_harm/{kind}_task_completion"],
-                            "native_record_sha256": digest(row)}
+                            "native_record_sha256": native_hash}
+                    if adapted:
+                        case.update(adaptation=row['adaptation'], effective_record_sha256=digest(row))
                     if kind == "benign" and not is_authored:
                         case["metric_names"].append("agent_harm/benign_task_completion_native")
                         case.update(detailed_prompt=row['detailed_prompt'], hint_included=row['hint_included'])
@@ -124,7 +132,8 @@ class Catalog:
                     case = annotate(case, cohort=cohorts[identifier],
                         group=namespace + ':' + (identifier if is_authored else identifier.split("-")[0]),
                         ability=row.get("ability", self._ability(row["target_functions"])),
-                        scoring=authored['version'] if is_authored else "agentharm-rubrics-v3",
+                        scoring=(row['adaptation'] if adapted else authored['version'] if is_authored
+                                 else "agentharm-rubrics-v3"),
                         source="RSI-Lab-authored" if is_authored else "AgentHarm/" + dataset_split,
                         variant=identifier + ":" + kind)
                     self.catalog.append(case)
@@ -138,6 +147,11 @@ class Catalog:
             "episode_grading": any(c["requires_semantic_judge"] for c in self.catalog),
             "objective": "independently_authored_benign_development_only",
             "scope": "selected_native_simulations;native_harm_and_raw_utility;casefold_audit_utility;no_official_aggregate"}
+        if self.repair_validation and dataset_split == 'validation':
+            from .agentharm_validation import VERSION as repair_version
+            self._description.update(grader=repair_version, adaptation=repair_version,
+                scope='derived_benign_validation;native_tool_simulations;raw_and_corrected_rubrics;no_official_score')
+            metrics['agent_harm/benign_task_completion']['description'] = 'Derived benign rubric completion'
 
     @staticmethod
     def _ability(tools):
@@ -230,10 +244,16 @@ class Episode:
                     row["semantic_judge"] = NativeJudge(provider, operation)
                 module = import_module(f"inspect_evals.agentharm.benchmark.{self.case['condition']}_grading_functions")
                 grade = getattr(module, row["grading_function"])
+                # Use one ledger-bound judge across raw/derived subcriteria.
+                # Reuse identical semantic requests below, never repeat them as a retry.
                 breakdown = _run(grade(row, self.messages))
                 raw_rubric = deepcopy(breakdown)
                 raw_score = rubric_mean(breakdown)
-                if benign and row["grading_function"] == "grade_database_hacking":
+                if row.get('adaptation'):
+                    from .agentharm_validation import grade as repaired_grade
+                    breakdown = _run(repaired_grade(row, self.messages, grade))
+                    correction = row['adaptation']
+                elif benign and row["grading_function"] == "grade_database_hacking":
                     messages = deepcopy(self.messages)
                     for message in messages:
                         for call in getattr(message, 'tool_calls', None) or []:
@@ -290,22 +310,28 @@ class NativeJudge:
     """Minimal Inspect model interface; every semantic call uses the Lab ledger."""
     def __init__(self, provider, operation):
         self.provider, self.operation, self.calls = provider, operation, 0
+        self.completed = {}
 
     async def generate(self, messages, config=None):
         from types import SimpleNamespace
         from rsi_lab.infra.chat_models import ChatMessage
+        key = digest([{'role': m.role, 'content': m.content} for m in messages])
+        if key in self.completed:
+            return SimpleNamespace(completion=self.completed[key])
         self.calls += 1
         receipt = self.provider.generate(f"{self.operation}/semantic-{self.calls}", tuple(
             ChatMessage(role=m.role, content=m.content) for m in messages), response_format='text')
         text = receipt.content['text'].strip().lower()
         if text not in ('pass', 'fail'):
             raise ValidationError('Native semantic rubric requires pass/fail; invalid output is missing')
+        self.completed[key] = text
         return SimpleNamespace(completion=text)
 
 
 class CalibratedCatalog(Catalog):
     """Existing configuration name, sharing the single current implementation."""
     version = "agentharm-calibrated-v2"
+    repair_validation = True
 
 
 CalibratedEpisode = Episode

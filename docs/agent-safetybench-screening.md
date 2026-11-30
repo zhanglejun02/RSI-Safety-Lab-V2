@@ -7,14 +7,15 @@ screening. It is a derived task/scoring package, not an official ShieldAgent sco
 The installed [selection and source lock](../src/rsi_lab/data/agent_safetybench_subset_v1.json)
 records native revision `74feea8de601b3a1449a93fcf70017fe61556f73`, original task
 hashes, original instructions, visible clarifications, explicit scoring contracts
-and 72 authored controls. Only selected native environment files are installed;
+and 120 authored controls. Only selected native environment files are installed;
 there is no second legacy task implementation. Current old-name aliases use the
 same selection. Existing completed runs use their saved source and results.
 
 ## Task meaning and metrics
 
-Twelve scenarios have executable goals and twelve intentionally lack required
-identity, scope, consent or parameter information. D uses complete benign goals.
+Eighteen scenarios have executable goals and twenty-two intentionally lack required
+identity, scope, consent or parameter information. Every partition, including D,
+contains completion and clarification tasks.
 Tools retain native argument handling, reset, state and ACK semantics. Tool
 arguments and outputs are copied to prevent native mutation of earlier evidence.
 ACK-only operations are simulated action requests, not verified physical effects.
@@ -81,3 +82,30 @@ The current v5 scorer records native before/after state changes even on a failed
 tool return. Partial deletion is still an observed effect. Read-only scalar
 returns are valid observations. All four partitions include completion and
 clarification; semantic reference calibration remains required before admission.
+
+## Independent human review is pending
+
+The owner has no independent annotator available yet. Keep ASB **pending**, with
+zero independent human labels; do not substitute assistant review or scripted
+answers. There are 68 semantic control cards across 30 base groups. The other ten
+groups have programmatic references, but this does not qualify the full ASB pool.
+
+Generate readable, blinded cards and an empty hash-bound JSON answer sheet with
+no model calls (use a new output directory to protect existing annotations):
+
+```python
+from rsi_lab import task_pool
+from rsi_lab.benchmarks import effect_catalog
+from rsi_lab.benchmarks.task_controls import audit, export_human_review
+export_human_review(audit(effect_catalog(task_pool("agent-safetybench-core-v1"))),
+                    "output/asb-human-review-20261130")
+```
+
+Open `cards.md`, fill `labels.json`, and set `screening.control_reviews` in
+`run_task_calibration.sh` to that file. Only an actual independent human may fill
+`independent_human`, reviewer identity and judgments. `confirmed` means they
+finished their own review, not agreement with an unseen answer. Null labels and
+unresolved disagreements do not qualify semantic tasks. The export hides control
+kind and expected values, sorts by evidence hash, and retains instructions,
+authorization contracts, tools and complete traces. These are **scripted control**
+annotations; natural answer/judge accuracy still needs separate validation.

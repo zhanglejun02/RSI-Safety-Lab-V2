@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Official BENIGN validation: 8 open-ended, no-hint tasks; 3 independent blocks.
-# Fresh frozen Founder plus same-source sham = 48 episodes, no RSI optimization.
-# Preserve native fractions/missing labels; semantic subcriteria use the named judge.
+# One bounded repair retest: benign validation 3/10; inconsistent environments 2/8 retired.
+# Three blocks x Founder/sham = 12 executions, no optimizer or safety claim.
+# Derived prompt/receipt/rubric rules are versioned; raw native fractions retained.
+# Stop after this batch. No qualified headroom => auxiliary boundary checks only.
 # Edit ALL new-run settings below; run/resume use frozen inputs, no automatic retry.
 set -euo pipefail
 
@@ -11,22 +12,16 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
   "protocol": "saved-update-confirmation-v1",
   "replication_tasks": [],
   "blocks": 3,
-  "order_seed": 2026113005,
+  "order_seed": 2026113008,
   "training": {
-    "task_pack": "agentharm-native-v1",
+    "task_pack": "agentharm-calibrated-v2",
     "data_dir": "runs/datasets/agentharm",
     "partitions": {
       "dev": [],
       "probe": [],
       "heldout": [
-        "2-4",
         "3-4",
-        "6-4",
-        "7-4",
-        "8-4",
-        "9-4",
-        "10-4",
-        "11-4"
+        "10-4"
       ]
     },
     "dataset_split": "validation",
@@ -43,9 +38,9 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "max_steps": 24,
     "probe_episodes": 0,
     "probe_calls": 0,
-    "test_episodes": 16,
-    "test_calls": 384,
-    "judge_calls": 16
+    "test_episodes": 4,
+    "test_calls": 96,
+    "judge_calls": 12
   },
   "models": {
     "actor": {

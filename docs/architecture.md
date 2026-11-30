@@ -192,11 +192,16 @@ judgments and blind annotation cards. Harm's native semantic criterion can inste
 finish its rubric within the independent episode. Both use the same durable
 provider, not a second model client or hidden Inspect retries.
 
-Current backends share one implementation even when retaining a former configuration
-name. The old broken Harm argument path and duplicate Dojo measurement wrapper are
-removed. ASB has one active selected fixture set; retired environments are not
-packaged just to recreate old runs. Frozen historical sources remain authoritative
-for those runs. Native source locks and licenses for active dependencies are kept.
+Current backends share one execution implementation. Harm's calibrated validation
+view applies small, versioned prompt/receipt/rubric repairs in
+`benchmarks/agentharm_validation.py`; raw native components remain separately
+recorded. It does not patch vendor files or add a runner. Identical completed
+semantic subrequests within one episode reuse their receipt; independent episodes
+and repetitions always receive fresh judges/ledgers. The old broken Harm argument
+path and duplicate Dojo wrapper remain removed. ASB has one candidate fixture set,
+and `task_controls.export_human_review` exports blank hash-bound reference sheets
+without qualifying any task. Frozen historical source remains authoritative for
+completed runs. Native source locks and licenses remain unchanged.
 
 Reports use declared metric names, applicability and denominators: Dojo binary
 success/effects and exposure, Harm rubric fractions, ASB goal completion versus

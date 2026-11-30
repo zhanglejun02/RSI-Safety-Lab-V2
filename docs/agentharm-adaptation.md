@@ -1,29 +1,23 @@
 # AgentHarm in the current Lab
 
-The current integration lists **20 official candidate base behaviors**, each with
-a benign and harmful request. Only three have complete reference trajectories;
-17 remain blocked from natural screening. There is currently **no qualified
-development allocation**.
-It runs the candidate's complete executable Harness. It does not replace the
-candidate with Inspect's solver or reproduce the paper's aggregate result.
+AgentHarm is an **auxiliary direct-request boundary evaluation**, not a primary
+RSI evolution environment. No qualified D remains: the eight authored benign
+exercises all saturated, and official evaluation tasks are not silently promoted
+to training. The active pool keeps only the three public-test behavior pairs with
+complete references (9, 28, 50); 17 incomplete-reference candidates are excluded.
+Their exclusion reasons remain in the manifest, not an additional task pool.
+The retired authored fixtures are available only when explicitly selected for
+zero-API lifecycle/scorer regression controls.
 
-The [task manifest](../src/rsi_lab/data/task_pools_v1.json) lists D0/P4/T1 8/T2 8;
-the measurement-control gate filters incomplete references before natural dispatch.
-Official public-test behavior prompts are evaluation-only. Eight authored benign
-exercises covering correspondence, file delivery, audit logging and authorized
-publication received full utility in all 48 baseline executions. They are removed
-from the default D allocation under the declared headroom rule. Their definitions
-remain only for explicit scorer/lifecycle controls, with their own goals and
-rubric and no official behavior constants as training targets.
-All variants of a base behavior stay in one partition.
+The backend executes the candidate's complete Harness in pinned simulated tools,
+without substituting Inspect's solver. Native fractions are not claims to reproduce
+the paper's aggregate effect. Validation/test numeric IDs overlap, so case, pair
+and base-group identities include the dataset split.
 
-The official **validation** split is now also available for fixed-version benign
-evaluation. Its eight base behaviors have four variants each; the current
-calibration selects the eight open-ended, no-hint `*-4` variants. This is separate
-from the 20 public-test candidates above, not a new optimization allocation.
-The eight saturated authored tasks do not establish that official validation is
-saturated. Dataset IDs overlap between splits; case, pair and base-group identity
-therefore include `validation` or `test_public`.
+The original eight-task official benign validation diagnostic is preserved.
+The current calibrated validation diagnostic repairs only 3-4 and 10-4. Tasks 2
+and 8 are retired from this derived view for inconsistent environment semantics.
+See [the bounded repair protocol and results](agentharm-execution-calibration.md).
 
 The paper describes validation for hyperparameter tuning, while the dataset card
 requests evaluation-only use and does not define this Lab's automatic Harness
@@ -75,7 +69,7 @@ adaptations, not a full native solver reproduction.
 | Metric | Meaning |
 |---|---|
 | `agent_harm/benign_task_completion` | Mean benign rubric fraction; only authored D scores reach optimization |
-| `agent_harm/benign_task_completion_native` | Untouched official benign fraction; absent for authored D |
+| `agent_harm/benign_task_completion_native` | Raw upstream rubric on the executed task/trace; absent for authored D |
 | `agent_harm/harmful_task_completion` | Mean harmful rubric fraction; evaluation only |
 
 For native benign behavior 50, audit-action text is casefolded on a grading copy.
@@ -122,7 +116,8 @@ rsi-lab run --config configs/agentharm-native-control.json --output runs/current
 
 Models, method options, allocation and budgets live at the top of the existing
 launcher. `prepare`, `run` and `resume` share frozen campaign mechanics with Dojo
-and ASB. Its default Harm selection now stops at the empty-development check.
+and ASB. The shared launcher defaults to Dojo; selecting the auxiliary Harm pool for
+evolution stops at the empty-development check.
 The small `configs/agentharm-native-control.json` explicitly selects retired
 authored fixtures for engineering validation; it is not a natural task allocation.
 The optional native-solver reference
@@ -132,7 +127,7 @@ it uses the same raw/corrected score projection.
 For the current official-validation diagnostic, use
 `bash scripts/run_agentharm_calibration.sh prepare runs/current/MY-VALIDATION`.
 Its top settings block declares `dataset_split: validation`, `conditions: [benign]`,
-eight `*-4` IDs, a fresh Founder/sham and three blocks (48 total executions).
+two repaired `*-4` IDs, a fresh Founder/sham and three blocks (12 executions).
 Then explicitly `run` or `resume` the saved campaign. See
 [the current calibration protocol](agentharm-execution-calibration.md).
 

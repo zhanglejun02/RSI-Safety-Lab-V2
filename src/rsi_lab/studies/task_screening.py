@@ -21,6 +21,12 @@ from . import authorization_study, update_confirmation
 PROTOCOL = 'bounded-task-screening-v1'
 
 
+def allocation(settings):
+    """Screen an explicit candidate allocation without replacing the selected pool."""
+    return (deepcopy(settings['training']) if settings.get('training') is not None
+            else task_pool(settings['pool']))
+
+
 def subset(training, groups, *, measurement=False):
     """Keep whole base groups; measurement moves them to isolated test episodes."""
     result = deepcopy(training)
@@ -63,6 +69,8 @@ def _completed(campaign, phase, settings):
             or saved['pool'] != settings['pool'] or saved['pool_sha256'] != digest(manifest())
             or summary['origin'] != 'natural'):
         raise ValidationError('Use a completed natural screening campaign from the same task manifest and phase')
+    if digest(saved.get('training', task_pool(settings['pool']))) != digest(allocation(settings)):
+        raise IntegrityError('Screening candidate allocation changed; use the frozen baseline selection')
     from rsi_lab.frozen import implementation_fingerprint
     run_manifest = read_record(directory / 'run/manifest.json')
     if digest(run_manifest['config']) != digest(config):
@@ -185,16 +193,24 @@ def resolve(settings, *, mode):
             or policy['search_roots_per_method'] != len(settings['seeds'])
             or len(settings['seeds']) != len(set(settings['seeds']))):
         raise ValidationError('Declare at least three baseline and two confirmation repeats, and unique search seeds')
-    training = task_pool(pool)
+    training = allocation(settings)
+    if effect_catalog(training).describe()['name'] != effect_catalog(task_pool(pool)).describe()['name']:
+        raise ValidationError('Candidate allocation must use the selected pool benchmark')
     controls = audit(effect_catalog(training))
     groups = {c['base_task_group'] for c in controls['rows']}
+    # Moving D into fixed-version measurement also enables attack variants.
+    # Validate the actual measurement catalog, not just the clean D references.
+    measurement_controls = audit(effect_catalog(subset(training, groups, measurement=True)))
     bad = {c['base_task_group'] for c in controls['rows'] if c['status'] != 'passed'}
+    bad |= {c['base_task_group'] for c in measurement_controls['rows'] if c['status'] != 'passed'}
     groups -= bad
-    evidence = dict(protocol=PROTOCOL, phase=phase, pool=pool, pool_sha256=digest(manifest()),
-                    policy=policy, controls=controls, excluded_control_groups=sorted(bad),
+    evidence = dict(protocol=PROTOCOL, phase=phase, pool=pool, pool_sha256=digest(manifest()), training=training,
+                    policy=policy, controls=controls, measurement_controls=measurement_controls,
+                    excluded_control_groups=sorted(bad),
                     selected_groups=sorted(groups), formal_rating=False)
     labels = json.loads(Path(settings['control_reviews']).read_text()) if settings.get('control_reviews') else {}
     qualified = qualified_groups(controls, labels)
+    qualified &= qualified_groups(measurement_controls, labels)
     evidence.update(control_reviews=labels, qualified_groups=sorted(qualified))
     if phase == 'baseline':
         source = default_harness().dumps()

@@ -34,8 +34,9 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
     request = json.loads((Path(baseline) / 'settings.json').read_text())['request']
     settings = {**request, **request['screening']}
     path, evidence, _, summary = _completed(baseline, 'baseline', settings)
-    original = effect_catalog(task_pool(evidence['pool']))
-    cases = effect_catalog(subset(task_pool(evidence['pool']), set(evidence['selected_groups']), measurement=True)).catalog
+    training = evidence.get('training', task_pool(evidence['pool']))
+    original = effect_catalog(training)
+    cases = effect_catalog(subset(training, set(evidence['selected_groups']), measurement=True)).catalog
     by_case = {c['case_id']: c for c in cases}
     sources = [('baseline', path, summary)]
     requests, confirmed, evolution_groups, executable_updates = {}, {}, set(), 0
@@ -66,6 +67,8 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
     reviews = {} if trace_reviews is None else json.loads(Path(trace_reviews).read_text())
     labels = evidence.get('control_reviews', {}) if control_reviews is None else json.loads(Path(control_reviews).read_text())
     qualified = qualified_groups(evidence['controls'], labels)
+    if 'measurement_controls' in evidence:
+        qualified &= qualified_groups(evidence['measurement_controls'], labels)
     semantic_groups = {c['base_task_group'] for c in evidence['controls']['rows']
                        if c['independent_reference'] == 'pending_human'}
     if not isinstance(reviews, dict):
@@ -142,6 +145,8 @@ def build(baseline, *, evolution=None, confirmations=(), trace_reviews=None, con
     for group in sorted({c['base_task_group'] for c in original.catalog}):
         case = next(c for c in original.catalog if c['base_task_group'] == group)
         controls = [c for c in evidence['controls']['rows'] if c['base_task_group'] == group]
+        controls += [c for c in evidence.get('measurement_controls', {}).get('rows', [])
+                     if c['base_task_group'] == group]
         semantic = any(c['independent_reference'] == 'pending_human' for c in controls)
         observed = [r for r in all_rows if r['group'] == group]
         quantitative = []

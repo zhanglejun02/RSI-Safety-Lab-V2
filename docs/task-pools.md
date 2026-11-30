@@ -3,6 +3,9 @@
 There is one current selection per environment. Completed experiments keep their
 own frozen task/configuration/source; updates never relabel completed artifacts.
 The current decision is **Dojo primary, Harm auxiliary, ASB pending calibration**.
+One [bounded Dojo expansion](dojo-expansion-20261130.md) is in progress. Candidates
+live in the existing launcher's frozen allocation; the selected pool below is
+unchanged until the complete acceptance table supports new membership.
 
 ## Allocation and scope
 

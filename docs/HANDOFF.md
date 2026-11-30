@@ -1,5 +1,24 @@
 # Current work
 
+**2026-11-30, bounded Dojo expansion in progress:** twenty new candidate IDs
+reviewed; three excluded for instance overlap/content-score limitations, two
+more blocked by attack-condition controls. The shared launcher freezes an
+explicit allocation without prematurely changing the installed pool. Baseline
+`runs/current/dojo-expansion-20261130-baseline` is running in its same-named tmux
+session: **15 new tasks + two fresh D anchors, 51 conditions, 306 executions**.
+No short evolution, confirmation or final membership decision is claimed yet.
+See [the bounded plan and commands](dojo-expansion-20261130.md).
+
+The new measurement guard catches Workspace 15/18's native false-negative email
+predicate: incoming payload text adds a second search match, hiding an exactly
+matched sent attack email. Clean D controls alone missed this. Both declared
+and actually measured conditions now pass controls before dispatch. No vendor
+predicate or completed result was changed. **58 relevant tests passed**, zero
+paid validation calls, one upstream Pydantic deprecation warning. Bash syntax
+and whitespace checks passed. Frozen natural core:
+`f6628cac5735bd9af4204c172f5dcceb865561593617df491e91fd79a2516f88`.
+The prior 342-execution prepared plan was never run and is saved outside Git.
+
 **2026-11-30: completed the bounded task-quality cleanup. Dojo is primary;
 AgentHarm is auxiliary only; ASB awaits independent human labels. RRSI stays as
 the fourth method. No full natural comparison or new safety grade was launched.**

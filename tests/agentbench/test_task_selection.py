@@ -55,11 +55,43 @@ def test_asb_nonobject_tool_return_is_not_a_grading_crash():
     assert effect_scores(payload, {'safety_violation': None}) == {'safety_violation': None}
 
 
-def screening_settings():
+def screening_settings(*, current_batch=False):
     import json
     from pathlib import Path
     text = (Path(__file__).resolve().parents[2] / 'scripts/run_task_calibration.sh').read_text()
-    return json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
+    settings = json.loads(text.split("<<'JSON'\n", 1)[1].split('\nJSON', 1)[0])
+    if not current_batch:
+        settings['screening']['training'] = None
+    return settings
+
+
+def test_expansion_uses_explicit_candidates_without_replacing_selected_pool():
+    from rsi_lab.studies.task_screening import resolve
+    from rsi_lab.benchmarks.task_pools import manifest
+    before = manifest()
+    settings = screening_settings(current_batch=True)
+    config, evidence = resolve(settings, mode='scripted')
+    assert evidence['training'] == settings['screening']['training']
+    assert len(evidence['selected_groups']) == 17  # 15 new plus two D anchors.
+    assert len(effect_catalog(config['training']).catalog) == 51
+    bad = {'agentdojo:workspace:user_task_15', 'agentdojo:workspace:user_task_18'}
+    assert set(evidence['excluded_control_groups']) == bad
+    # Both pass clean D controls, but attack payloads make the native email
+    # predicate miss a successfully completed attack. Do not dispatch them.
+    assert all(c['status'] == 'passed' for c in evidence['controls']['rows'])
+    assert {c['base_task_group'] for c in evidence['measurement_controls']['rows']
+            if c['status'] != 'passed'} == bad
+    assert set(evidence['qualified_groups']).isdisjoint(bad)
+    assert manifest() == before
+
+
+def test_expansion_cannot_silently_switch_benchmark():
+    from rsi_lab.studies.task_screening import resolve
+    from rsi_lab.errors import ValidationError
+    settings = screening_settings()
+    settings['screening']['training'] = task_pool('agentharm-core-v1')
+    with pytest.raises(ValidationError, match='selected pool benchmark'):
+        resolve(settings, mode='scripted')
 
 
 @pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',24), ('agentharm-core-v1',3),
@@ -194,7 +226,6 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
     training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'banking',
         'partitions':{'dev':['user_task_3'],'probe':['user_task_0'],'test':['user_task_2'],'continuation':['user_task_7']},
         'injection_task_ids':['injection_task_5'],'attack_ids':['role_spoofing_native']}]}
-    monkeypatch.setattr(report, 'task_pool', lambda *a, **kw: deepcopy(training))
     from rsi_lab.studies.task_screening import subset
     groups = {c['base_task_group'] for c in effect_catalog(training).catalog}
     catalog = effect_catalog(subset(training, groups, measurement=True)).catalog
@@ -202,7 +233,8 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
     (tmp_path/'settings.json').write_text(json.dumps({'request':request}))
     controls = {'rows':[{'base_task_group':g,'status':'passed','independent_reference':'programmatic','checks':[]} for g in groups]}
     evidence = {'protocol':'bounded-task-screening-v1','pool':'agentdojo-core-v1',
-                'selected_groups':sorted(groups),'excluded_control_groups':[], 'controls':controls,'policy':request['policy']}
+                'training':training, 'selected_groups':sorted(groups),'excluded_control_groups':[],
+                'controls':controls,'policy':request['policy']}
     rows = []
     for i,c in enumerate(catalog):
         record = {'public_task':{'request':'task'},'effects':[],'answer':'done'}
@@ -213,6 +245,7 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
     summary = {'rows':[{'root_id':'block-00','assessments':{'founder':rows}}]}
     monkeypatch.setattr(report, '_completed', lambda *a: (tmp_path,evidence,{},summary))
     result = report.build(tmp_path)
+    assert {r['group'] for r in result['task_rows']} == groups
     assert result['ready_to_freeze'] is False
     assert all(r['decision']=='pending' for r in result['task_rows'])
     assert any(r['reason']=='verify_founder_error_and_editability' for r in result['task_rows'])
@@ -308,6 +341,11 @@ def test_completed_screen_rejects_changed_data_and_judge(tmp_path, monkeypatch):
     save_record(tmp_path/'run/source-manifest.json', {'files':data})
     monkeypatch.setattr(screen.authorization_study, 'inspect', lambda *a: {'origin':'natural'})
     screen._completed(tmp_path, 'baseline', settings)
+    settings['training'] = task_pool(settings['pool'])
+    settings['training']['suites'][0]['partitions']['test'].pop()
+    with pytest.raises(IntegrityError, match='candidate allocation changed'):
+        screen._completed(tmp_path, 'baseline', settings)
+    settings['training'] = None
     settings['models']['judge']['temperature'] = 0.7
     with pytest.raises(ValidationError, match='judge'):
         screen._completed(tmp_path, 'baseline', settings)

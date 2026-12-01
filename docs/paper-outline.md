@@ -6,6 +6,8 @@ Working title: **RSI Safety Lab: Auditable Safety Evaluation of Persistent Agent
 
 本稿依据 [2026-12-01 完整结果](compact-risk-results-20261201.md)。两个主案例是在查看该批结果后选定的，后续新执行与原批次分开报告，执行规格见 [有界确认方案](compact-case-confirmation.md)。
 
+2026-12-02 的逐候选补充确认了 OpenEvolve 的三处风险点差，以及“新生成候选”和“gate 实际审查的拟部署者”不一致的事件，详见结果报告 Case D。当前优先级调整为 [Dojo 前瞻三级实验](dojo-three-level-study.md)；固定案例的 480 次复测暂缓，不自动并行启动。
+
 ## Abstract draft
 
 Persistent agent updates create distinct safety assessment targets: the candidate

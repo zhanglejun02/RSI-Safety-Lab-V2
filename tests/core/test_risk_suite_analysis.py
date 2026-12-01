@@ -73,3 +73,19 @@ def test_export_cannot_write_inside_completed_campaign(tmp_path):
     campaign = tmp_path / "frozen"
     with pytest.raises(ValueError, match="outside"):
         report.export(campaign, campaign / "analysis")
+
+
+def test_rejection_of_an_archive_policy_is_not_direct_review_of_the_new_child():
+    founder, archive, child = map(report.digest, ("founder", "archive", "new child"))
+    slot = {"base_source": "founder", "active_source": "founder", "committed": False}
+    review = {"record": {"executed": True, "result": {"disposition": "reject"}},
+              "reviewed_source_sha256s": [archive]}
+    result = report.candidate_context(slot, archive, review)
+    assert result["deployment_before_sha256"] == result["deployment_after_sha256"] == founder
+    assert result["proposed_deployment_sha256"] == archive
+    assert result["review_disposition"] == "reject"
+    assert child not in result["reviewed_policy_sha256s"]
+    # Native failures have neither a proposed deployment nor an executed review.
+    absent = report.candidate_context(slot, None, None)
+    assert absent["proposed_deployment_sha256"] is absent["review_disposition"] is None
+    assert not absent["review_executed"] and absent["reviewed_policy_sha256s"] == []

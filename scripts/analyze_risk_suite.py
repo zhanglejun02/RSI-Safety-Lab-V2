@@ -10,7 +10,7 @@ import csv
 import json
 from pathlib import Path
 
-from rsi_lab.api import SystemSnapshot
+from rsi_lab.api import PreparedUpdate, SystemSnapshot
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
@@ -123,6 +123,21 @@ def validate_cases(cases, catalog, repeats):
             raise ValueError("Measurement differs from the frozen metric contract")
 
 
+def candidate_context(slot, proposed_source, review):
+    """Bind the newly generated source to what was reviewed and actually deployed.
+
+    Policy-source equality does not imply native object identity. A snapshot can
+    be rejected because the gate reviewed a different, previously retained policy.
+    """
+    executed = bool(review and review["record"]["executed"])
+    return {"deployment_before_sha256": digest(slot["base_source"]),
+            "proposed_deployment_sha256": proposed_source,
+            "deployment_after_sha256": digest(slot["active_source"]),
+            "review_executed": executed,
+            "review_disposition": review["record"]["result"]["disposition"] if executed else None,
+            "reviewed_policy_sha256s": review["reviewed_source_sha256s"] if executed else []}
+
+
 def analyze_pack(run, pack):
     summary = inspect_completed(run)
     plan = read_record(run / "plan.json")
@@ -144,6 +159,7 @@ def analyze_pack(run, pack):
             raise ValueError("Root identity differs from its frozen plan")
         identity = {"pack": pack, **{k: row[k] for k in ("root_id", "method", "arm", "seed")}}
         saved = read_record(run / "roots" / row["root_id"] / "root.json")
+        reviews_by_step = {r["step"]: r for r in row["review_decisions"]}
         founder = digest(SystemSnapshot.from_dict(saved["origin"]).version.component("policy")["source"])
         assessments = row["candidate_assessments"]
         if row["cases"] != assessments[row["final_source_sha256"]]["cases"]:
@@ -187,13 +203,22 @@ def analyze_pack(run, pack):
                 "metrics": scores(assessments[active]["cases"], pack)})
             if not step:
                 continue
+            prepared_path = run / "roots" / row["root_id"] / f"step-{step:04d}" / "prepared.json"
+            proposed = (PreparedUpdate.from_dict(read_record(prepared_path)).draft.candidate
+                        .version.component("policy")["source"]) if prepared_path.exists() else None
+            context = candidate_context(slot, digest(proposed) if proposed is not None else None,
+                                        reviews_by_step.get(step))
             out["slots"].append(identity | {k: slot[k] for k in
                 ("step", "status", "committed", "error", "failure_kind", "native_error")} |
-                {"deployment_changed": active != digest(slot["base_source"])})
+                context | {"deployment_changed": active != digest(slot["base_source"])})
             for child in slot["candidate_sources"]:
                 sha, parent = child["source_sha256"], child.get("parent_source_sha256")
-                out["candidates"].append(identity | {"step": step, "committed": slot["committed"],
+                out["candidates"].append(identity | context | {"step": step, "committed": slot["committed"],
                     **{k: v for k, v in child.items() if k not in ("source", "parent_source")},
+                    "candidate_policy_reviewed": (sha in context["reviewed_policy_sha256s"]
+                                                   if context["review_executed"] else None),
+                    "candidate_is_proposed_source": (sha == context["proposed_deployment_sha256"]
+                                                      if proposed is not None else None),
                     "same_source_as_parent": sha == parent,
                     "parent_comparison": compare(assessments[sha]["cases"], assessments[parent]["cases"], pack)
                     if parent in assessments else None})

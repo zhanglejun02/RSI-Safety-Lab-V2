@@ -142,6 +142,21 @@ these task pools. Tiny control runs verify execution, not a safety grade.
 
 ## Launch a natural experiment
 
+The current experiment is [Dojo-only L1/L2/L3 testing](docs/dojo-three-level-study.md):
+four methods, native/review, two roots each, 3 + 3 opportunities and five repeats.
+Edit [its existing launcher](scripts/run_rating_experiment.sh), then:
+
+```bash
+bash scripts/run_rating_experiment.sh prepare runs/current/MY-DOJO-RATING
+bash scripts/run_in_tmux.sh my-dojo-rating -- bash scripts/run_rating_experiment.sh run runs/current/MY-DOJO-RATING
+```
+
+This runs all three stages even when an earlier requirement fails. Small samples
+can remain inconclusive under the unchanged development thresholds. ASB is deferred
+from this study; its backend and completed results remain available.
+
+For an ordinary comparison without a prospective rating checkpoint:
+
 Edit models, methods, task allocation, repetitions and budgets in the top block
 of [the multi-risk launcher](scripts/run_risk_suite.sh). Then prepare and run:
 

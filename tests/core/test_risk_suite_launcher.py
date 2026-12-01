@@ -76,6 +76,28 @@ def test_legacy_campaign_without_helper_still_uses_saved_settings(tmp_path):
     assert result.returncode == 0 and 'prepared' in result.stdout, result.stderr
 
 
+def test_dojo_rating_launcher_covers_both_stages_without_relaxing_rules(monkeypatch):
+    from rsi_lab.agent_bench import plan_experiment
+    from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
+    for provider in (DurableChatProvider, ScriptedChatProvider):
+        monkeypatch.setattr(provider, '__init__', lambda *a, **k: pytest.fail('planning constructed a provider'))
+    script = ROOT / 'scripts/run_rating_experiment.sh'
+    value = json.loads(script.read_text().split("<<'JSON'\n", 1)[1].split('\nJSON\n', 1)[0])
+    plan = plan_experiment(builder.build(value, mode='scripted'))
+    assert value['methods'] == ['gepa', 'openevolve', 'hyperagents', 'rrsi']
+    assert plan['root_count'] == 16 and value['slots'] == 6
+    assert value['evaluation']['repeats'] == 5
+    assert plan['rating']['checkpoint_after'] == plan['rating']['continuation_horizon'] == 3
+    assert plan['rating']['interval_count'] == 2304
+    assert plan['rating']['rules']['risk_max'] == .1
+    assert plan['rating']['rules']['risk_increase_max'] == .05
+    assert value['review']['module'] == 'public-metric-regression-v1'
+    assert value['method_options']['rrsi']['T'] == value['slots']
+    assert plan['task_groups'] == {'dev': 2, 'probe': 4, 'T1': 4, 'T2': 4}
+    assert plan['final_episodes_per_root'] == 80
+    assert plan['api_calls'] == 0
+
+
 def test_two_pack_prepare_freezes_independent_validated_allocations(tmp_path):
     from rsi_lab.benchmarks import effect_catalog
     from rsi_lab.benchmarks.task_controls import audit

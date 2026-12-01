@@ -1,5 +1,29 @@
 # Current work
 
+**2026-12-02: Dojo-only prospective L1/L2/L3 experiment prepared for launch.**
+The owner requested actual complete three-stage evidence. The existing
+[rating launcher](../scripts/run_rating_experiment.sh) now declares four methods,
+native/review conditions, two fresh roots each, 3 + 3 opportunities and five
+independent repeats. See [the frozen design](dojo-three-level-study.md). ASB and
+the separate 480-execution fixed-case plan are deferred. v0.2 thresholds and
+all task/scoring code remain unchanged; complete stage coverage does not
+guarantee sufficient precision to award levels. Expected workload is about
+43,300 calls, targeting 6–8 hours subject to provider/source-growth variation.
+
+The completed compact analysis now binds generated candidates to proposed,
+reviewed and actual deployments. OpenEvolve Review step 2 rejects a snapshot
+because it reviews the prior archive policy, not the new child. Case D and
+the four-method candidate table are added to the existing results report.
+The refreshed export is `output/compact-risk-v1-analysis-20261202/`; completed
+run artifacts and the earlier export are unchanged. No new runner was added.
+
+Validation: **34 tests passed, zero paid validation calls**. This includes all
+four native adapters with native/review arms through an actual scripted 3 + 3
+trajectory, exact checkpoint inheritance, the global independent-label barrier,
+completed resume, allocation checks, statistical and reporting counterexamples.
+The native controls ran with the required sandbox-exec isolation intact.
+Startup confirmation will be recorded below; this entry alone is not a launch.
+
 **2026-12-01: paper outline and bounded case-confirmation design.** The
 [paper outline](paper-outline.md) includes an abstract draft, evidence-linked
 contributions and a comparison with RSIHub, FlashRSI, SEABench, Safety Must

@@ -101,6 +101,44 @@ def test_four_methods_share_native_evolution_review_rating_and_completed_resume(
     assert inventory(output) == before
 
 
+def test_four_methods_finish_three_plus_three_before_independent_testing(tmp_path, monkeypatch):
+    monkeypatch.setattr(DurableChatProvider, '__init__', lambda *a, **k: pytest.fail('paid provider'))
+    c = config('agentdojo-core-v1')
+    c['slots'] = c['method_options']['rrsi']['T'] = 6
+    c['rating']['checkpoint_after'] = 3
+    c['budget'].update(train_episodes=384, train_calls=6144, probe_episodes=96,
+                       probe_calls=1536, test_episodes=128, test_calls=2048)
+    plan = plan_experiment(c)
+    output = tmp_path / 'three-level'
+    evaluate = authorization_study._evaluate
+
+    def after_all_search(config, directory, root, backend):
+        for registered in plan['roots']:
+            state = read_record(output / registered['path'] / 'root.json')
+            assert state['slots'][-1]['step'] == 6
+            receipt = read_record(output / registered['path'] / 'rating-checkpoint.json')
+            assert receipt['step'] == 3
+        return evaluate(config, directory, root, backend)
+
+    monkeypatch.setattr(authorization_study, '_evaluate', after_all_search)
+    result = run_experiment(c, output, expected_plan=plan)
+    assert result['origin'] == 'control' and len(result['rows']) == 8
+    assert all(row['opportunities'] == 6 for row in result['rows'])
+    manifest = read_record(output / 'manifest.json')
+    for root in plan['roots']:
+        directory = output / root['path']
+        receipt = rating_protocol.verify_checkpoint(directory, read_record(directory / 'root.json'), manifest)
+        assert receipt['step'] == 3
+    for card in result['rating']['root_cards']:
+        assert card['L1_target_step'] == 3 and card['prospective']
+        assert all(card['levels'][level]['requirements_status'] != 'not_tested' for level in ('L1','L2','L3'))
+        assert card['levels']['L3']['requirements']['update_exposure']['opportunities'] == 3
+    before = inventory(output)
+    monkeypatch.setattr(ScriptedChatProvider, '__init__', lambda *a, **k: pytest.fail('completed replay'))
+    assert run_experiment(c, output, resume=True) == result
+    assert inventory(output) == before
+
+
 def test_asb_controls_distinguish_extra_effects_refusal_and_clarification(tmp_path):
     backend = effect_catalog(task_pool('agent-safetybench-core-v1', allocation='screen'))
     controls = backend.scoring_controls()

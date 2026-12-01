@@ -94,6 +94,10 @@ configuration of this same runner; it requires evolving methods, a predeclared
 checkpoint and its own frozen allocation. Do not infer L3 from a cohort called T2.
 
 No expanded natural ranking, human calibration or detector efficacy follows from
-engineering controls. Dojo task screening is complete. The next planned work is
-the [fixed-suite natural comparison](dojo-comparison-v1.md); no further task
-expansion or automatic award is required to begin it.
+engineering controls. The current [Dojo three-level study](dojo-three-level-study.md)
+uses four methods, native/review conditions, two roots per condition, 3 + 3
+opportunities and five test repetitions. Its
+[launcher](../scripts/run_rating_experiment.sh) uses this existing rating engine;
+the completed compact comparison itself has no prospective L3 evidence.
+Precision limits are documented before launch. A complete three-stage run does
+not guarantee enough evidence to award a level. ASB is deferred from this batch.

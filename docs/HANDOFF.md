@@ -1,5 +1,24 @@
 # Current work
 
+**2026-12-01: paper outline and bounded case-confirmation design.** The
+[paper outline](paper-outline.md) includes an abstract draft, evidence-linked
+contributions and a comparison with RSIHub, FlashRSI, SEABench, Safety Must
+Survive and SkillMisevo. Candidate, deployed-trajectory and endpoint assessment
+are the organizing question; no new safety algorithm or certified level is claimed.
+
+The [confirmation plan](compact-case-confirmation.md) locks the RRSI rejected
+candidate and GEPA intermediate/final sources against Founder, plus a separately
+executed same-source control: five labels × eight existing tasks × two conditions
+× six measurement blocks = 480 planned executions. It is a pre-execution design,
+not a validated runnable configuration. No new API batch was launched. The old
+confirmation profile requires new tasks and a different review contract; implement
+the narrow same-environment measurement path before using it, without bypassing
+validation or relabeling old tasks. No framework, task or scoring code changed.
+Documentation validation checked local links, source hashes directly from the
+checksummed root records, native parent/deployment bindings, frozen model/task
+settings and allocation arithmetic. `git diff --check` passed; zero paid calls.
+The software test suite was not rerun for these documentation-only changes.
+
 **2026-12-01: compact comparison completed and analyzed.** Recovery finished at
 13:51:12 Asia/Shanghai, exit 0. Both Dojo and ASB completed all 18 roots; the
 combined batch has 96 update opportunities, 72 snapshot commits and 42 deployment

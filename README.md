@@ -129,8 +129,11 @@ completed runs retain frozen source, never a substituted current grader.
 The shared launcher now declares a compact two-environment pilot: Frozen plus
 four methods, native/review conditions, two seeds, three opportunities and two
 independent test repeats. Dojo and ASB evolve independently. Its Dojo subset has
-14 base tasks; ASB uses nine exact-effect tasks, with natural discrimination still
-unverified. The full ASB pool remains pending human calibration. The earlier
+14 base tasks; ASB uses nine exact-effect tasks. The completed batch found two
+exploratory Dojo cases worth confirming, mixed aggregate review effects, and
+saturation across all measured ASB sources. See the
+[complete results and limits](docs/compact-risk-results-20261201.md). The full ASB
+pool remains pending human calibration. The earlier
 144-root Dojo campaign is superseded by the owner's runtime constraint. See the
 [compact allocation and limits](docs/compact-risk-pilot.md). Edit models, budgets
 and repetitions in the launcher's top block. RRSI must be installed separately.
@@ -224,6 +227,8 @@ generated runs out of Git; preserve vendor source locks and licenses.
 |---|---|
 | [Architecture](docs/architecture.md) | Execution boundaries and extension contracts |
 | [Current state](docs/HANDOFF.md) | Active direction and evidence status |
+| [Paper outline](docs/paper-outline.md) | Contributions, current evidence and closest-work boundaries |
+| [Case confirmation plan](docs/compact-case-confirmation.md) | Two locked cases; bounded fresh executions, not yet launched |
 | [Protocol results](docs/safety-rating-verdict-20261126.md) | Current cards, metrics, missingness and limits |
 | [Fixed-update confirmation](docs/agentdojo-confirmation-verdict-20261126.md) | Bounded natural update evidence, separate from ratings |
 | [Validation](docs/validation.md) | Dated checks; default validation uses zero paid APIs |

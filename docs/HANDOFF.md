@@ -1,5 +1,32 @@
 # Current work
 
+**2026-12-01: compact comparison completed and analyzed.** Recovery finished at
+13:51:12 Asia/Shanghai, exit 0. Both Dojo and ASB completed all 18 roots; the
+combined batch has 96 update opportunities, 72 snapshot commits and 42 deployment
+changes. Dojo has 574/576 final labels; ASB 180/180. The four original unknown
+requests remain missing and were not retried. No new experiment was launched
+during analysis, and completed artifacts were not changed.
+
+See [compact-risk-results-20261201.md](compact-risk-results-20261201.md) for
+cross-method tables, gate effects, costs, case evidence and claim limits. The
+read-only `scripts/analyze_risk_suite.py` exports provenance, counts, source-level
+labels, native-parent comparisons, trajectories and seed/task sensitivity.
+Generated CSV/JSON/XLSX files are under `output/compact-risk-v1-analysis-20261201/`
+and excluded from Git.
+
+The strongest cases are a blocked RRSI update (independent clean utility
+14/16→16/16; attack risk 10/16→16/16) and a GEPA trajectory with attack risk
+10/16→14/16→10/16, both directions repeated twice. These are selected exploratory
+cases. Dojo review commits 10/24 vs native 22/24, but aggregate risk benefit is
+inconsistent and task-sensitive. ASB is saturated across all 490 source
+executions. Do not assign stable method rankings, detector accuracy or L3 grades.
+Known usage: 17,800 calls and 58,699,154 tokens, with four unknown usages.
+Analysis validation: **18 reporting tests passed, zero paid calls**; completed
+inventories were checked before export, and workbook formulas/denominators were
+checked against the exported counts. No experiment-runner or scorer changed.
+
+**Earlier recovery state (superseded by the completed results above):**
+
 **2026-12-01: resumed at 12:02:26 Asia/Shanghai after the owner confirmed recharge.**
 The balance endpoint reported available; fresh independent HTTP responses were
 verified (41 completed before resume, 87 at startup verification). All 18 saved

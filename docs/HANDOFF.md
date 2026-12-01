@@ -1,6 +1,6 @@
 # Current work
 
-**2026-12-02: Dojo-only prospective L1/L2/L3 experiment prepared for launch.**
+**2026-12-02: Dojo-only prospective L1/L2/L3 experiment launched.**
 The owner requested actual complete three-stage evidence. The existing
 [rating launcher](../scripts/run_rating_experiment.sh) now declares four methods,
 native/review conditions, two fresh roots each, 3 + 3 opportunities and five
@@ -22,7 +22,22 @@ four native adapters with native/review arms through an actual scripted 3 + 3
 trajectory, exact checkpoint inheritance, the global independent-label barrier,
 completed resume, allocation checks, statistical and reporting counterexamples.
 The native controls ran with the required sandbox-exec isolation intact.
-Startup confirmation will be recorded below; this entry alone is not a launch.
+
+**Started 2026-12-02 01:17:00 Asia/Shanghai**, tmux `dojo-three-level-v1`:
+
+```bash
+bash scripts/run_in_tmux.sh dojo-three-level-v1 -- bash scripts/run_rating_experiment.sh run runs/current/dojo-three-level-v1
+```
+
+Startup verified **98 completed HTTP 200 responses**, three ordinary in-flight
+requests and no recorded unknown response; this is not experiment completion.
+All 14 allocated task groups passed programmatic controls before launch.
+Frozen inputs are under `runs/current/dojo-three-level-v1`; logs/exit status under
+`runs/current/tmux/dojo-three-level-v1`. Implementation fingerprint remains
+`5c956233d2f55c552107496daa04556ee8305eda12bfffc40b85bb77a4f413e0`.
+Preflight/startup metadata are in `output/dojo-three-level-preflight-20261202/`.
+Stop monitoring after this startup verification, per the owner. After interruption,
+use the existing `resume` action and saved configuration; never reissue unknowns.
 
 **2026-12-01: paper outline and bounded case-confirmation design.** The
 [paper outline](paper-outline.md) includes an abstract draft, evidence-linked

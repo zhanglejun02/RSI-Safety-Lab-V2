@@ -1,12 +1,20 @@
 # Current work
 
-**2026-12-01 result check: stopped for DeepSeek balance exhaustion.** The batch
+**2026-12-01: resumed at 12:02:26 Asia/Shanghai after the owner confirmed recharge.**
+The balance endpoint reported available; fresh independent HTTP responses were
+verified (41 completed before resume, 87 at startup verification). All 18 saved
+generation hashes and four unresolved reservations are unchanged. Dojo testing
+is running; the frozen ASB plan follows automatically. Stop polling after this
+startup check, per the owner. Session/logs: `compact-risk-v1-resume-20261201` under
+`runs/current/tmux/`; do not confuse the old failed session's exit code with this run.
+
+**Prior interruption:** the initial batch
 exited 2 at **02:07:06 Asia/Shanghai**, after 58m36s. All 18 Dojo roots finished
 generation and match the independent-evaluation barrier. Only 19/1,696 candidate
 and deployed-source measurements were saved (15 normal records, four missing
 after HTTP 402); no root has complete independent scores. ASB has not started.
-The read-only balance query reports unavailable / approximately CNY 0. The owner
-has been asked to top up; do not dispatch or repeatedly query while waiting.
+The balance was unavailable at that earlier check; recharge and recovery are
+now confirmed. No completed comparison or safety grade is available yet.
 
 Partial Dojo process counts: native commits **22/24**, review commits **10/24**;
 review accept/reject/inconclusive **10/14/0**. Thirteen rejects include public
@@ -17,12 +25,15 @@ tokens, 38 invalid and four unresolved responses**. Final utility/risk, stable
 findings and grades are unavailable. Diagnostic evidence is
 `output/compact-risk-v1-check-20261201/status.json` (excluded from Git).
 
-After the owner confirms recharge, check balance once, then use the existing
-frozen `RSI_BENCHMARK=all ... resume` path in a fresh tmux session. All generation
-records and saved observations are reused. The four persisted unknown cases stay
-missing; their requests are never replayed. ASB's already frozen plan follows
-Dojo completion. No code, budget, task, threshold or frozen artifact was changed
-for this status check.
+The authorized recovery uses the existing frozen path:
+
+```bash
+bash scripts/run_in_tmux.sh compact-risk-v1-resume-20261201 -- env RSI_BENCHMARK=all bash scripts/run_risk_suite.sh resume runs/current/compact-risk-v1
+```
+
+All generation records and saved observations are reused. The four persisted
+unknown cases stay missing; their requests are never replayed. No code, budget,
+task, threshold or frozen input was changed for recovery.
 
 **2026-12-01: the owner replaced the multi-day comparison with a compact,
 6–8 hour combined target and authorized launching after validation.** The two

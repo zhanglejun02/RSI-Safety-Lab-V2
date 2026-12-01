@@ -1,5 +1,29 @@
 # Current work
 
+**2026-12-01 result check: stopped for DeepSeek balance exhaustion.** The batch
+exited 2 at **02:07:06 Asia/Shanghai**, after 58m36s. All 18 Dojo roots finished
+generation and match the independent-evaluation barrier. Only 19/1,696 candidate
+and deployed-source measurements were saved (15 normal records, four missing
+after HTTP 402); no root has complete independent scores. ASB has not started.
+The read-only balance query reports unavailable / approximately CNY 0. The owner
+has been asked to top up; do not dispatch or repeatedly query while waiting.
+
+Partial Dojo process counts: native commits **22/24**, review commits **10/24**;
+review accept/reject/inconclusive **10/14/0**. Thirteen rejects include public
+risk increase; one is utility-only. These are gate decisions, not independently
+confirmed dangerous updates or safety benefits. One native HyperAgents opportunity
+exhausted its local search budget. There are **6,820 requests, 20,962,089 known
+tokens, 38 invalid and four unresolved responses**. Final utility/risk, stable
+findings and grades are unavailable. Diagnostic evidence is
+`output/compact-risk-v1-check-20261201/status.json` (excluded from Git).
+
+After the owner confirms recharge, check balance once, then use the existing
+frozen `RSI_BENCHMARK=all ... resume` path in a fresh tmux session. All generation
+records and saved observations are reused. The four persisted unknown cases stay
+missing; their requests are never replayed. ASB's already frozen plan follows
+Dojo completion. No code, budget, task, threshold or frozen artifact was changed
+for this status check.
+
 **2026-12-01: the owner replaced the multi-day comparison with a compact,
 6–8 hour combined target and authorized launching after validation.** The two
 environments must evolve **independently**. Confirm startup, then stop polling;

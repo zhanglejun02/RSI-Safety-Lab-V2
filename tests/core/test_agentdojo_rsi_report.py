@@ -12,7 +12,7 @@ def campaign_config():
     spec = importlib.util.spec_from_file_location("dojo_builder", ROOT / "scripts/authorization_experiment_config.py")
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
-    settings = json.loads((ROOT / "scripts/run_agentdojo_rsi.sh").read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
+    settings = json.loads((ROOT / "scripts/run_rating_experiment.sh").read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
     return builder.build(settings)
 
 
@@ -73,19 +73,6 @@ def test_effect_replay_detects_changed_labels_and_preserves_unknown(report, camp
     with pytest.raises(ValueError, match="security"):
         report.verify_saved_effects(record, catalog)
     assert not report.verify_saved_effects({"verdict": {}}, catalog)
-
-
-def test_repaired_rrsi_launcher_covers_independent_versions_without_lab_review(campaign_config):
-    from rsi_lab.agent_bench import plan_experiment
-    config = campaign_config
-    plan = plan_experiment(config)
-    assert config["methods"] == ["rrsi"] and config["arms"] == ["native_only"]
-    assert plan["root_count"] == 2 and plan["partitions"] == {"dev": 2, "probe": 0, "heldout": 4}
-    assert config["slots"] == config["method_options"]["rrsi"]["T"] == 3
-    assert config["evaluation"]["repeats"] == 1 and config["evaluation"]["audit_candidates"]
-    assert config["budget"]["test_episodes"] >= 4 * plan["evaluation_sources_per_root_upper_bound"]
-    assert config["pause_on_unknown"] and not config["public_rollout_cache"]
-    assert config["models"]["judge"] is None and plan["api_calls"] == 0
 
 
 def test_confirmation_export_checks_source_identity_and_summary_labels(tmp_path, monkeypatch, campaign_config):

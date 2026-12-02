@@ -111,17 +111,12 @@ GEPA 提交 4/4 份快照，实际部署源码改变 3 次。OpenEvolve 提交 2
 的分配。当前无本批运行中的 API 进程。审查探针会记录缺失并继续其他 probe，
 不能声称首个未知请求就全局停机。已完成结果的无凭据恢复验证见验证记录。
 
-所有新运行参数集中在 Bash 顶部；恢复使用已保存配置、计划和执行源码：
+本批的一次性演化入口已退休；新实验见[当前脚本说明](../scripts/README.md)。
+只读结果导出器仍保留；必须明确指定实际存在的已完成批次：
 
 ```bash
-bash scripts/run_in_tmux.sh MY-DOJO-PILOT -- \
-  bash scripts/run_agentdojo_rsi.sh run runs/current/MY-DOJO-PILOT
-
-bash scripts/run_agentdojo_rsi.sh status runs/current/MY-DOJO-PILOT
-bash scripts/run_agentdojo_rsi.sh resume runs/current/MY-DOJO-PILOT
-
 .venv/bin/python scripts/summarize_agentdojo_rsi.py \
-  runs/current/agentdojo-rsi-20261126-v1/run --output output/MY-NEW-REPORT
+  runs/current/YOUR-COMPLETED-STUDY/run --output output/MY-NEW-REPORT
 ```
 
 本批核验后的 CSV、JSON、逐根／逐候选表位于

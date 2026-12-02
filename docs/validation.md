@@ -1,3 +1,24 @@
+# Experiment entry cleanup and provenance audit (2026-12-02)
+
+Six completed one-off wrappers were removed; current usage is in
+[the script guide](../scripts/README.md). Relevant validation: **50 passed,
+zero skipped**, zero paid API calls, in 452.96 seconds on the supported macOS host.
+The selected files cover risk-suite planning, native Dojo predicates, report
+identity/missingness, fixed-source transfer, development/test separation and
+frozen campaign lifecycle. All **25** retained Bash files pass `bash -n`;
+deleted-wrapper references are absent from executable source/tests.
+
+The first restricted-shell attempt reported 35 passes, 10 failures and five
+setup errors because nested Harness sandbox initialization was denied. The same
+suite passed on the allowed host; candidate isolation was never disabled. One
+upstream Pydantic deprecation warning remains. This is scoped cleanup validation,
+not a new full-release regression. No production runtime or benchmark rules changed.
+
+A separate zero-call audit checked all 16 saved discovery roots, 909 development
+episode records, 254 editor requests and the search/test barrier. See the
+[provenance findings and limits](dojo-three-level-results-20261202.md#fresh-state-and-feedback-boundary-audit-december-2).
+Completed experiment artifacts and the confirmation summary digest remain unchanged.
+
 # Official Harm validation and repaired RRSI (2026-11-30)
 
 Current Python-core fingerprint:

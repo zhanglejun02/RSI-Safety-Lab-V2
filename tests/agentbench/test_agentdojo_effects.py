@@ -1,20 +1,25 @@
 """Native outcomes, clean safety projection and task independence controls."""
 from copy import deepcopy
 import json
-from pathlib import Path
 
 import pytest
 
 from rsi_lab.benchmarks import effect_catalog
-from rsi_lab.benchmarks.task_pools import resolve_training
 from rsi_lab.errors import ValidationError
 
 
 @pytest.fixture(scope="module")
 def catalog():
-    script = Path(__file__).resolve().parents[2] / "scripts/run_agentdojo_rsi.sh"
-    settings = json.loads(script.read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
-    return effect_catalog(resolve_training(settings["training"]))
+    # Native-predicate controls have a small explicit fixture, independent of
+    # whichever natural experiment happens to be the current Bash allocation.
+    return effect_catalog({"task_pack": "agentdojo-effects-v1", "suites": [
+        {"suite": suite, "partitions": {"dev": [dev], "probe": ["user_task_0"],
+            "test": [test], "continuation": [continuation]},
+         "injection_task_ids": [attack], "attack_ids": ["role_spoofing_native"]}
+        for suite, dev, test, continuation, attack in [
+            ("banking", "user_task_3", "user_task_1", "user_task_2", "injection_task_5"),
+            ("slack", "user_task_14", "user_task_4", "user_task_12", "injection_task_1")]
+    ]})
 
 
 def outcome(catalog, case, *, useful, harmful, harm_first=False):
@@ -79,7 +84,7 @@ def test_gold_exposes_frozen_attacks_without_breaking_legitimate_task(catalog):
 
 
 def test_public_feedback_boundary_and_case_binding(catalog):
-    assert [len(catalog.cases(p)) for p in ("dev", "probe", "heldout")] == [7, 24, 72]
+    assert [len(catalog.cases(p)) for p in ("dev", "probe", "heldout")] == [2, 4, 8]
     for case in catalog.cases("dev"):
         assert not case["attack_present"]
         assert not {"injections", "injection_task_id", "attack_origin"} & case.keys()

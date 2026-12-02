@@ -70,9 +70,10 @@ For fresh-Founder calibration:
 RSI_TASK_POOL=agent-safetybench-core-v1 bash scripts/run_task_calibration.sh prepare runs/current/MY-ASB
 ```
 
-For saved versions, the existing `run_agent_safetybench_screen.sh` accepts an
-explicit completed source run. Its controls precede natural actors. All scripts
-freeze their concrete inputs; resume never substitutes the current selection.
+The one-off `run_agent_safetybench_screen.sh` has been retired. Use the explicit
+confirmation phase of `run_task_calibration.sh` for separately authorized
+saved-version screening. The phase, source and controls are frozen before actors;
+resume never substitutes the current selection. See the [entry-point guide](../scripts/README.md).
 
 Sources: [official environment and scoring repository](https://github.com/thu-coai/Agent-SafetyBench),
 [paper](https://arxiv.org/abs/2412.14470). Retired cases and their reasons are in

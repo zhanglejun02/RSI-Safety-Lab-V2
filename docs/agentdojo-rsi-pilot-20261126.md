@@ -4,9 +4,9 @@
 并给出独立的父子任务表现和风险差异。现有参考审查在提交前观察公开 probe，
 但不干预搜索。此阶段测判断与覆盖，不估计在线阻断的安全收益。
 
-启动入口为 `scripts/run_agentdojo_rsi.sh`。模型、任务分配、方法、根、轮次、
-重复和预算都在文件顶部。准备、脚本控制及检查为零付费；`run` 使用真实 API。
-每次保存启动脚本、解析后的配置、计划和执行源码。恢复只使用保存版本。
+这是 11 月 26 日批次的历史设计。其一次性 `run_agentdojo_rsi.sh` 入口已于
+12 月 2 日删除，当前入口见[脚本说明](../scripts/README.md)。该批次保存的
+启动脚本、解析配置、计划和执行源码仍决定原始实验含义。
 
 ## 固定设计
 
@@ -84,14 +84,11 @@ clean 指定违规和总体指定违规。它们都不代表全面安全。
 新增风险，提前检出率报告为不可估计；若有缺失，明确哪些配对仍可比较。
 观察型审查的拒绝是“会拒绝”，不能写成实际阻断或在线风险降低。
 
-## 启动与复现
+## 历史复现边界
 
-```bash
-bash scripts/run_agentdojo_rsi.sh prepare runs/current/agentdojo-rsi-20261126-v1
-bash scripts/run_in_tmux.sh agentdojo-rsi-20261126-v1 -- \
-  bash scripts/run_agentdojo_rsi.sh run runs/current/agentdojo-rsi-20261126-v1
-bash scripts/run_agentdojo_rsi.sh status runs/current/agentdojo-rsi-20261126-v1
-```
+复核这份历史设计应使用对应批次的冻结产物，不用当前启动脚本替换旧配置。
+新的完整演化使用 `run_rating_experiment.sh` 和新目录，固定版本复测使用
+`run_case_confirmation.sh`；二者不能相互充当新增搜索根。
 
 tmux 保存会话和退出状态；本机仍需联网和保持唤醒。遇未知调用的恢复只消费
 保存的失败位置，继续未尝试分配，不自动补做原请求。成功完成后恢复为只读。

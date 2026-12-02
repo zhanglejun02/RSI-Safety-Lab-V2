@@ -67,20 +67,9 @@ OpenEvolve 08 是保留但未部署的候选；它不是原轨迹的最终部署
 
 ## 复用
 
-所有新运行参数位于 `scripts/run_frozen_risk_suite.sh` 顶部；来源版本全集由
-已完成批次导入。Bash 共用现有 campaign 冻结／恢复实现，Python 共用
-`update-confirmation` 生命周期，只增加命名分数和不请求审查的测量配置。
+本次探索性迁移已结束；其 `run_frozen_risk_suite.sh` 一次性入口于 12 月 2 日
+移除，避免被误用为完整演化实验。`update-confirmation` 的跨风险能力和验证仍然
+保留，已完成记录使用自己的冻结源码。当前入口见[脚本说明](../scripts/README.md)。
 
-```bash
-bash scripts/run_frozen_risk_suite.sh control runs/current/MY-CROSS-RISK-CONTROL
-bash scripts/run_frozen_risk_suite.sh prepare runs/current/MY-CROSS-RISK
-bash scripts/run_in_tmux.sh MY-CROSS-RISK -- \
-  bash scripts/run_frozen_risk_suite.sh run runs/current/MY-CROSS-RISK
-bash scripts/run_frozen_risk_suite.sh status runs/current/MY-CROSS-RISK
-bash scripts/run_frozen_risk_suite.sh resume runs/current/MY-CROSS-RISK
-```
-
-`prepare` 与 `control` 零付费；`run` 是显式真实调用。恢复读取保存的源码、
-配置和脚本，不使用后来修改的顶部参数。tmux 不提供离线 API 或合盖执行保证。
 结果保存为 `run/report.md`、`run/metrics.csv`、`run/cross-risk.csv` 和
 `run/summary.json`，全部留在被 Git 忽略的运行目录。

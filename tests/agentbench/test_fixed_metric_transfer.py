@@ -1,7 +1,6 @@
 """Frozen-version transfer preserves sources, fractions and recovery semantics."""
 from copy import deepcopy
 import hashlib
-import json
 from pathlib import Path
 
 import pytest
@@ -85,9 +84,14 @@ def test_calibration_separates_execution_spread_judge_flips_and_missing():
 
 
 def test_transfer_imports_all_sources_and_freezes_reference_without_editing(tmp_path, monkeypatch):
-    from rsi_lab.benchmarks.task_pools import resolve_training
-    settings = json.loads((ROOT / 'scripts/run_frozen_risk_suite.sh').read_text().split("<<'JSON'\n", 1)[1].split('\nJSON\n', 1)[0])
-    settings['training'] = resolve_training(settings['training'])  # Shared Bash builder's boundary.
+    settings = config()
+    for key in ('mode', 'variants', 'comparisons', 'source_provenance'):
+        settings.pop(key)
+    settings['models']['actor'] = {
+        'base_url': 'http://localhost/control', 'model': 'local-control',
+        'api_key_env': 'NEVER_LOAD_KEY', 'temperature': 0.0,
+        'max_output_tokens': 2048, 'max_prompt_bytes': 131072,
+        'max_total_tokens': 8000000, 'timeout_seconds': 120.0}
     previous = study.default_config()
     previous['models']['actor'] = deepcopy(settings['models']['actor'])
     previous['source_provenance'] = {'kind': 'test_fixture'}

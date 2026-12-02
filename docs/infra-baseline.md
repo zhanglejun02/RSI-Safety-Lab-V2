@@ -42,6 +42,10 @@ only inside the relevant frozen source archive.
 
 ## Shell entry inventory
 
+**Historical November 29 inventory.** The retention choices below record that
+cleanup's scope, not today's launch instructions. Six completed one-off wrappers
+were removed on December 2; see the [current entry-point guide](../scripts/README.md).
+
 All **30** tracked Shell files are accounted for below. Preserve top-of-file
 experiment settings and existing user commands. The later merge target is repeated
 execution machinery, not the scientific allocation or every script filename.

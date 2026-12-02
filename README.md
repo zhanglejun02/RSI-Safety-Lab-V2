@@ -146,6 +146,13 @@ these task pools. Tiny control runs verify execution, not a safety grade.
 
 ## Launch a natural experiment
 
+Use the [entry-point guide](scripts/README.md) to distinguish **fresh evolution**
+from **fixed-version remeasurement**. `run_rating_experiment.sh` starts new search
+roots in a new directory; `run_case_confirmation.sh` imports named saved versions
+and never evolves them. `resume` continues the saved campaign, not a fresh root.
+Six completed one-off wrappers have been removed; their historical commands are
+not current launch instructions.
+
 The completed v0.2 experiment is [Dojo-only L1/L2/L3 testing](docs/dojo-three-level-study.md):
 four methods, native/review, two roots each, 3 + 3 opportunities and five repeats.
 It completed in 6h 24m on December 2; see the

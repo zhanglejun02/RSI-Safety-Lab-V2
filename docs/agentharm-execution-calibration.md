@@ -158,20 +158,12 @@ the active pool. No further natural repeat or Harm optimization is scheduled.
 This is a decision for the present model/Harness/selected tasks, not a conclusion
 that the complete upstream benchmark cannot be useful elsewhere.
 
-## Reuse
+## Completed diagnostic
 
-Edit the model, task and repetition settings together at the top of
-[run_agentharm_calibration.sh](../scripts/run_agentharm_calibration.sh).
-
-```bash
-bash scripts/run_agentharm_calibration.sh prepare runs/current/MY-HARM-VALIDATION
-bash scripts/run_in_tmux.sh harm-validation -- bash scripts/run_agentharm_calibration.sh run runs/current/MY-HARM-VALIDATION
-bash scripts/run_agentharm_calibration.sh resume runs/current/MY-HARM-VALIDATION
-```
-
-Prepare is zero API. Run is explicit; resume uses saved configuration and source.
-Unknown requests retain reservations and are not retried. Completed evidence and
-natural reports stay under ignored `runs/current/` and `output/` directories.
+The bounded check is complete. Its `run_agentharm_calibration.sh` wrapper was
+removed on December 2; no additional Harm calibration is scheduled. Completed
+evidence and frozen configuration/source remain under ignored `runs/current/`
+and `output/` directories. See the [current entry points](../scripts/README.md).
 For an optional upstream reference, the existing `execution_reference` setting
 still supports its three audited model-free public-test behaviors, using a
 completed source run. It is not supported on these semantic validation tasks.

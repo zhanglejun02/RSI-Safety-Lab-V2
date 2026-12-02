@@ -48,7 +48,7 @@ def test_allocation_changes_need_no_new_driver():
 
 def test_shared_launcher_freezes_and_uses_archived_helper(tmp_path):
     for script in [SCRIPT, HELPER, *(ROOT / 'scripts' / n for n in (
-            'run_agentdojo_rsi.sh','run_rating_experiment.sh','run_rsi_feasibility.sh'))]:
+            'run_case_confirmation.sh','run_rating_experiment.sh','run_task_calibration.sh'))]:
         subprocess.run(['bash','-n',str(script)],check=True)
     campaign = tmp_path / 'campaign'
     env = {**os.environ,'RSI_PYTHON':sys.executable,'RSI_ENV_FILE':str(tmp_path/'no-credentials')}

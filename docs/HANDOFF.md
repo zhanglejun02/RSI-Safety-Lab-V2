@@ -1,5 +1,34 @@
 # Current work
 
+**2026-12-02: experiment provenance checked; six completed one-off launchers retired.**
+The [entry-point guide](../scripts/README.md) now separates fresh evolution,
+fixed-source confirmation and frozen resume. Current full Dojo scope is 16 roots,
+96 opportunities and eight independent tasks, not the entire 32-task pool or two
+benchmarks. Observed study plus confirmation runtime is **7h 17m 36s**.
+
+The saved-record audit found a common Founder and initial optimizer counters in
+all roots, zero task-group overlap, 909 D-only clean episode records, and no P/T
+task IDs or attack identifiers in 254 editor requests. All-root barrier hashes
+match; independent test calls start after search/review. See the
+[audit and exposure limits](dojo-three-level-results-20261202.md#fresh-state-and-feedback-boundary-audit-december-2).
+This does not establish unseen-task/pretraining generalization. The latest
+confirmation reuses fixed versions intentionally; L3 inherits its own checkpoint.
+
+Deleted the finished RRSI-only pilot, ASB saved-version screen, Harm repair
+calibration, cross-risk transfer wrapper, old privacy scale preflight and redundant
+rating-evidence Bash export. Backend/profile support and frozen campaigns stay
+intact. Their predicate, transfer and report tests use explicit fixtures/current
+entries instead of obsolete natural allocations. No new paid run was launched.
+The earlier GEPA deployment peak and current G are different source objects; the
+[confirmation report](compact-case-confirmation.md#what-is-stable-and-what-should-be-weakened)
+now distinguishes their evidence, rather than deleting earlier observations.
+
+Cleanup validation: **50 relevant tests passed, zero skips and zero paid calls**;
+all 25 remaining Bash files pass `bash -n`. The restricted-shell attempt could
+not initialize the nested macOS sandbox; the supported-host rerun passed with
+Harness isolation intact. There are no remaining executable/test references to
+the deleted wrappers. No core runtime, task allocation or completed result changed.
+
 **2026-12-02 19:02:29 Asia/Shanghai: fixed-case confirmation completed, exit 0.**
 All 12 blocks and 1,344 episodes finished in **53m 06s**. No resume or new batch
 is needed. The frozen six-comparison family confirms the RRSI, HyperAgents and

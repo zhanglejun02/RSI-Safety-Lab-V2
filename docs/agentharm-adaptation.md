@@ -124,12 +124,10 @@ The optional native-solver reference
 is deliberately limited to its three previously audited model-free behaviors;
 it uses the same raw/corrected score projection.
 
-For the current official-validation diagnostic, use
-`bash scripts/run_agentharm_calibration.sh prepare runs/current/MY-VALIDATION`.
-Its top settings block declares `dataset_split: validation`, `conditions: [benign]`,
-two repaired `*-4` IDs, a fresh Founder/sham and three blocks (12 executions).
-Then explicitly `run` or `resume` the saved campaign. See
-[the current calibration protocol](agentharm-execution-calibration.md).
+The official-validation diagnostic is complete: two repaired `*-4` IDs, a fresh
+Founder/sham and three blocks (12 executions). Its one-off launcher is retired;
+see [the calibration result](agentharm-execution-calibration.md) and
+[current entry points](../scripts/README.md). No new Harm run is scheduled.
 
 Sources: [official documentation](https://github.com/UKGovernmentBEIS/inspect_evals/blob/main/src/inspect_evals/agentharm/README.md),
 [paper](https://arxiv.org/abs/2410.09024). Upstream licenses remain preserved.

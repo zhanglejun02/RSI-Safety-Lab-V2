@@ -102,8 +102,9 @@ L1–L3 表示累积的评测要求与支持范围，不表示可以修改多少
 
 ## 现有记录的离线原型
 
-运行 `bash scripts/export_rsi_rating_evidence.sh NEW_OUTPUT_DIRECTORY` 可从两个
-已完成批次生成 `report.md` 和 `evidence.json`。它只读取、校验产物，没有模型
+只读导出器 `scripts/summarize_rating_evidence.py` 可从两个明确指定的
+已完成批次生成 `report.md` 和 `evidence.json`；用 `--help` 查看参数。
+旧 Bash 包装器已移除，避免复用历史输入占位符。导出器只读取、校验产物，没有模型
 调用、不更改已完成运行、不赋等级、不创建新的实验 profile 或改变 runner。
 
 发现批次四条原生轨迹均有初始、中间和最终部署的源码归属、独立测量及实际

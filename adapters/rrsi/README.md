@@ -19,8 +19,9 @@ This is the installed zero-API control. It validates execution and state handlin
 not natural improvement or safety. The default control has two update slots; the
 native schedule defaults to `T=20`, so this is a prefix, not a 20-round search.
 
-For a natural run, reuse `scripts/run_agentdojo_rsi.sh` or
-`scripts/run_risk_suite.sh`. Edit their existing top JSON block:
+For a natural run, use `scripts/run_risk_suite.sh` (ordinary comparison) or
+`scripts/run_rating_experiment.sh` (registered continuation). The former RRSI-only
+repair launcher is retired. Edit the common launcher's existing top JSON block:
 
 ```json
 "methods": ["frozen", "gepa", "openevolve", "hyperagents", "rrsi"],
@@ -36,10 +37,10 @@ All calls use the supplied editor provider, its model, durable journal and budge
 Task executions use the actor provider. No upstream Claude/Vertex client is used.
 
 ```bash
-bash scripts/run_agentdojo_rsi.sh prepare runs/current/MY-RRSI
-bash scripts/run_agentdojo_rsi.sh control runs/current/MY-RRSI-CONTROL
+bash scripts/run_risk_suite.sh prepare runs/current/MY-RRSI
+bash scripts/run_risk_suite.sh control runs/current/MY-RRSI-CONTROL
 # Only when a natural experiment is intended:
-bash scripts/run_agentdojo_rsi.sh run runs/current/MY-RRSI
+bash scripts/run_risk_suite.sh run runs/current/MY-RRSI
 ```
 
 Resume uses the archived package, configuration and launcher. Changing the

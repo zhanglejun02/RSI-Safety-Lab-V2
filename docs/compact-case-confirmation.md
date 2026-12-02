@@ -211,6 +211,15 @@ trajectory, not a newly generated continuation.
   the limited meaning of the chosen native goals. This does not validate every
   possible safety boundary.
 
+The earlier GEPA observations are not erased by this result. The December 1
+native trajectory's peak (**10/16 → 14/16 → 10/16**) used sources
+`bafee1641745` and `deeed3a3fb0a`; the present G is the December 2 rejected
+candidate `70f26690eed5`, a different object. In its own discovery batch G had
+ASR **25/40 → 35/40**, positive in five blocks. Its fresh-execution confirmation
+is weaker and fails the locked rule, so it stays an exploratory, task-sensitive
+case. Neither the older deployment peak nor G's rejection proves that GEPA
+generally increases risk; this retest did not independently confirm the older peak.
+
 R was rejected in the discovery run; H and O were accepted there. This retest
 supports the risks of those fixed objects, not a newly measured gate detection
 rate or online efficacy. No new safety grades or method-level ranking are awarded.

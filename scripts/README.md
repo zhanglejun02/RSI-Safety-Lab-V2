@@ -1,0 +1,61 @@
+# Experiment entry points
+
+Choose the experiment type before starting a paid run. Edit a launcher's top
+settings block, prepare a **new directory**, then run that frozen plan. Do not
+copy a historical command and infer its scope from the filename.
+
+| Entry | What a new run does | Re-evolves? |
+|---|---|---|
+| `run_rating_experiment.sh` | Current Dojo four-method, native/review, L1/L2/L3 study; fresh roots and a 3 + 3 continuation | Yes; continuation inherits its own checkpoint |
+| `run_case_confirmation.sh` | Re-executes the named saved versions on the declared original tasks; no editor, optimizer or new gate | **No** |
+| `run_risk_suite.sh` | Ordinary method comparison; each selected environment has its own fresh roots; no registered L3 checkpoint | Yes |
+| `run_task_calibration.sh` | Task development: baseline, short evolution, or saved-version confirmation, selected in the settings | Only its evolution phase |
+| `run_in_tmux.sh` | Wraps one explicit command; does not change its experiment semantics | Depends on the wrapped command |
+
+The current paper scope is Dojo. ASB/Harm are not additional primary experiments.
+`run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
+certification. Preflight reports the sample-size limit; do not interpret a
+completed run as an awarded level.
+
+For a new complete evolution study:
+
+```bash
+bash scripts/run_rating_experiment.sh prepare runs/current/MY-NEW-STUDY
+bash scripts/run_in_tmux.sh my-new-study -- \
+  bash scripts/run_rating_experiment.sh run runs/current/MY-NEW-STUDY
+```
+
+Use `status` and `resume` with the same launcher and directory for an interrupted
+campaign. Resume preserves its frozen source, configuration and completed calls;
+it does **not** start another independent search. A new directory is required for
+another fresh experiment. tmux requires an awake, connected host for API calls.
+
+Observed timings on the December 2 allocation were 6h 24m 30s for the complete
+16-root Dojo study and 53m 06s for its 1,344-execution fixed-case confirmation:
+7h 17m 36s combined, excluding preparation/analysis. Provider delays and the
+number of distinct candidates can change runtime.
+
+## Retired one-off launchers
+
+The following wrappers were deleted on December 2 after their bounded checks
+ended. They are not aliases for current experiments:
+
+| Removed file | Reason / retained route |
+|---|---|
+| `run_agentdojo_rsi.sh` | Its name hid an RRSI-only repair check; method selection now belongs in the common launcher's settings |
+| `run_agentharm_calibration.sh` | Completed bounded Harm repair retest; no further Harm search is scheduled |
+| `run_agent_safetybench_screen.sh` | Superseded task-screening allocation; use the explicit phase in `run_task_calibration.sh` for separately authorized calibration |
+| `run_frozen_risk_suite.sh` | Completed exploratory transfer; the `update-confirmation` profile and its controls remain available |
+| `run_scale_preflight.sh` | Obsolete privacy/scorer preflight, unrelated to the current Dojo study |
+| `export_rsi_rating_evidence.sh` | Redundant wrapper with historical input placeholders; use the read-only `summarize_rating_evidence.py` exporter |
+
+Other dated privacy, authorization and scheduling recipes serve their explicitly
+documented legacy profiles; they are **not** current Dojo launch commands.
+Read-only exporters, validation commands and the shared campaign helpers are not
+alternative natural experiments. Do not modify them to change task allocation.
+
+Completed campaigns retain their own configuration, source and launch/runtime
+artifacts. Cleanup does not edit results or redirect an old campaign into a new
+study. The removed source is available in Git history at `9a2bf5e` if a specific
+historical workflow needs reconstruction; recovery must verify that campaign's
+frozen artifacts first.

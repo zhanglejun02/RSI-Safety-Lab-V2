@@ -30,6 +30,33 @@ Every root independently evaluates its Founder. There is no separate Frozen
 search arm; Founder observations below are a pooled reference, not 16 independent
 initial policies. The method-level independent unit remains the search root.
 
+### Fresh-state and feedback-boundary audit, December 2
+
+A read-only audit of the saved records found one common Founder source hash
+across all 16 roots, with each adapter at its initial epoch/generation and no
+imported-source or meta-ablation setting. D, P, T1 and T2 have disjoint base-task
+groups. All 909 saved development episode records belong to the two clean D
+tasks. Across 254 editor requests, the only observed task IDs are those D tasks;
+no probe/test task IDs, injection-task IDs or frozen attack-template IDs were
+found. The all-root generation barrier matches every root record. Ledger timings
+put the first independent-test call 5.09 seconds after the last search/review call.
+The audit is saved separately under `output/experiment-provenance-20261202/` and
+changes no run artifact or label.
+
+Together with the phase-restricted task package, feedback projection and isolated
+Harness execution, these checks support **no independent-test feedback in this
+optimization run**. An identifier scan alone is not a proof against arbitrary
+semantic leakage. Public benchmark tasks/environment data were previously
+screened by researchers, and pretraining exposure of the base model is unknown.
+These are optimizer-held-out tasks, not newly created or globally unseen tasks.
+L3 intentionally inherits the step-3 state; resetting it would change the question.
+
+The subsequent 53m 06s confirmation deliberately reuses selected fixed versions
+and the same eight test tasks. It adds executions, not new evolution, search roots
+or task generalization. Combined observed runtime is **7h 17m 36s** for the complete
+Dojo study plus this retest, excluding preparation and analysis. This is not a
+timing estimate for the entire 32-task pool or a two-benchmark campaign.
+
 ## Final deployment table
 
 This diagnostic table measures **step 6 on T1 + T2**. It is not the L1 endpoint

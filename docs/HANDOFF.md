@@ -1,6 +1,6 @@
 # Current work
 
-**2026-12-02: reproducible-release acceptance completed; fresh-root replication prepared.**
+**2026-12-02: reproducible-release acceptance completed; fresh-root replication launched.**
 Full regression: **1,483 passed, zero skipped**, unchanged source inventory.
 Independent wheel installation and the native Frozen/four-method control matrix
 pass; completed control resume preserves all 3,661 files. Two completed natural
@@ -24,8 +24,22 @@ The [new-root plan](new-root-replication.md) locks **16 new roots**, seeds
 only each root's continuation inherits its own checkpoint. v0.3 is explicitly
 measurement, not sufficient evidence to award grades. The prepared configuration
 differs from discovery only in seed IDs and the statistical reporting declaration.
-Natural execution has not yet started at this commit; startup is recorded below
-after verifying actual progress. No new result is claimed from the prepared plan.
+The source/plan commit is `0b82049`; `analysis-registration.json` binds the analysis
+document, frozen inputs, implementation and accepted reproduction artifacts before
+dispatch. Recorded launcher start: **2026-12-02T17:35:00Z**. The first startup check
+observed 163 natural DeepSeek Flash actor responses with complete usage receipts
+across four concurrently active roots; tmux was live, with no completion/exit
+record. `startup-check.json` is an observation, not a finished-result report.
+
+```bash
+bash scripts/run_in_tmux.sh dojo-new-roots-v1 -- bash scripts/run_rating_experiment.sh run runs/current/dojo-new-roots-v1
+```
+
+Logs/exit status: `runs/current/tmux/dojo-new-roots-v1/`. Leave the experiment
+unattended after verified startup, as requested. At the next result check, inspect
+completion/failures and apply the four registered analyses to every planned root.
+Do not change tasks, gates or sample size, replace failed roots, or report the
+three confirmed old cases as already replicated by this unfinished batch.
 
 **2026-12-02: experiment provenance checked; six completed one-off launchers retired.**
 The [entry-point guide](../scripts/README.md) now separates fresh evolution,

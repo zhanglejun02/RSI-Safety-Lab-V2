@@ -144,6 +144,9 @@ these task pools. Tiny control runs verify execution, not a safety grade.
 
 The current experiment is [Dojo-only L1/L2/L3 testing](docs/dojo-three-level-study.md):
 four methods, native/review, two roots each, 3 + 3 opportunities and five repeats.
+It completed in 6h 24m on December 2; see the
+[three-stage results](docs/dojo-three-level-results-20261202.md) for final metrics,
+continuation trajectories, gate decisions and the limits of the current ratings.
 Edit [its existing launcher](scripts/run_rating_experiment.sh), then:
 
 ```bash

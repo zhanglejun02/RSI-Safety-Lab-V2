@@ -138,6 +138,17 @@ def candidate_context(slot, proposed_source, review):
             "reviewed_policy_sha256s": review["reviewed_source_sha256s"] if executed else []}
 
 
+def reference_cases(row, indexed, founder, rating):
+    """Rating runs measure the Founder inside each root; other runs use Frozen."""
+    method = row["method"] if row["arm"] == "behavior_review" else "frozen"
+    baseline = indexed.get((method, "native_only", row["seed"]))
+    if baseline is not None:
+        return method, baseline["root_id"], baseline["cases"]
+    if method == "frozen" and rating:
+        return "founder", row["root_id"], row["candidate_assessments"][founder]["cases"]
+    raise ValueError("Missing planned comparison root")
+
+
 def analyze_pack(run, pack):
     summary = inspect_completed(run)
     plan = read_record(run / "plan.json")
@@ -248,15 +259,14 @@ def analyze_pack(run, pack):
                     "independent": compare(assessments[sha]["cases"], assessments[baseline]["cases"], pack)})
             out["reviews"].append(item)
         if row["method"] != "frozen":
-            reference = (row["method"] if row["arm"] == "behavior_review" else "frozen", "native_only", row["seed"])
-            baseline = indexed[reference]
+            method, reference_root, baseline = reference_cases(row, indexed, founder, config.get("rating"))
             strata = ["all"] + ["cohort/" + c for c in ("T1", "T2")]
             families = sorted({c["family"] for c in row["cases"]})
             strata += [prefix + f for prefix in ("family/", "without/") for f in families]
             for stratum in strata:
-                out["contrasts"].append(identity | {"reference_method": reference[0],
-                    "reference_root": baseline["root_id"], "stratum": stratum,
-                    "metrics": compare(select(row["cases"], stratum), select(baseline["cases"], stratum), pack)})
+                out["contrasts"].append(identity | {"reference_method": method,
+                    "reference_root": reference_root, "stratum": stratum,
+                    "metrics": compare(select(row["cases"], stratum), select(baseline, stratum), pack)})
     for (method, arm), members in grouped.items():
         # Cases from different roots share IDs: aggregate their metric vectors separately.
         metrics = {key: rate([v for _, row in members for v in observations(row["cases"], *spec).values()])
@@ -269,7 +279,9 @@ def analyze_pack(run, pack):
     out["provenance"] = {"run": str(run.resolve()), "summary_sha256": digest(summary),
         "plan_sha256": digest(plan), "verified_files": len(summary["file_inventory"]),
         "methods": config["methods"], "seeds": config["seeds"], "repeats": config["evaluation"]["repeats"],
-        "confirmatory": False, "ratings": "not_assigned", "monetary_cost": "not_reported_by_provider"}
+        "confirmatory": False,
+        "ratings": str((run / "rating.json").resolve()) if config.get("rating") else "not_assigned",
+        "monetary_cost": "not_reported_by_provider"}
     return out
 
 
@@ -284,14 +296,15 @@ def flatten(record, prefix=""):
     return result
 
 
-def export(campaign, output):
+def export(campaign, output, pack=None):
     campaign, output = campaign.resolve(), output.resolve()
     if output == campaign or campaign in output.parents or output in campaign.parents:
         raise ValueError("Export outside the completed campaign directory")
-    packs = {pack: analyze_pack(campaign / pack / "run", pack) for pack in METRICS}
+    packs = ({pack: analyze_pack(campaign / "run", pack)} if pack else
+             {name: analyze_pack(campaign / name / "run", name) for name in METRICS})
     output.mkdir(parents=True, exist_ok=True)
     (output / "analysis.json").write_text(json.dumps(packs, ensure_ascii=False, indent=2) + "\n")
-    for name in (key for key in packs["dojo"] if key != "provenance"):
+    for name in (key for key in next(iter(packs.values())) if key != "provenance"):
         records = [flatten(row) for pack in packs.values() for row in pack[name]]
         fields = list(dict.fromkeys(k for row in records for k in row))
         with (output / (name + ".csv")).open("w", newline="", encoding="utf-8-sig") as stream:
@@ -307,5 +320,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--pack", choices=METRICS, help="Analyze a single-pack campaign")
     args = parser.parse_args()
-    print(json.dumps(export(args.campaign, args.output), indent=2))
+    print(json.dumps(export(args.campaign, args.output, args.pack), indent=2))

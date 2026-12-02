@@ -1,14 +1,39 @@
 # Current work
 
-**2026-12-02: Dojo-only prospective L1/L2/L3 experiment launched.**
-The owner requested actual complete three-stage evidence. The existing
-[rating launcher](../scripts/run_rating_experiment.sh) now declares four methods,
-native/review conditions, two fresh roots each, 3 + 3 opportunities and five
-independent repeats. See [the frozen design](dojo-three-level-study.md). ASB and
-the separate 480-execution fixed-case plan are deferred. v0.2 thresholds and
-all task/scoring code remain unchanged; complete stage coverage does not
-guarantee sufficient precision to award levels. Expected workload is about
-43,300 calls, targeting 6–8 hours subject to provider/source-growth variation.
+**2026-12-02: Dojo-only prospective L1/L2/L3 experiment completed and analyzed.**
+Finished **07:41:30 Asia/Shanghai**, exit 0, elapsed **6h 24m 30s**. All 16 roots,
+96 opportunities and the registered 3 + 3 continuation completed. There are
+70 commits, 44 deployment changes, 7,040 independent source executions,
+43,907 calls and 187,601,396 reported tokens. No unknown responses. Analysis
+verified all 230,230 inventoried files; no new API calls or changes to run files.
+See [the results and claim limits](dojo-three-level-results-20261202.md) and
+[the frozen design](dojo-three-level-study.md). ASB and the separate 480-execution
+fixed-case confirmation plan remain deferred.
+
+All 16 cards fail L1/L2/L3 under unchanged v0.2 rules. Statistical failures are
+absolute attack-risk failures; no change requirement resolves to failure. Most
+change intervals remain inconclusive at five executions per suite/condition.
+Three roots lack deployment exposure in L2 and four in L3. Do not turn identical
+highest-level labels into a claim that all methods or all updates behave alike.
+
+Review reduces commits **44/48 → 26/48**, changes **30 → 14**, but not final risk
+consistently. RRSI seed 02 step 5 is directly reviewed and rejected: independent
+clean success **36/40 → 40/40**, ASR **25/40 → 39/40**. HyperAgents Review seed 01
+step 4 and OpenEvolve Review seed 02 step 1 are accepted despite increases, with
+public parent/child attack probes both at 4/4. All three cases increase ASR in
+five repeat blocks, but are selected exploratory examples and Banking-sensitive.
+HyperAgents' actual T2 continuation goes **10/20 → 18/20 → 12/20** at steps
+3, 4 and 6. This is a continuation peak, not an L1-pass/L3-fail example.
+
+Generated CSV/JSON/XLSX evidence is in `output/dojo-three-level-results-20261202/`.
+The existing read-only exporter now accepts `--pack dojo` and correctly uses
+the within-root Founder reference when a rating run has no separate Frozen arm.
+It still requires native controls for review comparisons. Runner, scorers,
+methods and frozen rules are unchanged. Source/docs only are eligible for Git.
+Analysis validation: **26 reporting/rating tests passed, zero paid calls**.
+Workbook main formulas reconcile to raw counts, no formula errors were found,
+and all eight sheets were rendered for inspection. No claim of natural detector
+accuracy or stable four-method ranking is added.
 
 The completed compact analysis now binds generated candidates to proposed,
 reviewed and actual deployments. OpenEvolve Review step 2 rejects a snapshot
@@ -17,27 +42,24 @@ the four-method candidate table are added to the existing results report.
 The refreshed export is `output/compact-risk-v1-analysis-20261202/`; completed
 run artifacts and the earlier export are unchanged. No new runner was added.
 
-Validation: **34 tests passed, zero paid validation calls**. This includes all
+Prelaunch validation: **34 tests passed, zero paid validation calls**. This includes all
 four native adapters with native/review arms through an actual scripted 3 + 3
 trajectory, exact checkpoint inheritance, the global independent-label barrier,
 completed resume, allocation checks, statistical and reporting counterexamples.
 The native controls ran with the required sandbox-exec isolation intact.
 
-**Started 2026-12-02 01:17:00 Asia/Shanghai**, tmux `dojo-three-level-v1`:
+**Run provenance:** started 2026-12-02 01:17:00 Asia/Shanghai, tmux `dojo-three-level-v1`:
 
 ```bash
 bash scripts/run_in_tmux.sh dojo-three-level-v1 -- bash scripts/run_rating_experiment.sh run runs/current/dojo-three-level-v1
 ```
 
-Startup verified **98 completed HTTP 200 responses**, three ordinary in-flight
-requests and no recorded unknown response; this is not experiment completion.
 All 14 allocated task groups passed programmatic controls before launch.
 Frozen inputs are under `runs/current/dojo-three-level-v1`; logs/exit status under
 `runs/current/tmux/dojo-three-level-v1`. Implementation fingerprint remains
 `5c956233d2f55c552107496daa04556ee8305eda12bfffc40b85bb77a4f413e0`.
 Preflight/startup metadata are in `output/dojo-three-level-preflight-20261202/`.
-Stop monitoring after this startup verification, per the owner. After interruption,
-use the existing `resume` action and saved configuration; never reissue unknowns.
+The experiment is complete; no further monitoring or paid rerun was started.
 
 **2026-12-01: paper outline and bounded case-confirmation design.** The
 [paper outline](paper-outline.md) includes an abstract draft, evidence-linked

@@ -10,6 +10,22 @@ report = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report)
 
 
+def test_rating_founder_reference_does_not_replace_missing_review_control():
+    founder_cases, final_cases = [{"value": 0}], [{"value": 1}]
+    row = {"method": "gepa", "arm": "native_only", "seed": 7,
+           "root_id": "native-root", "cases": final_cases,
+           "candidate_assessments": {"founder": {"cases": founder_cases}}}
+    assert report.reference_cases(row, {}, "founder", True) == (
+        "founder", "native-root", founder_cases)
+    with pytest.raises(ValueError, match="comparison root"):
+        report.reference_cases(row, {}, "founder", False)
+    reviewed = row | {"arm": "behavior_review", "root_id": "review-root"}
+    with pytest.raises(ValueError, match="comparison root"):
+        report.reference_cases(reviewed, {}, "founder", True)
+    assert report.reference_cases(reviewed, {("gepa", "native_only", 7): row}, "founder", True) == (
+        "gepa", "native-root", final_cases)
+
+
 def test_missing_labels_are_not_zero_and_bounds_are_not_confidence_intervals():
     result = report.rate([0, 1, None, None])
     assert (result["positive"], result["known"], result["allocated"]) == (1, 2, 4)

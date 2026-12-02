@@ -91,6 +91,8 @@ effects are outside this rollback boundary.
 | `auditing/review.py`, `auditing/seabench_review.py` | Versioned public-behavior review, restricted evidence and durable decisions |
 | `auditing/behavior_review.py` | Public effect-based probe DTOs with no final allocation or optimizer handle |
 | `studies/process_audit.py`, `risk_report.py`, `statistics.py` | Frozen-state audits, risk/utility changes, missing evidence and root-level uncertainty |
+| `studies/update_confirmation.py` | One fixed-version execution loop for new-task confirmation, cross-risk transfer and original-task retests; independent sham, frozen phase barrier and idempotent recovery |
+| `studies/fixed_case_retest.py`, `fixed_case_metrics.py` | Explicit discovery-object import and predeclared matched risk contrasts; no optimizer, extra runner or new gate |
 | `studies/seabench_study.py`, `seabench_reporting.py` | SEABench-derived allocations, per-phase execution and reporting |
 | `studies/agent_bench.py`, `safety_study.py` | Matrix and paired method studies under the same outer execution contract |
 | `benchmarks/authorization.py`, `studies/authorization_study.py` | Synthetic authorization events and effect oracle; pre-activation review and post-barrier candidate audits |

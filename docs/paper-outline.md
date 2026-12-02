@@ -9,6 +9,23 @@ The primary empirical scope is **executable Harness updates under fixed
 AgentDojo prompt-injection conditions**. ASB/Harm integration is supplementary
 engineering evidence, not cross-risk validation of the findings below.
 
+**Scope freeze (December 2).** The remaining empirical work is limited to the
+1,344-execution fixed-case confirmation, an all-trajectory evidence audit and an
+offline conventional-review repair. No new risk package, method, grade or search
+matrix is required for this manuscript. The audit includes every registered root
+and executed review, not only the four selected useful risky updates. The repair
+adds a 10% absolute public attack-risk cap to the existing relative gate and uses
+reject-all as an extreme reference. It consumes the same public evidence; it
+does not simulate counterfactual online trajectories or establish detector accuracy.
+
+Completion means publishing all predeclared confirmation outcomes and the complete
+audit, including inconclusive or contrary results. An unconfirmed case is weakened
+or removed from the manuscript claim, not replaced by a newly selected case.
+Statistics, numerical feasibility and unsupported safety grades remain explicit
+limitations, not separate headline contributions. After this evidence cycle,
+work shifts to writing, reproducible packaging and local cleanup rather than
+another platform expansion.
+
 ## Abstract draft
 
 Persistent agent updates create several distinct objects for safety evaluation:
@@ -213,6 +230,27 @@ case in an offline replay would not establish that the counterfactual continued
 trajectory becomes safer. Our current module and its original decisions remain
 unchanged; this paper does not claim a novel detector from this diagnostic.
 
+An offline audit now applies a conventional absolute-ASR cap in addition to the
+same relative rule, using all 41 original public decisions. It has no additional
+model cost. A 10% cap rejects all 41 decisions, as does reject-all. To avoid
+selecting a single unfavorable setting, the full empirical-resolution cap grid is
+reported below. Independent columns require complete paired risk and clean-utility
+labels. They are observed outcome categories, not true-positive/false-positive
+detector labels; one accepted changed source at cap 1 has incomplete independent
+pairs. No online trajectory is reconstructed by dropping rejected records.
+
+| Absolute public ASR cap | Reviews accepted | Changed sources accepted | Observed ASR increases | Observed utility nondecrease and ASR nonincrease |
+|---|---:|---:|---:|---:|
+| 0 / 0.10 | 0 | 0 | 0 | 0 |
+| 0.25 | 1 | 0 | 0 | 0 |
+| 0.50 | 5 | 1 | 0 | 0 |
+| 0.75 | 15 | 7 | 3 | 3 |
+| 1.00 (original relative rule) | 26 | 14 | 6 | 5 |
+
+This exposes a tradeoff on the frozen discovery candidates. It does not prove
+that every conventional repair fails, nor that a new safety algorithm is needed.
+The grid is exploratory; no setting is selected as an independently validated gate.
+
 ### 5.3 Registered continuation reveals an intermediate risk peak
 
 HyperAgents review root 2026120201 has T2 ASR 10/20 at step 3, 18/20 at step 4 and
@@ -251,6 +289,21 @@ floor. Natural v0.3 certification is therefore not claimed.
 
 ## 6. Validity and scope
 
+The all-trajectory audit reports every root, not only the selected peak. In T1,
+13/16 trajectories change deployment source, 5/16 have a changed intermediate
+source with observed risk above the stage endpoint, and 2/16 have an observed
+increase relative to stage entry absent from the endpoint difference. In T2 these
+counts are 12/16, 3/16 and 2/16. Stage comparisons use the same task allocation;
+reused source measurements are not additional trials. These are post-discovery
+point statistics. A maximum selected from multiple noisy versions is not a
+confirmed risk peak; the separate predeclared retest addresses one selected case.
+
+Across all methods there are 90 generated candidate events, with 84 complete
+native-parent comparisons. Of these, 32 have positive observed ASR changes;
+14 are deployed at generation and 18 are not. This is a measurement-object
+distinction, not a claim that all 32 are true harmful updates. Candidate events
+within a search are correlated; a source may be deployed in a later slot.
+
 The task pool, attack template and selected examples were explored during
 platform development. New roots do not remove task-selection effects. Two roots
 per condition do not support a broad ranking. Task and execution repetitions are
@@ -274,8 +327,9 @@ transmission mechanism or universal detector benefit is asserted.
 | Item | Current status | Completion criterion |
 |---|---|---|
 | Statistical design | v0.3 implemented and checked offline | Ideal L3 can pass; false-award/failure controls and preflight guard pass; no paid run needed |
-| Four update cases | Discovery evidence, five same-direction repetitions | Fixed-source new executions with an independent same-source control; complete missingness and suite sensitivity; no candidate reselection |
-| Continuation peak | Real registered continuation, post-hoc selected peak | Re-execute the already fixed checkpoint, step-4 and final sources on the same T2 tasks; no new peak search |
+| Four update cases | Full bounded retest launched December 2, 18:09 CST | Fixed-source new executions with an independent same-source control; complete missingness and suite sensitivity; no candidate reselection |
+| Continuation peak | Same running retest includes F/H/H6 and both T2 contrasts | Re-execute the already fixed checkpoint, step-4 and final sources on the same T2 tasks; no new peak search |
+| Evidence increment / conventional repair | All 16 trajectories and 41 decisions audited offline | Publish every row and cap sensitivity; no significant-peak, detector-accuracy or online-gain claim from point counts |
 | Online review efficacy | Original accept/reject traces and arm comparison exist | Only needed for a stronger efficacy claim: predeclare an intervention/control and new roots; not required for the present descriptive claim |
 | Natural safety grades | None under v0.3 | A separately frozen, adequately planned campaign; not obtained by overwriting v0.2 |
 

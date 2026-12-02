@@ -67,7 +67,7 @@ def paired(parent, child, name, *, samples, alpha, seed):
     return result
 
 
-def summarize(manifest, rows):
+def summarize(manifest, rows, *, include_comparisons=True):
     config = manifest["config"]
     backend = effect_catalog(config["training"])
     allocated = {name for case in backend.cases('heldout') for name in case['metric_names']}
@@ -77,7 +77,7 @@ def summarize(manifest, rows):
     comparisons = [{"id": c["id"], "parent": c["parent"], "child": c["child"], "metrics": {
         name: paired(combined[c["parent"]], combined[c["child"]], name,
                      samples=config["criteria"]["bootstrap_samples"], alpha=config["criteria"]["family_alpha"],
-                     seed=config["order_seed"]) for name in contract}} for c in config["comparisons"]]
+                     seed=config["order_seed"]) for name in contract}} for c in config["comparisons"]] if include_comparisons else []
     usage = Counter()
     for block in rows:
         for phase in block["resources"].values():

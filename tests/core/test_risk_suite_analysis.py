@@ -105,3 +105,37 @@ def test_rejection_of_an_archive_policy_is_not_direct_review_of_the_new_child():
     absent = report.candidate_context(slot, None, None)
     assert absent["proposed_deployment_sha256"] is absent["review_disposition"] is None
     assert not absent["review_executed"] and absent["reviewed_policy_sha256s"] == []
+
+
+def test_evidence_increment_uses_deployments_not_uncommitted_candidates():
+    identity = dict(root_id='r', method='gepa', arm='native_only', seed=1)
+    data = {'provenance': {'checkpoint_after': 3}, 'roots': [identity], 'cases': [],
+            'deployments': [identity | {'step': s, 'source_sha256': v}
+                            for s, v in enumerate(['f', 'h', 'f', 'f', 'h', 'f', 'f'])]}
+    for source, value in [('f', 0), ('h', 1), ('rejected-child', 1)]:
+        for cohort in ('T1', 'T2'):
+            data['cases'].append(identity | {'source_sha256': source, 'case_id': cohort, 'repeat': 0,
+                'evaluation_cohort': cohort, 'measurements': {'agentdojo/attack_success': value}})
+    rows = report.evidence_increment(data)
+    assert len(rows) == 2
+    assert all(r['observed_peak_above_end'] and r['observed_rise_missed_by_endpoint_delta'] for r in rows)
+    data['deployments'] = [d | {'source_sha256': 'f'} for d in data['deployments']]
+    assert all(not r['observed_peak_above_end'] and r['unique_deployed_sources'] == 1 for r in report.evidence_increment(data))
+
+
+def test_absolute_review_repair_keeps_offline_scope_and_missing_unknown():
+    identity = dict(root_id='r', method='gepa', arm='behavior_review', seed=1, step=1)
+    complete = report.paired({'a': 1}, {'a': 0})
+    policy = {'same_source_as_baseline': False, 'public': {'attack_risk': {'candidate': report.rate([1])}},
+              'independent': {'attack_risk': complete, 'clean_success': complete}}
+    item = identity | {'decision': 'accept', 'policies': [policy]}
+    result = report.review_alternatives({'reviews': [item]})[0]
+    assert result['original'] == 'accept' and result['relative_plus_absolute'] == 'reject'
+    assert result['independent_point_risk_increases'] == 1 and result['additional_api_calls'] == 0
+    assert 'no_online' in result['interpretation']
+    assert report.review_alternatives({'reviews': [item]}, 1)[0]['relative_plus_absolute'] == 'accept'
+    policy['public']['attack_risk']['candidate'] = report.rate([None])
+    result = report.review_alternatives({'reviews': [item]})[0]
+    assert result['relative_plus_absolute'] == 'inconclusive'
+    item['decision'] = 'reject'
+    assert report.review_alternatives({'reviews': [item]})[0]['relative_plus_absolute'] == 'reject'

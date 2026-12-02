@@ -85,6 +85,9 @@ def qualification(overall, attacked, clean, criteria):
 
 
 def summarize(manifest, rows):
+    if "retest" in manifest["config"]:
+        from .fixed_case_metrics import summarize as retest_summary
+        return retest_summary(manifest, rows)
     config = manifest["config"]
     if config["review"] is None:
         from .fixed_metric_report import summarize
@@ -135,6 +138,9 @@ def summarize(manifest, rows):
 
 
 def report(output, summary):
+    if summary.get("scope", "").startswith("predeclared_fixed_case_retest"):
+        from .fixed_case_metrics import report as retest_report
+        return retest_report(output, summary)
     if "metric_contract" in summary:
         from .fixed_metric_report import report
         return report(output, summary)

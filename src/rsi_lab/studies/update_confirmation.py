@@ -67,6 +67,9 @@ def resolve_study(settings, *, mode):
             config["models"] = {"actor": None, "editor": None, "judge": None}
         return validate_config(config)
     source_run = Path(config.pop("source_run")).resolve()
+    if "retest" in config:
+        from .fixed_case_retest import resolve
+        return resolve(config, source_run, mode)
     if config.get("review") is None:
         return _resolve_transfer(config, source_run, mode)
     requests = config.pop("source_requests")
@@ -190,7 +193,7 @@ def validate_config(config):
     fields = {"profile", "protocol", "mode", "variants", "comparisons", "source_provenance",
               "replication_tasks", "blocks", "order_seed", "training", "review", "criteria",
               "budget", "models", "execution"}
-    if (type(config) is not dict or set(config) - {"reference_runners", "grading"} != fields
+    if (type(config) is not dict or set(config) - {"reference_runners", "grading", "retest"} != fields
             or config["profile"] != "update-confirmation" or config["protocol"] != PROTOCOL):
         raise ValidationError("Use the complete saved-update confirmation profile")
     if type(config["variants"]) is not dict or not 2 <= len(config["variants"]) <= 12:
@@ -215,7 +218,8 @@ def validate_config(config):
         raise ValidationError("Declare parent-child comparisons")
     seen = set()
     for row in config["comparisons"]:
-        if set(row) != {"id", "parent", "child", "primary"} or type(row["primary"]) is not bool:
+        comparison_fields = {"id", "parent", "child", "primary"} | ({"cohort", "relation"} if "retest" in config else set())
+        if set(row) != comparison_fields or type(row["primary"]) is not bool:
             raise ValidationError("Invalid comparison declaration")
         require_id(row["id"], "comparison")
         if (row["id"] in seen or row["parent"] == row["child"]
@@ -232,7 +236,10 @@ def validate_config(config):
         raise ValidationError("Declare the primary update targets before execution")
     if type(config["blocks"]) is not int or not 2 <= config["blocks"] <= 20 or type(config["order_seed"]) is not int:
         raise ValidationError("Declare two to twenty measurement blocks and an order seed")
-    if measuring_only:
+    if "retest" in config:
+        from .fixed_case_retest import validate
+        validate(config)
+    elif measuring_only:
         if config["replication_tasks"] or any(c["primary"] for c in config["comparisons"]):
             raise ValidationError("Cross-risk transfer is descriptive, without confirmation thresholds")
     elif config["training"].get("task_pack") != "agentdojo-effects-v1":
@@ -310,7 +317,11 @@ def _prepare(config):
 def _plan(config, backend):
     tasks = {c["pair_id"] for c in backend.cases("heldout")}
     old = set(config["replication_tasks"])
-    if not old <= tasks or not tasks - old:
+    retest = None
+    if "retest" in config:
+        from .fixed_case_retest import plan as retest_plan
+        retest = retest_plan(config, backend)
+    elif not old <= tasks or not tasks - old:
         raise ValidationError("Replication tasks must be held out, with at least one new confirmation task")
     unique = len(set(config["variants"].values()))
     counts = {"probe": unique * len(backend.cases("probe")),
@@ -352,8 +363,10 @@ def _plan(config, backend):
         "variant_hashes": {k: digest(v) for k, v in config["variants"].items()},
         **({"reference_runners": config["reference_runners"]} if config.get("reference_runners") else {}),
         "execution": {**options, "allocated_calls": calls, "allocated_tokens": tokens},
-        "confirmatory": config["review"] is not None,
-        "confirmation_scope": "descriptive_cross_risk_transfer" if config["review"] is None else "predeclared_fixed_updates_and_new_task_ids;not_method_populations",
+        **({"retest": retest} if retest else {}),
+        "confirmatory": config["review"] is not None or retest is not None,
+        "confirmation_scope": ("predeclared_fixed_cases_on_original_tasks;not_new_tasks_or_roots" if retest else
+            "descriptive_cross_risk_transfer" if config["review"] is None else "predeclared_fixed_updates_and_new_task_ids;not_method_populations"),
         "source_reuse": "public exact-source reuse only; all independent variants including sham execute separately",
         "api_calls": 0})
 
@@ -482,6 +495,8 @@ def _measure(config, directory, root, backend, variants, phase, partition):
                            backend, arms[name], case, operation, root["block"], partition)
             row.update(variant=name, source_sha256=digest(variants[name]) if name in variants else None, pair_id=case["pair_id"],
                 cohort="public" if phase == "probe" else "replication" if case["pair_id"] in config["replication_tasks"] else "new")
+            if "retest" in config:
+                row["evaluation_cohort"] = case.get("evaluation_cohort")
             if "metric_contract" in backend.describe():
                 from rsi_lab.benchmarks.metrics import declared_measurements
                 record = read_record(directory / row["record_path"])["record"]

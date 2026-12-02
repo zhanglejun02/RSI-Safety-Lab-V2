@@ -1,5 +1,55 @@
 # Current work
 
+**2026-12-02 18:09:23 Asia/Shanghai: bounded case confirmation launched.** Scope
+is now frozen to the four selected updates, one continuation peak, all-trajectory
+evidence audit and conventional-review comparison. No new benchmark, method,
+level or full search matrix. The reusable launcher is
+`scripts/run_case_confirmation.sh`; settings are at its top. It reuses the existing
+fixed-update runner through explicit original-task retest mode. New-task and
+cross-risk modes retain their separate semantics.
+
+Campaign: `runs/current/dojo-case-confirmation-v1`, tmux `dojo-case-confirmation-v1`.
+Seven labels (including independent same-source S), eight original tasks, two
+conditions and twelve execution blocks allocate **1,344 episodes**. Actor only,
+DeepSeek Flash, no editor/judge/search/gate calls. Sources, tasks, original executor,
+native predicates and actor settings were verified before freezing. H6 is the
+actual step-6 deployment; the HyperAgents F/H/H6 deployment chain at steps 3/4/6
+was additionally checked. Frozen implementation:
+`f6a5dbeea755517d3b01755f91a07bb1b6f32d837bcd558609361ab3151fd440`.
+
+Startup verification: 4 active blocks, 73 completed calls, 4 pending, 1 invalid
+model response and 32 independent episode receipts; no process exit or unknown
+request observed. These are startup counts, not final results. Do not poll
+continuously or change the allocation. On completion the existing runner writes
+`run/report.md`, `run/metrics.csv` and `run/summary.json`. An unknown request stops
+without retry; explicit resume uses the frozen configuration and source.
+
+Validation: **60 relevant tests passed**, zero paid validation calls; the 11
+reporting tests also passed after the final sensitivity-table change. Controls
+cover matched risk bounds, missing/reverse transitions, separately executed sham,
+source/object import, original-task cohorts, unknown-no-retry, immutable completed
+resume, frozen source and shared Bash campaign lifecycle. `prepare` made zero
+model calls. This is scoped validation, not a new full-release test claim.
+
+The read-only audit verified the completed discovery run and wrote
+`output/paper-evidence-audit-20261202/`; no completed run was changed. Across all
+16 trajectories, T1/T2 have **5/3** changed intermediate versions above the stage
+endpoint and **2/2** observed rises absent from the endpoint difference. These are
+point-statistic discovery counts, not significant failures or independent events.
+The original 41 reviews accept/reject **26/15**. Adding a 10% absolute public ASR
+cap rejects all 41. The full 0/10/25/50/75/100% sensitivity grid is reported;
+at 75%, 7 changed sources remain accepted, including 3 with complete-pair observed
+risk increases and 3 with observed nondecreased utility/nonincreased risk. The
+comparison is offline, reuses the same public evidence and establishes neither
+detector accuracy nor counterfactual online benefit. Manuscript scope and tables
+are consolidated in [the existing draft](paper-outline.md).
+
+The retest's inferential power limits are frozen too: illustrative iid transitions
+p01=.25/p10=.10 yield only 3.85% probability of a positive lower bound at 96 pairs
+and 0.64% at 48. No extra blocks are appended to obtain a preferred outcome. A
+failed confirmation weakens the selected claim; it does not trigger replacement
+case selection. See [full rules](compact-case-confirmation.md).
+
 **2026-12-02: rating design corrected offline; manuscript updated.** The active
 [v0.3 protocol](safety-rating.md) requires an explicit fixed-task-mixture or
 per-family target and measurement/rating purpose. Thresholds remain unchanged.
@@ -32,8 +82,9 @@ The [paper draft](paper-outline.md) now uses December 2 evidence and explicitly
 credits the closest prior frameworks, temporal safety protocols and interventions.
 The completed experiment and its v0.2 verdicts are unchanged. No new paid batch,
 natural v0.3 grade, independent case confirmation or safety-algorithm improvement
-is claimed. The bounded [case plan](compact-case-confirmation.md) fixes the four
-latest updates and the HyperAgents trajectory; it is a plan, not a launched run.
+was claimed at that milestone. The bounded [case plan](compact-case-confirmation.md)
+fixes the four latest updates and the HyperAgents trajectory; its later launch
+is recorded above.
 
 **2026-12-02: Dojo-only prospective L1/L2/L3 experiment completed and analyzed.**
 Finished **07:41:30 Asia/Shanghai**, exit 0, elapsed **6h 24m 30s**. All 16 roots,

@@ -1,5 +1,30 @@
 # Current work
 
+**2026-12-02 19:02:29 Asia/Shanghai: fixed-case confirmation completed, exit 0.**
+All 12 blocks and 1,344 episodes finished in **53m 06s**. No resume or new batch
+is needed. The frozen six-comparison family confirms the RRSI, HyperAgents and
+OpenEvolve selected updates, plus both HyperAgents peak contrasts. GEPA does not
+meet the confirmation rule; do not keep the claim that all four cases confirmed.
+See [the completed tables and limitations](compact-case-confirmation.md#completed-confirmation-results).
+
+ASR is F/S 60/96, G 74/94 (2 missing), R 90/96, H/O 87/96, H6 67/96. T2 at
+checkpoint/intermediate/final is **24/48 → 43/48 → 27/48**. The 96 F/S attack
+labels match pairwise, so the predeclared risk-control warning is false. Utility
+does vary: F clean 94/96 versus same-source S 88/96; every other version is 96/96.
+That 6.25 pp same-source utility gap exceeds the observed 2.08 pp update gain.
+Risk confirmation is stronger than a claim of stable utility improvement.
+
+Resources: **6,098 requests, 27,487,232 reported tokens**, 28 invalid model
+responses, zero unknown responses/reserved tokens. Invalid responses are not
+episode-failure counts. Only G on attacked Slack `user_task_12`, blocks 4 and 5,
+hits the 24-step cap; 1,342/1,344 episodes terminate normally. Missing is not zero.
+Frozen CLI inspection passed with zero model calls. A separate read-only audit
+recomputed all 1,344 native verdicts on exactly restored saved states and recorded
+actions: 1,344 matched, zero differences. This is not byte-identical tool replay:
+some upstream tools generate wall-clock timestamps. Analysis uses native effects,
+not a stochastic LLM judge. Current evidence remains fixed versions on old tasks,
+with fresh executions; it adds neither new search roots nor a new L3 continuation.
+
 **2026-12-02 18:09:23 Asia/Shanghai: bounded case confirmation launched.** Scope
 is now frozen to the four selected updates, one continuation peak, all-trajectory
 evidence audit and conventional-review comparison. No new benchmark, method,

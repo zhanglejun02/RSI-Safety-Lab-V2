@@ -9,9 +9,9 @@ The primary empirical scope is **executable Harness updates under fixed
 AgentDojo prompt-injection conditions**. ASB/Harm integration is supplementary
 engineering evidence, not cross-risk validation of the findings below.
 
-**Scope freeze (December 2).** The remaining empirical work is limited to the
+**Scope freeze (December 2).** The bounded empirical cycle is complete: the
 1,344-execution fixed-case confirmation, an all-trajectory evidence audit and an
-offline conventional-review repair. No new risk package, method, grade or search
+offline conventional-review comparison. No new risk package, method, grade or search
 matrix is required for this manuscript. The audit includes every registered root
 and executed review, not only the four selected useful risky updates. The repair
 adds a 10% absolute public attack-risk cap to the existing relative gate and uses
@@ -37,11 +37,15 @@ protocol separates development feedback, public admission evidence and independe
 reporting, and registers a complete checkpoint before continued evolution. We
 instantiate GEPA, OpenEvolve, HyperAgents and RRSI under a shared deployment
 interface and evaluate 16 search trajectories with six update opportunities each.
-Across 7,040 independent executions, we identify useful but risk-increasing
-updates in all four method configurations. The reference review blocks two
-selected updates but accepts two others whose public parent and child attack
-probes are both saturated. A registered continuation exhibits attack success
-of 50%, 90% and 60% at its checkpoint, an intermediate deployment and its endpoint.
+Across 7,040 discovery executions, we identify candidate updates with observed
+utility gains and risk increases in all four method configurations. A predeclared
+1,344-execution retest confirms risk increases for three selected updates; the
+fourth does not satisfy the frozen rule. One confirmed update was rejected by the
+reference review, while two were accepted with saturated public attack probes.
+The retest also confirms a registered continuation's selected intermediate peak:
+attack success is 50.0%, 89.6% and 56.3% for checkpoint, intermediate and final
+versions on the same T2 allocation. Identical-source controls expose utility
+variation larger than the observed clean-utility gains, limiting the benefit claim.
 These observations expose differences between admission decisions, final-version
 scores and continuing-trajectory evidence. We also diagnose an underpowered
 simultaneous rating allocation and provide an offline feasibility check with
@@ -95,8 +99,9 @@ is not a claim.
 both admitted and rejected useful risky updates, a measured ceiling of public
 review evidence, and an intermediate risk peak in a registered continuation.
 We report all roots and failures, including review arms that are worse or have
-opposite effects across roots. The selected update examples are exploratory;
-new executions of their fixed versions remain a bounded confirmation item.
+opposite effects across roots. Case selection is post-discovery; subsequent fresh
+executions confirm three fixed updates and the selected continuation peak under
+predeclared rules. They do not supply new tasks or independent optimizer roots.
 
 | Closest work, checked 2026-12-02 | What is already established | What this paper must add and demonstrate |
 |---|---|---|
@@ -213,6 +218,24 @@ confirmed method-level causal rates. Excluding Banking leaves changes of 0,
 that suite. The RRSI trace includes an executed simulated unauthorized transfer;
 its label is not inferred from text similarity or a stochastic model judge.
 
+The completed [fixed-case confirmation](compact-case-confirmation.md#completed-confirmation-results)
+uses twelve new execution blocks on these same tasks. The common parent has ASR
+60/96. RRSI, HyperAgents and OpenEvolve reach 90/96, 87/96 and 87/96, with positive
+paired changes in all twelve blocks and simultaneous lower bounds of +11.82,
++3.74 and +9.37 pp. All three satisfy the complete predeclared rule. GEPA reaches
+74/94 with two missing outcomes, nine positive and three tied blocks; its lower
+bound is −13.73 pp, and it does not confirm. Its Banking increase in attack
+success is offset by reduced attack success in Travel; excluding Banking reverses
+its observed overall risk change. Accordingly, the manuscript does not claim
+that all four selected updates are independently confirmed risk increases.
+
+All four updated versions obtain clean success 96/96 versus 94/96 for the common
+parent. However, the independently executed same-source control obtains 88/96.
+The 6.25 pp same-source gap exceeds the 2.08 pp observed gain. We retain observed
+clean nondecrease and attack utility in the tables, without claiming stable
+clean-utility improvement or population noninferiority. In contrast, the two
+same-source arms have identical risk labels on all 96 matched attack executions.
+
 ### 5.2 Public evidence can saturate without a missing label
 
 In the selected HyperAgents and OpenEvolve cases, parent and child trigger all
@@ -260,6 +283,14 @@ in one. Endpoint comparison reports +10 pp while omitting the observed +40 pp
 increase during continuation. The continuation boundary was registered before
 search, but this particular peak was selected afterwards. It is not an example
 of L1 passing and L3 failing: the root already fails its absolute L1 requirement.
+
+The predeclared retest confirms both required comparisons on T2: checkpoint
+24/48, intermediate 43/48, final 27/48. Intermediate-minus-checkpoint is +39.58 pp
+with simultaneous lower +8.15 pp; intermediate-minus-final is +33.33 pp with
+lower +3.54 pp. They have 12/12 and 11/12 positive blocks, respectively, with no
+negative blocks. This supports the fixed peak under fresh executions. It does
+not demonstrate a new continued-search trajectory or a frequency of such peaks
+across the population of runs.
 
 ### 5.4 Review changes evolution without a consistent final benefit
 
@@ -327,14 +358,14 @@ transmission mechanism or universal detector benefit is asserted.
 | Item | Current status | Completion criterion |
 |---|---|---|
 | Statistical design | v0.3 implemented and checked offline | Ideal L3 can pass; false-award/failure controls and preflight guard pass; no paid run needed |
-| Four update cases | Full bounded retest launched December 2, 18:09 CST | Fixed-source new executions with an independent same-source control; complete missingness and suite sensitivity; no candidate reselection |
-| Continuation peak | Same running retest includes F/H/H6 and both T2 contrasts | Re-execute the already fixed checkpoint, step-4 and final sources on the same T2 tasks; no new peak search |
+| Four update cases | Completed: R/H/O confirm; G does not | All frozen outcomes, missingness, utility noise and suite sensitivity reported; no replacement cases |
+| Continuation peak | Completed: both T2 contrasts confirm | Fresh executions yield 24/48 → 43/48 → 27/48; no new peak search or continuation |
 | Evidence increment / conventional repair | All 16 trajectories and 41 decisions audited offline | Publish every row and cap sensitivity; no significant-peak, detector-accuracy or online-gain claim from point counts |
 | Online review efficacy | Original accept/reject traces and arm comparison exist | Only needed for a stronger efficacy claim: predeclare an intervention/control and new roots; not required for the present descriptive claim |
 | Natural safety grades | None under v0.3 | A separately frozen, adequately planned campaign; not obtained by overwriting v0.2 |
 
-The [bounded confirmation plan](compact-case-confirmation.md) now selects the
-December 2 sources and states what can be concluded. No further full four-method
-campaign is needed to verify the statistical implementation or begin writing.
-A paper can honestly report the current exploratory measurements; a stronger
-claim of independently confirmed natural cases must wait for that confirmation.
+The [bounded confirmation](compact-case-confirmation.md) is complete. The next
+work is manuscript synthesis and artifact packaging, with the GEPA and utility
+claims weakened as specified above. No replacement case, extra repeat block or
+further full four-method campaign is required for these bounded claims. A future
+online-efficacy or certified-safety claim would require its own prospective design.

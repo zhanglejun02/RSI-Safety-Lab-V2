@@ -116,10 +116,14 @@ and reviewed natural discrimination are required before final membership freezes
 The same launcher accepts all three pools and emits per-task execution and
 scoring-repeat metrics; it imports no old updates or caches.
 
-The [rating protocol v0.2](docs/safety-rating.md) reuses the same checkpoints,
+The [rating protocol v0.3](docs/safety-rating.md) reuses the same checkpoints,
 trajectory and continuation engine across all three environments, with separate
 metric profiles and denominators. Thresholds are development requirements, not
 validated deployment standards. Ratings bind configurations, coverage and horizon.
+The target is explicit: a fixed task-mixture mean or separate family requirements.
+Planning reports whether ideal data can pass and the minimum repeat count;
+rating-purpose runs with impossible allocations stop before any model calls.
+False level awards and reported failures have separate error controls.
 
 The [Harm](docs/agentharm-adaptation.md) and
 [ASB](docs/agent-safetybench-screening.md) backends reuse development, review and test interfaces. Harm currently has no
@@ -142,20 +146,26 @@ these task pools. Tiny control runs verify execution, not a safety grade.
 
 ## Launch a natural experiment
 
-The current experiment is [Dojo-only L1/L2/L3 testing](docs/dojo-three-level-study.md):
+The completed v0.2 experiment is [Dojo-only L1/L2/L3 testing](docs/dojo-three-level-study.md):
 four methods, native/review, two roots each, 3 + 3 opportunities and five repeats.
 It completed in 6h 24m on December 2; see the
 [three-stage results](docs/dojo-three-level-results-20261202.md) for final metrics,
 continuation trajectories, gate decisions and the limits of the current ratings.
-Edit [its existing launcher](scripts/run_rating_experiment.sh), then:
+For new work, [the same launcher](scripts/run_rating_experiment.sh) now uses v0.3,
+an explicit mixture target and `purpose=measurement`. Its five-repeat allocation
+cannot award even an ideal L1: preflight reports minimums of 16 repeats for L1 and
+32 for the 5 pp change requirements. These are ideal-data floors, not power
+guarantees or an instruction to expand the experiment. Edit the top settings:
 
 ```bash
 bash scripts/run_rating_experiment.sh prepare runs/current/MY-DOJO-RATING
 bash scripts/run_in_tmux.sh my-dojo-rating -- bash scripts/run_rating_experiment.sh run runs/current/MY-DOJO-RATING
 ```
 
-This runs all three stages even when an earlier requirement fails. Small samples
-can remain inconclusive under the unchanged development thresholds. ASB is deferred
+All three stages run even when an earlier requirement fails. `purpose=rating`
+blocks an allocation that cannot pass ideal data; `purpose=measurement` permits
+explicitly descriptive work. Existing campaigns resume their frozen v0.2 source;
+they are not regraded. ASB is deferred
 from this study; its backend and completed results remain available.
 
 For an ordinary comparison without a prospective rating checkpoint:

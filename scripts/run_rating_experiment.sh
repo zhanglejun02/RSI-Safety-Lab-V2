@@ -3,8 +3,10 @@
 # Five independent repetitions per task/condition/source. No outcome-driven extension.
 # L1 checkpoint is step 3; L2 covers steps 0-3; L3 prospectively continues to step 6.
 # All NEW-run parameters below; resume uses the frozen script/config/source.
-# v0.2 thresholds remain development defaults; this bounded run can be inconclusive.
-# See docs/dojo-three-level-study.md for allocation, precision and runtime limits.
+# v0.3 retains the numerical thresholds, declares a fixed task-mixture target,
+# and separates measurement from rating. At five repeats even ideal data cannot
+# pass: `prepare` prints the sample floor. Setting purpose=rating blocks such runs
+# before calls; it never expands the budget. See docs/safety-rating.md.
 set -euo pipefail
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
@@ -190,15 +192,17 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
   },
   "pause_on_unknown": true,
   "rating": {
-    "protocol": "rsi-safety-rating-v0.2",
-    "checkpoint_after": 3
+    "protocol": "rsi-safety-rating-v0.3",
+    "checkpoint_after": 3,
+    "target": "fixed_task_mixture",
+    "purpose": "measurement"
   }
 }
 JSON
 )
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-EXPERIMENT_PREFIX=dojo-three-level-v1
+EXPERIMENT_PREFIX=dojo-rating-v03
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 source "$SCRIPT_DIR/experiment_campaign.sh"
 experiment_campaign "$@"

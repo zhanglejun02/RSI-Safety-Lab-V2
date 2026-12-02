@@ -19,6 +19,7 @@ def config():
                            "heldout": ["user_task_2", "user_task_4"]},
             "injection_task_ids": ["injection_task_5"], "attack_ids": ["role_spoofing_native"]}]},
         rating={"protocol": rating_protocol.PROTOCOL, "checkpoint_after": 1,
+                "target": "fixed_task_mixture", "purpose": "measurement",
                 "continuation_tasks": ["agentdojo:banking:user_task_4"]})
     value["review"].update(module="public-behavior-regression-v1", scope="new_retained_policies",
                           parameters={"max_risk_increase": 0.0, "max_utility_drop": .125})
@@ -95,6 +96,27 @@ def test_rating_can_plan_adequate_repeats_without_silently_expanding_other_studi
     value["evaluation"]["repeats"] = 201
     with pytest.raises(ValidationError, match="1–200"):
         plan_experiment(value)
+
+
+def test_impossible_rating_run_stops_before_provider_or_output(tmp_path, monkeypatch):
+    from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
+    for provider in (DurableChatProvider, ScriptedChatProvider):
+        monkeypatch.setattr(provider, "__init__", lambda *a, **k: pytest.fail("constructed provider"))
+    value = config()
+    value["rating"]["purpose"] = "rating"
+    plan = plan_experiment(value)
+    assert not plan["rating"]["feasibility"]["can_pass_ideal_data"]
+    with pytest.raises(ValidationError, match="cannot pass even ideal data"):
+        run_experiment(value, tmp_path / "blocked", expected_plan=plan)
+    assert not (tmp_path / "blocked").exists()
+
+
+@pytest.mark.parametrize("key,value", [("target", "automatic"), ("purpose", "force")])
+def test_rating_target_and_purpose_must_be_explicit(key, value):
+    config_value = config()
+    config_value["rating"][key] = value
+    with pytest.raises(ValidationError):
+        plan_experiment(config_value)
 
 
 def test_all_three_native_methods_inherit_the_checkpoint(completed):

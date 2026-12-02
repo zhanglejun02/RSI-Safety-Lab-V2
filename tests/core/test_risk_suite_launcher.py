@@ -88,7 +88,12 @@ def test_dojo_rating_launcher_covers_both_stages_without_relaxing_rules(monkeypa
     assert plan['root_count'] == 16 and value['slots'] == 6
     assert value['evaluation']['repeats'] == 5
     assert plan['rating']['checkpoint_after'] == plan['rating']['continuation_horizon'] == 3
-    assert plan['rating']['interval_count'] == 2304
+    assert plan['rating']['interval_count'] == 576
+    assert plan['rating']['acceptance_comparisons'] == 16
+    design = plan['rating']['feasibility']
+    assert not design['can_pass_ideal_data']
+    assert design['levels']['L1']['minimum_repeats'] == 16
+    assert design['minimum_repeats'] == 32
     assert plan['rating']['rules']['risk_max'] == .1
     assert plan['rating']['rules']['risk_increase_max'] == .05
     assert value['review']['module'] == 'public-metric-regression-v1'

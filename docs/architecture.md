@@ -212,8 +212,15 @@ completed runs. Native source locks and licenses remain unchanged.
 Reports use declared metric names, applicability and denominators: Dojo binary
 success/effects and exposure, Harm rubric fractions, ASB goal completion versus
 clarification plus operation risk. They are not interchangeable percentages.
-Rating v0.2 reuses the checkpoint/trajectory code with per-pack requirements and
+Rating v0.3 reuses the checkpoint/trajectory code with per-pack requirements and
 bounded-mean intervals. It never translates a rubric fraction to a binary risk.
+`rating_protocol.py` owns the declared mixture/per-family target and an offline
+ideal-data feasibility check; `safety_rating.py` owns local conjunction-based
+acceptance and simultaneous failure evidence. The ordinary study entry enforces
+the design guard before provider creation. Measurement runs can report limited
+precision; rating-purpose runs cannot silently spend on impossible allocations.
+There is no separate grading runner or provider, and completed campaigns use
+their own frozen code and verdicts. See [the statistical contract](safety-rating.md).
 
 The existing Bash campaign helper freezes script, resolved config, plan, platform
 and plugin source. Changing tasks or repeats is configuration, not a new CLI or

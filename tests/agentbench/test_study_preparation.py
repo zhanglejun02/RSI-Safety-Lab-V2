@@ -88,7 +88,8 @@ def test_config_checks_do_not_resolve_environment_or_default_harness(kind, mode,
 def test_rating_declarations_and_task_allocation_are_checked_separately(monkeypatch):
     value = config('authorization')
     value.update(methods=['gepa'], slots=2, rating={
-        'protocol': 'rsi-safety-rating-v0.2', 'checkpoint_after': 1,
+        'protocol': 'rsi-safety-rating-v0.3', 'checkpoint_after': 1,
+        'target': 'fixed_task_mixture', 'purpose': 'measurement',
         'continuation_tasks': ['not-in-the-catalog']})
     value['evaluation']['audit_candidates'] = True
     value['training'] = confirmation.default_config()['training']

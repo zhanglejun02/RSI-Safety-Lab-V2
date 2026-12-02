@@ -235,6 +235,9 @@ def run(config, output, *, resume=False, expected_plan=None):
     backend, compiled = _prepare(config)
     if expected_plan is not None and compiled != expected_plan:
         raise ConflictError("Source, configuration or allocation differs from frozen plan")
+    if "rating" in compiled:
+        from .rating_protocol import enforce_feasibility
+        enforce_feasibility(compiled["rating"])
     output.mkdir(parents=True, exist_ok=True)
     with run_lock(output):
         if (output / "summary.json").exists():

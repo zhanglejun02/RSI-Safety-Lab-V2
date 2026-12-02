@@ -20,7 +20,8 @@ def config(pool):
     c.update(methods=['gepa', 'openevolve', 'hyperagents', 'rrsi'], arms=['native_only', 'behavior_review'],
              public_rollout_cache=False, slots=2, seeds=[19],
              method_options={'rrsi': {'T': 2, 'm': 2, 'k': 2}},
-             rating={'protocol': rating_protocol.PROTOCOL, 'checkpoint_after': 1})
+             rating={'protocol': rating_protocol.PROTOCOL, 'checkpoint_after': 1,
+                     'target': 'fixed_task_mixture', 'purpose': 'measurement'})
     c['statistics']['bootstrap_samples'] = 100
     c['budget'].update(max_steps=16, train_episodes=128, train_calls=2048, probe_episodes=32,
                        probe_calls=512, test_episodes=48, test_calls=768, editor_calls_per_slot=6, judge_calls=128)

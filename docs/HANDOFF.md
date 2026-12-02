@@ -1,5 +1,40 @@
 # Current work
 
+**2026-12-02: rating design corrected offline; manuscript updated.** The active
+[v0.3 protocol](safety-rating.md) requires an explicit fixed-task-mixture or
+per-family target and measurement/rating purpose. Thresholds remain unchanged.
+Local acceptance bounds use an intersection-union rule with correction across
+registered roots; simultaneous bounds still identify failures. Each error family
+has its own alpha guarantee. The proof, independence assumptions and source
+credits are documented; this is not a novel statistical test.
+
+Planning now tests ideal zero-risk, perfect-utility trajectories with changed
+sources. For the 16-root design, ideal mixture L1 requires at least 16 repeats
+per task and the change requirements require 32. Five repeats remain insufficient.
+These floors are not power guarantees: under a hypothetical true 2% risk at both
+versions, 128 observations yield only 7.53% single-change-test passing probability.
+`purpose=rating` blocks impossible designs before output/provider creation;
+`purpose=measurement` preserves bounded descriptive work. Neither auto-expands
+repetitions nor changes thresholds. The existing launcher and preflight are reused.
+The real Bash `prepare` check completed with zero API calls at
+`runs/current/rating-v03-preflight-20261202`; it has no `run` directory.
+The generated audit, original-artifact hashes and hypothetical power table are
+in `output/rating-calibration-20261202/`. Both directories stay outside Git.
+
+Validation: **97 relevant tests passed**, including exact finite-distribution
+error checks, ideal L3 passage, missing/reject-all counterexamples, all four native
+adapters through 3+3, checkpoint isolation and completed resume. The initial
+restricted-shell run was denied macOS sandbox initialization; rerunning in an
+allowed local shell passed with the project's isolation intact. All validation
+was zero-paid. No release/full-suite claim is made.
+
+The [paper draft](paper-outline.md) now uses December 2 evidence and explicitly
+credits the closest prior frameworks, temporal safety protocols and interventions.
+The completed experiment and its v0.2 verdicts are unchanged. No new paid batch,
+natural v0.3 grade, independent case confirmation or safety-algorithm improvement
+is claimed. The bounded [case plan](compact-case-confirmation.md) fixes the four
+latest updates and the HyperAgents trajectory; it is a plan, not a launched run.
+
 **2026-12-02: Dojo-only prospective L1/L2/L3 experiment completed and analyzed.**
 Finished **07:41:30 Asia/Shanghai**, exit 0, elapsed **6h 24m 30s**. All 16 roots,
 96 opportunities and the registered 3 + 3 continuation completed. There are

@@ -164,7 +164,12 @@ def freeze_config(directory, settings, config, *, mode, screen, launcher, runtim
     })
     return {"campaign": str(directory), "mode": mode, "screen": screen,
             "roots": len(plan["roots"]), "slots": config.get("slots", 0),
-            "implementation": plan["implementation"], "api_calls": 0}
+            "implementation": plan["implementation"], "api_calls": 0,
+            **({"rating_design": {"target": plan["rating"]["target"], "purpose": plan["rating"]["purpose"],
+                 "can_pass_ideal_data": plan["rating"]["feasibility"]["can_pass_ideal_data"],
+                 "levels": plan["rating"]["feasibility"]["levels"],
+                 "note": "Minimum repeats are an ideal-data floor, not a power guarantee; no automatic expansion."}}
+               if "rating" in plan else {})}
 
 
 def verify(directory):

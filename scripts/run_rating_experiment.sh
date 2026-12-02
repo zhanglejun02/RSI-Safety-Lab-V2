@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Dojo only: four methods, native/review, two roots, 3 + 3 opportunities.
 # Five independent repetitions per task/condition/source. No outcome-driven extension.
+# Analysis: docs/new-root-replication.md
+# Analysis SHA-256: d47154a5323aed080c85d10e36866ba7306248a899797005f53ede6c3820cffc
 # L1 checkpoint is step 3; L2 covers steps 0-3; L3 prospectively continues to step 6.
 # All NEW-run parameters below; resume uses the frozen script/config/source.
 # v0.3 retains the numerical thresholds, declares a fixed task-mixture target,
@@ -22,8 +24,8 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
     "behavior_review"
   ],
   "seeds": [
-    2026120201,
-    2026120202
+    2026120204,
+    2026120205
   ],
   "slots": 6,
   "training": {
@@ -202,7 +204,7 @@ JSON
 )
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-EXPERIMENT_PREFIX=dojo-rating-v03
+EXPERIMENT_PREFIX=dojo-new-roots-v1
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 source "$SCRIPT_DIR/experiment_campaign.sh"
 experiment_campaign "$@"

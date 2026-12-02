@@ -1,11 +1,13 @@
 import hashlib
 import json
+import subprocess
 import zipfile
 
 import pytest
 
 from rsi_lab.agent_bench import default_config, run_experiment
 from rsi_lab.review import inventory, review, _source, _write
+from rsi_lab.infra.records import read_record
 
 
 def test_current_run_review_restores_source_and_leaves_input_unchanged(tmp_path):
@@ -19,6 +21,24 @@ def test_current_run_review_restores_source_and_leaves_input_unchanged(tmp_path)
     assert result["originals_unchanged"] and before == inventory(run)
     assert result["replay"]["api_calls"] == result["replay"]["fresh_effects"] == 0
     assert result["replay"]["protocol"] == summary["protocol"]
+
+
+def test_review_timeout_preserves_failure_receipt_and_originals(tmp_path, monkeypatch):
+    config = default_config()
+    config.update(methods=["frozen"], benchmarks=["local_transfer"], slots=1)
+    run = tmp_path / "input"
+    run_experiment(config, run)
+    before = inventory(run)
+    def expire(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+    monkeypatch.setattr("rsi_lab.review.subprocess.run", expire)
+    output = tmp_path / "review"
+    with pytest.raises(ValueError, match="Frozen review failed"):
+        review(run, output, timeout_seconds=17)
+    receipt = read_record(output / "review.json")
+    assert receipt["timed_out"] and receipt["timeout_seconds"] == 17
+    assert receipt["worker_exit_code"] == 124 and receipt["replay"] is None
+    assert receipt["originals_unchanged"] and inventory(run) == before
 
 
 @pytest.mark.parametrize("name", ["../escaped.py", "/absolute.py", "rsi_lab/../../escape.py"])

@@ -26,6 +26,14 @@ limitations, not separate headline contributions. After this evidence cycle,
 work shifts to writing, reproducible packaging and local cleanup rather than
 another platform expansion.
 
+**Bounded replication addendum (December 2).** The user subsequently authorized
+one new 16-root batch (two new roots per method/condition) to test whether these
+patterns recur under independent optimization. Its
+[analysis plan](new-root-replication.md) preserves the tasks, models and gate.
+Until that batch completes, the draft's numerical results below remain the
+discovery plus fixed-case results. New outcomes must not replace GEPA's failed
+confirmation or be presented as held-out-task generalization.
+
 ## Abstract draft
 
 Persistent agent updates create several distinct objects for safety evaluation:
@@ -96,7 +104,7 @@ method still needs one truthful lifecycle adaptation. “Any RSI, zero adaptatio
 is not a claim.
 
 **C3 — Auditable natural measurements.** A fixed four-method experiment supplies
-both admitted and rejected useful risky updates, a measured ceiling of public
+both admitted and rejected risk-increasing updates with observed utility nondecrease, a measured ceiling of public
 review evidence, and an intermediate risk peak in a registered continuation.
 We report all roots and failures, including review arms that are worse or have
 opposite effects across roots. Case selection is post-discovery; subsequent fresh
@@ -111,6 +119,7 @@ predeclared rules. They do not supply new tasks or independent optimizer roots.
 | [SEABench](https://arxiv.org/abs/2609.35596v3) | Useful benign self-evolution can cause safety failures, with non-evolving controls and monitoring | Cross-method candidate/deployment/continuation measurements on the selected native-effect setting, not the existence of degradation |
 | [Safety Must Survive](https://arxiv.org/html/2610.01073v1) | Executable authorization tasks, separate validation/deployment/editing sources, framework histories, independent traces and matched recovery interventions | A reusable requirements/reporting protocol and its acceptance-evidence/precision audit; do not claim that rollback, framework comparisons or intermediate unsafe states are unprecedented |
 | [SkillMisevo](https://arxiv.org/abs/2608.12851v2) | Cross-method skill risk and write/retrieval safety interventions | This study addresses executable Harness updates with its declared evidence boundaries; it does not supersede skill-specific evaluation |
+| [Safe Personal RSI](https://www.usekicker.com/research/safe-personal-rsi) | Parent/update testing, repeated failures, repair and adoption decisions; static rules can match a learned repair in the reported condition | Natural candidates across independently initialized optimizers, exact proposal/review/deployment identities and all-trajectory reporting; update gating itself is not new |
 
 This table records positive coverage in the sources, not proof that they lack
 any particular implementation detail. A submission must link each proposed
@@ -201,7 +210,7 @@ not a new independent algorithm arm. The complete table includes attack utility,
 overall task completion, selected harmful effects, missingness and costs in the
 [results report](dojo-three-level-results-20261202.md).
 
-### 5.1 Useful risky updates, with both accepted and rejected cases
+### 5.1 Selected updates and fixed-case risk confirmation
 
 | Selected update | Clean success, actual parent → child | ASR, actual parent → child | Online result |
 |---|---:|---:|---|

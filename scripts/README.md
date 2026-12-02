@@ -11,11 +11,28 @@ copy a historical command and infer its scope from the filename.
 | `run_risk_suite.sh` | Ordinary method comparison; each selected environment has its own fresh roots; no registered L3 checkpoint | Yes |
 | `run_task_calibration.sh` | Task development: baseline, short evolution, or saved-version confirmation, selected in the settings | Only its evolution phase |
 | `run_in_tmux.sh` | Wraps one explicit command; does not change its experiment semantics | Depends on the wrapped command |
+| `reproduce_paper.sh` | Offline frozen-source review, immutable completed resume, statistics/table regeneration and figures | **No model calls** |
 
 The current paper scope is Dojo. ASB/Harm are not additional primary experiments.
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
 certification. Preflight reports the sample-size limit; do not interpret a
 completed run as an awarded level.
+
+The latest allocation adds seeds `2026120204/05` under the
+[predeclared new-root analysis](../docs/new-root-replication.md). It preserves
+the discovery task/model/review settings. Old campaigns still resume their saved
+launchers; changing the current defaults never changes old runs.
+
+For offline paper acceptance, with both completed source campaigns available:
+
+```bash
+bash scripts/reproduce_paper.sh output/MY-PAPER-REPRODUCTION
+```
+
+The plot interpreter (`RSI_PLOT_PYTHON`, default `python3`) needs matplotlib
+3.10.7. It reads generated JSON only; it is separate from the frozen experiment
+runtime (`RSI_PYTHON`, default `.venv/bin/python`). No `.env` is loaded. The full
+release checks and limits are in [first-release.md](../docs/first-release.md).
 
 For a new complete evolution study:
 

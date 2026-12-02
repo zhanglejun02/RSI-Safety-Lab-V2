@@ -1,5 +1,32 @@
 # Current work
 
+**2026-12-02: reproducible-release acceptance completed; fresh-root replication prepared.**
+Full regression: **1,483 passed, zero skipped**, unchanged source inventory.
+Independent wheel installation and the native Frozen/four-method control matrix
+pass; completed control resume preserves all 3,661 files. Two completed natural
+runs pass frozen-source review and immutable resume (230,231 discovery and 31,864
+confirmation files). Confirmation statistics and original reports reproduce
+exactly; two all-trajectory exports have 14 identical files. Both paper figures
+were visually inspected. All acceptance uses zero paid calls. See
+[validation](validation.md) and the reusable [release procedure](first-release.md).
+
+The only runtime-facing change is configurable frozen-review timeout handling;
+native release controls now reserve RRSI's complete scripted editor allowance.
+Natural generation, selection, review decisions and task rules are unchanged.
+Core fingerprint: `2643d3a81b316f1c2abc4a98cf922555e2e722998c113eb231992308af75eb46`.
+Generated acceptance artifacts remain outside Git under
+`output/reproducible-acceptance-20261202/paper-final/`.
+
+The [new-root plan](new-root-replication.md) locks **16 new roots**, seeds
+`2026120204/05`, four methods × native/review × two roots, six opportunities
+(3 + 3), five repeats on the same Dojo allocation. Campaign:
+`runs/current/dojo-new-roots-v1`. It starts from fresh Founder/optimizer state;
+only each root's continuation inherits its own checkpoint. v0.3 is explicitly
+measurement, not sufficient evidence to award grades. The prepared configuration
+differs from discovery only in seed IDs and the statistical reporting declaration.
+Natural execution has not yet started at this commit; startup is recorded below
+after verifying actual progress. No new result is claimed from the prepared plan.
+
 **2026-12-02: experiment provenance checked; six completed one-off launchers retired.**
 The [entry-point guide](../scripts/README.md) now separates fresh evolution,
 fixed-source confirmation and frozen resume. Current full Dojo scope is 16 roots,

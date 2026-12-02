@@ -13,6 +13,9 @@ from rsi_lab.review import inventory
 def validate(output):
     config = default_config()
     config["methods"] = [name for name, spec in METHODS.items() if platform.system() in spec.platforms]
+    # The release matrix includes installed plugins. Six scripted editor calls
+    # cover RRSI's default analysis + two edit/critic pairs + pruning allowance.
+    config["budget"]["max_editor_calls_per_slot"] = 6
     summary = run_experiment(config, output)
     before = inventory(output)
     assert run_experiment(config, output, resume=True) == summary

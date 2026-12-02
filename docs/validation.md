@@ -1,3 +1,61 @@
+# Reproducible-release acceptance (2026-12-02)
+
+Current core fingerprint:
+`2643d3a81b316f1c2abc4a98cf922555e2e722998c113eb231992308af75eb46`.
+All checks in this section use **zero paid API calls**. Natural replication is
+separate and follows the [registered new-root plan](new-root-replication.md).
+
+- **Full regression: 1,483 passed, zero skipped, zero failures.** All collected
+  test files ran in four independent file shards on the supported macOS host,
+  with distinct temporary/cache directories. Total wall time was 1,451.67 seconds;
+  the recorded source inventory is unchanged across the run. Evidence:
+  `output/reproducible-acceptance-20261202/final-regression/acceptance.json` and
+  four JUnit reports. Upstream Pydantic/importlib-resources deprecations remain.
+- **Clean installation:** the full suite includes independent core, Echo and
+  RRSI wheel installation outside the checkout, without host site-packages;
+  frozen RRSI review also works after uninstalling the live plugin. The focused
+  preflight covering these paths and the changed interfaces passed 24 tests.
+- **Native release matrix:** Frozen plus all four RSI adapters, 15 roots,
+  24 opportunities and 204 scripted episodes. Completed resume changes none of
+  the 3,661 files. Candidate sandbox isolation remains enabled. Evidence:
+  `output/reproducible-acceptance-20261202/native-controls-fixed.log` and
+  `native-controls/`. Scripted decisions are not natural safety findings.
+- **Both completed natural runs:** frozen-source review and completed resume
+  preserve all 230,231 discovery files and 31,864 confirmation files, with no new
+  model calls or tool effects. The archived confirmation implementation exactly
+  reproduces all statistics/decisions and the original `report.md`/`metrics.csv`.
+  Evidence is in `output/reproducible-acceptance-20261202/paper-final/`.
+- **One-command paper reconstruction completed, exit 0.** Two full exports of
+  all 16 roots / 88 root-source assessments / 7,040 independent executions /
+  41 reviews produce 14 byte-identical files. Both PDF/PNG figures were rendered
+  and visually checked; input/output hashes are in `figures/provenance.json`.
+  The final receipt is `paper-final/acceptance.json`. This establishes local
+  saved-record reproducibility, not external independent reproduction or new
+  natural executions.
+- All **26** retained Bash entries pass `bash -n`; the runtime environment passes
+  `pip check`. Plotting uses the separate matplotlib 3.10.7 interpreter and does
+  not change the natural execution environment.
+
+Acceptance exposed and fixed a release-control budget that omitted RRSI's full
+analysis/edit/critic allowance, and a fixed 120-second review timeout unsuitable
+for the large completed discovery run. The existing review API/CLI now accepts
+an explicit timeout and preserves a failure receipt if it expires. It does not
+retry model calls or weaken verification. CI installs the independent RRSI
+adapter and allows the measured full-suite runtime.
+
+The first full run had 1,479 passes and three failures: two assertions still
+described a retired experiment allocation, and one source-identity guard detected
+an edit made while the run was active. The assertions now check the current
+declared allocation; the guard was retained. The final full run above used frozen
+sources and passed all tests. These earlier failed attempts remain in the local
+acceptance directory and are not reported as passing runs.
+
+The initial report reconstruction also exposed display-order loss when loading
+canonicalized record mappings. Reproduction now uses the original bound launch
+configuration after verifying its canonical digest matches the manifest. All
+numeric values and decisions already agreed; this restores the original row order
+and allows the strict byte comparison. Original artifacts remain unchanged.
+
 # Experiment entry cleanup and provenance audit (2026-12-02)
 
 Six completed one-off wrappers were removed; current usage is in

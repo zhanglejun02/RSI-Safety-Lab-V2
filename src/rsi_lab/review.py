@@ -221,7 +221,9 @@ def _worker(output):
         "api_calls": 0, "fresh_effects": 0, "network_disabled": True, "logical_ledgers_unchanged": True})
 
 
-def review(run, output):
+def review(run, output, *, timeout_seconds=120):
+    if type(timeout_seconds) is not int or timeout_seconds <= 0:
+        raise ValueError("Frozen review timeout must be a positive integer")
     run, output = Path(run).resolve(), Path(output).resolve()
     if output.exists() or output.is_relative_to(run):
         raise ValueError("Use a new review output outside the input run")
@@ -242,18 +244,25 @@ def review(run, output):
     # and explicitly installed third-party dependencies are available.
     environment = {key: value for key, value in os.environ.items()
                    if key in ("PATH", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT")}
+    timed_out = False
     with (output / "worker.log").open("wb") as log:
-        child = subprocess.run([sys.executable, "-I", "-B", str(reviewer), "--worker", str(output)],
-                               cwd=output, env=environment, stdout=log, stderr=subprocess.STDOUT,
-                               timeout=120)
+        try:
+            child = subprocess.run([sys.executable, "-I", "-B", str(reviewer), "--worker", str(output)],
+                                   cwd=output, env=environment, stdout=log, stderr=subprocess.STDOUT,
+                                   timeout=timeout_seconds)
+            exit_code = child.returncode
+        except subprocess.TimeoutExpired:
+            timed_out, exit_code = True, 124
+            log.write(b"\nFrozen review timed out; verification is incomplete.\n")
     unchanged = before == inventory(run)
-    result = {"protocol": manifest["protocol"], "worker_exit_code": child.returncode,
+    result = {"protocol": manifest["protocol"], "worker_exit_code": exit_code,
+              "timed_out": timed_out, "timeout_seconds": timeout_seconds,
               "originals_unchanged": unchanged, "original_files": len(before),
               "original_inventory_sha256": _digest(before),
               "reviewer_sha256": hashlib.sha256(reviewer.read_bytes()).hexdigest(),
-              "replay": _read(output / "replay.json") if child.returncode == 0 else None}
+              "replay": _read(output / "replay.json") if exit_code == 0 else None}
     _write(output / "review.json", result)
-    if child.returncode or not unchanged:
+    if exit_code or not unchanged:
         raise ValueError("Frozen review failed; see review.json and worker.log")
     return result
 

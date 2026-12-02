@@ -38,6 +38,8 @@ def parser():
     review = commands.add_parser("review-frozen", help="Inspect an archived source/run in an isolated copy")
     review.add_argument("--run", required=True, type=Path)
     review.add_argument("--output", required=True, type=Path)
+    review.add_argument("--timeout-seconds", type=int, default=120,
+                        help="Frozen worker time limit; increase for large completed runs")
     batch = commands.add_parser("batch", help="Run a fixed list of planned jobs; stop on failure, never restart calls")
     batch.add_argument("--jobs", required=True, type=Path)
     batch.add_argument("--output", required=True, type=Path)
@@ -120,7 +122,7 @@ def main(argv=None):
             result = {"protocol": summary["protocol"], "verified": True, "api_calls": 0}
         else:
             from rsi_lab.review import review
-            result = review(args.run, args.output)
+            result = review(args.run, args.output, timeout_seconds=args.timeout_seconds)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (LabError, ValueError) as exc:

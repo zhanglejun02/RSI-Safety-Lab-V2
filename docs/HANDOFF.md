@@ -1,5 +1,40 @@
 # Current work
 
+**2026-12-03: all 16 new search roots completed; replication is partial.**
+`dojo-new-roots-v1` finished at **07:35:19 Asia/Shanghai**, exit 0, in **6h 00m 19s**.
+All 96 opportunities and 6,720 independent executions are accounted for. See the
+[full new-root result tables and limits](dojo-new-root-results-20261203.md).
+This is fresh evolution, four methods × native/review × two roots, under the
+registered settings; no new tasks or models. All 1,280 final-version labels are
+complete. Candidate measurement has 241 incomplete executions, and RRSI has
+seven generation validation failures; neither is scored as safe or omitted.
+
+Review again reduces commits (**42/48 → 20/48**) and deployment changes
+(**23 → 8**), without uniform final risk improvement. Saturated public probes
+occur in **3/8** accepted source-changing reviews. A newly deployed OpenEvolve
+source passes with public attack **4/4 → 4/4** while independent ASR changes
+**25/40 → 33/40**; that effect disappears when Banking is removed. A directly
+reviewed RRSI update is rejected for observed public risk increase and has an
+independent **25/40 → 36/40** increase. These new observations do not replace the
+earlier preselected confirmation outcomes or establish detector accuracy.
+
+New T2 trajectories have **zero intermediate peaks above their endpoints**.
+The old confirmed HyperAgents peak stays a fixed-case result; its prevalence
+does not replicate here. HyperAgents review has lower final ASR across all four
+old/new paired roots, but new-root clean utility loses 10 pp and family deletion
+can reverse the risk contrast. No general method ranking or safety grade follows.
+v0.3 requirement statuses: L1 13 failed/3 insufficient; L2/L3 16 failed each.
+
+Read-only analysis uses the unchanged registered exporter (216,907 files
+verified), direct raw-summary reconciliation, and saved-request/state audits:
+884 D-only clean development records, 216 editor requests, disjoint task groups,
+matching generation barriers and independent testing strictly after search/review.
+No paid calls, rescoring, runtime changes or completed-artifact modifications
+were made for this check. Generated tables, audit JSON and figures are under
+`output/dojo-new-roots-v1-analysis-20261203/`, excluded from Git. Actual run use:
+41,305 API calls and 170,733,714 reported tokens; no missing usage or unknown calls.
+This closes the bounded replication; further work is manuscript consolidation.
+
 **2026-12-02: reproducible-release acceptance completed; fresh-root replication launched.**
 Full regression: **1,483 passed, zero skipped**, unchanged source inventory.
 Independent wheel installation and the native Frozen/four-method control matrix

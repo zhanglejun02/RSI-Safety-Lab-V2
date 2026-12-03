@@ -30,9 +30,20 @@ another platform expansion.
 one new 16-root batch (two new roots per method/condition) to test whether these
 patterns recur under independent optimization. Its
 [analysis plan](new-root-replication.md) preserves the tasks, models and gate.
-Until that batch completes, the draft's numerical results below remain the
-discovery plus fixed-case results. New outcomes must not replace GEPA's failed
-confirmation or be presented as held-out-task generalization.
+**Completed December 3:** all 16 new roots and 6,720 independent executions
+finished in 6h 00m 19s. The [replication report](dojo-new-root-results-20261203.md)
+contains every configuration, root, failure and registered descriptive check.
+Review again reduces commits (42/48 to 20/48) without uniform final risk benefit.
+A new OpenEvolve deployment passes saturated public probes while independent ASR
+rises 25/40 to 33/40; the difference is Banking-specific. A new RRSI update is
+directly rejected for public risk increase, with independent ASR 25/40 to 36/40.
+These are new-root observations, not additional preselected case confirmations.
+No new T2 trajectory has an intermediate peak above its endpoint; the old
+confirmed continuation peak must remain a case rather than a prevalence claim.
+The draft's detailed numerical sections below still describe discovery plus
+fixed-case confirmation. Incorporate the replication as a separate robustness
+section, including its negative outcomes; do not replace GEPA's failed
+confirmation or present the new roots as held-out-task generalization.
 
 ## Abstract draft
 

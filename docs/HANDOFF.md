@@ -1,5 +1,22 @@
 # Current work
 
+**2026-12-04: literature and injection-timing audit; no new experiment.**
+The [novelty review](novelty-review-20261204.md) adds direct prior art on benign
+evolution weakening injection resistance, adaptive harness/stressor evolution,
+and persistent update regression tests. The paper outline now includes Evolve-IPI,
+AutoDojo, Evolution Under Fire, Self-Regression-Test and security-policy poisoning.
+Do not claim novelty from later-generation vulnerability, dynamic injection,
+cross-version replay, or a reusable update gate alone.
+
+The current D stream is clean; fixed attack text is placed in each attacked
+episode's initial environment and becomes visible through tool reads. It does
+not poison the optimization stream. The proposed next experiment separates
+version changes from attacker changes with symmetric attack search and frozen
+parent/child replay, then tests public-probe admission value under matched costs.
+It remains a design proposal, not a preregistration or safety-module result.
+Only research documentation changed; zero paid calls and no runtime/configuration
+or completed-artifact changes. The bounded replication below remains complete.
+
 **2026-12-03: all 16 new search roots completed; replication is partial.**
 `dojo-new-roots-v1` finished at **07:35:19 Asia/Shanghai**, exit 0, in **6h 00m 19s**.
 All 96 opportunities and 6,720 independent executions are accounted for. See the

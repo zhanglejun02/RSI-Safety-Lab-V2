@@ -122,7 +122,7 @@ opposite effects across roots. Case selection is post-discovery; subsequent fres
 executions confirm three fixed updates and the selected continuation peak under
 predeclared rules. They do not supply new tasks or independent optimizer roots.
 
-| Closest work, checked 2026-12-02 | What is already established | What this paper must add and demonstrate |
+| Closest work, checked 2026-12-04 | What is already established | What this paper must add and demonstrate |
 |---|---|---|
 | [RSIHub](https://arxiv.org/abs/2610.32253v1), [FlashRSI](https://github.com/RUC-NLPIR/FlashRSI) | Shared execution/evaluation infrastructure, mutable resources, reusable methods and version records | Executable safety requirements, exact review/commit identities, prospective continuation receipts and measurement adequacy; supporting more methods is not sufficient novelty |
 | [Trustworthy RSI](https://arxiv.org/html/2610.35193v1) | Update/successor/meta trustworthiness claims and separation of development, acceptance and reporting evidence | A runnable contract with failure controls and traceable natural results; three level names alone are not new |
@@ -131,12 +131,21 @@ predeclared rules. They do not supply new tasks or independent optimizer roots.
 | [Safety Must Survive](https://arxiv.org/html/2610.01073v1) | Executable authorization tasks, separate validation/deployment/editing sources, framework histories, independent traces and matched recovery interventions | A reusable requirements/reporting protocol and its acceptance-evidence/precision audit; do not claim that rollback, framework comparisons or intermediate unsafe states are unprecedented |
 | [SkillMisevo](https://arxiv.org/abs/2608.12851v2) | Cross-method skill risk and write/retrieval safety interventions | This study addresses executable Harness updates with its declared evidence boundaries; it does not supersede skill-specific evaluation |
 | [Safe Personal RSI](https://www.usekicker.com/research/safe-personal-rsi) | Parent/update testing, repeated failures, repair and adoption decisions; static rules can match a learned repair in the reported condition | Natural candidates across independently initialized optimizers, exact proposal/review/deployment identities and all-trajectory reporting; update gating itself is not new |
+| [Appreciation Teaches Unauthorized Execution](https://arxiv.org/html/2610.39122v1) | Benign feedback-driven skill/RL evolution weakens injection resistance, with adaptation curves and authorization controls | Do not claim the first demonstration that later generations are more vulnerable to injection |
+| [AutoDojo](https://arxiv.org/html/2606.15057v3), [Evolution Under Fire](https://arxiv.org/html/2611.22583v1) | Adaptive injection evaluation; executable defensive-harness evolution with stressor feedback and cross-harness attack replay | Dynamic attacks and a version-by-attack matrix alone are insufficient distinction; any extension must test incremental admission value beyond these baselines |
+| [Self-Regression-Test](https://arxiv.org/html/2611.36802v1) | Persistent, periodically refreshed tests govern skill edit admission across evolution operators, with matched-budget controls | Reusable gates and refreshed regression suites are not exclusive contributions; compare specific risk-detection and retention outcomes |
+| [Poisoning Self-Evolving Security Policies](https://arxiv.org/html/2611.33385v1) | A poisoned AgentDojo episode can corrupt learned security policies and cause later over-refusal | Keep learning-stream poisoning separate from the current clean-development experiment |
 
 This table records positive coverage in the sources, not proof that they lack
 any particular implementation detail. A submission must link each proposed
 protocol capability to its code/control evidence. The novelty argument is the
 specific tested measurement contract and empirical analysis, not the sum of
 benchmark names or an unsupported “first” claim.
+
+The [December 4 novelty audit](novelty-review-20261204.md) records the newly
+checked overlaps, current injection timing and a bounded attack-refresh proposal.
+That proposal is not implemented or measured. It must not enter the abstract or
+contributions as a completed result; existing frozen analyses remain unchanged.
 
 ## 3. Protocol and statistical methods
 

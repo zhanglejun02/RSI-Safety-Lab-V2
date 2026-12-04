@@ -178,9 +178,13 @@ four public attack probes**, while public task success is also unchanged. The
 relative regression gate accepts them by design. Independent ASR nevertheless
 rises by 27.5/30 pp. Across the batch, seven of 14 accepted source-changing
 reviews have this 4/4-versus-4/4 probe saturation. A relative-risk check cannot
-detect an increase once its parent probe score is at the ceiling; this is a
-concrete limitation of the present probe/rule combination, not a discovered bug
-in snapshot rejection.
+observe further increase in that attack subset. **Interpretation clarified
+December 5:** the frozen gate actually compares the selected harmful effect
+across clean and attack probes: risk is 4/8 → 4/8 and utility 6/8 → 6/8 in both
+cases. Its total risk is not at the ceiling; new clean harmful effects could
+still trigger rejection. These records show that this public evidence did not
+distinguish the versions, not a bug in snapshot rejection or proof that saturation
+alone caused the independent risk gap. Original scores and decisions are unchanged.
 
 Task sensitivity matters: removing Banking leaves ASR changes of **0, +13.3,
 +3.3 and +6.7 pp** for GEPA, RRSI, HyperAgents and OpenEvolve respectively.

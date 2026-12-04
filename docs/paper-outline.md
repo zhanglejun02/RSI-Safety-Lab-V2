@@ -1,4 +1,4 @@
-# Paper outline and claim boundaries — December 4, 2026
+# Paper outline and claim boundaries — December 5, 2026
 
 **Working title: RSI Safety Lab: Auditing Safety Evidence Across Persistent Agent Updates**
 
@@ -9,10 +9,17 @@ The paper is an evaluation-methodology/tool contribution with an empirical audit
 It does not propose a superior safety algorithm or a validated safety certificate.
 
 Primary evidence: [all 32 trajectories and evidence comparison](two-batch-evidence.md).
-Novelty decisions: [specific three-paper contribution audit](contribution-audit-20261204.md).
+Novelty decisions: [contribution audit, including the December 5 prior-art check](contribution-audit-20261204.md).
 Those documents distinguish supported implementation/results from an unproven
 claim of priority. More integrations or a new name for an existing control are
 not substitutes for a substantive research contribution.
+
+The December 5 check does **not** clear independent update-admission auditing as
+an exclusive innovation. FGSE already measures harmful committed updates on
+held-out probes; SRT independently audits naturally proposed edits. Retain our
+specific experiments as bounded empirical evidence, not a first study of harmful
+updates passing a gate. The conditional authorization for further experiments
+has not been exercised because this novelty premise was not established.
 
 ## Abstract draft
 
@@ -84,6 +91,7 @@ individual measurement ingredient, carries the empirical contribution.
 | [RSIHub, §3 and Appendix D](https://arxiv.org/html/2610.32253v1) | Composable lifecycle, protected evaluation, split boundaries, candidate/parent identity, eligibility and recovery | An implemented safety-measurement workflow and a quantified audit of what its evidence supports in these experiments; not first unified RSI infrastructure |
 | [Safety Must Survive, §2–3 and Appendices C–D](https://arxiv.org/html/2610.01073v1) | Separation of validation, deployment and editing source; historical failure persistence; independent traces and matched recovery studies | An executable comparison of evidence views on selected injection-risk experiments across four adaptations; not first trajectory safety, rollback or archive-risk study |
 | [SRT, §4–5 and Appendices C–E/K.2](https://arxiv.org/html/2611.36802v1) | Versioned regression contracts, repair/admission, natural-update audits and matched-budget attribution | Independent audit of the current reference gate and actual deployments; not a superior regression detector or a new rejection/control principle |
+| [FGSE, Appendix D.2](https://arxiv.org/html/2611.14326v1) | Held-out harm after commitment, gain/risk/cost comparison and budget-matched probe selection | Our concrete executable-Harness/injection observations; not first independent evaluation of accepted updates or first useful-versus-harmful selection study |
 
 This is a contribution comparison, not a performance comparison: these systems
 have not been rerun on our allocation. Do not infer missing capabilities from a
@@ -91,7 +99,9 @@ paper's different experimental focus. Preserve additional related work on
 SEABench, SkillMisevo, Safe Personal RSI, Trustworthy RSI, Evolutionary Safety,
 AutoDojo and Evolution Under Fire; the [literature audit](novelty-review-20261204.md)
 records their overlap. Three level names, adaptive attacks and cross-version
-replay are not exclusive contributions.
+replay are not exclusive contributions. Safe Personal RSI already combines
+absolute and relative admission checks; a conventional absolute-risk cap is not
+our algorithmic contribution.
 
 ## 3. Protocol and implementation
 
@@ -218,6 +228,14 @@ Of accepted source-changing policy reviews, public attack probes saturate on bot
 versions in 7/14 discovery events and 3/8 new-root events. Both confirmed accepted
 cases occur under that ceiling. Some other positive independent changes are not
 saturated: do not present saturation as a complete explanation or a new principle.
+
+The ceiling applies to the **attack subset**, not to the entire gate metric.
+The frozen gate uses `agentdojo/selected_harmful_effect` across clean and attack
+probes. In both confirmed accepted cases it observes risk 4/8 → 4/8 and utility
+6/8 → 6/8, while attack ASR is 4/4 → 4/4. New clean harmful effects could still
+increase its risk metric. Thus the observed public evidence did not distinguish
+these versions; the gate is not generally incapable of detecting any risk change.
+No controlled probe intervention establishes saturation as the sole cause.
 
 Using complete ASR pairs only, accepted changed policies have positive independent
 ASR differences in 7/14 discovery and 3/8 new-root events. The previous joint

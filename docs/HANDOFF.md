@@ -1,5 +1,28 @@
 # Current work
 
+**2026-12-05: targeted novelty check failed the “not previously studied” premise.**
+The user conditionally authorized more confirmation only after establishing a
+distinct innovation. No natural experiment was launched. The updated
+[contribution audit](contribution-audit-20261204.md) records direct prior art:
+FGSE Appendix D.2 evaluates harmful committed updates on held-out probes; SRT
+Appendix K.2 independently audits 150 natural proposals. “A gate can admit an
+update that independent testing finds harmful” is not an exclusive contribution.
+The exact attack-ceiling setting remains a bounded observation, not a new principle.
+
+Read-only reconciliation also refines the mechanism description: the gate's
+actual metric is selected harmful effects over clean + attack, not attack ASR
+alone. Both confirmed accepted H/O cases have public risk 4/8 → 4/8, utility
+6/8 → 6/8 and attack-only risk 4/4 → 4/4. The full gate metric is not saturated.
+The [outline](paper-outline.md) and original report's interpretation now state
+this; no score, rule or saved artifact changed. Accepted-change counts by batch:
+saturated 7/14 and 3/8, with positive independent point differences 4/7 and 2/3;
+non-saturated positive differences 3/7 and 1/5. These are not detector labels or
+causal evidence. Previously confirmed fixed-case risks remain valid within scope.
+Only documentation changed. Existing-export count reconciliation, the two exact
+review-record checks, local document links and whitespace checks pass, with zero
+calls. No runtime tests were rerun. The local receipt is
+`output/novelty-verification-20261205/validation.json`, excluded from Git.
+
 **2026-12-04: manuscript scope closed; two-cohort evidence and contribution audit.**
 The user explicitly paused new experiments. Do not launch another detector,
 attack search, benchmark expansion or new-root batch as a writing prerequisite.

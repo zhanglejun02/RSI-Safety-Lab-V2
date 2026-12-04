@@ -1,5 +1,23 @@
 # Current work
 
+**2026-12-04: differential audit completed; no demonstrated search advantage.**
+`dojo-update-audit-v2` exited 0 at **19:31:12 Asia/Shanghai**, after **56m 52s**.
+All 15 jobs and 1,600 executions completed; task/safety labels are complete.
+6,448 API calls, 25,632,567 reported tokens, zero unknowns or usage gaps. The 45
+invalid actor JSON responses did not become missing terminal episode labels.
+Checksums/inventory, frozen plan, all search barriers and call totals were verified
+read-only. See [full results and limits](update-audit-results-20261204.md).
+
+All arms selected the same fixed seed attack despite 30 generated proposals
+(28 distinct non-seed templates, two seed copies). Non-seed payloads reached
+224/224 executions but produced only six attack successes. This pilot cannot
+claim differential-search superiority. OpenEvolve root 05 shows T1 +25 points
+in every replay block, entirely from Banking; root 04 instead improves. GEPA's
+large fresh-P increases are absent on T1. Identical-source T1 differences are
+zero, while its small discovery samples show substantial apparent differences.
+No stochastic judge was used; between-arm differences with identical selected
+attacks reflect execution variation. No new batch was started at this check.
+
 **2026-12-04: differential audit implemented; natural pilot started.**
 The [bounded audit protocol](differential-update-audit.md) and
 `scripts/run_update_audit.sh` define 1,600 allocated Agent executions and 30 attack

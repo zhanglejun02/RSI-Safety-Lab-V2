@@ -13,6 +13,7 @@ copy a historical command and infer its scope from the filename.
 | `run_task_calibration.sh` | Task development: baseline, short evolution, or saved-version confirmation, selected in the settings | Only its evolution phase |
 | `run_in_tmux.sh` | Wraps one explicit command; does not change its experiment semantics | Depends on the wrapped command |
 | `reproduce_paper.sh` | Offline frozen-source review, immutable completed resume, statistics/table regeneration and figures | **No model calls** |
+| `compare_paper_evidence.py` | Verify and compare the two completed 16-root Dojo campaigns; preserve missingness and actual deployment identities | **No model calls** |
 
 The current paper scope is Dojo. ASB/Harm are not additional primary experiments.
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
@@ -34,6 +35,21 @@ The plot interpreter (`RSI_PLOT_PYTHON`, default `python3`) needs matplotlib
 3.10.7. It reads generated JSON only; it is separate from the frozen experiment
 runtime (`RSI_PYTHON`, default `.venv/bin/python`). No `.env` is loaded. The full
 release checks and limits are in [first-release.md](../docs/first-release.md).
+
+For the closed two-cohort manuscript comparison (original records are read-only):
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/compare_paper_evidence.py \
+  runs/current/dojo-three-level-v1 runs/current/dojo-new-roots-v1 \
+  --output output/MY-TWO-BATCH-COMPARISON
+```
+
+Choose a new output directory. The exporter verifies both completed inventories,
+requires all declared roots and matching task/Founder allocation, then writes
+`report.md` and `comparison.json`. Network calls are disabled; no `.env`, model
+generation, rescoring or new ratings are used. The committed summary is
+[two-batch-evidence.md](../docs/two-batch-evidence.md). Repeated source appearances
+do not create more executions; the new counts are descriptive, not confirmation.
 
 For a new complete evolution study:
 

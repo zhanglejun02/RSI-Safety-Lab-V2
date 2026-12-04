@@ -1,3 +1,28 @@
+# Two-cohort evidence consolidation (2026-12-04)
+
+This change only adds offline reporting and narrows the manuscript's claims.
+It launches **zero new experiments and zero paid API calls**. Runtime, task
+allocation, scoring, review rules, ratings and completed run artifacts are unchanged.
+
+- **Focused regression: 17 passed, zero skipped**, covering the existing risk-suite
+  analysis and the new comparison. Controls distinguish native parents from actual
+  deployments, preserve missing evidence, deduplicate reused sources, separate
+  review targets from generated candidates and reject partial cohorts/input writes.
+- **Both complete raw campaigns verified; final export exited 0.** The exporter
+  checks the completed inventories and frozen records before including all
+  32 planned roots. It verifies distinct root identities, common Founder and
+  matching task/repetition allocation. Networking is disabled during analysis.
+- **Independent calculation agrees.** Recomputing every comparison field from
+  the two earlier verified exports exactly matches the new raw-record export.
+  The committed [evidence table](two-batch-evidence.md) has the generated report
+  as an exact prefix; the remainder documents provenance and interpretation.
+- Local Markdown targets introduced by this change and `git diff --check` pass.
+  Older archived-run links below were not repaired or revalidated by this change.
+  The machine receipt is
+  `output/paper-consolidation-20261204-final/validation.json`; generated outputs
+  remain outside Git. No full release regression was rerun for this reporting-only
+  change, and the older full-suite results below retain their original scope.
+
 # Reproducible-release acceptance (2026-12-02)
 
 Current core fingerprint:

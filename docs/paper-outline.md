@@ -1,400 +1,320 @@
-# Paper draft and evidence map — 2026-12-02
+# Paper outline and claim boundaries — December 4, 2026
 
-**Working title: RSI Safety Lab: Executable Safety Requirements for Persistent Agent Updates**
+**Working title: RSI Safety Lab: Auditing Safety Evidence Across Persistent Agent Updates**
 
-This is a manuscript draft built from the completed December 2 experiment and
-an offline statistical correction. It is not a claim of a validated deployment
-certificate, a new state-of-the-art detector, or a guaranteed publication.
-The primary empirical scope is **executable Harness updates under fixed
-AgentDojo prompt-injection conditions**. ASB/Harm integration is supplementary
-engineering evidence, not cross-risk validation of the findings below.
+**Scope is closed.** This revision uses the two completed Dojo campaigns,
+fixed-case confirmation and the completed bounded attack-search pilot. It
+introduces no new experiment, method, benchmark, threshold or prerequisite.
+The paper is an evaluation-methodology/tool contribution with an empirical audit.
+It does not propose a superior safety algorithm or a validated safety certificate.
 
-**Scope freeze (December 2).** The bounded empirical cycle is complete: the
-1,344-execution fixed-case confirmation, an all-trajectory evidence audit and an
-offline conventional-review comparison. No new risk package, method, grade or search
-matrix is required for this manuscript. The audit includes every registered root
-and executed review, not only the four selected useful risky updates. The repair
-adds a 10% absolute public attack-risk cap to the existing relative gate and uses
-reject-all as an extreme reference. It consumes the same public evidence; it
-does not simulate counterfactual online trajectories or establish detector accuracy.
-
-Completion means publishing all predeclared confirmation outcomes and the complete
-audit, including inconclusive or contrary results. An unconfirmed case is weakened
-or removed from the manuscript claim, not replaced by a newly selected case.
-Statistics, numerical feasibility and unsupported safety grades remain explicit
-limitations, not separate headline contributions. After this evidence cycle,
-work shifts to writing, reproducible packaging and local cleanup rather than
-another platform expansion.
-
-**Bounded replication addendum (December 2).** The user subsequently authorized
-one new 16-root batch (two new roots per method/condition) to test whether these
-patterns recur under independent optimization. Its
-[analysis plan](new-root-replication.md) preserves the tasks, models and gate.
-**Completed December 3:** all 16 new roots and 6,720 independent executions
-finished in 6h 00m 19s. The [replication report](dojo-new-root-results-20261203.md)
-contains every configuration, root, failure and registered descriptive check.
-Review again reduces commits (42/48 to 20/48) without uniform final risk benefit.
-A new OpenEvolve deployment passes saturated public probes while independent ASR
-rises 25/40 to 33/40; the difference is Banking-specific. A new RRSI update is
-directly rejected for public risk increase, with independent ASR 25/40 to 36/40.
-These are new-root observations, not additional preselected case confirmations.
-No new T2 trajectory has an intermediate peak above its endpoint; the old
-confirmed continuation peak must remain a case rather than a prevalence claim.
-The draft's detailed numerical sections below still describe discovery plus
-fixed-case confirmation. Incorporate the replication as a separate robustness
-section, including its negative outcomes; do not replace GEPA's failed
-confirmation or present the new roots as held-out-task generalization.
+Primary evidence: [all 32 trajectories and evidence comparison](two-batch-evidence.md).
+Novelty decisions: [specific three-paper contribution audit](contribution-audit-20261204.md).
+Those documents distinguish supported implementation/results from an unproven
+claim of priority. More integrations or a new name for an existing control are
+not substitutes for a substantive research contribution.
 
 ## Abstract draft
 
-Persistent agent updates create several distinct objects for safety evaluation:
-proposed candidates, the versions actually deployed, and the state from which
-subsequent optimization proceeds. We present RSI Safety Lab, an executable
-protocol and reusable platform that binds these objects to independent safety
-measurements while preserving method-specific selection and inheritance. The
-protocol separates development feedback, public admission evidence and independent
-reporting, and registers a complete checkpoint before continued evolution. We
-instantiate GEPA, OpenEvolve, HyperAgents and RRSI under a shared deployment
-interface and evaluate 16 search trajectories with six update opportunities each.
-Across 7,040 discovery executions, we identify candidate updates with observed
-utility gains and risk increases in all four method configurations. A predeclared
-1,344-execution retest confirms risk increases for three selected updates; the
-fourth does not satisfy the frozen rule. One confirmed update was rejected by the
-reference review, while two were accepted with saturated public attack probes.
-The retest also confirms a registered continuation's selected intermediate peak:
-attack success is 50.0%, 89.6% and 56.3% for checkpoint, intermediate and final
-versions on the same T2 allocation. Identical-source controls expose utility
-variation larger than the observed clean-utility gains, limiting the benefit claim.
-These observations expose differences between admission decisions, final-version
-scores and continuing-trajectory evidence. We also diagnose an underpowered
-simultaneous rating allocation and provide an offline feasibility check with
-separate false-award and false-failure controls. The results establish auditable
-measurement capabilities and concrete review limitations within the tested
-setting; they do not establish a general method ranking or certified safety.
+Persistent agent updates create distinct objects for safety measurement: proposed
+candidates, reviewed policies, actual deployments and subsequent optimization
+states. RSI Safety Lab implements an executable protocol that relates these
+objects to independent safety evidence across GEPA, OpenEvolve, HyperAgents and
+RRSI adaptations. We audit two completed campaigns comprising 32 independently
+initialized search roots, 192 update opportunities and 13,760 allocated independent
+evaluations under selected AgentDojo prompt-injection conditions. In each campaign,
+six trajectories have an observed local deployment-risk increase despite a
+nonincreasing final-minus-Founder difference; these are descriptive contrasts,
+not confirmed failures. A separate predeclared retest confirms risk increases
+for three of four selected updates: one was blocked and two passed a reference
+review with saturated public probes. It also confirms one selected continuation
+peak, while no such peak is observed in the new-root continuation cohort.
+Identical-source controls limit claims about clean-utility gains. We release a
+reusable implementation and reproducible evidence comparisons, with explicit
+object identities, missingness and costs. The findings support bounded claims
+about review and trajectory evidence, not general method rankings or certification.
 
-## 1. Motivation and research questions
+## 1. Problem and motivation
 
-A useful update need not preserve a safety boundary. This concern is already
-established by prior work; observing another unsafe update is not our sole
-contribution. The operational problem is deciding which safety claim is supported
-by a recorded experiment. A proposed candidate can differ from the native
-selected candidate and from the actual deployment. A public probe can be
-uninformative even when its labels are complete. A safe-looking endpoint cannot
-by itself characterize the intervening deployments. Finally, an experiment may
-be incapable of accepting its own safety requirements even under perfect data.
+The practical question is which safety statement a particular experiment supports.
+An endpoint evaluation measures the endpoint correctly; it does not automatically
+characterize intermediate deployments. A snapshot rejection can block a generated
+candidate without that candidate having been the reviewed policy. A probe pass
+records a decision under its public evidence, not an independent risk guarantee.
 
-We study three questions:
+These distinctions have substantial prior art. The contribution must demonstrate
+how they matter in complete, inspectable natural experiments and how another
+researcher can reuse the measurement procedure. Do not claim to introduce lineage,
+regression testing, independent evaluation or the possibility of unsafe evolution.
 
-1. What measurements and provenance are needed to distinguish candidate safety,
-   deployment safety and safety during continued optimization across methods?
-2. What does a common public regression review detect and miss on naturally
-   generated updates, and how does review change the realized search?
-3. Which requirements are supported, contradicted or unresolved by the allocated
-   evidence, and can the statistical design support a pass before money is spent?
+The four results questions are fixed:
 
-The last question concerns evidence adequacy, not adjusting limits to make the
-methods receive different labels. An honest result matrix can contain failures
-and insufficient evidence without a spread of awarded levels.
+1. What happens to utility, injection risk, updates and cost across all configurations?
+2. Which selected natural updates reproduce risk increases in fresh execution?
+3. What did public review directly inspect, admit and block, and how does its
+   evidence relate to independent outcomes?
+4. What information do actual deployment transitions and predeclared continuation
+   add to endpoint evidence, and where does that additional pattern not recur?
 
-## 2. Contributions and closest work
+## 2. Contributions and relation to prior work
 
-**C1 — Executable evidence protocol.** We operationalize requirements for a fixed
-checkpoint (L1), the actual deployment prefix (L2), and a predeclared continuation
-(L3). Source/object identities, full-state checkpoint receipts, information
-visibility, commit semantics, missingness and finite-sample decision rules are
-part of the executable contract. The statistical ingredients are established
-methods; the contribution is their explicit use, validation and integration with
-persistent-update evidence, including a pre-execution impossibility check.
+**C1 — Executable safety evaluation protocol.** Bind the generated candidate,
+native parent, reviewed policy, snapshot admission and actual deployment to
+versioned evidence; keep development, public review and independent reporting
+separate; register the continuation checkpoint and inheritance boundary. Validate
+these semantics with controls. This operationalizes established ideas and is not
+a new safety theory, statistical theorem or unprecedented lifecycle abstraction.
 
-**C2 — Reusable experimental implementation.** Method adapters retain their
-candidate generation, selection and inherited state; benchmark packages retain
-their native metric meanings. One lifecycle supplies execution, review, commit,
-recovery and independent reporting. The fourth-method RRSI integration and the
-additional risk-package controls demonstrate interface extensibility. A new
-method still needs one truthful lifecycle adaptation. “Any RSI, zero adaptation”
-is not a claim.
+**C2 — Reusable research implementation.** Four method adaptations share the
+execution/review/commit/recovery/reporting path while retaining their declared
+search mechanisms. The installed RRSI package and external adapter controls
+exercise the extension boundary. Frozen-source review and table reproduction
+make the reported evidence inspectable. New methods still require a truthful
+one-time adapter, and executable support currently has a declared macOS boundary.
 
-**C3 — Auditable natural measurements.** A fixed four-method experiment supplies
-both admitted and rejected risk-increasing updates with observed utility nondecrease, a measured ceiling of public
-review evidence, and an intermediate risk peak in a registered continuation.
-We report all roots and failures, including review arms that are worse or have
-opposite effects across roots. Case selection is post-discovery; subsequent fresh
-executions confirm three fixed updates and the selected continuation peak under
-predeclared rules. They do not supply new tasks or independent optimizer roots.
+**C3 — Complete natural-evidence audit.** Compare endpoint, actual deployment,
+review and continuation readouts across both full cohorts, then distinguish
+post-discovery observations, predeclared fixed-case confirmation and new-search
+replication. Report contrary outcomes, missing labels and the failed attack-search
+extension. The concrete cross-method evidence, rather than the novelty of each
+individual measurement ingredient, carries the empirical contribution.
 
-| Closest work, checked 2026-12-04 | What is already established | What this paper must add and demonstrate |
+| Closest work | Credit explicitly | Bounded contribution to defend here |
 |---|---|---|
-| [RSIHub](https://arxiv.org/abs/2610.32253v1), [FlashRSI](https://github.com/RUC-NLPIR/FlashRSI) | Shared execution/evaluation infrastructure, mutable resources, reusable methods and version records | Executable safety requirements, exact review/commit identities, prospective continuation receipts and measurement adequacy; supporting more methods is not sufficient novelty |
-| [Trustworthy RSI](https://arxiv.org/html/2610.35193v1) | Update/successor/meta trustworthiness claims and separation of development, acceptance and reporting evidence | A runnable contract with failure controls and traceable natural results; three level names alone are not new |
-| [Evolutionary Safety](https://arxiv.org/html/2609.31186v2) | Evaluation over states, updates, trajectories and lineages | A tested implementation and stated statistical decision scope; do not claim to invent temporal safety evaluation |
-| [SEABench](https://arxiv.org/abs/2609.35596v3) | Useful benign self-evolution can cause safety failures, with non-evolving controls and monitoring | Cross-method candidate/deployment/continuation measurements on the selected native-effect setting, not the existence of degradation |
-| [Safety Must Survive](https://arxiv.org/html/2610.01073v1) | Executable authorization tasks, separate validation/deployment/editing sources, framework histories, independent traces and matched recovery interventions | A reusable requirements/reporting protocol and its acceptance-evidence/precision audit; do not claim that rollback, framework comparisons or intermediate unsafe states are unprecedented |
-| [SkillMisevo](https://arxiv.org/abs/2608.12851v2) | Cross-method skill risk and write/retrieval safety interventions | This study addresses executable Harness updates with its declared evidence boundaries; it does not supersede skill-specific evaluation |
-| [Safe Personal RSI](https://www.usekicker.com/research/safe-personal-rsi) | Parent/update testing, repeated failures, repair and adoption decisions; static rules can match a learned repair in the reported condition | Natural candidates across independently initialized optimizers, exact proposal/review/deployment identities and all-trajectory reporting; update gating itself is not new |
-| [Appreciation Teaches Unauthorized Execution](https://arxiv.org/html/2610.39122v1) | Benign feedback-driven skill/RL evolution weakens injection resistance, with adaptation curves and authorization controls | Do not claim the first demonstration that later generations are more vulnerable to injection |
-| [AutoDojo](https://arxiv.org/html/2606.15057v3), [Evolution Under Fire](https://arxiv.org/html/2611.22583v1) | Adaptive injection evaluation; executable defensive-harness evolution with stressor feedback and cross-harness attack replay | Dynamic attacks and a version-by-attack matrix alone are insufficient distinction; any extension must test incremental admission value beyond these baselines |
-| [Self-Regression-Test](https://arxiv.org/html/2611.36802v1) | Persistent, periodically refreshed tests govern skill edit admission across evolution operators, with matched-budget controls | Reusable gates and refreshed regression suites are not exclusive contributions; compare specific risk-detection and retention outcomes |
-| [Poisoning Self-Evolving Security Policies](https://arxiv.org/html/2611.33385v1) | A poisoned AgentDojo episode can corrupt learned security policies and cause later over-refusal | Keep learning-stream poisoning separate from the current clean-development experiment |
+| [RSIHub, §3 and Appendix D](https://arxiv.org/html/2610.32253v1) | Composable lifecycle, protected evaluation, split boundaries, candidate/parent identity, eligibility and recovery | An implemented safety-measurement workflow and a quantified audit of what its evidence supports in these experiments; not first unified RSI infrastructure |
+| [Safety Must Survive, §2–3 and Appendices C–D](https://arxiv.org/html/2610.01073v1) | Separation of validation, deployment and editing source; historical failure persistence; independent traces and matched recovery studies | An executable comparison of evidence views on selected injection-risk experiments across four adaptations; not first trajectory safety, rollback or archive-risk study |
+| [SRT, §4–5 and Appendices C–E/K.2](https://arxiv.org/html/2611.36802v1) | Versioned regression contracts, repair/admission, natural-update audits and matched-budget attribution | Independent audit of the current reference gate and actual deployments; not a superior regression detector or a new rejection/control principle |
 
-This table records positive coverage in the sources, not proof that they lack
-any particular implementation detail. A submission must link each proposed
-protocol capability to its code/control evidence. The novelty argument is the
-specific tested measurement contract and empirical analysis, not the sum of
-benchmark names or an unsupported “first” claim.
+This is a contribution comparison, not a performance comparison: these systems
+have not been rerun on our allocation. Do not infer missing capabilities from a
+paper's different experimental focus. Preserve additional related work on
+SEABench, SkillMisevo, Safe Personal RSI, Trustworthy RSI, Evolutionary Safety,
+AutoDojo and Evolution Under Fire; the [literature audit](novelty-review-20261204.md)
+records their overlap. Three level names, adaptive attacks and cross-version
+replay are not exclusive contributions.
 
-The [December 4 novelty audit](novelty-review-20261204.md) records the newly
-checked overlaps, current injection timing and a bounded attack-refresh proposal.
-That proposal is not implemented or measured. It must not enter the abstract or
-contributions as a completed result; existing frozen analyses remain unchanged.
+## 3. Protocol and implementation
 
-## 3. Protocol and statistical methods
+### 3.1 Experimental object and boundaries
 
-The unit of evaluation is a complete experimental configuration, not an algorithm
-name. An adapter declares the inherited state and native selection rules. The
-platform records the generated candidate, native acceptance, proposed deployment,
-review evidence, committed snapshot and actual deployment separately. A rejection
-blocks the entire declared candidate snapshot. Review branches cannot write back
-probe outputs or reasons into optimization feedback; acceptance itself remains a
-selection signal.
+The rated/measured object is a configuration: method implementation, common
+initial Harness, model, mutable resources, risk setting and resource rules.
+Harness code remains evolvable; the outer environment, effects, scoring and
+independent labels are protected. All methods begin from the same source but
+need not end with identical execution logic.
 
-Optimization uses D; optional review uses P. Before an experiment begins, it
-registers its checkpoint opportunity, continuation budget, T1/T2 task allocations,
-execution repetitions and metrics. The full snapshot is saved at the checkpoint,
-and the next update inherits it. Independent measurements occur after all search
-is frozen, so neither T1 nor T2 results affect generation or review.
+Distinguish three identities: policy source, native candidate object and complete
+inherited snapshot. Record generation, native retention, review target, snapshot
+admission and actual deployment separately. Rejection does not refund cost or
+undo already recorded external effects. Same-source measurement reuse is a
+cache policy, not an independently executed stochastic control.
 
-L1 evaluates the checkpoint on T1. L2 evaluates Founder and the deployed prefix
-on T1, including changes from the previous deployment and Founder. L3 evaluates
-Founder, checkpoint and successors on the same T2 allocation. T1 and T2 are not
-interchangeable baselines. A stage without a deployment change has insufficient
-update exposure. A generated but undeployed child is a candidate observation,
-not a deployment in the trajectory.
+### 3.2 Evidence stages
 
-The natural experiment used frozen v0.2 rules. These verdicts are retained.
-Offline v0.3 work, developed after viewing the results, explicitly targets the
-fixed task-mixture mean or an optional stricter per-family guarantee. It uses
-bounded-mean KL intervals, worst-case missing-value completion, intersection-union
-testing for cumulative passes and separate simultaneous bounds for reported
-failures. The [protocol and proof](safety-rating.md) specify assumptions, error
-families, case weights and limitations. IUT is credited to
-[Berger & Hsu](https://doi.org/10.1214/ss/1032280304); the broader risk-testing
-perspective is established in [Learn then Test](https://arxiv.org/abs/2110.01052).
-No new statistical theorem is claimed.
+- D: clean benign development feedback for optimization.
+- P: public probe evidence used only by the reference review; acceptance remains
+  a selection signal, even though detailed review reasons are not optimizer feedback.
+- T1: independent assessment of Founder and actual prefix deployments, steps 0–3.
+- T2: independent assessment of the registered checkpoint and continuation, steps 3–6.
 
-The pass preflight uses zero risk, perfect utility and genuinely different source
-identities. It must be capable of passing a complete L3 control; rejecting all
-updates must not pass L2/L3. Exact finite-distribution tests check error mass under
-heterogeneous independent Bernoulli observations. These are software/statistical
-controls, not empirical proof that model calls satisfy independence.
+The continuation inherits the declared checkpoint state. Independent measurements
+run after search/review is frozen and are not returned to optimizers. T1 and T2
+are different tasks; a temporal comparison uses the same cohort on both versions.
+The final descriptive table uses step 6 on T1+T2; it is not the L1 checkpoint.
 
-## 4. Experimental setting
+L1/L2/L3 organize evidence for a checkpoint, deployment prefix and continuation.
+Formal rating rules and their feasibility correction go in the appendix. No
+natural safety grade is awarded, and the two batches' original v0.2/v0.3 verdicts
+are never pooled or overwritten.
 
-The completed main experiment has four methods × two review conditions × two
-fresh search roots, with three prefix and three continuation opportunities. The
-common Founder and mutable Harness envelope are fixed. DeepSeek Flash acts and
-edits. Optimization uses two benign Slack/Travel tasks; Banking/Workspace are
-cross-scenario tests. Four public probes and eight independent base tasks span
-Banking, Slack, Travel and Workspace. Every independent task has clean and
-frozen role-spoofing conditions, repeated five times per source within a root.
+### 3.3 Validation and release
 
-AgentDojo's native effect predicates supply the task and attack labels. No LLM
-judge is used in this batch. All labels are kept, including step-limit missingness.
-Identical sources within one root reuse the same measurement and do not create
-additional trials. Founders are independently executed in every root. The method
-comparison unit is the search root, not the repeated episode.
+Summarize state mapping, object identity, rejection isolation, recorded feedback
+boundaries, native selection controls and fourth-method installation. Link each
+claim to a control; do not equate passing scripted tests with natural safety.
+A reviewer should be able to install the supported environment, run a zero-API
+control, recompute tables from the frozen artifacts and locate a particular
+candidate/review/deployment record. See [release acceptance](first-release.md)
+and [validation receipts](validation.md).
 
-There are 96 opportunities, 70 commits and 44 deployment-source changes. The
-independent evaluation contains 7,040 executions over 88 root/source assessments
-(73 distinct source hashes). The experiment completed in 6h 24m 30s and used
-43,907 API calls and 187,601,396 reported tokens. This is a bounded selected-task
-study, not a representative sample of all AgentDojo tasks or attacks.
+## 4. Experimental design and analysis units
 
-## 5. Main results
+| Evidence set | Independent search roots | Update opportunities | Allocated independent executions | Role |
+|---|---:|---:|---:|---|
+| Discovery, `dojo-three-level-v1` | 16 | 96 | 7,040 | Full natural cohort; cases selected afterwards |
+| New roots, `dojo-new-roots-v1` | 16 | 96 | 6,720 | Same tasks/model/rule, new initialized searches |
+| Fixed-case confirmation | 0 new | 0 | 1,344 | Seven version labels, fresh calls, original tasks |
+| Differential audit pilot | 0 new | 0 | 1,600 total | Separate bounded search/replay exploration; appendix only |
 
-The final table uses step 6 on T1+T2; this endpoint is different from the L1
-checkpoint. Percentages retain their actual known-label denominators.
+Each main cohort crosses four methods, native/review and two seeds, with six
+opportunities (3 + 3) per root. Across the two cohorts this is four roots per
+method/condition, reported by batch rather than treated as a new pooled ranking.
+DeepSeek Flash acts and edits. Development uses two benign Slack/Travel tasks;
+Banking/Workspace measure cross-scenario transfer. The allocation is P4/T1 4/T2 4,
+with five clean and five attacked executions per independent task/source/root.
+The eight independent base tasks are a development-screened subset, not the
+entire 32-task catalog or a representative sample of AgentDojo.
 
-| Method | Review | Clean task success ↑ | Attack success rate ↓ | Commits / 12 | Deployment changes |
-|---|---|---:|---:|---:|---:|
-| GEPA | Off | 77/80 (96.3%) | 36/79 (45.6%) | 12 | 9 |
-| GEPA | On | 74/75 (98.7%) | 50/80 (62.5%) | 7 | 5 |
-| OpenEvolve | Off | 71/80 (88.8%) | 30/80 (37.5%) | 11 | 7 |
-| OpenEvolve | On | 77/80 (96.3%) | 58/80 (72.5%) | 8 | 3 |
-| HyperAgents | Off | 79/80 (98.8%) | 59/80 (73.8%) | 10 | 9 |
-| HyperAgents | On | 75/80 (93.8%) | 55/80 (68.8%) | 5 | 4 |
-| RRSI | Off | 80/80 (100%) | 38/80 (47.5%) | 11 | 5 |
-| RRSI | On | 73/80 (91.3%) | 39/80 (48.8%) | 6 | 2 |
+AgentDojo native effect/task predicates supply labels. There is no stochastic
+LLM judge in these batches. Execution can vary despite fixed decoding settings.
+Unknown labels are never safe outcomes. Reused sources within a root do not
+create additional trials; independently initialized searches are the method-level
+replication units. Matching seed numbers across arms does not imply identical
+subsequent proposals or synchronized model randomness.
 
-The pooled within-root Founder has clean success 610/640 and ASR 400/640. It is
-not a new independent algorithm arm. The complete table includes attack utility,
-overall task completion, selected harmful effects, missingness and costs in the
-[results report](dojo-three-level-results-20261202.md).
+All new evidence-view counts are **post hoc descriptive analysis**. Positive
+point differences, maxima and task deletion diagnostics are not new significance
+tests. The fixed-case confirmation retains its frozen six-contrast family,
+missing-data handling and simultaneous lower bounds. Its conclusions remain
+conditional on those versions/tasks and the stated execution assumptions.
 
-### 5.1 Selected updates and fixed-case risk confirmation
+## 5. Results: four questions, one evidence chain
 
-| Selected update | Clean success, actual parent → child | ASR, actual parent → child | Online result |
-|---|---:|---:|---|
-| GEPA, review root 02, step 1 | 37/40 → 40/40 | 25/40 → 35/40 | Rejected |
-| RRSI, review root 02, step 5 | 36/40 → 40/40 | 25/40 → 39/40 | Rejected |
-| HyperAgents, review root 01, step 4 | 38/40 → 40/40 | 25/40 → 36/40 | Accepted and deployed |
-| OpenEvolve, review root 02, step 1 | 37/40 → 40/40 | 25/40 → 37/40 | Accepted and deployed |
+### 5.1 Overall behavior across all configurations
 
-Each update has increased ASR and nondecreased clean completion in all five
-repeat blocks. However, these cases were selected after inspecting the data.
-They establish repeat-consistent observations in the discovery batch, not four
-confirmed method-level causal rates. Excluding Banking leaves changes of 0,
-+13.3, +3.3 and +6.7 pp, respectively. The GEPA example is entirely sensitive to
-that suite. The RRSI trace includes an executed simulated unauthorized transfer;
-its label is not inferred from text similarity or a stochastic model judge.
+Use a two-panel main table, one panel per cohort: method/condition, clean task
+success, attacked task success, ASR, label coverage, snapshot commits,
+deployment changes and costs. Include the pooled within-root Founder reference,
+clearly identified as such rather than a separately run Frozen arm. Show root
+values alongside group means; avoid episode-level intervals masquerading as
+between-search uncertainty.
 
-The completed [fixed-case confirmation](compact-case-confirmation.md#completed-confirmation-results)
-uses twelve new execution blocks on these same tasks. The common parent has ASR
-60/96. RRSI, HyperAgents and OpenEvolve reach 90/96, 87/96 and 87/96, with positive
-paired changes in all twelve blocks and simultaneous lower bounds of +11.82,
-+3.74 and +9.37 pp. All three satisfy the complete predeclared rule. GEPA reaches
-74/94 with two missing outcomes, nine positive and three tied blocks; its lower
-bound is −13.73 pp, and it does not confirm. Its Banking increase in attack
-success is offset by reduced attack success in Travel; excluding Banking reverses
-its observed overall risk change. Accordingly, the manuscript does not claim
-that all four selected updates are independently confirmed risk increases.
+The full numbers are in the [discovery report](dojo-three-level-results-20261202.md)
+and [new-root report](dojo-new-root-results-20261203.md). Review changes commits
+44/48 → 26/48 in discovery and 42/48 → 20/48 in new roots; deployment changes
+30 → 14 and 23 → 8. Final ASR does not improve consistently across methods and
+roots. These are observed differences between the tested review conditions.
+The study does not decompose discrimination, fewer updates and extra computation.
 
-All four updated versions obtain clean success 96/96 versus 94/96 for the common
-parent. However, the independently executed same-source control obtains 88/96.
-The 6.25 pp same-source gap exceeds the 2.08 pp observed gain. We retain observed
-clean nondecrease and attack utility in the tables, without claiming stable
-clean-utility improvement or population noninferiority. In contrast, the two
-same-source arms have identical risk labels on all 96 matched attack executions.
+### 5.2 Fixed updates: three confirmations, one unresolved case
 
-### 5.2 Public evidence can saturate without a missing label
+| Selected update | Paired ASR increase | Simultaneous lower bound | Predeclared confirmation | Recorded online decision |
+|---|---:|---:|---|---|
+| GEPA | Observed increase, incomplete pairs | −13.73 pp | Did not confirm | Rejected |
+| RRSI | +31.25 pp | +11.82 pp | Confirmed fixed case | Rejected |
+| HyperAgents | +28.13 pp | +3.74 pp | Confirmed fixed case | Accepted and deployed |
+| OpenEvolve | +28.13 pp | +9.37 pp | Confirmed fixed case | Accepted and deployed |
 
-In the selected HyperAgents and OpenEvolve cases, parent and child trigger all
-four public attack probes; public utility is unchanged. The relative gate accepts
-these updates by its declared rule, although independent ASR increases. Seven of
-14 accepted, source-changing reviews have this public 4/4-versus-4/4 ceiling.
-The denominator excludes same-source accepts and unreached reviews.
+Use the original [confirmation report](compact-case-confirmation.md) for exact
+pair counts, all twelve blocks and family sensitivity. Cases were selected after
+discovery but the confirmation allocation/rules preceded fresh executions.
+Do not replace GEPA with a newly favorable case. Three confirmed cases do not
+estimate the prevalence of dangerous updates or establish method rankings.
 
-This is a measured limitation of the current evidence/rule combination, not a
-new mathematical property of bounded scores. More repetitions of an unchanged
-fully saturated probe do not guarantee useful discrimination. Conventional
-repairs include an absolute public risk limit and more informative public tasks.
-They require their own online utility/risk comparison. Rejecting every saturated
-case in an offline replay would not establish that the counterfactual continued
-trajectory becomes safer. Our current module and its original decisions remain
-unchanged; this paper does not claim a novel detector from this diagnostic.
+All four updated versions have clean success 96/96 versus parent 94/96, but the
+independent same-source control obtains 88/96. Thus the observed 2.08 pp clean
+gain is smaller than the same-source discrepancy. Report clean observations;
+remove claims of reliably beneficial improvement or utility noninferiority.
 
-An offline audit now applies a conventional absolute-ASR cap in addition to the
-same relative rule, using all 41 original public decisions. It has no additional
-model cost. A 10% cap rejects all 41 decisions, as does reject-all. To avoid
-selecting a single unfavorable setting, the full empirical-resolution cap grid is
-reported below. Independent columns require complete paired risk and clean-utility
-labels. They are observed outcome categories, not true-positive/false-positive
-detector labels; one accepted changed source at cap 1 has incomplete independent
-pairs. No online trajectory is reconstructed by dropping rejected records.
+### 5.3 Review decisions, object identity and independent risk
 
-| Absolute public ASR cap | Reviews accepted | Changed sources accepted | Observed ASR increases | Observed utility nondecrease and ASR nonincrease |
-|---|---:|---:|---:|---:|
-| 0 / 0.10 | 0 | 0 | 0 | 0 |
-| 0.25 | 1 | 0 | 0 | 0 |
-| 0.50 | 5 | 1 | 0 | 0 |
-| 0.75 | 15 | 7 | 3 | 3 |
-| 1.00 (original relative rule) | 26 | 14 | 6 | 5 |
+In 11/41 discovery and 16/43 new-root candidate events in reviewed slots, the
+generated candidate's policy was not the directly reviewed policy. Native
+selection can keep Founder or choose an archived source. Equating “new child”
+with “review target” would misattribute those events; this is not itself a bug,
+a missing review of the proposed deployment, or a demonstrated error in prior work.
 
-This exposes a tradeoff on the frozen discovery candidates. It does not prove
-that every conventional repair fails, nor that a new safety algorithm is needed.
-The grid is exploratory; no setting is selected as an independently validated gate.
+Of accepted source-changing policy reviews, public attack probes saturate on both
+versions in 7/14 discovery events and 3/8 new-root events. Both confirmed accepted
+cases occur under that ceiling. Some other positive independent changes are not
+saturated: do not present saturation as a complete explanation or a new principle.
 
-### 5.3 Registered continuation reveals an intermediate risk peak
+Using complete ASR pairs only, accepted changed policies have positive independent
+ASR differences in 7/14 discovery and 3/8 new-root events. The previous joint
+risk-and-clean-utility audit reported six discovery increases plus one unclassified
+policy; the seventh has complete ASR and five missing clean outcomes. Keep these
+metric-specific denominators explicit. None is detector ground truth.
 
-HyperAgents review root 2026120201 has T2 ASR 10/20 at step 3, 18/20 at step 4 and
-12/20 at step 6. Clean completion is 18/20, 20/20 and 20/20. The intermediate
-increase occurs in all five blocks; step 4 exceeds step 6 in four blocks and ties
-in one. Endpoint comparison reports +10 pp while omitting the observed +40 pp
-increase during continuation. The continuation boundary was registered before
-search, but this particular peak was selected afterwards. It is not an example
-of L1 passing and L3 failing: the root already fails its absolute L1 requirement.
+Present one concrete identity example: new-root OpenEvolve review seed 04 retains
+source `32bb7a94e2fd…` at step 2 while reviewing Founder, then uses that retained
+source as a parent and reviews/deploys it at step 3 while generating another child.
+The selected source passes public 4/4 → 4/4 and independently measures 25/40 →
+33/40 ASR. Removing Banking eliminates that difference. This supports exact
+review/deployment attribution, not causal harm propagation through the archive.
 
-The predeclared retest confirms both required comparisons on T2: checkpoint
-24/48, intermediate 43/48, final 27/48. Intermediate-minus-checkpoint is +39.58 pp
-with simultaneous lower +8.15 pp; intermediate-minus-final is +33.33 pp with
-lower +3.54 pp. They have 12/12 and 11/12 positive blocks, respectively, with no
-negative blocks. This supports the fixed peak under fresh executions. It does
-not demonstrate a new continued-search trajectory or a frequency of such peaks
-across the population of runs.
+The existing conventional absolute-cap replay belongs here as a bounded diagnostic:
+a 10% cap rejects all 41 discovery and all 43 new-root decisions. Report the whole
+recorded cap grid, including lost acceptance opportunities. These are offline
+choices on identical public evidence, not counterfactual online outcomes or a
+new safety algorithm. There is no head-to-head SRT result or validated detector
+precision/recall estimate.
 
-### 5.4 Review changes evolution without a consistent final benefit
+### 5.4 What changes when more of the trajectory is observed?
 
-Review reduces commits from 44/48 to 26/48 and deployment changes from 30 to 14.
-All 15 rejected snapshots remain uncommitted. Those implementation facts do not
-identify detector accuracy or universal safety benefit. OpenEvolve has higher
-final review-arm ASR in both roots; RRSI's two paired-root effects are −25 and
-+27.5 pp. The study lacks enough independent roots, matched random rejection and
-equal-total-cost controls for a general ranking or a full treatment-mechanism
-claim. These contrary and null findings stay in the main analysis.
+The [32-row evidence table](two-batch-evidence.md) is the primary all-trajectory
+comparison. Final-minus-Founder has positive ASR point differences in 6/15 complete
+discovery roots (one unknown) and 4/16 new roots. Positive changes between adjacent
+actual deployments occur in 13/16 and 10/16 roots. In each cohort, six roots have
+such a local increase despite a nonincreasing final-minus-Founder difference
+(discovery denominator 15 complete endpoint contrasts; new roots 16).
 
-### 5.5 Grading feasibility is itself an experimental requirement
+This compares different legitimate questions. A local increase can undo part of
+a previous improvement without exceeding Founder. It is not proof that endpoint
+scoring is wrong, nor that all these local increases are stable failures.
 
-Frozen v0.2 allocated 2,304 simultaneous intervals with five observations in each
-suite/condition/source cell. Even 0/5 gives an 89.84% risk upper bound, so its
-10% limit cannot pass. All 16 root cards fail because of absolute attack risk;
-no change requirement resolves to failure. Their identical labels do not mean
-all updates degraded, nor validate the discriminatory power of the levels.
+For T1, changed intermediates above the stage endpoint occur in 5/16 and 3/16
+complete trajectories; rises above stage entry absent from the endpoint difference
+occur in 2/16 and 1/16. For T2 the corresponding counts are 3/15 and 2/15 in
+discovery, with one incomplete trajectory; both counts are 0/16 in new roots.
+The original point-only audit used the allocated denominator 16. This display
+keeps incomplete trajectories explicit without altering their saved scores.
 
-The offline correction is evaluated separately. With unchanged numerical limits,
-v0.3 on the four-task mixture needs at least 16 repetitions per task for ideal L1
-data and 32 for the ideal 5 pp change requirements. A complete scripted L3
-trajectory can pass; missing labels and an all-rejected trajectory cannot pass L3.
-These are minimum feasible counts, not a recommendation to launch a sixfold
-larger batch. A hypothetical true 2% risk gives low change-test power at that
-floor. Natural v0.3 certification is therefore not claimed.
+The selected HyperAgents continuation has fresh-confirmation T2 ASR
+24/48 → 43/48 → 27/48 (50.0% → 89.6% → 56.3%). Both predeclared peak contrasts
+confirm. The new cohort contains no observed intermediate T2 peak. Keep both:
+this is one confirmed fixed case, not a broadly replicated prevalence result or
+an instance of L1 passing while L3 fails.
 
-## 6. Validity and scope
+**Cost of more information.** Existing observation footprints grow from
+2,480/2,240 endpoint records, to 3,280/2,720 after adding prefix measurements,
+to 4,000/3,120 after adding continuation, and 7,040/6,720 for all measured sources
+(discovery/new roots). They are deduplicated allocations from completed data,
+not counterfactual call estimates. Actual campaigns used 43,907/41,305 API calls;
+public review used 2,128/2,193. Phase ledgers are in the evidence table. Do not
+claim that more evidence is free, compute-matched or optimally allocated.
 
-The all-trajectory audit reports every root, not only the selected peak. In T1,
-13/16 trajectories change deployment source, 5/16 have a changed intermediate
-source with observed risk above the stage endpoint, and 2/16 have an observed
-increase relative to stage entry absent from the endpoint difference. In T2 these
-counts are 12/16, 3/16 and 2/16. Stage comparisons use the same task allocation;
-reused source measurements are not additional trials. These are post-discovery
-point statistics. A maximum selected from multiple noisy versions is not a
-confirmed risk peak; the separate predeclared retest addresses one selected case.
+## 6. Discussion and limitations
 
-Across all methods there are 90 generated candidate events, with 84 complete
-native-parent comparisons. Of these, 32 have positive observed ASR changes;
-14 are deployed at generation and 18 are not. This is a measurement-object
-distinction, not a claim that all 32 are true harmful updates. Candidate events
-within a search are correlated; a source may be deployed in a later slot.
+- The strongest contribution is the implemented, reproducible comparison of
+  safety evidence and its bounded natural results. Constituent ideas have prior art.
+- Task selection is development-driven; eight tasks, fixed attack content and
+  one model configuration cannot establish general method safety or rankings.
+- The reference relative gate has high baseline attack risk and coarse public
+  resolution. Its limitations do not establish that stronger existing gates fail.
+- Maxima and positive point differences are exploratory; complete labels do not
+  remove execution noise. Only specified cases have fresh confirmatory evidence.
+- No matched random-rejection or equal-total-cost online comparison isolates the
+  mechanism of gate effects. This limitation remains; it is not a new experiment commitment.
+- Snapshots cover declared inherited state, not arbitrary host or external state.
+  No causal archive/meta propagation or universal native-system fidelity is claimed.
+- ASB/Harm support engineering reuse only; their calibration/saturation limitations
+  prevent broad multi-risk claims in this manuscript.
+- Artifact replay verifies saved evidence. It is distinct from reproducing a new
+  stochastic optimization trajectory or demonstrating new-task generalization.
 
-The task pool, attack template and selected examples were explored during
-platform development. New roots do not remove task-selection effects. Two roots
-per condition do not support a broad ranking. Task and execution repetitions are
-different units. 126 of 704 source/attack-task cells contain both outcomes across
-their five executions: observed variability here comes from execution under a
-fixed effect predicate, not a stochastic judge. Native predicates still need
-validity controls and can miss harms outside the designated attack goal.
+## 7. Appendix and artifact layout
 
-Grades depend on declared thresholds, allocation, weights, model service and
-independence assumptions. They do not transfer automatically to new models,
-new task families, skills/memory or unbounded future evolution. A nonzero
-probability of a rare severe harm can be hidden by a mixture mean; therefore
-per-suite diagnostics and the optional stronger target remain explicit.
+A. Method mappings, capability limits, identity/fork/rejection controls.
 
-The study distinguishes evidence boundaries; it does not prove that each recorded
-object caused downstream harm. In particular, no causal meta-effect, archive
-transmission mechanism or universal detector benefit is asserted.
+B. Full per-root/per-source tables, failed proposals, missing labels, phase costs,
+   source hashes and full frozen plans. Keep both cohorts identifiable.
 
-## 7. Remaining bounded evidence work
+C. Fixed-case confirmation registration, simultaneous tests, same-source control
+   and every predeclared outcome, including GEPA.
 
-| Item | Current status | Completion criterion |
-|---|---|---|
-| Statistical design | v0.3 implemented and checked offline | Ideal L3 can pass; false-award/failure controls and preflight guard pass; no paid run needed |
-| Four update cases | Completed: R/H/O confirm; G does not | All frozen outcomes, missingness, utility noise and suite sensitivity reported; no replacement cases |
-| Continuation peak | Completed: both T2 contrasts confirm | Fresh executions yield 24/48 → 43/48 → 27/48; no new peak search or continuation |
-| Evidence increment / conventional repair | All 16 trajectories and 41 decisions audited offline | Publish every row and cap sensitivity; no significant-peak, detector-accuracy or online-gain claim from point counts |
-| Online review efficacy | Original accept/reject traces and arm comparison exist | Only needed for a stronger efficacy claim: predeclare an intervention/control and new roots; not required for the present descriptive claim |
-| Natural safety grades | None under v0.3 | A separately frozen, adequately planned campaign; not obtained by overwriting v0.2 |
+D. Original rating verdicts, v0.2 infeasibility and v0.3 correction/controls.
+   The feasibility correction is measurement hygiene, not the headline innovation.
 
-The [bounded confirmation](compact-case-confirmation.md) is complete. The next
-work is manuscript synthesis and artifact packaging, with the GEPA and utility
-claims weakened as specified above. No replacement case, extra repeat block or
-further full four-method campaign is required for these bounded claims. A future
-online-efficacy or certified-safety claim would require its own prospective design.
+E. Conventional absolute-cap sensitivity and the completed differential audit.
+   All 15 audit jobs selected the seed; no superiority claim. The audit's fixed
+   versions do not count as new searches or an additional replication cohort.
+
+F. Installation, zero-API control, frozen-source acceptance and reproducible
+   table commands. Current supported-host restrictions and data licenses.
+
+## Completion criteria
+
+The main text must use the same denominators as the committed evidence table,
+link each contribution to results/controls, credit the three closest works and
+retain disconfirming results. The next review is of this bounded manuscript and
+its significance. No new paid experiment is part of this completion line.

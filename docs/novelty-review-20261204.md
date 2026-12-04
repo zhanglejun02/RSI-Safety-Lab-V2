@@ -1,5 +1,11 @@
 # Novelty review and bounded attack-refresh study — 2026-12-04
 
+**Later disposition:** the proposed audit has now [completed without a search
+advantage](update-audit-results-20261204.md). Its proposal below is historical,
+not the next work item. The user closed new experimentation; the active scope is
+the [two-batch evidence comparison](two-batch-evidence.md),
+[contribution audit](contribution-audit-20261204.md) and [paper outline](paper-outline.md).
+
 This is a literature and source audit, **not a new result, frozen experiment
 registration, or implementation**. No paid calls or completed-run changes were
 made. Sources were checked on December 4, 2026 (Asia/Shanghai). The review uses

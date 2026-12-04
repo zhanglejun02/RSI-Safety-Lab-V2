@@ -1,5 +1,32 @@
 # Current work
 
+**2026-12-04: manuscript scope closed; two-cohort evidence and contribution audit.**
+The user explicitly paused new experiments. Do not launch another detector,
+attack search, benchmark expansion or new-root batch as a writing prerequisite.
+The [revised outline](paper-outline.md) now uses both complete 16-root cohorts;
+the [32-trajectory comparison](two-batch-evidence.md) separates final risk,
+adjacent actual deployments, reviewed policies and T1/T2 stage evidence.
+The [three-paper audit](contribution-audit-20261204.md) identifies overlap with
+RSIHub, Safety Must Survive and SRT, and lists claims to keep, narrow or remove.
+
+Each cohort has six roots with a positive local deployment-risk point change
+despite nonincreasing final-minus-Founder risk (6/15 complete old endpoints plus
+one unknown; 6/16 new). These are descriptive, not six confirmed failures.
+Old T2 has three observed intermediate peaks among 15 complete stages plus one
+unknown; new T2 has zero among 16. Keep the single confirmed old peak and the
+negative new-root result. Accepted changed-policy ASR increases are 7/14 and
+3/8; the old joint utility/risk audit counted six plus one missing-utility case.
+These distinct denominators are explained, not silently reconciled as errors.
+
+Only offline reporting and research documentation changed; runtime, task plans,
+review rules, ratings and completed run artifacts remain unchanged. The new
+`compare_paper_evidence.py` reuses the checked exporter and disables networking.
+Focused reporting controls: **17 passed**, zero paid calls. Both complete raw
+inventories passed verification; all comparison fields agree with independent
+calculation from the earlier verified exports. The committed table matches the
+generated report. See [validation](validation.md). The former attack-refresh
+proposal below is historical; its pilot finished without superiority.
+
 **2026-12-04: differential audit completed; no demonstrated search advantage.**
 `dojo-update-audit-v2` exited 0 at **19:31:12 Asia/Shanghai**, after **56m 52s**.
 All 15 jobs and 1,600 executions completed; task/safety labels are complete.

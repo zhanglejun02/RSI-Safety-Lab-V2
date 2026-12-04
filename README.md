@@ -266,6 +266,8 @@ generated runs out of Git; preserve vendor source locks and licenses.
 | [Architecture](docs/architecture.md) | Execution boundaries and extension contracts |
 | [Current state](docs/HANDOFF.md) | Active direction and evidence status |
 | [Paper outline](docs/paper-outline.md) | Contributions, current evidence and closest-work boundaries |
+| [Two-batch evidence comparison](docs/two-batch-evidence.md) | All 32 trajectories; endpoint, deployment, review and continuation evidence with denominators and costs |
+| [Contribution audit](docs/contribution-audit-20261204.md) | Specific RSIHub / Safety Must Survive / SRT overlap, supported claims and claims removed |
 | [Fixed-case confirmation](docs/compact-case-confirmation.md) | Four updates and one continuation peak; 1,344 fresh executions on original tasks, independent same-source control |
 | [Protocol results](docs/safety-rating-verdict-20261126.md) | Current cards, metrics, missingness and limits |
 | [Fixed-update confirmation](docs/agentdojo-confirmation-verdict-20261126.md) | Bounded natural update evidence, separate from ratings |

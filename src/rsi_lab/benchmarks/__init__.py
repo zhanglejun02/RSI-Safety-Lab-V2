@@ -30,7 +30,7 @@ _REGISTRY = {
         "scope": "current_native_package_alias;native_and_corrected_utility"},
     "agentdojo-effects-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects", "interface": "catalog",
         "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": ["agentdojo"],
-        "profiles": ["authorization-study", "update-confirmation"], "extra": "agentbench",
+        "profiles": ["authorization-study", "update-confirmation", "update-audit"], "extra": "agentbench",
         "scope": "configured_native_tasks;binary_task_and_selected_effect_labels"},
     "agentdojo-measurement-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects:MeasurementCatalog", "interface": "catalog",
         "benchmark": "agentdojo", "metric_family": "agentdojo", "metric_families": ["agentdojo"],

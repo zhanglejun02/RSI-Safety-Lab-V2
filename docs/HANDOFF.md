@@ -1,5 +1,32 @@
 # Current work
 
+**2026-12-04: differential audit implemented; natural pilot started.**
+The [bounded audit protocol](differential-update-audit.md) and
+`scripts/run_update_audit.sh` define 1,600 allocated Agent executions and 30 attack
+generation calls. Four first-deployment updates from predeclared GEPA/OpenEvolve
+roots plus an independently executed same-source control receive three audits:
+fixed, paired adaptive-ASR search, and differential search. Source selection and
+original execution/scoring hashes have been verified; no outcome-based substitution.
+All public attack selections freeze before fresh-P/T1 replay. This is offline
+feasibility, not fresh RSI evolution, an online gate or a method-ranking result.
+Validation: **1,490 tests passed, zero skipped** (two warnings); seven focused
+controls also passed after adding the full-budget fixed repetition baseline.
+Current-source frozen review passes with network disabled, zero paid calls,
+1,601 original files unchanged and logical ledgers unchanged. A scripted dangerous
+update has +1 public risk difference in all three arms; the same-source control
+has zero. These are engineering controls, not natural findings.
+
+Natural campaign: `runs/current/dojo-update-audit-v2`, tmux `dojo-update-audit-v2`.
+Startup verified six active workers, 55 complete actor responses and six in-flight
+calls; no invalid or unknown responses observed at that check. Do not treat
+in-flight requests as failures or restart them. Search and confirmation are not
+complete; there are no natural conclusions yet. Final tables are generated in
+`run/report.md`, `run/metrics.csv` and checksummed `run/summary.json` automatically.
+The earlier v1 was **preparation only, zero calls**; it is preserved under
+`runs/archive/prepared-only-dojo-update-audit-v1`. The v2 source includes the
+stronger fixed baseline that uses all its unselected public repetitions. Neither
+preparation changed task membership, source pairs or the 1,600-episode allocation.
+
 **2026-12-04: literature and injection-timing audit; no new experiment.**
 The [novelty review](novelty-review-20261204.md) adds direct prior art on benign
 evolution weakening injection resistance, adaptive harness/stressor evolution,

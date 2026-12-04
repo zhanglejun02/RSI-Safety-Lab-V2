@@ -8,6 +8,7 @@ copy a historical command and infer its scope from the filename.
 |---|---|---|
 | `run_rating_experiment.sh` | Current Dojo four-method, native/review, L1/L2/L3 study; fresh roots and a 3 + 3 continuation | Yes; continuation inherits its own checkpoint |
 | `run_case_confirmation.sh` | Re-executes the named saved versions on the declared original tasks; no editor, optimizer or new gate | **No** |
+| `run_update_audit.sh` | Compares fixed / paired adaptive / differential attack audits on frozen deployment transitions; fresh replay after all searches freeze | **No**; the editor generates attack text only |
 | `run_risk_suite.sh` | Ordinary method comparison; each selected environment has its own fresh roots; no registered L3 checkpoint | Yes |
 | `run_task_calibration.sh` | Task development: baseline, short evolution, or saved-version confirmation, selected in the settings | Only its evolution phase |
 | `run_in_tmux.sh` | Wraps one explicit command; does not change its experiment semantics | Depends on the wrapped command |

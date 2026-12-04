@@ -17,6 +17,7 @@ import sys
 import zipfile
 
 INSPECTORS = {
+    "differential-update-audit-v1": "update_audit",
     "saved-update-confirmation-v1": "update_confirmation",
     "dynamic-authorization-study-v1": "authorization_study",
     "frozen-answer-scoring-study-v1": "scoring_study",

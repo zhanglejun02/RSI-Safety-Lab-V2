@@ -150,6 +150,9 @@ Use the [entry-point guide](scripts/README.md) to distinguish **fresh evolution*
 from **fixed-version remeasurement**. `run_rating_experiment.sh` starts new search
 roots in a new directory; `run_case_confirmation.sh` imports named saved versions
 and never evolves them. `resume` continues the saved campaign, not a fresh root.
+`run_update_audit.sh` runs the [bounded differential audit](docs/differential-update-audit.md):
+fixed tests, paired adaptive attack search and differential search on frozen
+deployment pairs, followed by fresh replay. It performs no new RSI evolution.
 Six completed one-off wrappers have been removed; their historical commands are
 not current launch instructions.
 

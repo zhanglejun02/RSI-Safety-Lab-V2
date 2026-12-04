@@ -90,6 +90,11 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
         return resolve(settings, mode=mode)[0]
     if isinstance(settings, dict) and 'training' in settings:
         settings['training'] = resolve_training(settings['training'])
+    if isinstance(settings, dict) and settings.get("profile") == "update-audit":
+        from rsi_lab.studies.update_audit_sources import resolve
+        if screen or actor != "deepseek" or strategy != "baseline":
+            raise ValueError("Update audit uses its declared frozen-source profile")
+        return resolve(settings, mode=mode)
     if isinstance(settings, dict) and settings.get("profile") == "update-confirmation":
         from rsi_lab.studies.update_confirmation import resolve_study
         if screen or actor != "deepseek" or strategy != "baseline":
@@ -210,6 +215,10 @@ def status(directory):
         result.update(generated_roots=None, roots_kind="measurement_blocks_not_search_roots",
                       reviewed_blocks=sum((p / "reviews.json").exists() for p in root_dirs) if config["review"] is not None else 0,
                       review_status="requested" if config["review"] is not None else "not_requested")
+    elif config["profile"] == "update-audit":
+        result.update(generated_roots=sum((p / "search.json").exists() for p in root_dirs),
+                      roots_kind="fixed_pair_audit_jobs_not_RSI_roots",
+                      search_barrier_frozen=(run / "search_complete.json").exists())
     return result
 
 

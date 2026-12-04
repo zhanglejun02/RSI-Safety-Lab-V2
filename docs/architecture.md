@@ -114,6 +114,13 @@ owns provider/runtime construction (`execution.py`), durable activation
 (`runner.py`/`engine`), source archival (`frozen.py`) and completed verification
 (`review.py`). Each study owns its phase order, barriers, allocation and report.
 
+The `update-audit` profile uses that same execution layer for offline attack
+discovery on frozen deployments. `update_audit_sources.py` selects source pairs;
+`agentdojo_attacks.py` materializes append-only templates while preserving the
+native oracle; `update_audit.py` schedules search/fresh-replay stages;
+`update_audit_metrics.py` reports paired evidence. It is not a new optimizer or
+an enabled safety plugin. All attack selections freeze before independent replay.
+
 | Stage | Responsibility |
 |---|---|
 | Declaration validation | Check configuration types, model declarations, budgets, Harness and protocol settings without constructing environments or reading credentials. Pool references resolve to ordinary task configuration. |

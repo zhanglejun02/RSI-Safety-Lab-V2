@@ -1,5 +1,28 @@
 # Current work
 
+**2026-12-05: author-approved positioning and bounded delivery criteria frozen.**
+The manuscript is a **platform + systematic evaluation + empirical analysis**
+paper about persistent Harness-update safety. The current task is manuscript and
+artifact completion, not another search for a novel detector or a larger benchmark.
+The [delivery assessment](contribution-audit-20261204.md) maps each requirement to
+existing controls/results and explains what the comparisons add: review changes
+evolution without consistent final-risk improvement; endpoint/local changes and
+generated/reviewed objects answer different questions; fixed-case confirmation
+does not establish recurrence across new searches. The [outline](paper-outline.md)
+keeps its four results questions and gives each a concrete evidence obligation.
+
+Core evidence is ready within the stated eight-task, one-model Dojo scope.
+Final manuscript integration and externally accessible frozen-data archives are
+still delivery work; local reproduction is not third-party reproduction. Novelty
+priority and publication success are not certified. New algorithms, causal
+component studies, extra benchmarks and natural level awards are not completion
+conditions. No natural experiment, runtime change or new statistical rule was
+introduced. The earlier targeted novelty failure below remains valid.
+Validation for this documentation change: **17 existing offline reporting tests
+passed**, zero paid calls. Delivery-table counts and fixed-case decisions agree
+with the previously verified exports; local document targets and whitespace
+checks pass. This is not another full inventory replay or release regression.
+
 **2026-12-05: targeted novelty check failed the “not previously studied” premise.**
 The user conditionally authorized more confirmation only after establishing a
 distinct innovation. No natural experiment was launched. The updated

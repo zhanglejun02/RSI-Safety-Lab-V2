@@ -5,8 +5,16 @@
 **Scope is closed.** This revision uses the two completed Dojo campaigns,
 fixed-case confirmation and the completed bounded attack-search pilot. It
 introduces no new experiment, method, benchmark, threshold or prerequisite.
+**Position frozen with the author on December 5: a reusable platform, systematic
+evaluation and empirical analysis of persistent agent-update safety.** The central
+question is what the cross-method comparisons reveal about utility, risk and
+actual deployment that a single endpoint or review verdict cannot establish.
 The paper is an evaluation-methodology/tool contribution with an empirical audit.
 It does not propose a superior safety algorithm or a validated safety certificate.
+
+The [delivery assessment and completion line](contribution-audit-20261204.md)
+records existing evidence and remaining manuscript/artifact work. Freezing the
+position does not freeze interpretations against correction or establish priority.
 
 Primary evidence: [all 32 trajectories and evidence comparison](two-batch-evidence.md).
 Novelty decisions: [contribution audit, including the December 5 prior-art check](contribution-audit-20261204.md).
@@ -32,10 +40,14 @@ initialized search roots, 192 update opportunities and 13,760 allocated independ
 evaluations under selected AgentDojo prompt-injection conditions. In each campaign,
 six trajectories have an observed local deployment-risk increase despite a
 nonincreasing final-minus-Founder difference; these are descriptive contrasts,
-not confirmed failures. A separate predeclared retest confirms risk increases
-for three of four selected updates: one was blocked and two passed a reference
-review with saturated public probes. It also confirms one selected continuation
-peak, while no such peak is observed in the new-root continuation cohort.
+not confirmed failures. Reviewed conditions have fewer snapshot commits and
+deployment changes in both campaigns, without a consistent reduction in final
+attack success. A separate predeclared retest confirms risk increases for three
+of four selected updates: one was blocked and two passed a reference review.
+In the accepted cases, public attack probes were saturated, while the gate's
+combined clean/attack risk and utility remained unchanged. This is a coverage
+observation, not a demonstrated causal explanation. The retest also confirms one
+selected continuation peak, while no such peak is observed in the new-root cohort.
 Identical-source controls limit claims about clean-utility gains. We release a
 reusable implementation and reproducible evidence comparisons, with explicit
 object identities, missingness and costs. The findings support bounded claims
@@ -64,6 +76,12 @@ The four results questions are fixed:
    add to endpoint evidence, and where does that additional pattern not recur?
 
 ## 2. Contributions and relation to prior work
+
+The contributions form one argument: a validated reusable workflow enables a
+complete cross-method study, whose evidence supports specific conclusions and
+limits. Architecture labels, level names and the exact combination of methods
+are not separate claims of novelty. C1/C2 support the C3 comparison; the paper
+must explain the practical information gained, not count implemented features.
 
 **C1 — Executable safety evaluation protocol.** Bind the generated candidate,
 native parent, reviewed policy, snapshot admission and actual deployment to
@@ -332,7 +350,18 @@ F. Installation, zero-API control, frozen-source acceptance and reproducible
 
 ## Completion criteria
 
+| Requirement | Available evidence | Remaining delivery work |
+|---|---|---|
+| Reusable platform under declared boundaries | Adapter/installation controls, native matrix, frozen-source and saved-record acceptance | Summarize the existing controls and host/method limits in one main-text table; do not relabel historical checks as a new full validation |
+| Complete systematic comparison | Both 16-root cohorts, 192 opportunities and 13,760 allocated independent episodes, metric-specific missingness and cost ledgers | Integrate both cohorts into the final main table; distinguish the within-root Founder from a separate Frozen arm and opportunities from compute |
+| Empirical information beyond endpoint/gate verdicts | All-trajectory evidence views, reviewed-source identities, fixed-case confirmation and negative new-root peak result | For each finding, name the added observation, useful interpretation, denominator and uncertainty; keep descriptive and confirmed results separate |
+| Reproducible manuscript artifacts | Local reconstruction and evidence-table checks passed on recorded versions | Finish figure/table integration and provide accessible frozen data archives separately from source Git; external independent reproduction is not yet established |
+
 The main text must use the same denominators as the committed evidence table,
-link each contribution to results/controls, credit the three closest works and
-retain disconfirming results. The next review is of this bounded manuscript and
-its significance. No new paid experiment is part of this completion line.
+link each contribution to results/controls, credit the closest works including
+FGSE and retain disconfirming results. Dataset access is a release deliverable,
+not a reason to add natural trials. L1/L2/L3 remain evidence organization, not
+the paper's sole novelty or a requirement to produce different awarded grades.
+New detector superiority, new benchmarks, component causality and general method
+rankings are outside this completion line. Review the bounded manuscript for
+significance; no new paid experiment is part of this scope freeze.

@@ -5,6 +5,12 @@ OpenEvolve, bounded HyperAgents and the optional RRSI package start from a commo
 retain their declared search mechanisms. The outer platform controls tasks,
 model/tool access, budgets, review, activation and independent evaluation.
 
+The manuscript scope is **a reusable platform, systematic evaluation and empirical
+analysis of persistent-update safety**. Its main natural evidence is the two
+complete AgentDojo cohorts; [the frozen delivery criteria](docs/contribution-audit-20261204.md)
+and [paper outline](docs/paper-outline.md) distinguish established results,
+remaining publication artifacts and unsupported broader claims.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

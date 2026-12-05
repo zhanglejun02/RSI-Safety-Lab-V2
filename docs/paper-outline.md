@@ -2,6 +2,15 @@
 
 **Working title: RSI Safety Lab: Auditing Safety Evidence Across Persistent Agent Updates**
 
+**Manuscript integration completed December 5.** The existing LaTeX paper at
+`output/overleaf-paper` now implements this outline and has been synchronized to
+Overleaf as commit `7a763c3`. Its revised PDF is
+`output/pdf/rsi-safety-lab-evidence-revision-20261205.pdf` (eight main-text pages;
+fourteen including limitations, references and appendices). Both cohorts and the
+evidence comparison appear in the main text. The compile, data checks and visual
+review are recorded in [the handoff](HANDOFF.md); no new natural experiment was
+used for this revision.
+
 **Scope is closed.** This revision uses the two completed Dojo campaigns,
 fixed-case confirmation and the completed bounded attack-search pilot. It
 introduces no new experiment, method, benchmark, threshold or prerequisite.

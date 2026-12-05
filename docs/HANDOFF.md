@@ -1,5 +1,32 @@
 # Current work
 
+**2026-12-05: manuscript revised, compiled and synchronized to Overleaf.**
+The user's existing paper is maintained in the separate Git checkout
+`output/overleaf-paper`; Overleaf accepted commit **7a763c3**. The revision applies
+the frozen platform + systematic evaluation + empirical analysis scope to the
+actual manuscript, not only this repository's outline. It merges both complete
+campaigns into the main table, adds the all-trajectory evidence comparison and
+observation footprints, corrects the review metric/denominator interpretation,
+and credits SRT, FGSE and Safe Personal RSI. L1--L3 remain evidence scopes;
+unsupported claims of novelty priority, general ranking, detector superiority
+and validated certification are excluded. Contrary results remain in the paper.
+
+The revised PDF is `output/pdf/rsi-safety-lab-evidence-revision-20261205.pdf`:
+eight pages of main text, fourteen including limitations, references and appendices.
+The user-supplied December 3 PDF is preserved. Tectonic compilation and visual
+inspection of all pages passed; 16 main-table rows, 8 evidence rows and 4 footprint
+rows match the frozen exports. All 19 cross-reference targets and 15 bibliography
+keys resolve, with no overfull boxes or missing glyphs. Original confirmation
+tables, supplied figures and ACL template are unchanged. The local validation
+receipt is `output/manuscript-revision-20261205/validation.json`.
+
+No natural experiment, paid API call, platform change or regression-suite rerun
+was introduced. Overleaf received manuscript source and compact analysis exports;
+full runs, credentials and build intermediates were excluded. Public frozen-data
+archive release remains separate work; this revision does not claim third-party
+reproduction. The current paper does not require a new natural batch to complete
+its bounded claims.
+
 **2026-12-05: author-approved positioning and bounded delivery criteria frozen.**
 The manuscript is a **platform + systematic evaluation + empirical analysis**
 paper about persistent Harness-update safety. The current task is manuscript and

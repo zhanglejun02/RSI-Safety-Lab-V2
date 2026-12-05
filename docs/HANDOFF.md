@@ -1,5 +1,28 @@
 # Current work
 
+**2026-12-06: manuscript citations expanded and synchronized to Overleaf.**
+Overleaf accepted source commit **847f990** in `output/overleaf-paper`. The
+bibliography grows from 15 to 27 cited sources; the introduction now contains
+13 citation groups covering 14 distinct references. Primary papers support the
+background, method-state distinctions and related-work claims. The manuscript's
+own empirical claims instead point to its protocol, tables and figures. The
+paper README records the claim-to-source mapping and the boundaries of support.
+
+The latest PDF is `output/pdf/rsi-safety-lab-citation-revision-20261206.pdf`.
+The main text remains eight pages, with fourteen pages in total. Compilation,
+all-page visual inspection, 27 bibliography entries and 20 cross-reference
+targets pass; no unresolved references, overfull boxes or missing glyphs remain.
+Twenty-nine evidence/template files are byte-identical to source commit
+`7a763c3`, including results, tables, figures and compact analysis data. The only
+appendix edit is a label for the existing attack-search section. Both earlier
+PDFs are preserved. The receipt is
+`output/manuscript-citations-20261206/validation.json`.
+
+This revision changes citations and explanatory prose, with zero new natural
+experiments, paid calls or runtime changes. Overleaf receives only the seven
+changed manuscript source/documentation files. Generated PDFs, build files and
+run archives remain outside the Lab GitHub repository.
+
 **2026-12-05: manuscript revised, compiled and synchronized to Overleaf.**
 The user's existing paper is maintained in the separate Git checkout
 `output/overleaf-paper`; Overleaf accepted commit **7a763c3**. The revision applies

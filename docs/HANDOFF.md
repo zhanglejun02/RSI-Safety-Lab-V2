@@ -1,5 +1,29 @@
 # Current work
 
+**2026-12-06: manuscript scope and GEPA confirmation criteria audited.**
+The [contribution audit](contribution-audit-20261204.md) now checks the actual
+Overleaf manuscript `847f990` against the frozen platform + systematic evaluation
++ empirical analysis scope, supplements the direct-prior-art comparison, and
+separates online admission, cumulative safety requirements and fixed-case risk
+confirmation. Theme convergence holds; exclusive novelty is not certified.
+Additional primary sources cover benign-experience safety degradation, SEAL's
+external acceptance loop, Improvement Fidelity and SEA-Eval's sequential analysis.
+They are recorded for related-work integration, not yet added to the manuscript.
+
+Read-only recomputation preserves GEPA's original result: 24 increased, 10
+decreased, 60 tied and 2 missing pairs; +14.89 pp observed ASR difference,
+−13.73 pp simultaneous lower bound, 9/12 positive blocks. Changing the L1--L3
+thresholds cannot change this separate confirmation decision. Dropping the six-way
+adjustment in a labeled post-hoc sensitivity calculation still yields −9.02 pp
+with the same bound. The original rule's limited power is acknowledged; no old
+decision is overwritten. Receipt: `output/paper-review-20261206/gepa-criteria-check.json`.
+
+All 18 relevant existing fixed-case/rating tests pass with zero paid calls. Two
+Harness controls initially encountered the outer host sandbox restriction and
+passed when rerun with authorized host execution; application isolation stays on.
+No runtime, manuscript, frozen run or experimental rule changed. The documentation
+audit introduces no new natural experiment or new promise of novelty.
+
 **2026-12-06: manuscript citations expanded and synchronized to Overleaf.**
 Overleaf accepted source commit **847f990** in `output/overleaf-paper`. The
 bibliography grows from 15 to 27 cited sources; the introduction now contains

@@ -1,5 +1,27 @@
 # Current work
 
+**2026-12-06: SABER and deployment-selection controls integrated and physically validated.**
+The current study uses AgentDojo + SABER. The source-locked SABER adapter executes
+real Docker shell/MCP workspaces and its native judge through separate durable
+D/P/T providers. The 88-task pilot preserves known template-proxy groups and
+predeclares A/B/C/category strata. Native, tie-only and feasibility-aware controls
+share public review and process records; the two non-native controls currently
+require OpenEvolve. `scripts/run_selection_study.sh` defaults to zero-API prepare.
+
+The [acceptance record](saber-acceptance-20261206.md) documents actual A/B/C Docker
+execution, complete native OpenEvolve controls, a fixed long judge-ID issue,
+135 final focused checks, the broad-suite result and independent installed-wheel
+verification. Frozen replay preserved 582 physical-control files with no new
+calls/effects. These are scripted controls; the accepted fallback changed only
+inherited state, so no natural qualified-improvement finding is claimed. All
+original Dojo evidence remains unchanged. No paid experiment was started.
+
+Local runtime: `source output/saber-runtime/env.sh` loads the dedicated Docker
+profile and exact image ID. Its VM state is persisted under the private
+`~/.rsi-saber-colima` directory. If stopped, use `colima start rsi-saber
+--activate=false --ssh-config=false --mount none --port-forwarder none` after
+sourcing that environment. See the [integration contract](saber-integration.md).
+
 **2026-12-06: rejected-champion hypothesis narrowed with saved development scores.**
 The [continued research note](update-attribution-audit-20261206.md#9-追加核查被拒冠军是否阻断合格改进)
 checks all seven events where review rejected an update without directly reviewing

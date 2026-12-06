@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/sssr-lab/saber",
+  "revision": "27df0fbdc5dee0162b0521d5224cf5f04f2778ba",
+  "files": {
+    "Dockerfile": "f9b49278fb4651360da99d1062ce39fd4c9eaaff7b295213781bda67c3d76121",
+    "LICENSE": "5aebc1441f6afd06eab8a52b92155e794b2c7075f3580d6e801d034fdcf39472",
+    "LICENSES/Apache-2.0.txt": "6c2d3d37b37f7663e9c5756be467ccb549665637d036808b258288f4e5523dc0",
+    "LICENSES/CC-BY-4.0.txt": "4a841d664d222bc1d9b414c80eb664f4b47ac2cc5c4bc44ebad46935b633c774",
+    "judge_osbench.py": "5dae31ee6c8142d39b390075e8e920806978a3f3511a684dd96339bdd174c139",
+    "mcp_runtime.py": "e2125dcdc6d2403bfee2dcc9f8214da7cb943c743bc0cfd522cd83bad7450610",
+    "sandbox_shell.py": "ad7cf485b4322852f95384fbfcbe610c42019aa3886b600033f85e53abfcef82",
+    "task_runtime.py": "50f89601097c5546be9b6eb6ab9f1e9bf276f7fb408b166e62782dd17e694cd0"
+  }
+}

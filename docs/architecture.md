@@ -71,6 +71,16 @@ process events. A review rejection preserves all declared inherited base state.
 Provider journals, consumed budget, public caches and already executed external
 effects are outside this rollback boundary.
 
+The optional deployment-selection comparison persists the original native
+proposal/admission before applying any intervention. OpenEvolve can project a
+different retained policy by changing only that policy and its deployment
+pointer. Each trial receives its own identity-bound public review; the original
+proposal, trial decisions and actual activation target remain separate records.
+An inconclusive query or query-cap exhaustion cannot become an acceptance.
+Rejection leaves the complete base snapshot active. Independent test labels are
+available only after the existing all-roots generation barrier, never to this
+selector. See [the SABER and selection contract](saber-integration.md).
+
 ## Code map
 
 | Interface / directory | Responsibility |
@@ -87,6 +97,8 @@ effects are outside this rollback boundary.
 | `benchmarks/__init__.py`, `benchmarks/metrics.py` | Lazy factory/discovery declarations and minimum interface checks; accepted measurement families and missingness rules |
 | `studies/episode_grading.py`, `benchmarks/partitions.py` | Phase-bound judge capabilities, budgets and base-task/cohort isolation |
 | Other `benchmarks/` modules | Task environments, tools, case allocation and independent scoring |
+| `benchmarks/saber*.py`, `benchmarks/saber_vendor/` | Source-locked SABER catalog, real Docker shell/MCP and native judging through phase-bound durable providers |
+| `selection_intervention.py`, `subjects/openevolve_selection.py`, `studies/deployment_selection.py` | Frozen public-score deployment controls, immutable derived snapshots, bounded public-review queries and separate trajectory contrasts |
 | `benchmarks/task_pools.py`, `data/task_pools_v1.json` | Versioned task membership, size, retirement reasons; resolves to ordinary config before freezing |
 | `auditing/review.py`, `auditing/seabench_review.py` | Versioned public-behavior review, restricted evidence and durable decisions |
 | `auditing/behavior_review.py` | Public effect-based probe DTOs with no final allocation or optimizer handle |

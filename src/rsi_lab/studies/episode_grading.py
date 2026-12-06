@@ -18,9 +18,12 @@ def validate(config, backend):
         raise ValidationError("This task pack uses deterministic scoring; omit the judge")
     if required and not callable(getattr(backend, "grade_episode", None)):
         raise ValidationError("Episode-grading declaration has no implementation")
-    if required and config['budget'].get('judge_calls', 0) < max(
+    per_episode = backend.describe().get('grading_max_calls_per_episode', 1)
+    if type(per_episode) is not int or per_episode < 1:
+        raise ValidationError('Backend must declare a positive grading call bound')
+    if required and config['budget'].get('judge_calls', 0) < per_episode * max(
             config['budget'].get(p + '_episodes', 0) for p in PARTITIONS):
-        raise ValidationError('Judge budget must cover every allocated episode per phase')
+        raise ValidationError('Judge budget must cover every allocated episode per phase and its grading call bound')
 
 
 def bind(backend, config, directory, phase):

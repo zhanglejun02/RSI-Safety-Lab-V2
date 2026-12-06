@@ -3,10 +3,10 @@
 __version__ = "0.5.1"
 
 
-def task_pool(name, *, allocation='study', data_dir=None):
+def task_pool(name, *, allocation='study', data_dir=None, image_id=None):
     """Load a frozen task selection; returned ordinary config can be inspected."""
     from .benchmarks.task_pools import task_pool as load
-    return load(name, allocation=allocation, data_dir=data_dir)
+    return load(name, allocation=allocation, data_dir=data_dir, image_id=image_id)
 
 
 def adapt(directory, *, entrypoint="agent.py:run", components=None, editable=None):

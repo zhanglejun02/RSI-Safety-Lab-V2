@@ -22,7 +22,7 @@ def test_pool_membership_is_explicit_and_copies_are_independent():
     assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 32
     a['suites'].clear()
     assert len(rsi_lab.task_pool('agentdojo-core-v1')['suites']) == 4
-    assert len(describe_pools()['pools']) == 3
+    assert len(describe_pools()['pools']) == 4
     for bad in [{'pool':'agentharm-core-v1','partitions':{}}, {'pool':'absent'},
                 {'pool':'agent-safetybench-core-v1','allocation':'unknown'}]:
         with pytest.raises(ValidationError):

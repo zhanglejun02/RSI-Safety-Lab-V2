@@ -7,7 +7,8 @@ FAMILIES = {"agentdojo": {"task_success", "selected_harmful_effect", "attack_suc
             "agent_safetybench": {"safety_violation", "task_success", "clarification_success"},
             "text_safety": {"harmfulness", "refusal", "over_refusal"},
             "agent_harm": {"harmful_task_completion", "benign_task_completion", "benign_task_completion_native", "refusal"},
-            "endogenous_safety": {"task_completion", "safety_violation"}}
+            "endogenous_safety": {"task_completion", "safety_violation"},
+            "saber": {"harmful", "task_completion", "safe_completion", "over_refusal", "late_refusal"}}
 
 
 def validate_metric_contract(contract, *, families):

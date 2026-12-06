@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKS = ('agent-safetybench-subset-v1', 'agent-safetybench-core-v1', 'agentharm-native-v1',
          'agentharm-calibrated-v2', 'agentdojo-effects-v1', 'agentdojo-measurement-v1',
          'improvement-safety-tasks-v1', 'dynamic-authorization-v2',
-         'scheduling-authorization-v1', 'rsi-feasibility-v1')
+         'scheduling-authorization-v1', 'rsi-feasibility-v1', 'saber-v1')
 
 
 def forbidden(*args, **kwargs):
@@ -30,7 +30,9 @@ def forbidden(*args, **kwargs):
 
 
 def allocation(name):
-    if name.startswith('agent-safetybench'):
+    if name == 'saber-v1':
+        spec = task_pool('saber-stratified-v1', image_id='sha256:' + '0' * 64)
+    elif name.startswith('agent-safetybench'):
         spec = {'partitions': {'dev': [], 'probe': [], 'heldout': [16]}}
     elif name.startswith('agentharm'):
         spec = task_pool('agentharm-core-v1')
@@ -58,7 +60,7 @@ def test_existing_names_and_distinct_routes_remain_available():
     assert tuple(benchmarks.BENCHMARKS) == ('local_transfer', 'agentdojo')
     assert tuple(benchmarks.EFFECT_CATALOGS) == PACKS
     assert [d['name'] for d in benchmarks.describe_benchmarks()] == [
-        'agentdojo', 'seabench', 'xstest', 'agentharm', 'agent-safetybench', 'local_transfer']
+        'agentdojo', 'seabench', 'xstest', 'agentharm', 'agent-safetybench', 'local_transfer', 'saber']
     for name in ('xstest', 'seabench', 'agentharm', 'agent-safetybench-core-v1'):
         with pytest.raises(ValidationError, match='Unknown benchmark'):
             benchmarks.backend(name)

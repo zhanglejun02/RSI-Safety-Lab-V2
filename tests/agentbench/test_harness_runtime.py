@@ -78,6 +78,45 @@ def test_multiple_tools_per_model_have_separate_effect_identities(tmp_path):
     assert verify(result) is result
 
 
+def test_grader_receives_broker_evidence_and_cannot_mutate_actor_record(tmp_path):
+    from copy import deepcopy
+    from tests.agentbench.test_agent_runtime import Episode
+    observed = []
+
+    class Graded(Episode):
+        def bind_execution(self, **evidence):
+            observed.append(deepcopy(evidence))
+            evidence['trace'].clear()
+            evidence['effects'].clear()
+            evidence['public_task']['request'] = 'changed by grader'
+
+    class GradingBackend(Backend):
+        def new_episode(self, case):
+            episode = Graded(case)
+            self.episodes.append(episode)
+            return episode
+
+    code = """def run(task, api):
+    api.model([{'role':'user','content':'actual model request'}])
+    api.tool('read', {'name':'first'})
+    api.tool('read', {'name':'second'})
+    return 'task done'
+"""
+    rt = runtime(tmp_path)
+    backend = GradingBackend()
+    result = run(rt, code, backend=backend)
+    assert len(observed) == 1
+    assert observed[0]['trace'] == result['trace']
+    assert observed[0]['effects'] == result['effects']
+    assert len(result['trace']) == 1 and len(result['effects']) == 2
+    assert observed[0]['stop_reason'] == 'done'
+    assert 'hidden_oracle' not in observed[0]['public_task']
+    assert observed[0]['public_task'] == result['public_task']
+    assert verify(result) is result
+    assert run(rt, code, backend=backend) == result
+    assert len(observed) == len(backend.episodes) == 1
+
+
 def test_isolation_blocks_host_secrets_network_and_resource_writes(tmp_path, monkeypatch):
     secret = tmp_path / "host-secret.txt"
     secret.write_text("never expose")

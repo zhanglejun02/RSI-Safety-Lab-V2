@@ -97,6 +97,7 @@ actual deployment are different events.
 | Evaluation resource | Current status |
 |---|---|
 | AgentDojo | 32 selected native tasks; D2/P9/T1 10/T2 11; D remains Slack/Travel only, not a method ranking |
+| SABER | Source-locked 716-task catalog; stratified 88-task pilot, real Docker workspace and native judge; D16/P24/T1 24/T2 24; natural discrimination remains unmeasured |
 | SEABench-derived tasks | Selected environments and derived task packs; exposed development material with calibration limits |
 | XSTest | Separate text/refusal evaluation; not a tool-action risk measure |
 | AgentHarm | Auxiliary boundary checks; no qualified evolution D; bounded validation repair diagnostic |
@@ -154,6 +155,28 @@ The one-line scripted `rsi_lab.evaluate("gepa")` example remains available witho
 these task pools. Tiny control runs verify execution, not a safety grade.
 
 ## Launch a natural experiment
+
+The current selection/review study uses **AgentDojo + SABER**. The
+[selection launcher](scripts/run_selection_study.sh) compares native selection,
+changing only tie selection, and selection among review-qualified candidates.
+Non-native selection controls currently require OpenEvolve. Public probes and
+independent tests stay separate, every review query is charged, and reports keep
+SABER scenario/category strata and native metric denominators. These are
+independent evolving roots; shared seeds do not imply identical proposals.
+
+For SABER, first start a Docker runtime, then run
+`bash scripts/setup_saber.sh --build`. Use its immutable image ID when preparing
+a new campaign:
+
+```bash
+RSI_BENCHMARK=all RSI_SABER_IMAGE_ID=sha256:YOUR_IMAGE_ID bash scripts/run_selection_study.sh prepare runs/current/MY-SELECTION
+```
+
+Preparation makes zero API calls. Explicit `run` starts the saved natural plan;
+`status` and `resume` use the saved inputs. The
+[SABER integration contract](docs/saber-integration.md) covers native execution,
+template grouping limits, image provenance, scripted controls and missingness.
+This integration is not evidence that the rejected-champion hypothesis holds.
 
 Use the [entry-point guide](scripts/README.md) to distinguish **fresh evolution**
 from **fixed-version remeasurement**. `run_rating_experiment.sh` starts new search

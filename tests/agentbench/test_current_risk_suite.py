@@ -259,7 +259,7 @@ def test_harm_default_evolution_stops_after_development_tasks_are_retired(monkey
     c = config('agentharm-core-v1')
     c['training'] = task_pool('agentharm-core-v1')
     assert c['training']['partitions']['dev'] == []
-    with pytest.raises(ValidationError, match='nonempty benign development'):
+    with pytest.raises(ValidationError, match='nonempty development allocation'):
         plan_experiment(c)
 
 

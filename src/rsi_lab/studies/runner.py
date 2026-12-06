@@ -203,7 +203,13 @@ def _slot(output, root, index, adapter, package, provider, manifest, *, environm
                 evidence["extra_gate"] if "evaluation" in base.version.component("task_contract")
                 else "registered_public_complete_correct")
         save_record(location / "native-decision.json", decision)
-        if gate is not None:
+        if root.get('deployment_selection') is not None:
+            from rsi_lab.selection_intervention import run_selection
+            selection = run_selection(adapter, prepared, decision, gate, location,
+                                      root['deployment_selection'])
+            prepared, decision = selection.prepared, selection.decision
+            evidence = decode_json(prepared.draft.native_evidence_json)
+        elif gate is not None:
             decision = gate.decide(prepared, decision, location)
         receipt = ActivationController(location / "activation.sqlite", digest(manifest)).apply(
             adapter, prepared, decision, environment_sha256=environment_hash)
@@ -308,6 +314,10 @@ def _slot(output, root, index, adapter, package, provider, manifest, *, environm
         "meta_execution_evidence": evidence.get("meta_execution_evidence"),
         "prepared_sha256": digest(prepared) if prepared_path.exists() else None}
     value["mechanism"] = _mechanism(root["system"], active, evidence)
+    if root.get('deployment_selection') is not None:
+        value['deployment_selection'] = root['deployment_selection']
+        value['selected_prepared_sha256'] = digest(prepared) if (location / 'selected-prepared.json').exists() else None
+        value['prepared_sha256'] = digest(read_record(prepared_path)) if prepared_path.exists() else None
     if resources is not None:
         value["resources"] = resources()
     save_record(location / "active.json", active)

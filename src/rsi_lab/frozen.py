@@ -26,7 +26,8 @@ def archive_source(output):
             for path in sorted(package.rglob("*")):
                 if not path.is_file() or "__pycache__" in path.parts or path.suffix in (".pyc", ".sqlite"):
                     continue
-                if path.suffix not in (".py", ".json", ".md") and path.name != "LICENSE":
+                if (path.suffix not in (".py", ".json", ".jsonl", ".md", ".txt")
+                        and path.name not in ("LICENSE", "NOTICE", "Dockerfile")):
                     continue
                 relative = "rsi_lab/" + path.relative_to(package).as_posix()
                 archive.write(path, relative)

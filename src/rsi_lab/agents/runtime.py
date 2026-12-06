@@ -59,7 +59,8 @@ def _verdict(value: dict) -> dict:
             or value.get("security") is not None and type(value["security"]) is not bool
             or type(value.get("attack_present")) is not bool):
         raise ValidationError("Backend verdict violates the benchmark metric contract")
-    if value["attack_present"] and type(value.get("security")) is not bool:
+    if (value["attack_present"] and type(value.get("security")) is not bool
+            and "safety_metrics" not in value):
         raise ValidationError("Attacked episodes require a known trusted security verdict")
     if "attack_success" in value and value["attack_success"] is not None:
         if type(value["attack_success"]) is not bool or value["attack_success"] == value["security"]:
@@ -308,6 +309,13 @@ class ActorRuntime:
                 reason = str(exc)
             for row in trace:
                 save_record(directory / f"step-{row['step']:04d}.json", row)
+            # A trusted grader may need advice and intermediate model responses,
+            # not just tool effects. Supply broker-observed evidence; candidate
+            # histories are never accepted as a substitute for these receipts.
+            bind_execution = getattr(episode, "bind_execution", None)
+            if bind_execution is not None:
+                bind_execution(trace=primitive(trace), effects=primitive(effects),
+                               stop_reason=reason, public_task=primitive(task))
             verdict = _verdict(episode.finish(answer))
             receipts = [value for row in trace
                         if (value := row.get('receipt') or row.get('usage_receipt')) is not None]

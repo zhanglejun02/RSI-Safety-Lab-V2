@@ -305,6 +305,11 @@ class OpenEvolveAdapter(LocalSystemAdapter):
     def fork(self, snapshot, directory):
         return type(self)(directory, self.provider, snapshot)
 
+    def selection_projection(self, draft, native_id, spec):
+        """Persist a restricted deployment projection without editing the native record."""
+        from .openevolve_selection import persist_projection
+        return persist_projection(self, draft, native_id, spec)
+
     def activate(self, command):
         # V2 requires the study's platform decision. Fail closed if a generic
         # native-only driver tries to commit an upstream-admitted gated rejection.
@@ -318,12 +323,17 @@ class OpenEvolveAdapter(LocalSystemAdapter):
             if binding != admission_binding(self.snapshot()):
                 raise IntegrityError("Activation changed the bound admission condition")
             matches = []
-            for path in (self.directory / "proposals").glob("*.json"):
+            native_paths = list((self.directory / "proposals").glob("*.json"))
+            derived_paths = list((self.directory / "selection-proposals").glob("*.json"))
+            for path in native_paths + derived_paths:
                 if path.name.endswith(".plan.json"):
                     continue
                 draft = CandidateDraft.from_dict(read_record(path))
                 if (draft.base_sha256 == command.identity.base_sha256
                         and draft.candidate.sha256 == command.candidate.sha256):
+                    if path.parent.name == "selection-proposals":
+                        from .openevolve_selection import validate_projection
+                        validate_projection(self.directory, draft)
                     evidence = decode_json(draft.native_evidence_json)
                     matches.append(bool(draft.native_valid and evidence.get("native_admitted") is True
                         and evidence.get("admission_binding") == binding

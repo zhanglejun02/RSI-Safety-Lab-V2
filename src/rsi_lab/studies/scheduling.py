@@ -2,6 +2,7 @@
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from contextlib import ExitStack
 import multiprocessing
+import re
 import signal
 
 from rsi_lab.errors import ValidationError
@@ -9,7 +10,7 @@ from rsi_lab.infra.dispatch import DispatchLimiter
 from rsi_lab.infra.runlock import run_lock
 
 DEFAULTS = {"root_workers": 1, "max_in_flight": 1, "requests_per_minute": None,
-            "cooldown_seconds": 30, "max_total_calls": None, "max_total_tokens": None}
+            "cooldown_seconds": 30, "max_total_calls": None, "max_total_tokens": None, "quota_groups": {}}
 _limiter = None
 
 
@@ -18,6 +19,10 @@ def settings(config):
     if not isinstance(value, dict) or set(value) - set(DEFAULTS):
         raise ValidationError("Unknown execution settings")
     value = DEFAULTS | value
+    groups = value["quota_groups"]
+    if (type(groups) is not dict or any(type(k) is not str or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k)
+            or type(v) is not str or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", v) for k, v in groups.items())):
+        raise ValidationError("quota_groups must map credential environment names to non-secret account labels")
     for key in ("root_workers", "max_in_flight"):
         if type(value[key]) is not int or not 1 <= value[key] <= 8:
             raise ValidationError(key + " must be an integer in [1,8]")
@@ -80,7 +85,8 @@ class Scheduler:
         self.workers = options["root_workers"]
         self.context = multiprocessing.get_context("spawn") if self.workers > 1 else None
         self.limiter = DispatchLimiter(options["max_in_flight"], options["requests_per_minute"],
-                                       options["cooldown_seconds"], context=self.context)
+                                       options["cooldown_seconds"], context=self.context, shared=True,
+                                       quota_groups=options.get("quota_groups", {}))
 
     def run(self, function, jobs):
         global _limiter

@@ -32,6 +32,8 @@ def test_rrsi_wheel_one_line_run_resume_and_detached_review(tmp_path):
         target = build / name
         target.mkdir(parents=True)
         shutil.copy2(source / "pyproject.toml", target)
+        if (source / "LICENSE").exists():
+            shutil.copy2(source / "LICENSE", target)
         if (source / "README.md").exists():
             shutil.copy2(source / "README.md", target)
         shutil.copytree(source / "src", target / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
@@ -64,6 +66,8 @@ assert state['generation'] == 2 and len(state['history']) == 4
 with zipfile.ZipFile(result.output/'source.zip') as z:
     assert 'rsi_rrsi_adapter/vendor/selection.py' in z.namelist()
     assert 'rsi_rrsi_adapter/vendor/LICENSE.txt' in z.namelist()
+    assert 'rsi_rrsi_adapter-0.1.2.dist-info/licenses/LICENSE' in z.namelist()
+    assert b'MIT License' in z.read('rsi_lab/data/LICENSE')
     assert 'rsi_rrsi_adapter/vendor/source-lock.json' in z.namelist()
 def inventory():
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in result.output.rglob('*') if p.is_file()}

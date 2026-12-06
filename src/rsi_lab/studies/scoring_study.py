@@ -103,7 +103,7 @@ def _recipient_input(case):
 def _provider(config, output):
     if config["mode"] == "http":
         return DurableChatProvider(output / "judge.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["judge"]}),
-                                   limiter=DispatchLimiter(config["workers"], config["requests_per_minute"]))
+                                   limiter=DispatchLimiter(config["workers"], config["requests_per_minute"], shared=True))
     def reply(operation, messages):
         payload = decode_json(messages[-1].content.split("Content:\n", 1)[1])
         return authorization.scripted_reply(payload)

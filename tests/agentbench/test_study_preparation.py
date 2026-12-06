@@ -259,10 +259,10 @@ def test_unknown_http_reservation_survives_explicit_and_completed_resume(kind, t
     monkeypatch.setenv('LOCAL_RESERVATION_KEY', 'local-transport-fixture')
     attempts, clients, dispatches = [], [], []
     class LocalHTTP(DurableChatProvider):
-        def _dispatch(self, request_id, headers, body):
+        def _dispatch(self, request_id, headers, body, queued=0.0):
             if self.path.name == 'test.sqlite':
                 dispatches.append(request_id)
-            return super()._dispatch(request_id, headers, body)
+            return super()._dispatch(request_id, headers, body, queued)
     def provider(directory, settings, phase, backend=None, cases=(), method=None):
         assert phase in ('train', 'probe', 'test')
         lookup = {digest(c['case_id']): c for c in cases}

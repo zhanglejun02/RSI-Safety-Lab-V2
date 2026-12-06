@@ -179,6 +179,59 @@ def test_transport_timing_is_separate_and_replay_does_not_measure_again(tmp_path
     assert elapsed >= 0.01 and queued == 0 and status == 200
 
 
+@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
+def test_interrupted_queue_has_no_dispatch_or_reservation(tmp_path, error):
+    class Interrupted:
+        @contextmanager
+        def admit(self):
+            raise error("Interrupted before send")
+            yield
+    calls = []
+    provider = DurableChatProvider(tmp_path / "queue.sqlite", config(), limiter=Interrupted(),
+        transport=lambda *args: calls.append(1) or response())
+    with pytest.raises(error):
+        provider.generate("queued", MESSAGES)
+    assert calls == []
+    assert provider.summary()["dispatched_calls"] == provider.summary()["reserved_tokens"] == 0
+    # Explicit resumption is safe only because no durable dispatch was created.
+    provider.limiter = None
+    result = provider.generate("queued", MESSAGES)
+    provider.limiter = Interrupted()
+    assert provider.generate("queued", MESSAGES) == result  # Replay never queues.
+    assert calls == [1]
+
+
+def test_concurrent_queue_rechecks_identity_and_budget_before_send(tmp_path):
+    provider = DurableChatProvider(tmp_path / "race.sqlite", config(max_calls=1), transport=lambda *args: response())
+    class Race:
+        @contextmanager
+        def admit(self):
+            other = DurableChatProvider(provider.path, provider.config, transport=lambda *args: response())
+            other.generate("winner", MESSAGES)
+            yield 0.0
+    provider.limiter = Race()
+    with pytest.raises(BudgetExceeded):
+        provider.generate("loser", MESSAGES)
+    assert provider.summary()["dispatched_calls"] == 1
+
+
+def test_unknown_replay_never_acquires_dispatch_permit(tmp_path):
+    def interrupted(*args):
+        raise KeyboardInterrupt
+    provider = DurableChatProvider(tmp_path / "sent.sqlite", config(), transport=interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        provider.generate("sent", MESSAGES)
+    before = provider.summary()
+    class Forbidden:
+        def admit(self):
+            pytest.fail("Unknown request was queued again")
+    provider.limiter = Forbidden()
+    with pytest.raises(OutcomeUnknown):
+        provider.generate("sent", MESSAGES)
+    assert provider.summary() == before
+    assert before["reserved_tokens"] > 0 and before["unknown_responses"] == 1
+
+
 @pytest.mark.parametrize("status", [429, 503])
 def test_rate_error_cools_future_dispatch_without_retrying_unknown(tmp_path, status, dispatch_clock):
     limiter = DispatchLimiter(cooldown_seconds=0)

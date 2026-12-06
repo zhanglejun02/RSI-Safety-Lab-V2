@@ -212,3 +212,21 @@ def test_source_archive_includes_all_method_packages_referenced_by_distribution_
     assert files == {**package_files,
                      **{f"{info.name}/{name}": raw for name, raw in metadata_files.items()}}
     assert files[f"{info.name}/entry_points.txt"] == metadata_files["entry_points.txt"]
+
+    # Resources are identity-bound regardless of suffix, including binary assets.
+    for name, raw in {"settings.yaml": b"temperature: 0\n", "config.toml": b"enabled = true\n",
+                      "prompt.jinja": b"{{ question }}", "LICENSE": b"Fixture license\n",
+                      "asset.bin": bytes(range(256))}.items():
+        (tmp_path / "archive_alpha" / name).write_bytes(raw)
+        assert plugins.source_files(["alpha"])["archive_alpha/" + name] == raw
+    before = plugins.bindings(["alpha"])
+    (tmp_path / "archive_alpha/settings.yaml").write_text("temperature: 1\n")
+    assert plugins.bindings(["alpha"]) != before
+    link = tmp_path / "archive_alpha/escaped"
+    link.symlink_to(tmp_path / "archive_beta", target_is_directory=True)
+    with pytest.raises(IntegrityError, match="regular package files"):
+        plugins.source_files(["alpha"])
+    link.unlink()
+    (tmp_path / "archive_alpha/.env").write_text("fixture secret")
+    with pytest.raises(ValidationError, match="Private files"):
+        plugins.source_files(["alpha"])

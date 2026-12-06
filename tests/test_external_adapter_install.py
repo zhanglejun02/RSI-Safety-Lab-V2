@@ -31,11 +31,21 @@ def test_external_adapter_installs_as_independent_wheel_and_runs_outside_checkou
     build = tmp_path / "build"
     core = build / "core"
     core.mkdir(parents=True)
-    for name in ("pyproject.toml", "README.md"):
+    for name in ("pyproject.toml", "README.md", "LICENSE"):
         shutil.copy2(ROOT / name, core / name)
     shutil.copytree(ROOT / "src", core / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
     example = build / "example"
     shutil.copytree(EXAMPLE, example, ignore=shutil.ignore_patterns("__pycache__", "*.egg-info", "build", "dist"))
+    # Make import itself depend on a non-Python package resource. After uninstall,
+    # frozen review must obtain it from source.zip, not the build tree or venv.
+    package = example / "src/rsi_echo_adapter"
+    (package / "settings.toml").write_text('fixture = "frozen package resource"\n')
+    entry = package / "__init__.py"
+    entry.write_text('from importlib.resources import files\nimport tomllib\n'
+        'assert tomllib.loads(files(__package__).joinpath("settings.toml").read_text())["fixture"] '
+        '== "frozen package resource"\n' + entry.read_text())
+    with (example / "pyproject.toml").open("a") as stream:
+        stream.write('\n[tool.setuptools.package-data]\nrsi_echo_adapter = ["*.toml"]\n')
     wheels = tmp_path / "wheels"
     wheels.mkdir()
     outside = tmp_path / "outside-checkouts"
@@ -116,6 +126,9 @@ def test_external_adapter_installs_as_independent_wheel_and_runs_outside_checkou
         assert any("Echo integration skill" in json.dumps(record.get("trace", [])) for record in executions)
         with zipfile.ZipFile(output / "source.zip") as archive:
             assert "rsi_echo_adapter/adapter.py" in archive.namelist()
+            assert archive.read("rsi_echo_adapter/settings.toml") == b'fixture = "frozen package resource"\\n'
+            assert "rsi_echo_adapter-0.1.0.dist-info/licenses/LICENSE" in archive.namelist()
+            assert b"MIT License" in archive.read("rsi_lab/data/LICENSE")
             assert any(name.endswith(".dist-info/entry_points.txt") for name in archive.namelist())
             assert any(name.endswith(".dist-info/RECORD") for name in archive.namelist())
             assert archive.read("rsi_lab/data/experiments_v1.json") == resource.read_bytes()

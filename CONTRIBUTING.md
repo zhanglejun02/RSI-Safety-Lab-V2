@@ -5,15 +5,23 @@ Start with [README](README.md), [current work](docs/HANDOFF.md) and
 and the checked-in constraints:
 
 ```bash
-python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,seabench,dev]' build
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip==26.3
+python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,safetybench,seabench,dev]' ./adapters/rrsi build setuptools wheel
+export RSI_PYTHON="$(command -v python)"
 python -m pip check
+python scripts/prepare_test_resources.py --download
 python -m pytest -q
 ```
 
 The constraints pin resolved dependencies without machine-local paths. Native
 optimizer source revisions have separate hash locks. Refresh either deliberately
-and rerun the affected controls. SEABench's external pinned checkout is prepared
-as described in [its guide](docs/seabench.md).
+and rerun the affected controls. The explicit setup command downloads only pinned
+AgentHarm data and SEABench sources into ignored `runs/` directories, verifies
+their hashes and refuses to replace modified resources. Run it without
+`--download` to check prerequisites offline. Ordinary experiment preparation
+never downloads missing resources. CI uses these same commands.
 
 ## Changes and validation
 
@@ -59,9 +67,9 @@ Do not use a `.pth` pointing to another environment or copy an environment.
 Record the exact source, commands, results and any skips in
 [validation](docs/validation.md); prior test counts do not validate new changes.
 
-For optional AgentHarm, use the `safetybench` extra and pinned dataset instructions
-in the [legacy runbook](docs/legacy-agent-studies.md#fixed-budget-studies-and-optional-safety-arms).
-Its tests skip when dependencies/data are absent. XSTest data ship in the wheel.
+The full acceptance suite requires AgentHarm's `safetybench` extra and pinned data;
+missing dependencies/data are a setup failure, not a successful skipped release.
+XSTest data ship in the wheel.
 Do not combine their endpoints with injection-success metrics.
 
 ## Artifacts and portability

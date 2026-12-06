@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "rsi-echo-adapter"
 version = "0.1.0"
 description = "Independent executable-Harness adapter example for the RSI Safety Lab SDK"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["rsi-safety-lab>=0.5.0,<1"]
 

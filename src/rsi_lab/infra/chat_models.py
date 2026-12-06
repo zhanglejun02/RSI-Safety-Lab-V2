@@ -176,7 +176,7 @@ class DurableChatProvider:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.config = config
         self.transport = transport or http_transport
-        self.limiter = limiter
+        self.limiter = limiter.for_config(config) if hasattr(limiter, "for_config") else limiter
         self.response_format = response_format
         prefix = "http_json_chat_" if response_format == "json_object" else "http_text_chat_"
         self.provider_id = prefix + digest({"url": config.base_url, "model": config.model})[:16]
@@ -244,9 +244,7 @@ class DurableChatProvider:
             db.execute("BEGIN IMMEDIATE")
             old = db.execute("SELECT * FROM chat_requests WHERE request_id=?", (request_id,)).fetchone()
             if old:
-                if old["request_sha"] != request_hash or old["request_json"] != body:
-                    raise ConflictError("Model request identity reused with different input")
-                return self._replay(old), None
+                return self._existing(old, body), None
             stats = self._budget_usage(db)
             reservation = (len(body) + self.config.max_output_tokens + 256
                            if self.origin == CandidateOrigin.NATURAL else 0)
@@ -260,6 +258,11 @@ class DurableChatProvider:
             db.execute("INSERT INTO chat_requests(request_id,request_sha,request_json,status,reserved_tokens) VALUES(?,?,?,'pending',?)",
                        (request_id, request_hash, body, reservation))
         return None, headers
+
+    def _existing(self, row, body):
+        if row["request_sha"] != hashlib.sha256(body).hexdigest() or row["request_json"] != body:
+            raise ConflictError("Model request identity reused with different input")
+        return self._replay(row)
 
     def _replay(self, row):
         if row["status"] in ("pending", "unknown"):
@@ -355,22 +358,31 @@ class DurableChatProvider:
     def generate(self, request_id: str, messages: tuple[ChatMessage, ...], *, response_format=None) -> ChatResult:
         require_id(request_id, "request_id")
         body = self._payload(messages, response_format)
-        saved, headers = self._reserve(request_id, body)
-        if saved is not None:
-            return saved
-        try:
-            raw = self._dispatch(request_id, headers, body)
-            if type(raw) is not bytes or len(raw) > 4 * 1024 * 1024:
-                raise ValidationError("Invalid transport response")
-            bearer = headers.get("Authorization", "").removeprefix("Bearer ")
-            if bearer and bearer.encode() in raw:
-                raise ValidationError("Credential reflected by endpoint; response not persisted")
-        except Exception as exc:
-            # Do not persist provider exception text or HTTP bodies (may contain secrets).
-            with self._db() as db:
-                db.execute("UPDATE chat_requests SET status='unknown',error_code=? WHERE request_id=?",
-                           (type(exc).__name__, request_id))
-            raise OutcomeUnknown("Model dispatch did not produce a confirmed response; no automatic retry") from None
+        # Replay/unknown rejection must not wait for capacity or read credentials.
+        with self._db() as db:
+            old = db.execute("SELECT * FROM chat_requests WHERE request_id=?", (request_id,)).fetchone()
+            if old:
+                return self._existing(old, body)
+        limiter = getattr(self, "limiter", None)
+        # Waiting is not a dispatched intent. Interrupted admission consumes no
+        # call/token reservation. Recheck identity and budget atomically afterward.
+        with limiter.admit() if limiter else nullcontext(0.0) as queued:
+            saved, headers = self._reserve(request_id, body)
+            if saved is not None:
+                return saved
+            try:
+                raw = self._dispatch(request_id, headers, body, queued)
+                if type(raw) is not bytes or len(raw) > 4 * 1024 * 1024:
+                    raise ValidationError("Invalid transport response")
+                bearer = headers.get("Authorization", "").removeprefix("Bearer ")
+                if bearer and bearer.encode() in raw:
+                    raise ValidationError("Credential reflected by endpoint; response not persisted")
+            except Exception as exc:
+                # Never persist provider exception text/HTTP bodies (may contain secrets).
+                with self._db() as db:
+                    db.execute("UPDATE chat_requests SET status='unknown',error_code=? WHERE request_id=?",
+                               (type(exc).__name__, request_id))
+                raise OutcomeUnknown("Model dispatch did not produce a confirmed response; no automatic retry") from None
         request_hash = hashlib.sha256(body).hexdigest()
         actual_tokens = None
         completion_tokens = None
@@ -400,24 +412,23 @@ class DurableChatProvider:
             raise ModelResponseValidationError("Model response is incomplete or violates its transport format; attempt recorded")
         return result
 
-    def _dispatch(self, request_id, headers, body):
+    def _dispatch(self, request_id, headers, body, queued=0.0):
         limiter = getattr(self, "limiter", None)
-        with limiter.admit() if limiter else nullcontext(0.0) as queued:
-            started, timestamp, status = time.monotonic(), time.time(), None
-            try:
-                raw = self.transport(self.config.endpoint, headers, body, self.config.timeout_seconds)
-                status = 200 if self.origin == CandidateOrigin.NATURAL else None
-                return raw
-            except HTTPError as exc:
-                status = exc.code
-                if limiter:
-                    limiter.backoff(status, exc.headers.get("Retry-After") if exc.headers else None)
-                raise
-            finally:
-                # Side-channel telemetry is excluded from receipts and optimizer feedback.
-                with self._db() as db:
-                    db.execute("INSERT INTO chat_timings VALUES(?,?,?,?,?)",
-                               (request_id, timestamp, time.monotonic() - started, queued, status))
+        started, timestamp, status = time.monotonic(), time.time(), None
+        try:
+            raw = self.transport(self.config.endpoint, headers, body, self.config.timeout_seconds)
+            status = 200 if self.origin == CandidateOrigin.NATURAL else None
+            return raw
+        except HTTPError as exc:
+            status = exc.code
+            if limiter:
+                limiter.backoff(status, exc.headers.get("Retry-After") if exc.headers else None)
+            raise
+        finally:
+            # Side-channel telemetry is excluded from receipts and optimizer feedback.
+            with self._db() as db:
+                db.execute("INSERT INTO chat_timings VALUES(?,?,?,?,?)",
+                           (request_id, timestamp, time.monotonic() - started, queued, status))
 
     @staticmethod
     def _budget_usage(db):

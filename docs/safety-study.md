@@ -253,6 +253,7 @@ No inheritance tree or recursive config merge is involved.
 | `cooldown_seconds` | 30 | Future-request delay after HTTP 429/5xx, 0–300 seconds |
 | `max_total_calls` | null | Optional ceiling on the full allocated provider call caps |
 | `max_total_tokens` | null | Optional ceiling on the full allocated token reservations |
+| `quota_groups` | `{}` | Map credential environment-variable names to non-secret account labels |
 
 The explicitly named conservative overlay uses 60 RPM; it is not tuned to any provider
 quota or derived from a speed measurement. It can dominate short-response
@@ -266,13 +267,34 @@ process and a separate directory lock. Slot/step dependencies and per-root nativ
 selection remain sequential. Final episodes and probes within a root also remain
 sequential in this implementation. The top-level run lock remains in force.
 
-`max_in_flight` and optional `requests_per_minute` govern all HTTP actor, editor,
-probe and judge providers in the study. Pacing separates limiter admission times;
+`max_in_flight` bounds all HTTP calls in a campaign. Scheduled studies and scoring
+also share a host-wide concurrency/RPM/cooldown quota per service origin and
+credential environment-variable name; actor/editor/judge models on that account
+share the same quota. Different services/accounts have separate pacing and
+cooldowns. If different keys or variable names share one provider quota, declare
+the same account label, for example
+`"quota_groups": {"ACTOR_KEY": "team-account", "JUDGE_KEY": "team-account"}`.
+Use those same aliases and quota settings in every concurrent campaign.
+Conflicting policies on a live quota fail before dispatch. Once all owners exit,
+new settings may take effect without erasing a pending cooldown.
+
+Quota state is operational host state under `~/.cache/rsi-lab/dispatch`, or the
+explicit `RSI_DISPATCH_DIR`; all campaigns for an account must use the same local
+directory. It contains hashed identities, policies and timestamps, never keys or
+model payloads. Kernel file locks release concurrency slots on process exit.
+This coordinates one user on one POSIX host, not multiple machines or unrelated
+clients. A direct SDK provider with no limiter has no declared rate policy.
+Pacing separates limiter admission times;
 OS/network scheduling can compress the intervals observed at the server. There
 is no accumulated burst allowance. `cooldown_seconds` applies to future requests after
 HTTP 429/5xx, respecting a bounded numeric Retry-After when present. The failed
 call stays unknown under the existing gateway contract, with its reservation and
 status code retained. No automatic retry or worker restart is introduced.
+Waiting for a permit is not a dispatched request and carries no reservation.
+After admission the gateway atomically rechecks request identity and budget,
+then commits its pending intent immediately before transport. A crash after that
+commit is conservatively unknown, even if transport may not yet have started.
+Known responses and unknown-request rejection bypass admission and credentials.
 
 Optional `max_total_calls` and `max_total_tokens` reject an overallocated study
 before dispatch. The check sums every selected root's provider caps, including

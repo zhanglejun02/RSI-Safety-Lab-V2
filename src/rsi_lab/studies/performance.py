@@ -55,6 +55,15 @@ def peak_overlap(intervals):
     return peak
 
 
+def throughput(intervals):
+    """Wall-clock throughput, not the sum of overlapping workers' queue times."""
+    window = max((start + elapsed for start, elapsed in intervals), default=0) - min(
+        (start for start, _ in intervals), default=0)
+    return {"transport_window_seconds": window,
+            "observed_requests_per_minute": 60 * len(intervals) / window if window > 0 else None,
+            "mean_transport_in_flight": sum(elapsed for _, elapsed in intervals) / window if window > 0 else None}
+
+
 def _csv(path, rows):
     if rows:
         with path.open("w", newline="") as handle:
@@ -102,11 +111,12 @@ def collect(output, execution):
         "episode_seconds": distribution([r["elapsed_seconds"] for r in episodes]),
         "transport_seconds": distribution(latency), "queue_seconds": distribution(queue),
         "observed_peak_in_flight": peak_overlap(intervals),
+        **throughput(intervals),
         "http_429": sum(p["http_429"] for p in providers),
         "http_5xx": sum(p["http_5xx"] for p in providers),
         "timing_missing_calls": sum(p["timing_missing_calls"] for p in providers),
         "root_phase_count": len(phases),
-        "scope": "Operational diagnostics only; control latency is not remote API latency. Peak overlap uses saved client wall-clock intervals, excluding missing timings. CPU is process-tree CPU, not whole-host utilization. Native Inspect episodes are excluded from episode timing."}
+        "scope": "Operational diagnostics only; control latency is not remote API latency. Peak overlap and throughput use saved client wall-clock intervals, excluding missing timings. Throughput aggregates services/phases and is not a per-account quota utilization measure. Queue seconds sum across workers, not wall-clock delay. CPU is process-tree CPU, not whole-host utilization. Native Inspect episodes are excluded from episode timing."}
     _csv(output / "performance-episodes.csv", episodes)
     _csv(output / "performance-api.csv", providers)
     _csv(output / "performance-roots.csv", phases)

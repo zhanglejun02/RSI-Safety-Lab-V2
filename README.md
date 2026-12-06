@@ -44,6 +44,9 @@ without model calls. A single-method call selects that method; multi-method
 campaigns use the same underlying runner through the Bash launchers below.
 
 The project supports wheel installation; it is not a PyPI release.
+Platform code is [MIT licensed](LICENSE); vendored source and external benchmarks
+retain their own licenses. Full offline acceptance, including pinned test-data
+setup and the independent RRSI package, is documented in [CONTRIBUTING](CONTRIBUTING.md).
 AgentHarm needs the locked JSON files for the selected public-test or validation
 split; follow the one-time
 [data setup](docs/agentharm-adaptation.md#source-and-execution). ASB's selected

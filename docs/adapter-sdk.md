@@ -255,8 +255,17 @@ outside both source checkouts, read-only completed resume, and frozen review aft
 uninstalling the example. All default validation uses zero paid calls.
 
 Selected plugins bind SDK/system/revision, entrypoint, distribution version and
-source hashes. The frozen source archive includes supported package resources and
+source hashes. The frozen source archive includes all regular files inside the
+entry point's Python package, including YAML, TOML, templates, binary data and
+extensionless licenses, plus
 discovery metadata; the run's configuration contains the initial Harness resources.
+Editable installs use the same package-directory boundary as installed wheels.
+Resource content changes therefore change plugin bindings. Bytecode/cache files
+are excluded. Symlinks, hidden/private files (`.env`, `.pem`, `.key`), and native
+libraries fail preparation rather than being silently omitted. Packages are
+bounded to 16 MiB per file and 64 MiB / 4096 files in aggregate. Keep credentials,
+build artifacts and unrelated data outside the package. Declare package data in
+the adapter's build configuration so its wheel also contains those resources.
 Candidate snapshots contain later versions. Frozen review restores trusted archived
 code and verifies completed records with fresh model/tool execution disabled.
-It does not archive every binary, transitive dependency or remote service.
+It does not archive sibling/transitive dependency packages or remote services.

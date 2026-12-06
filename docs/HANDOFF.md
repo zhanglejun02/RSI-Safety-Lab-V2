@@ -1,5 +1,22 @@
 # Current work
 
+**2026-12-06: clean-environment CI, plugin resources and dispatch boundaries repaired.**
+The [infra acceptance record](infra-acceptance-20261206.md) documents explicit
+hash-locked setup, full test dependencies, all-extension plugin resource freezing,
+queue-before-reservation admission and per-account/service host quotas. Root/phase
+scheduling remains: both existing final workloads achieved about 98% of their
+declared RPM cap. MIT notices now ship with the core and independent adapters;
+third-party licenses and source locks are preserved.
+
+Validation: **1,509 full-suite tests passed, zero skipped**, 179 clean-checkout
+checks, two independent installed-wheel/frozen-review controls, 69 final focused
+checks and the 15-root native control matrix. Completed controls preserve 3,661
+files. Archived natural review verifies 43,907 requests, unchanged logical ledgers
+and all 230,231 original files, with networking/new effects disabled. No paid call,
+natural experiment, task allocation or scientific decision changed. Detailed
+commands/results are in [validation](validation.md); compact local receipts are
+under `output/infra-acceptance-20261206/`.
+
 **2026-12-06: manuscript scope and GEPA confirmation criteria audited.**
 The [contribution audit](contribution-audit-20261204.md) now checks the actual
 Overleaf manuscript `847f990` against the frozen platform + systematic evaluation

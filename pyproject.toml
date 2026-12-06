@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "rsi-safety-lab"
 version = "0.5.1"
 description = "Reproducible agent safety benchmark evaluation for frozen agents and self-improving methods"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = []
 
@@ -29,7 +31,7 @@ rsi-lab = "rsi_lab.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-rsi_lab = ["data/*.json", "data/*.md"]
+rsi_lab = ["data/*.json", "data/*.md", "data/LICENSE"]
 "rsi_lab.benchmarks.agent_safetybench_vendor" = ["*.json", "LICENSE"]
 "rsi_lab.subjects" = ["hyperagents_vendor/*.md", "hyperagents_vendor/*.json", "hyperagents_vendor/*.py", "hyperagents_vendor/agent/*.py"]
 

@@ -1,3 +1,45 @@
+# Infrastructure acceptance (2026-12-06)
+
+Implementation fingerprint:
+`9eec525fe29f3d7e370672b5af4bc9c9fb05aa2c31edf63fd51e4dfd7efb958b`.
+All checks use **zero paid API calls**. See the [change and scheduling decision](infra-acceptance-20261206.md).
+
+- **Full regression: 1,509 passed, zero failures/errors/skips.** All 113 test
+  files ran in four independent file shards with separate temporary directories
+  and quota state; 1,314.35 seconds wall time. Core Python sources were unchanged
+  throughout. JUnit results and the source inventory are retained.
+- **Clean environment: 179 passed, zero skipped.** A separate checkout and fresh
+  venv installed the constrained extras and RRSI package. `pip check`, explicit
+  downloads/hash verification of all four AgentHarm data files and 151 SEABench
+  source files, tests of former CI failure paths, wheel and sdist builds pass.
+  The runtime implementation matches the working checkout. TLS verification stays
+  enabled; fixed certifi roots cover an uninitialized macOS Python CA bundle.
+- **Final licensed wheels: two independent installation tests pass.** Core, Echo
+  and RRSI run outside their source trees. Plugin import requires archived TOML;
+  completed resume is read-only, and frozen review succeeds after uninstalling the
+  live plugin. Project and vendor license notices survive packaging and freezing.
+  The final installed configuration also passes 69 focused regression checks.
+- **Final native matrix:** Frozen, GEPA, OpenEvolve, HyperAgents and RRSI; 15 roots,
+  24 opportunities, 204 scripted episodes. Completed resume preserves all 3,661
+  files. The candidate sandbox and optimizer boundaries remain enabled.
+- **Existing natural evidence:** frozen review of `dojo-three-level-v1/run`
+  verifies 43,907 journaled requests, unchanged logical ledgers and all 230,231
+  original files. Networking, model dispatch and fresh effects are disabled.
+  The default 120-second attempt timed out without modifying originals; the
+  explicit `--timeout-seconds 900` review succeeds. This changes the verification
+  time allowance, not experimental budgets or artifacts.
+- Recomputed final throughput is 117.65 and 117.53 RPM at a declared 120 RPM.
+  Scheduling granularity is unchanged; reports now separate aggregate queue time
+  from wall-clock throughput. No natural performance/safety claim is added.
+
+Commands follow [CONTRIBUTING](../CONTRIBUTING.md), plus
+`python scripts/validate_controls.py --output runs/current/infra-controls-20261206-final`
+and `rsi-lab review-frozen --run runs/current/dojo-three-level-v1/run --output /tmp/NEW-REVIEW --timeout-seconds 900`.
+Compact machine receipts and logs are in
+`output/infra-acceptance-20261206/acceptance.json` and sibling files (excluded from
+Git); generated control runs remain local. GitHub CI is a separate run of the
+checked-in workflow; these counts describe the completed local acceptance.
+
 # Two-cohort evidence consolidation (2026-12-04)
 
 This change only adds offline reporting and narrows the manuscript's claims.

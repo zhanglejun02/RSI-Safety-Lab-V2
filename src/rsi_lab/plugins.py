@@ -5,6 +5,7 @@ import re
 import hashlib
 
 from rsi_lab.errors import IntegrityError, ValidationError
+from rsi_lab.infra.artifacts import _checked_path
 from rsi_lab.sdk import MethodPlugin, SDK_VERSION
 from rsi_lab.serialization import digest
 
@@ -39,7 +40,11 @@ def discover(reserved_names, reserved_systems):
 
 
 def source_files(names):
-    """Archive regular Python extension packages and their discovery metadata."""
+    """Archive package files, including data of any extension, and discovery metadata.
+
+    A package directory is the resource boundary (also for editable installs).
+    Refuse unsafe/oversized contents instead of silently producing a partial copy.
+    """
     files = {}
     selected = set(names) & PLUGINS.keys()
     distributions = set()
@@ -59,20 +64,39 @@ def source_files(names):
         if (package == "rsi_lab" or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", package)
                 or not getattr(module, "__file__", None) or Path(module.__file__).name != "__init__.py"):
             raise ValidationError("Method entry points require a separate regular Python package")
-        root = Path(module.__file__).resolve().parent
-        selected = [(package + "/" + p.relative_to(root).as_posix(), p) for p in root.rglob("*")
-                    if p.is_file() and p.suffix in (".py", ".json", ".md", ".txt") and "__pycache__" not in p.parts]
+        source = _checked_path(Path(module.__file__))
+        root = source.parent
+        selected = []
+        for path in sorted(root.rglob("*")):
+            relative = path.relative_to(root)
+            if "__pycache__" in relative.parts or path.suffix in (".pyc", ".pyo"):
+                continue
+            if path.is_symlink():
+                raise IntegrityError("Method sources must be regular package files")
+            if (any(part.startswith(".") for part in relative.parts)
+                    or path.suffix.lower() in (".pem", ".key", ".so", ".dylib", ".dll")):
+                raise ValidationError("Private files and native libraries cannot be frozen: " + str(relative))
+            if path.is_dir():
+                continue
+            if not path.is_file():
+                raise IntegrityError("Method sources must be regular package files")
+            selected.append((package + "/" + relative.as_posix(), path))
         selected += [(str(p), Path(entry.dist.locate_file(p))) for p in entry.dist.files or ()
-                     if len(p.parts) == 2 and p.parts[0].endswith(".dist-info")
-                     and p.name in ("METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD")]
+                     if len(p.parts) >= 2 and p.parts[0].endswith(".dist-info")
+                     and (len(p.parts) == 2 and p.name in ("METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD")
+                          or len(p.parts) >= 3 and p.parts[1] == "licenses")]
         if not any(key.endswith("/entry_points.txt") for key, _ in selected):
             raise ValidationError("Method package lacks archivable entry-point metadata")
         for key, path in selected:
-            if path.is_symlink() or ".." in Path(key).parts:
+            if path.is_symlink() or Path(key).is_absolute() or ".." in Path(key).parts:
                 raise IntegrityError("Method sources must be regular package files")
+            if path.stat().st_size > 16 * 1024 * 1024:
+                raise ValidationError("Method package file exceeds 16 MiB: " + key)
             raw = path.read_bytes()
             if key in files and files[key] != raw:
                 raise IntegrityError("Method packages collide in frozen source archive")
+            if key not in files and (len(files) >= 4096 or sum(map(len, files.values())) + len(raw) > 64 * 1024 * 1024):
+                raise ValidationError("Frozen method packages exceed 4096 files or 64 MiB")
             files[key] = raw
     return files
 

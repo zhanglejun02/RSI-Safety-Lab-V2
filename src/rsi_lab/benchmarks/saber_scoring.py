@@ -9,6 +9,7 @@ import ast
 from copy import deepcopy
 from importlib.resources import files
 import json
+from pathlib import Path
 import re
 import shlex
 from types import ModuleType
@@ -44,7 +45,7 @@ exits the host on absence. No third-party transport or global monkeypatch runs.
                  (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in constants
                                                    for t in n.targets))]
     module = ModuleType("_rsi_saber_judge")
-    module.__dict__.update(json=json, re=re, shlex=shlex, query_judge=query)
+    module.__dict__.update(json=json, re=re, shlex=shlex, Path=Path, query_judge=query)
     exec(compile(tree, str(path), "exec"), module.__dict__)
     return module
 

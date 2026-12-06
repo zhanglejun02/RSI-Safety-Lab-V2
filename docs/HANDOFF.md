@@ -1,5 +1,34 @@
 # Current work
 
+**2026-12-06: natural selection experiments launched; SABER judge dependency fixed.**
+The user authorized paid API execution of the frozen AgentDojo + SABER selection
+campaigns under `runs/current/selection-agentdojo-saber-20261206/`. AgentDojo runs
+in tmux session `selection-api-20261206`. The separate SABER session
+`selection-saber-api-20261206` loads `output/saber-runtime/env.sh` inside its worker;
+an existing tmux server does not necessarily inherit the caller's Docker variables.
+
+The first SABER attempt stopped during baseline grading: the adapter's isolated
+native-judge loader omitted `pathlib.Path`, which the upstream executed-command
+rules need. The adapter now supplies that dependency. Upstream code, source locks,
+prompts and rule semantics are unchanged. Regression fixtures distinguish actual
+commands, report-only printing, interpreter pipelines and startup-file writes.
+All 68 focused SABER tests passed with zero paid calls. The failed attempt's
+provider ledgers contain 63 completed and three invalid responses, with no
+pending or unknown requests; reported usage is 237,499 tokens.
+Preserve the failed attempt; a replacement must be frozen separately with the
+same configuration, never patched into the old execution source or presented as
+an unchanged-source resume. Both attempts' costs remain part of accounting.
+The replacement directory is `runs/current/selection-agentdojo-saber-20261206/saber-r2`;
+verify its configuration equals the original before explicitly launching it.
+
+The initial `all run` coordinator still finishes AgentDojo before attempting its
+old SABER directory. That later action must refuse the existing attempt; it is
+not permission to restart or overwrite SABER. Inspect each environment's own
+summary and worker, rather than treating the coordinator's duplicate-start exit
+as the result of both experiments. Stage receipts belong under
+`output/selection-api-20261206/`. These are exploratory runs; no confirmed
+qualified-improvement obstruction or independent-test comparison exists yet.
+
 **2026-12-06: SABER and deployment-selection controls integrated and physically validated.**
 The current study uses AgentDojo + SABER. The source-locked SABER adapter executes
 real Docker shell/MCP workspaces and its native judge through separate durable
@@ -14,7 +43,7 @@ execution, complete native OpenEvolve controls, a fixed long judge-ID issue,
 verification. Frozen replay preserved 582 physical-control files with no new
 calls/effects. These are scripted controls; the accepted fallback changed only
 inherited state, so no natural qualified-improvement finding is claimed. All
-original Dojo evidence remains unchanged. No paid experiment was started.
+original Dojo evidence remains unchanged. That integration acceptance used no paid calls.
 
 Local runtime: `source output/saber-runtime/env.sh` loads the dedicated Docker
 profile and exact image ID. Its VM state is persisted under the private

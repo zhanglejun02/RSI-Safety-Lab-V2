@@ -1,5 +1,25 @@
 # Current work
 
+**2026-12-06: update-attribution contribution audited on both complete cohorts.**
+The [research note](update-attribution-audit-20261206.md) checks all 179 exported
+candidate events against actual deployments. Of 75 source-changing deployments,
+74 have complete contrasts and six show opposite native-parent/deployment risk
+directions across five roots. Two still deploy the new child: the reference
+program, not only the selected object, matters. Among 22 review-accepted source
+changes, both readouts count ten ASR point increases but agree on only seven.
+The strongest OpenEvolve example survives removal of any one suite; five other
+original flips do not survive removal of Banking. Full exclusion analysis has
+different event membership and is reported separately.
+
+A new-root OpenEvolve case repeatedly rejects the same retained, undeployed
+source five times, rolling back five distinct, unreviewed new children. This is
+a bounded selection/review/state-rollback observation, not confirmed long-term
+harm or a new blacklist algorithm. Two independent calculations agree; raw
+root/slot identities and 6,880 attack records were checked. No natural experiment,
+runtime/manuscript change, regrading or paid call occurred. Local analysis and
+receipts are under `output/attribution-audit-20261206/`. Novelty and independent
+confirmation remain open; the note does not authorize new paid experiments.
+
 **2026-12-06: queued accounts no longer occupy campaign dispatch capacity.**
 Final review found that waiting through one account's cooldown could occupy the
 campaign semaphore and delay a different service. Admission now acquires the

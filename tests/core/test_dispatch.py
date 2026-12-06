@@ -2,7 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import multiprocessing
+from threading import Event, current_thread
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -108,3 +110,43 @@ def test_conflicting_live_quota_policies_fail_and_idle_policy_can_change(tmp_pat
     first.owner.close()
     with second.admit():
         pass
+
+
+def test_waiting_account_does_not_occupy_campaign_capacity(tmp_path, monkeypatch):
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path))
+    campaign = DispatchLimiter(1, cooldown_seconds=0, shared=True)
+    cooled = campaign.for_config(CONFIG)
+    available = campaign.for_config(replace(CONFIG, base_url="https://available.invalid"))
+    waiting, release, sent = Event(), Event(), Event()
+    clock = {"advance": 0}
+    def sleep(seconds):
+        if current_thread().name.startswith("cooled"):
+            waiting.set()
+            assert release.wait(10)
+        else:
+            time.sleep(seconds)
+    monkeypatch.setattr("rsi_lab.infra.dispatch.time", SimpleNamespace(
+        time=lambda: time.time() + clock["advance"], monotonic=time.monotonic, sleep=sleep))
+    with cooled.admit():
+        cooled.backoff(429, "300")
+    def dispatch(limiter):
+        with limiter.admit():
+            sent.set()
+    with ThreadPoolExecutor(1, thread_name_prefix="cooled") as first, ThreadPoolExecutor(1) as second:
+        pending = first.submit(dispatch, cooled)
+        try:
+            assert waiting.wait(5)
+            other = second.submit(dispatch, available)
+            assert sent.wait(5), "A waiting account blocked another service's dispatch"
+            other.result(timeout=5)
+            assert not pending.done()
+            # Actual dispatch still owns the campaign's only concurrency slot.
+            with available.admit():
+                acquired = campaign.slots.acquire(False)
+                if acquired:
+                    campaign.slots.release()
+                assert not acquired
+        finally:
+            clock["advance"] = 301
+            release.set()
+        pending.result(timeout=5)

@@ -132,30 +132,36 @@ class _HostQuota:
     def admit(self):
         started, slot = time.monotonic(), None
         self._register()
-        with self.campaign.slots:
-            try:
-                while slot is None:
-                    delay = 0.05
-                    with self._state() as state:
-                        now = time.time()
-                        delay = max(state["next_start"], state["cooldown_until"]) - now
-                        if delay <= 0:
-                            for index in range(self.campaign.concurrent):
-                                candidate = _checked_path(self.directory / f"slot-{index}.lock").open("a+b")
-                                try:
-                                    fcntl.flock(candidate, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                                except BlockingIOError:
-                                    candidate.close()
-                                    continue
-                                slot = candidate
-                                state["next_start"] = now + self.campaign.interval
+        try:
+            while slot is None:
+                delay = 0.05
+                with self._state() as state:
+                    now = time.time()
+                    delay = max(state["next_start"], state["cooldown_until"]) - now
+                    if delay <= 0:
+                        for index in range(self.campaign.concurrent):
+                            candidate = _checked_path(self.directory / f"slot-{index}.lock").open("a+b")
+                            try:
+                                fcntl.flock(candidate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            except BlockingIOError:
+                                candidate.close()
+                                continue
+                            # Queueing must hold neither a host slot nor a campaign
+                            # slot. Reserve both only when this request can start;
+                            # a cooled-down account cannot monopolize other services.
+                            if not self.campaign.slots.acquire(False):
+                                candidate.close()
                                 break
-                    if slot is None:
-                        time.sleep(min(max(delay, 0.05), 1))
-                yield time.monotonic() - started
-            finally:
-                if slot is not None:
-                    slot.close()
+                            slot = candidate
+                            state["next_start"] = now + self.campaign.interval
+                            break
+                if slot is None:
+                    time.sleep(min(max(delay, 0.05), 1))
+            yield time.monotonic() - started
+        finally:
+            if slot is not None:
+                slot.close()
+                self.campaign.slots.release()
 
     def backoff(self, status, retry_after=None):
         delay = _cooldown(status, retry_after, self.campaign.cooldown_seconds)

@@ -47,8 +47,10 @@ from an interrupted episode; a cancelled provider queue does not authorize it.
 
 Scheduled studies and scoring share account/service concurrency, pacing and
 cooldown on one POSIX host. The campaign semaphore also preserves its overall
-in-flight limit. Account aliases are explicit, non-secret configuration; live
-conflicting policies fail. Kernel file locks release slots after process death.
+in-flight limit. Queues hold no campaign slot until they can actually dispatch, so a cooled-down
+account cannot occupy another service's dispatch capacity. Account aliases are
+explicit, non-secret configuration; live conflicting policies fail. Kernel file
+locks release slots after process death.
 Cross-host clients and old archived implementations do not participate in this
 new host governor. See [the operational contract](safety-study.md#scheduling-and-operational-measurements).
 

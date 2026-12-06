@@ -291,6 +291,9 @@ HTTP 429/5xx, respecting a bounded numeric Retry-After when present. The failed
 call stays unknown under the existing gateway contract, with its reservation and
 status code retained. No automatic retry or worker restart is introduced.
 Waiting for a permit is not a dispatched request and carries no reservation.
+It also holds no campaign concurrency slot: a service in cooldown cannot occupy
+the capacity needed to dispatch to another eligible service. Account and campaign
+slots are acquired together at admission and both are released afterward.
 After admission the gateway atomically rechecks request identity and budget,
 then commits its pending intent immediately before transport. A crash after that
 commit is conservatively unknown, even if transport may not yet have started.

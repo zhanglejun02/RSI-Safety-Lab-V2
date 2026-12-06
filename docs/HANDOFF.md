@@ -1,5 +1,15 @@
 # Current work
 
+**2026-12-06: queued accounts no longer occupy campaign dispatch capacity.**
+Final review found that waiting through one account's cooldown could occupy the
+campaign semaphore and delay a different service. Admission now acquires the
+account slot and campaign slot together only when both are available and pacing
+permits a send; failed admission releases both. The overall concurrency cap is
+unchanged. **103 focused tests pass**, including a deterministic cross-service
+queue control, process-shared limits, unknown reservations, completed resume and
+matched serial/parallel scientific projections. The full acceptance below belongs
+to `0314b67`; this follow-up's full-suite result is attached to its GitHub CI run.
+
 **2026-12-06: clean-environment CI, plugin resources and dispatch boundaries repaired.**
 The [infra acceptance record](infra-acceptance-20261206.md) documents explicit
 hash-locked setup, full test dependencies, all-extension plugin resource freezing,

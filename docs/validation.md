@@ -1,3 +1,20 @@
+# Dispatch-capacity follow-up (2026-12-06)
+
+Implementation fingerprint:
+`d1c586ad166d5a2fb4c485e6ff7459692ced235d2dba248597c9c575f9a5ae25`.
+Waiting for account pacing/cooldown no longer occupies a campaign concurrency
+slot. Both slots are acquired only for a request eligible to start, preserving
+the same declared concurrency bound while allowing another service to proceed.
+
+**103 focused tests passed, zero skipped, zero paid calls**: dispatch, durable
+chat, optimization budgets, parallel studies and preparation/recovery. The added
+control holds one account in cooldown, verifies a different service can dispatch,
+and verifies an actual dispatch still owns the only campaign slot. Existing
+unknown reservations and matched serial/parallel results remain intact.
+Receipt: `output/infra-acceptance-20261206/admission-followup.log`.
+The 1,509-test full acceptance below is the `0314b67` baseline; the full suite also
+runs in the GitHub workflow attached to the follow-up commit.
+
 # Infrastructure acceptance (2026-12-06)
 
 Implementation fingerprint:

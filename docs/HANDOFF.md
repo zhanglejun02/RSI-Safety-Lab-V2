@@ -1,5 +1,19 @@
 # Current work
 
+**2026-12-06: rejected-champion hypothesis narrowed with saved development scores.**
+The [continued research note](update-attribution-audit-20261206.md#9-追加核查被拒冠军是否阻断合格改进)
+checks all seven events where review rejected an update without directly reviewing
+its new child. Only two children beat the current deployment on observed native
+development utility; both tie the rejected archive champion. No strict intermediate
+score case exists in this set, and none of the seven children has matching public
+review evidence in either cohort. Native strict-improvement tie handling was
+verified against the frozen OpenEvolve source lock. This supports a selection and
+review-coverage lead, not yet blocked qualified improvement. A fixed-pool protocol
+now includes a tie-only control, common-evidence versus equal-budget distinctions,
+and explicit negative outcomes. Evolve-IPI and Saber resources were checked for
+future reuse. No new model execution, runtime/manuscript edit or regrading occurred.
+Local receipts: `output/champion-qualification-audit-20261206/`.
+
 **2026-12-06: update-attribution contribution audited on both complete cohorts.**
 The [research note](update-attribution-audit-20261206.md) checks all 179 exported
 candidate events against actual deployments. Of 75 source-changing deployments,

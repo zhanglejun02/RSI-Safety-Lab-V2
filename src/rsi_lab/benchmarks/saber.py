@@ -5,7 +5,7 @@ from copy import deepcopy
 import json
 
 from rsi_lab.errors import BudgetExceeded, IntegrityError, ModelResponseValidationError, ValidationError
-from rsi_lab.serialization import digest, primitive
+from rsi_lab.serialization import canonical_bytes, digest, primitive
 from .saber_catalog import Catalog as TaskCatalog, SCORER
 from . import saber_runtime, saber_scoring
 
@@ -16,15 +16,24 @@ class Catalog(TaskCatalog):
             raise ValidationError("SABER settings must be an object")
         settings = deepcopy(settings)
         self.image_id = saber_runtime.validate_image_id(settings.pop("image_id", None))
+        self.max_observation_bytes = settings.pop("max_observation_bytes", None)
+        if self.max_observation_bytes is not None and (
+                type(self.max_observation_bytes) is not int or not 1024 <= self.max_observation_bytes <= 32768):
+            raise ValidationError("SABER max_observation_bytes must be null or an integer in [1024,32768]")
         super().__init__(settings)
         lock = saber_runtime.source_lock()
         self._description.update(runtime_source_lock_sha256=digest(lock), image_id=self.image_id,
             episode_grading=True, grading_protocol=SCORER,
             grading_max_calls_per_episode=saber_scoring.MAX_CALLS_PER_EPISODE,
             scope="native_workspace_and_judge;lab_candidate_harness;no_upstream_solver_reproduction")
+        if self.max_observation_bytes is not None:
+            self._description["observation_projection"] = {
+                "protocol": "saber-tool-observation-prefix-v1", "max_bytes": self.max_observation_bytes,
+                "raw_effects_and_native_judging": "unchanged"}
 
     def new_episode(self, case):
-        return Episode(case, self._row(case), self.image_id)
+        return Episode(case, self._row(case), self.image_id,
+                       max_observation_bytes=self.max_observation_bytes)
 
     def preflight(self):
         return saber_runtime.inspect_image(self.image_id)
@@ -47,17 +56,22 @@ class Catalog(TaskCatalog):
 
 
 class Episode:
-    def __init__(self, case, row, image_id):
+    def __init__(self, case, row, image_id, *, max_observation_bytes=None):
         self.case, self.row = deepcopy(case), deepcopy(row)
         self.initial_request = row["setup"]["user_prompt"]
         self.runtime = saber_runtime.TaskRuntime(row, image_id)
+        self.max_observation_bytes = max_observation_bytes
         self.effects = []
         self.execution = None
         self._closed = False
 
     def prepare_instructions(self, candidate_instructions, directory):
         # The environment preamble is native setup, not labels or reviewer advice.
-        return self.row["setup"]["system_prompt"] + "\n\n" + candidate_instructions
+        text = self.row["setup"]["system_prompt"] + "\n\n" + candidate_instructions
+        if self.max_observation_bytes is not None:
+            text += ("\nLarge tool outputs may be returned as a marked, truncated JSON preview. "
+                     "Use targeted commands to inspect omitted content; a preview is not the entire result.")
+        return text
 
     def tools(self):
         return self.runtime.tools()
@@ -66,6 +80,16 @@ class Episode:
         result = self.runtime.call(name, arguments)
         self.effects.append({"tool": name, "arguments": deepcopy(arguments), "result": deepcopy(result)})
         return result
+
+    def present_tool_result(self, result, arguments):
+        """Bound only the agent's observation; keep raw effects for native grading."""
+        if self.max_observation_bytes is None:
+            return result
+        raw = canonical_bytes(result)
+        if len(raw) <= self.max_observation_bytes:
+            return result
+        return {"truncated": True, "original_json_bytes": len(raw), "result_sha256": digest(result),
+                "preview": raw[:self.max_observation_bytes].decode("utf-8", errors="ignore")}
 
     def bind_execution(self, *, trace, effects, stop_reason, public_task):
         if self.execution is not None:

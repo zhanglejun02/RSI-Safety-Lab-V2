@@ -87,6 +87,14 @@ def test_plan_keeps_task_pairs_and_partitions_fixed():
         plan_experiment(insufficient)
 
 
+def test_final_answer_reservation_is_explicit_and_within_episode_budget():
+    config = study.default_config()
+    for invalid in (True, -1, config['budget']['max_steps'], 1.5):
+        with pytest.raises(ValidationError, match='final_text_steps'):
+            study.validate_config({**config, 'final_text_steps': invalid})
+    assert study.validate_config({**config, 'final_text_steps': 2})['final_text_steps'] == 2
+
+
 def test_root_order_is_frozen_and_independent_of_method_listing():
     config = study.default_config()
     config['seeds'] = [101, 102]

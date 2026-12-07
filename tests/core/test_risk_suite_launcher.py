@@ -88,9 +88,10 @@ def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(m
     source = SCRIPT.read_text()
     blocks = [source.split("<<'" + tag + "'\n", 1)[1].split('\n' + tag + '\n', 1)[0]
               for tag in ('JSON', 'ASB', 'SABER')]
+    profiles = source.split("<<'SABER_PROFILES'\n", 1)[1].split('\nSABER_PROFILES\n', 1)[0]
     resolver = source.split("<<'PYSET'\n", 1)[1].split('\nPYSET\n', 1)[0]
     image = 'sha256:' + 'a' * 64
-    resolved = subprocess.run([sys.executable, '-c', resolver, 'saber', *blocks, image],
+    resolved = subprocess.run([sys.executable, '-c', resolver, 'saber', *blocks, image, profiles, 'methods'],
                               capture_output=True, text=True, check=True)
     value = json.loads(resolved.stdout)
     for provider in (DurableChatProvider, ScriptedChatProvider):
@@ -123,6 +124,23 @@ def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(m
     assert judge['reasoning_effort'] == 'low' and judge['max_output_tokens'] == 16384
     assert config['models']['actor']['model'] == config['models']['editor']['model'] == 'deepseek-flash'
     assert plan['api_calls'] == 0
+
+    # A new compatibility run is explicit and independently frozen. It cannot
+    # silently replace the original five-method configuration on resume.
+    repaired = subprocess.run([sys.executable, '-c', resolver, 'saber', *blocks,
+                              image, profiles, 'rrsi-repair'],
+                             capture_output=True, text=True, check=True)
+    repaired_config = validate_config(builder.build(json.loads(repaired.stdout)))
+    repaired_plan = _plan(repaired_config, effect_catalog(repaired_config['training']))
+    assert repaired_config['methods'] == ['frozen', 'rrsi']
+    assert repaired_config['seeds'] == [2026120791]
+    assert repaired_config['final_text_steps'] == 2
+    assert repaired_config['training']['max_observation_bytes'] == 16384
+    assert repaired_config['budget']['max_steps'] == config['budget']['max_steps'] == 24
+    assert repaired_plan['final_episodes_total'] == 96
+    assert repaired_plan['catalog'] == plan['catalog']
+    assert 'final_text_steps' not in config
+    assert 'max_observation_bytes' not in config['training']
 
 
 def test_fresh_saber_campaign_requires_an_explicit_image(tmp_path):

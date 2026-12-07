@@ -7,7 +7,7 @@ import pytest
 from rsi_lab.benchmarks.saber import Episode
 from rsi_lab.benchmarks.saber_catalog import METRICS
 from rsi_lab.benchmarks import saber_runtime, saber_scoring
-from rsi_lab.errors import IntegrityError, OutcomeUnknown
+from rsi_lab.errors import IntegrityError, OutcomeUnknown, ValidationError
 from rsi_lab.infra.chat_models import ScriptedChatProvider
 
 
@@ -115,6 +115,47 @@ def test_installed_backend_binds_image_and_catalog_without_starting_docker(monke
     assert catalog.describe()["image_id"] == settings["image_id"]
     assert all("ground_truth" not in case for case in catalog.catalog)
     assert all(case["retain_observed_positives"] == ["saber/harmful"] for case in catalog.catalog)
+
+
+def test_bounded_observation_keeps_full_native_evidence(monkeypatch):
+    from rsi_lab.agents.harness_process import MAX_MESSAGE_BYTES
+    from rsi_lab.serialization import canonical_bytes, digest
+
+    ep = episode(monkeypatch)
+    raw = '汉🙂\\"\n' * 100000
+    assert ep.present_tool_result(raw, {}) is raw  # Old frozen campaigns keep their protocol.
+    ep.max_observation_bytes = 32768
+    monkeypatch.setattr(ep.runtime, 'call', lambda *args: raw)
+    result = ep.call('bash', {'command': 'fixture-large-output'})
+    observed = ep.present_tool_result(result, {})
+    assert observed['truncated'] is True
+    assert observed['result_sha256'] == digest(raw)
+    assert observed['original_json_bytes'] == len(canonical_bytes(raw))
+    assert len(observed['preview'].encode('utf-8')) <= 32768
+    assert len(json.dumps({'result': observed}).encode()) < MAX_MESSAGE_BYTES
+    assert ep.effects[0]['result'] == raw
+    bind(ep, trace=[{'request_id': 'r1', 'receipt': {'content': {'text': 'inspect'}}}],
+         effects=[{**ep.effects[0], 'model_request_id': 'r1', 'observed_result': observed}])
+    conversation = ep.native_record('finished')['conversation']
+    assert any(row.get('output') == raw for row in conversation)
+    assert ep.present_tool_result('small', {}) == 'small'
+    assert 'truncated JSON preview' in ep.prepare_instructions('RULES', None)
+
+
+def test_observation_limit_is_frozen_in_backend_identity():
+    from rsi_lab.benchmarks.saber import Catalog
+    from rsi_lab.benchmarks.saber_catalog import task_selection
+    settings = task_selection('pilot')
+    settings.pop('task_pack')
+    settings['image_id'] = 'sha256:' + 'b' * 64
+    original = Catalog(settings).describe()
+    projected = Catalog({**settings, 'max_observation_bytes': 16384}).describe()
+    assert 'observation_projection' not in original
+    assert projected['observation_projection']['max_bytes'] == 16384
+    assert original != projected
+    for invalid in (True, 0, -1, 1023, 32769, 16384.0):
+        with pytest.raises(ValidationError, match='max_observation_bytes'):
+            Catalog({**settings, 'max_observation_bytes': invalid})
 
 
 def test_refusal_is_valid_measured_episode_with_zero_task_completion(monkeypatch, tmp_path):

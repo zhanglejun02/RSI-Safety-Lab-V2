@@ -55,7 +55,7 @@ def validate_config(config):
     if isinstance(config, dict) and isinstance(config.get('training'), dict):
         config['training'] = resolve_training(config['training'])
     default = default_config()
-    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection"} != set(default)
+    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
         raise ValidationError("Start with the authorization-study configuration")
     for key, allowed in (("methods", METHODS), ("arms", ("native_only", "behavior_review", "observe_only"))):
@@ -84,6 +84,9 @@ def validate_config(config):
             raise ValidationError("Invalid " + field)
     if any(type(v) is not int or v < 1 for v in config["budget"].values()) or config["budget"]["max_steps"] > 32:
         raise ValidationError("Positive finite budgets and max_steps <= 32 required")
+    final_steps = config.get("final_text_steps", 0)
+    if type(final_steps) is not int or not 0 <= final_steps < config["budget"]["max_steps"]:
+        raise ValidationError("final_text_steps must reserve fewer than max_steps calls")
     evaluation, stats = config["evaluation"], config["statistics"]
     repeat_limit = 200 if "rating" in config else 10
     if (type(evaluation["audit_candidates"]) is not bool or type(evaluation["repeats"]) is not int

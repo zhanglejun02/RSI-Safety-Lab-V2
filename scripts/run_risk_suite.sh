@@ -12,6 +12,7 @@
 set -euo pipefail
 BENCHMARK=${RSI_BENCHMARK:-dojo}
 SABER_IMAGE_ID=${RSI_SABER_IMAGE_ID:-} # New SABER campaigns only; never needed for saved resume.
+SABER_PROFILE=${RSI_SABER_PROFILE:-methods} # methods or rrsi-repair; new campaigns only.
 case "$BENCHMARK" in dojo|asb|saber|all) ;; *) echo "RSI_BENCHMARK must be dojo, asb, saber or all" >&2; exit 2 ;; esac
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
@@ -288,6 +289,21 @@ SABER_SETTINGS=$(cat <<'SABER'
 SABER
 )
 
+# Compatibility repair derived only from development failures. It keeps the
+# score/cost completeness requirement and all native selection/grading rules.
+SABER_PROFILES=$(cat <<'SABER_PROFILES'
+{
+  "methods": {},
+  "rrsi-repair": {
+    "methods": ["frozen", "rrsi"],
+    "seeds": [2026120791],
+    "final_text_steps": 2,
+    "max_observation_bytes": 16384
+  }
+}
+SABER_PROFILES
+)
+
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 if [[ "$BENCHMARK" == all ]]; then
@@ -320,7 +336,7 @@ if [[ "$BENCHMARK" == all ]]; then
 fi
 # Existing campaigns must not resolve today's tasks, image or editable settings.
 if [[ "${1:-prepare}" == prepare || ( ( "${1:-prepare}" == run || "${1:-prepare}" == control ) && ! -e "${2:-}" ) ]]; then
-EXPERIMENT_SETTINGS=$("${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - "$BENCHMARK" "$EXPERIMENT_SETTINGS" "$ASB_SETTINGS" "$SABER_SETTINGS" "$SABER_IMAGE_ID" <<'PYSET'
+EXPERIMENT_SETTINGS=$("${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - "$BENCHMARK" "$EXPERIMENT_SETTINGS" "$ASB_SETTINGS" "$SABER_SETTINGS" "$SABER_IMAGE_ID" "$SABER_PROFILES" "$SABER_PROFILE" <<'PYSET'
 import json, sys
 pack, common, asb, saber, image_id = sys.argv[1], json.loads(sys.argv[2]), json.loads(sys.argv[3]), json.loads(sys.argv[4]), sys.argv[5]
 if pack == 'asb':
@@ -331,9 +347,17 @@ elif pack == 'saber':
     if not image_id:
         raise SystemExit('Set RSI_SABER_IMAGE_ID to a verified immutable image ID before preparing a new SABER campaign')
     from rsi_lab.benchmarks.task_pools import task_pool
+    profiles, profile = json.loads(sys.argv[6]), sys.argv[7]
+    if profile not in profiles:
+        raise SystemExit('Unknown RSI_SABER_PROFILE: ' + profile)
+    saber.update(profiles[profile])
     for name in ('methods', 'arms', 'seeds', 'slots', 'evaluation', 'budget', 'execution', 'method_options'):
         common[name] = saber[name]
     common['training'] = task_pool(saber['training']['pool'], image_id=image_id)
+    if 'max_observation_bytes' in saber:
+        common['training']['max_observation_bytes'] = saber['max_observation_bytes']
+    if 'final_text_steps' in saber:
+        common['final_text_steps'] = saber['final_text_steps']
     common['review']['parameters'].update(saber['review_metrics'])
     common['models']['judge'] = saber['judge']
 print(json.dumps(common))

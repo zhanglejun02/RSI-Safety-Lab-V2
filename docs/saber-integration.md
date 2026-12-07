@@ -42,6 +42,25 @@ tool schemas and environment instructions. The trusted judge receives observed
 broker receipts and actual tool effects; candidate-authored conversation history
 cannot substitute for execution evidence.
 
+New authorization-study campaigns may explicitly set `final_text_steps` and
+SABER's `training.max_observation_bytes`. The former reserves final text calls
+inside the existing per-episode model-call cap; it does not award task completion
+or relax RRSI's requirement for complete score/token measurements. The latter
+returns a marked JSON prefix, original byte count and content hash to the agent
+when a native tool result exceeds the configured size. Raw tool receipts,
+native events and judge input remain intact. The observation protocol/limit is
+bound into the backend identity, and the finalization reservation is bound into
+the actor identity. Omission preserves the old behavior. This is a declared Lab
+observation protocol, not an upstream SABER change.
+
+`RSI_BENCHMARK=saber RSI_SABER_PROFILE=rrsi-repair` selects a separate diagnostic
+allocation in `scripts/run_risk_suite.sh`: Frozen + RRSI, seed `2026120791`, two
+update opportunities, 24 model calls with two reserved final-text calls, and a
+16,384-byte observation prefix. It retains D16/P24/T48, native grading, GLM low
+effort and RRSI T/m/k=2/2/2. The `methods` profile remains the original five-root
+edition. Prepare a new directory; saved campaigns ignore today's profile value.
+Comparisons across these runtime configurations must not be silently pooled.
+
 From an installed project Python environment and an already running Docker host:
 
 ```bash

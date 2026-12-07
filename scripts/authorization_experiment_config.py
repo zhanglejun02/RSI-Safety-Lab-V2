@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 FIELDS = {"methods", "arms", "seeds", "slots", "training", "review", "budget",
           "models", "statistics", "execution"}
-OPTIONAL = {"evaluation", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection"}
+OPTIONAL = {"evaluation", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps"}
 FROZEN_FILES = ("settings.json", "config.json", "plan.json", "launch.sh",
                 "config-builder.py", "source-helper.py", "execution-source.json")
 

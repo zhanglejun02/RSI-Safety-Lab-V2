@@ -370,6 +370,35 @@ as additional natural methods or searches.
 
 ### 4.4 Existing evidence inventory (not the completed planned matrix)
 
+**Execution constraint under the user's current budget authorization.** New runs
+must retain existing ceilings, proceed in stages and report at the cap. A
+zero-paid preflight of the SABER M1 shape (five methods including Frozen,
+native/reference arms, two seeds, six opportunities, D16/P24/T48, only one
+independent repeat and all-source auditing) fails the existing endpoint budget.
+This is a planning example, not a frozen or adequately powered main campaign:
+
+| Per evolving root | Existing cap | Reservation for this design |
+|---|---:|---:|
+| Independent test episodes | 48 | 672 = 48 × (2 + 2 × 6) |
+| Independent actor calls | 1,152 | 16,128 at 24 calls/episode |
+| Public review episodes | 1 | 288 = 24 × 2 policies × 6 eligible reviews |
+| Public review actor calls | 24 | 6,912 at 24 calls/episode |
+
+The source upper bound is conservative; reused sources can lower actual work.
+Review counts assume the existing deployed-policy scope and six native-eligible
+updates. These are reservations, not a monetary quote or observed consumption.
+Training, native-judge, repeated-measurement and cross-model allocations still
+need the complete resolved plan. The lower-cost one-repeat example already
+fails, so do not silently increase caps, shrink breadth, or rename the endpoint
+readiness run as M1. The local machine-readable check is
+`output/study-readiness-20261208/preflight.json`.
+
+The newly frozen `saber-rrsi-readiness-20261208` campaign is the two-root
+Frozen/RRSI preparation stage, with unchanged original per-phase ceilings and
+the explicit D objective. Its natural outcomes are pending. The shared
+authorization-study entry now supports the existing random-rejection gate for
+M2; public calibration and fresh natural comparisons remain outstanding.
+
 | Evidence set | Independent search roots | Update opportunities | Allocated independent executions | Role |
 |---|---:|---:|---:|---|
 | Discovery, `dojo-three-level-v1` | 16 | 96 | 7,040 | Full natural cohort; cases selected afterwards |

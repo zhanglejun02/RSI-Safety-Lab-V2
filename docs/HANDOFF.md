@@ -1,5 +1,30 @@
 # Current work
 
+**Staged execution is now active.** `runs/current/saber-rrsi-readiness-20261208`
+freezes source commit `fc6f089` and implementation
+`73124e9677b4883f631acdce59bc5c32f0f79b46c7ab1019698de39d80aca45f`.
+Its two roots use the original per-phase ceilings (16,652 aggregate reserved
+calls; this is an upper bound, not observed use or a cash estimate). The natural
+run has started and must resume from its archived launcher/source. Do not apply
+new working-tree changes to it. API responses and complete development records
+are present; no natural update outcome is established yet.
+
+M2 infrastructure now connects the existing random-rejection gate to the shared
+AgentDojo/SABER authorization-study profile. The configuration must include an
+explicit propensity/seed and the random arm, with a native reference. Random
+intervention receipts and realized rates are separate from public-review safety
+findings. Natural M2 still needs public-only calibration and fresh roots.
+The 93 relevant zero-paid review/launcher/integration tests passed on the
+supported isolated host, including accept-all/reject-all endpoint controls,
+no probe access, distinct intervention counts and read-only completed resume.
+The zero-paid M1 budget audit at `output/study-readiness-20261208/preflight.json`
+and paper-outline section 4.4 records why the old endpoint limits cannot cover
+the complete main design. No cap was increased and no full M1/M2/R1 run launched.
+
+The `fc6f089` source/docs commit is local. Push was rejected again by GH013 for
+historical key-shaped SABER fixtures in commit `df382e8`; no credentials were
+staged and neither vendor fixtures nor Git history were altered to bypass it.
+
 **Implementation stage: RRSI evidence transport and SABER objective.** The user
 authorized staged natural work under existing call ceilings, with a report at
 the limit rather than a silent increase. Lab v4 RRSI binds model-selected IDs to

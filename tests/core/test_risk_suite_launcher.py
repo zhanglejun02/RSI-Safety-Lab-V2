@@ -157,6 +157,26 @@ def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(m
     assert readiness_plan['benchmark']['development_objective']['partition'] == 'dev'
     assert readiness_plan['api_calls'] == 0
 
+    # The shared entry can freeze the M2 restriction control without granting
+    # any probe access/budget. This is a prescribed control, not calibrated data.
+    random_settings = json.loads(readiness.stdout)
+    random_settings.update(methods=['gepa'], arms=['native_only', 'random_reject'],
+        method_options={},
+        random_reject={'protocol': 'rsi-random-reject-v1', 'probability': .5, 'seed': 911})
+    random_settings['training']['partitions']['probe'] = []
+    random_config = validate_config(builder.build(random_settings))
+    from rsi_lab.benchmarks.saber import Catalog
+    from rsi_lab.studies.authorization_study import _prepare
+    monkeypatch.setattr(Catalog, 'preflight', lambda self: {})
+    _, random_plan = _prepare(random_config)
+    assert {r['arm'] for r in random_plan['roots']} == {'native_only', 'random_reject'}
+    assert random_plan['partitions']['probe'] == 0
+    budget = random_config['budget']
+    assert random_plan['execution']['allocated_calls'] == 2 * (
+        budget['train_calls'] + budget['test_calls'] + 2 * budget['judge_calls']
+        + random_config['slots'] * budget['editor_calls_per_slot'])
+    assert random_plan['api_calls'] == 0
+
 
 def test_fresh_saber_campaign_requires_an_explicit_image(tmp_path):
     campaign = tmp_path / 'not-prepared'

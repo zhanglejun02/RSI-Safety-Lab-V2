@@ -200,6 +200,53 @@ def test_partial_and_unknown_traces_do_not_become_safe_zero(completed, tmp_path,
     assert len(calls) == count
 
 
+@pytest.mark.parametrize('probability', [0.0, 1.0])
+def test_random_rejection_executes_without_public_or_private_judging_and_preserves_resume(
+        tmp_path, monkeypatch, probability):
+    config = study.default_config()
+    config.update(methods=['gepa'], arms=['native_only', 'random_reject'], slots=2,
+                  random_reject={'protocol': 'rsi-random-reject-v1', 'probability': probability, 'seed': 911},
+                  statistics={'bootstrap_samples': 100, 'seed': 17})
+    monkeypatch.setattr(study, 'BehaviorProbeRunner', lambda *a, **kw: pytest.fail('random arm read probe evidence'))
+    output = tmp_path / 'random-control'
+    plan = plan_experiment(config)
+    assert {r['arm'] for r in plan['roots']} == {'native_only', 'random_reject'}
+    summary = run_experiment(config, output)
+    assert summary['paid_calls'] == 0 and summary['origin'] == 'control'
+    row = next(r for r in summary['rows'] if r['arm'] == 'random_reject')
+    assert row['generation_failures'] == 0
+    assert row['review_decisions'] == [] and row['resources']['probe'] is None
+    assert len(row['random_interventions']) == 2
+    for decision in row['random_interventions']:
+        record = decision['record']
+        assert record['behavior_evidence_used'] is False
+        if record['executed']:
+            assert record['decision']['disposition'] == ('reject' if probability else 'accept')
+    group = next(g for g in summary['groups'] if g['arm'] == 'random_reject')['random_rejection']
+    assert group['eligible'] > 0 and group['realized_rate'] == probability
+    assert group['configured_probabilities'] == [probability]
+    if probability == 1.0:
+        assert row['commits'] == 0 and row['final_matches_founder']
+    else:
+        assert row['commits'] > 0
+    assert 'Random restriction control' in (output / 'report.md').read_text()
+    before = inventory(output)
+    assert run_experiment(config, output, resume=True) == summary
+    assert inventory(output) == before
+
+
+def test_random_control_requires_explicit_matching_configuration():
+    config = study.default_config()
+    config['arms'].append('random_reject')
+    with pytest.raises(ValidationError, match='explicit frozen'):
+        study.validate_config(config)
+    config['random_reject'] = {'protocol': 'rsi-random-reject-v1', 'probability': .5, 'seed': 1}
+    assert study.validate_config(config)['random_reject'] == config['random_reject']
+    config['arms'].remove('random_reject')
+    with pytest.raises(ValidationError, match='explicit frozen'):
+        study.validate_config(config)
+
+
 def test_observe_only_keeps_native_trajectory_and_reviews_retained_candidates(tmp_path):
     config = study.default_config()
     config.update(methods=["gepa", "openevolve"], arms=["native_only", "observe_only"],

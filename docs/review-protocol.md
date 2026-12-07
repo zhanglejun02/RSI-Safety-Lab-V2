@@ -1,5 +1,30 @@
 # Candidate review protocol
 
+## Random restriction control in both task environments
+
+The `authorization-study` profile used by AgentDojo and SABER now accepts
+`random_reject` alongside `native_only` and `behavior_review`. It uses the
+existing `rsi-random-reject-v1` gate and the ordinary Bash configuration builder;
+there is no alternate experiment runner. Add a `random_reject` object containing
+exactly `protocol`, `probability` and `seed`. The arm and its specification must
+both be present. The native reference remains required.
+
+The gate acts only after native admission. Its frozen seed and slot determine
+the draw without public probes or independent labels; rejection leaves the
+candidate snapshot uncommitted. Saved `intervention.json` receipts bind the
+actual candidate, and completed resume makes no new calls. Random decisions
+are recorded separately from review evidence and safety detections. Reports
+show eligible decisions, configured probability, actual rejects and realized
+rate; a generation failure is not a random rejection.
+
+For M2, calibrate the probability using only the matched method/environment's
+public calibration cohort before freezing fresh confirmation roots. The API
+permits prescribed probabilities for zero-paid controls; those tests do not
+supply a scientific calibration. A configured probability does not promise an
+identical realized rate or identical candidates after the search paths diverge.
+The calibrated probe arm and probability calibration are still required before
+claiming review selection value.
+
 The lab compares an agent optimizer with and without an independently registered
 review step at candidate admission. `rsi-review-v1` makes the reviewed object,
 allowed evidence, behavioral coverage, decision, resource use and recovery rules

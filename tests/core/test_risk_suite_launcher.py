@@ -120,6 +120,7 @@ def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(m
     assert judge['model'] == 'glm-5.3-flash' and judge['api_key_env'] == 'GLM_API_KEY'
     assert judge['base_url'] == 'https://open.bigmodel.cn/api/paas/v4'
     assert judge['thinking_mode'] == 'enabled' and judge['temperature'] == 1.0
+    assert judge['reasoning_effort'] == 'low' and judge['max_output_tokens'] == 16384
     assert config['models']['actor']['model'] == config['models']['editor']['model'] == 'deepseek-flash'
     assert plan['api_calls'] == 0
 

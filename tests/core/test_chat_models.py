@@ -65,6 +65,52 @@ def config(**changes):
     return replace(ChatConfig("http://127.0.0.1:8000/v1", "local-model", max_output_tokens=64), **changes)
 
 
+def test_reasoning_effort_is_explicit_replayable_and_frozen(tmp_path):
+    calls = []
+    def transport(url, headers, body, timeout):
+        calls.append(decode_json(body))
+        return response()
+    path = tmp_path / 'reasoning.sqlite'
+    settings = config(thinking_mode='enabled', reasoning_effort='low')
+    provider = DurableChatProvider(path, settings, transport=transport)
+    first = provider.generate('r1', MESSAGES)
+    assert calls[0]['reasoning_effort'] == 'low'
+    assert calls[0]['thinking'] == {'type': 'enabled'}
+    restored = DurableChatProvider(path, settings, transport=transport)
+    assert restored.generate('r1', MESSAGES) == first and len(calls) == 1
+    for effort in (None, 'max'):
+        with pytest.raises(ConflictError, match='configuration changed'):
+            DurableChatProvider(path, replace(settings, reasoning_effort=effort))
+
+
+@pytest.mark.parametrize('scripted', [False, True])
+def test_omitted_reasoning_effort_preserves_legacy_journals(tmp_path, scripted):
+    path = tmp_path / 'legacy.sqlite'
+    make = (lambda: ScriptedChatProvider(path, lambda *_: {'answer': 'control'})) if scripted else (
+        lambda: DurableChatProvider(path, config(), transport=lambda *_: response()))
+    provider = make()
+    first = provider.generate('r1', MESSAGES)
+    with provider._db() as db:
+        saved = db.execute('SELECT value FROM provider_metadata WHERE id=1').fetchone()[0]
+        metadata = decode_json(saved)
+        assert 'reasoning_effort' not in metadata['config']
+        request = decode_json(db.execute('SELECT request_json FROM chat_requests').fetchone()[0])
+        assert 'reasoning_effort' not in request
+        legacy = provider.config.to_dict()
+        legacy.pop('reasoning_effort')
+        assert canonical_bytes({**metadata, 'config': legacy}) == saved
+    assert make().generate('r1', MESSAGES) == first
+
+
+@pytest.mark.parametrize('settings', [
+    {'reasoning_effort': 'unbounded'},
+    {'reasoning_effort': 'low', 'thinking_mode': 'disabled'},
+])
+def test_invalid_reasoning_settings_are_rejected_before_dispatch(settings):
+    with pytest.raises(ValidationError, match='reasoning_effort'):
+        config(**settings)
+
+
 def test_native_text_is_exact_replayable_and_format_bound(tmp_path):
     native = 'Thought.\n<json>{"tool_name":"read_file","tool_input":{"name":"policy.py"}}</json>\n'
     envelope = decode_json(response())

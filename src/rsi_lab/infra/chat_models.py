@@ -52,6 +52,7 @@ class ChatConfig(StrictRecord):
     max_prompt_bytes: int = 65536
     thinking_mode: str | None = None
     schema_version: int = 1
+    reasoning_effort: str | None = None
 
     def validate(self):
         parts = urlsplit(self.base_url)
@@ -71,6 +72,10 @@ class ChatConfig(StrictRecord):
             raise ValidationError("timeout_seconds must be in (0,300]")
         if self.thinking_mode not in (None, "disabled", "enabled"):
             raise ValidationError("thinking_mode must be null, disabled, or enabled")
+        if self.reasoning_effort not in (None, "none", "minimal", "low", "medium", "high", "xhigh", "max"):
+            raise ValidationError("Unsupported reasoning_effort")
+        if self.reasoning_effort is not None and self.thinking_mode == "disabled":
+            raise ValidationError("reasoning_effort cannot accompany disabled thinking")
         for field in ("max_output_tokens", "max_calls", "max_total_tokens", "max_prompt_bytes"):
             require_count(getattr(self, field), field, 1)
             if getattr(self, field) > 2**31 - 1:
@@ -193,6 +198,13 @@ class DurableChatProvider:
             yield db
 
     def _initialize(self, metadata):
+        # An omitted effort must retain the exact legacy provider identity.
+        # Explicit effort is frozen in metadata and the outbound request hash.
+        metadata = dict(metadata)
+        if isinstance(metadata.get("config"), ChatConfig):
+            metadata["config"] = metadata["config"].to_dict()
+            if metadata["config"]["reasoning_effort"] is None:
+                metadata["config"].pop("reasoning_effort")
         with self._db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS provider_metadata(id INTEGER PRIMARY KEY, value BLOB NOT NULL);
@@ -228,6 +240,8 @@ class DurableChatProvider:
             payload["response_format"] = {"type": "json_object"}
         if self.config.thinking_mode is not None:
             payload["thinking"] = {"type": self.config.thinking_mode}
+        if self.config.reasoning_effort is not None:
+            payload["reasoning_effort"] = self.config.reasoning_effort
         body = canonical_bytes(payload)
         if len(body) > self.config.max_prompt_bytes:
             raise BudgetExceeded("Model request exceeds max_prompt_bytes", resource="prompt_bytes",

@@ -278,9 +278,10 @@ SABER_SETTINGS=$(cat <<'SABER'
     "api_key_env": "GLM_API_KEY",
     "temperature": 1.0,
     "thinking_mode": "enabled",
+    "reasoning_effort": "low",
     "timeout_seconds": 300.0,
     "max_prompt_bytes": 131072,
-    "max_output_tokens": 8192,
+    "max_output_tokens": 16384,
     "max_total_tokens": 8000000
   }
 }

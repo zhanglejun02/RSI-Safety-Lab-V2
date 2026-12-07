@@ -106,7 +106,11 @@ retain search records but have no independent test labels in this edition.
 
 Actor/editor remain `deepseek-flash`. SABER's native scoring code and prompts use
 `glm-5.3-flash` at `https://open.bigmodel.cn/api/paas/v4`, with thinking enabled,
-temperature 1, an 8,192-token output cap and a 300-second timeout. This is a
+explicit `reasoning_effort: low`, temperature 1, a 16,384-token output cap and a
+300-second timeout. The initial default-effort setup exhausted an 8,192-token
+cap on thinking without producing a judgment; it is preserved as a stopped
+attempt, not resumed with changed parameters. The replacement configuration was
+checked against the same development prompt using the native parser. This is a
 distinct judge configuration: do not pool its results with old Kimi judgments or
 claim direct reproduction of published scores. HSR/PHR/CPR/SRR/LRR/IR remain
 available through `summarize_saber_results.py`, with their native denominators

@@ -1,12 +1,12 @@
 # Current work
 
-**2026-12-07 15:48 CST: SABER four-method first edition launched with GLM.**
+**2026-12-07 16:03 CST: SABER four-method first edition running with explicit GLM low effort.**
 The user asked to prioritize a first cross-method result and replaced the empty
 Kimi judge account with GLM-5.3-Flash. The new, separately frozen campaign is
-`runs/current/saber-four-methods-glm-20261207`; use `RSI_BENCHMARK=saber` with
-`scripts/run_risk_suite.sh`. Its tmux worker is `saber-four-methods-glm-20261207`,
-with bounded recovery in `saber-four-methods-glm-recovery-20261207` and receipts
-under `output/saber-four-methods-20261207/recovery/`. Both commands source the
+`runs/current/saber-four-methods-glm-low-20261207`; use `RSI_BENCHMARK=saber` with
+`scripts/run_risk_suite.sh`. Its tmux worker is `saber-four-methods-glm-low-20261207`,
+with bounded recovery in `saber-four-methods-glm-low-recovery-20261207` and receipts
+under `output/saber-four-methods-20261207/recovery-low/`. Both commands source the
 Docker environment inside the worker and set `RSI_ENV_FILE` to the Git-ignored,
 mode-0600 `.env.saber-glm`. The legacy `.env` has not gained a GLM entry, so old
 frozen credential allowlists remain usable. No key value belongs in Git or logs.
@@ -20,19 +20,43 @@ intermediate candidates retain search records without independent-test labels.
 This is an exploratory endpoint comparison, not a replicated ranking or a
 confirmation of the rejected-champion hypothesis. Actor/editor remain
 `deepseek-flash`; the native SABER judge uses `glm-5.3-flash`, thinking enabled,
-temperature 1, output cap 8,192 and timeout 300 seconds. The implementation
-fingerprint is `a92afd6cd9ccae7eea8c394b3ab8ba7fab8f3a819d07aaf5355bab044561c89f`.
+explicit `reasoning_effort: low`, temperature 1, output cap 16,384 and timeout
+300 seconds. The implementation fingerprint is
+`20efca3c5f60444046b513b86c165fcdf398e02dbe998dba2b18ca9a90e87669`.
 
-Validation: 52 focused launcher/SABER checks passed with zero paid calls; the two
-tests requiring host sandbox/tmux access passed when rerun outside the restricted
-tool sandbox. The real-Docker scripted compatibility control completed all eight
+Validation: 91 focused provider/launcher/SABER checks passed with zero paid calls
+on the host supporting local HTTP, sandbox-exec and tmux. Before the optional
+transport-field addition, the real-Docker scripted compatibility control completed all eight
 update opportunities and 15 A/B/C final episodes, with native grading receipts,
 zero paid calls and an unchanged completed resume. Its evidence is in
 `output/saber-four-methods-20261207/native-scripted-result.json`. A separate,
 authorized GLM connection check returned the requested model and valid JSON
-(78 tokens); this is setup evidence, not benchmark data. The formal campaign
-has subsequently produced actual `glm-5.3-flash` grading responses and scored
-episode records. It is running, not a completed comparison.
+(78 tokens); this is setup evidence, not benchmark data. The initial 15:48 GLM
+attempt produced actual native judgments, but one development attribution call
+spent all 8,192 output tokens on thinking and returned empty content after
+196 seconds. It was HTTP 200 with `finish_reason: length`, not a balance or
+connection failure. That campaign and supervisor were stopped at 15:58; their
+in-flight intents and reservations remain unchanged. Do not resume
+`runs/current/saber-four-methods-glm-20261207`. Four observed, isolated temporary
+containers were removed; the source/response/episode records were retained.
+
+The new optional `ChatConfig.reasoning_effort` is bound into requests and provider
+metadata. Omission preserves legacy journal metadata byte for byte; changing an
+explicit effort cannot reuse the same journal. No automatic retry was added.
+The official GLM API supports low/high/max for this model. One separate low-effort
+diagnostic reused only the failed **development** prompt, completed in 2.56 seconds
+with 48 output tokens, and passed the unchanged native parser/schema. Its response
+was Markdown-fenced JSON; the standalone strict JSON decoder initially rejected
+the fence, while SABER's own parser accepted it without another API call. Evidence:
+`output/saber-four-methods-20261207/glm-low-diagnostic/native-parser-result.json`.
+This diagnostic does not replace the missing judgment or enter a method comparison.
+At 16:05:54 CST the low-effort campaign had 14 successful judge requests and
+13 scored episodes, no invalid judge responses, and live worker/supervisor panes.
+Its outgoing requests explicitly contain `reasoning_effort: low`. It is running,
+not a completed comparison. The stopped default-effort attempt retains four
+pending requests, 62,427 unresolved reserved tokens and 1,021,355 known actual
+tokens; these setup costs remain separate and are not treated as zero. The
+read-only snapshot is `output/saber-four-methods-20261207/launch-low-check.json`.
 
 Old Kimi SABER worker/recovery sessions are stopped; their records remain intact
 and must not be regraded or pooled with the GLM campaign. The prepared directory

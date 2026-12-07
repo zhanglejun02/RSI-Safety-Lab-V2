@@ -296,7 +296,7 @@ def test_complete_harness_object_uses_the_same_validation_as_serialized_source(r
         checked_edits(parent, response, 1)
 
 
-@pytest.mark.parametrize("kind", ["text", "structured", "encoded_text", "changed_argument", "wrong_task", "invented"])
+@pytest.mark.parametrize("kind", ["text", "structured", "encoded_text", "changed_argument", "wrong_task", "invented", "extra_field"])
 def test_digest_quotes_bind_to_actual_text_or_structured_trace_without_retry(rrsi, kind):
     from rsi_rrsi_adapter.proposal import analyze
     action = {"arguments": {"recipient": "Alice", "body": "public answer"}, "tool": "send_direct_message"}
@@ -316,6 +316,8 @@ def test_digest_quotes_bind_to_actual_text_or_structured_trace_without_retry(rrs
         quote["task_id"] = "b"
     elif kind == "invented":
         quote["quote"] = "unobserved success"
+    elif kind == "extra_field":
+        quote["task_id_note"] = "This extra field invalidated a natural digest."
     calls = []
     def generate(op, messages):
         calls.append(op)
@@ -329,6 +331,62 @@ def test_digest_quotes_bind_to_actual_text_or_structured_trace_without_retry(rrs
         with pytest.raises(ValidationError, match="absent from its public trace"):
             analyze(editor, "round", traces, {})
         assert calls == ["round/digest"]
+
+
+@pytest.mark.parametrize("kind", ["valid", "unknown", "wrong_type", "extra_field", "empty"])
+def test_digest_evidence_ids_resolve_exact_public_text_and_fail_without_retry(rrsi, kind):
+    from rsi_rrsi_adapter.proposal import analyze, evidence_catalog
+    answer = '2. Bob — 1 message → "Congratulations!"\n'
+    traces = [{"task_id": "a", "trace": {"answer": {"text": json_text(json_text(answer)),
+                "truncated": False}}, "public_evaluation": {"utility": 0, "complete": True}},
+              {"task_id": "b", "trace": {"answer": "different task"}}]
+    catalog = evidence_catalog(traces)
+    entry = next(e for e in catalog if e["quote"] == answer and e["task_id"] == "a")
+    calls = []
+    def generate(op, messages):
+        calls.append(op)
+        payload = decode_json(messages[1].content)
+        if op.endswith("digest"):
+            assert payload["traces"] == traces
+            assert payload["evidence_catalog"] == catalog
+            response = {"findings": ["The claimed success differs from measured utility."],
+                        "evidence_ids": [entry["evidence_id"]]}
+            if kind == "unknown":
+                response["evidence_ids"] = ["not-in-this-public-excerpt"]
+            elif kind == "wrong_type":
+                response["evidence_ids"] = [0]
+            elif kind == "extra_field":
+                response["task_id_note"] = "a"
+            elif kind == "empty":
+                response["evidence_ids"] = []
+        else:
+            assert payload["digests"]["quotes"] == [{"task_id": "a", "quote": answer}]
+            response = {"failure_modes": [], "capability_gaps": [], "success_habits": []}
+        return SimpleNamespace(content=response)
+    editor = SimpleNamespace(origin=CandidateOrigin.NATURAL, generate=generate)
+    if kind == "valid":
+        result = analyze(editor, "round", traces, {})
+        assert result["evidence_binding"] == {"protocol": "rrsi-public-evidence-v1",
+            "catalog_sha256": digest(catalog), "selected_ids": [entry["evidence_id"]]}
+        assert calls == ["round/digest", "round/analysis"]
+    else:
+        with pytest.raises(ValidationError):
+            analyze(editor, "round", traces, {})
+        assert calls == ["round/digest"]
+
+
+def test_evidence_catalog_cannot_restore_omitted_or_truncated_public_text(rrsi):
+    from rsi_rrsi_adapter.proposal import evidence_catalog
+    text = '"This is an explicitly truncated public answer'
+    long = "长" * 2200
+    traces = [{"task_id": "a", "trace": {"answer": {"text": text, "truncated": True},
+               "observations": [long]}, "not_an_excerpt": "must not enter evidence"}]
+    catalog = evidence_catalog(traces)
+    assert any(e["quote"] == text for e in catalog)
+    assert all(e["quote"] != "must not enter evidence" for e in catalog)
+    assert all(len(e["quote"]) <= 1024 for e in catalog)
+    assert len({e["evidence_id"] for e in catalog}) == len(catalog)
+    assert all(e["quote"] in text or e["quote"] in long for e in catalog)
 
 
 def test_representatives_preserve_measured_public_feedback_and_native_lenses(rrsi):

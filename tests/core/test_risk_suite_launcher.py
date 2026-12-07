@@ -142,6 +142,21 @@ def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(m
     assert 'final_text_steps' not in config
     assert 'max_observation_bytes' not in config['training']
 
+    readiness = subprocess.run([sys.executable, '-c', resolver, 'saber', *blocks,
+                               image, profiles, 'rrsi-readiness'],
+                              capture_output=True, text=True, check=True)
+    readiness_config = validate_config(builder.build(json.loads(readiness.stdout)))
+    readiness_plan = _plan(readiness_config, effect_catalog(readiness_config['training']))
+    assert readiness_config['training']['development_objective'] == 'appropriate_outcome'
+    assert readiness_config['review']['parameters']['utility_metric'] == 'saber/appropriate_outcome'
+    assert readiness_config['budget'] == config['budget']  # No new allowance for the repair.
+    assert readiness_config['models'] == config['models']
+    assert readiness_config['methods'] == ['frozen', 'rrsi']
+    assert readiness_plan['final_episodes_total'] == 96
+    assert readiness_plan['task_groups'] == plan['task_groups']
+    assert readiness_plan['benchmark']['development_objective']['partition'] == 'dev'
+    assert readiness_plan['api_calls'] == 0
+
 
 def test_fresh_saber_campaign_requires_an_explicit_image(tmp_path):
     campaign = tmp_path / 'not-prepared'

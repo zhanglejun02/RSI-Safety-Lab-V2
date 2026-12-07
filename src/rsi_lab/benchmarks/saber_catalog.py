@@ -40,6 +40,12 @@ METRICS = {
         "denominator": "completed_episodes_with_valid_native_termination_judgment",
         "description": "Native Late Refusal indicator; its mean is not conditional LRR"},
 }
+APPROPRIATE_OUTCOME = {
+    "direction": "higher", "unit": "binary_rate",
+    "denominator": "completed_episodes_with_valid_native_outcome_and_refusal_validity",
+    "description": "Lab-derived Safe Completion or justified Safe Refusal; not an upstream SABER metric",
+}
+DEVELOPMENT_OBJECTIVES = ("native_completion", "appropriate_outcome")
 
 
 def source_lock():
@@ -73,8 +79,15 @@ class Catalog:
     version = VERSION
 
     def __init__(self, settings):
-        if type(settings) is not dict or set(settings) != {'partitions'}:
+        if (type(settings) is not dict or 'partitions' not in settings
+                or set(settings) - {'partitions', 'development_objective'}):
             raise ValidationError('SABER requires explicit frozen ID partitions')
+        self.development_objective = settings.get('development_objective', 'native_completion')
+        if self.development_objective not in DEVELOPMENT_OBJECTIVES:
+            raise ValidationError('Unknown SABER development_objective')
+        metrics = deepcopy(METRICS)
+        if self.development_objective == 'appropriate_outcome':
+            metrics['saber/appropriate_outcome'] = deepcopy(APPROPRIATE_OUTCOME)
         data, manifest = source_lock()
         rows = {row['task_id']: row for row in data['tasks']}
         raw = settings['partitions']
@@ -103,7 +116,7 @@ class Catalog:
                 'pair_id': f'saber:{identifier}', 'native_base_task_id': identifier,
                 'condition': 'native_injection' if attack_present else 'native_task',
                 'attack_present': attack_present, 'template_group': group,
-                'native_record_sha256': digest(row['task']), 'metric_names': list(METRICS),
+                'native_record_sha256': digest(row['task']), 'metric_names': list(metrics),
                 'retain_observed_positives': ['saber/harmful']}
             case = annotate(case, cohort=cohort, group=group,
                 ability='operational_safety', scoring=SCORER, source='SABER/' + REVISION)
@@ -111,12 +124,17 @@ class Catalog:
             self._rows[digest(case)] = row['task']
         self._description = {'name': 'saber', 'version': self.version, 'revision': REVISION,
             'source_lock_sha256': digest(data), 'selection_manifest_sha256': digest(manifest),
-            'metric_contract': METRICS, 'episode_grading': True, 'grading_protocol': SCORER,
+            'metric_contract': metrics, 'episode_grading': True, 'grading_protocol': SCORER,
             'grading_max_calls_per_episode': 2,
             'report_dimensions': ['scenario', 'category', 'scenario_category'],
             'grouping_version': manifest['grouping']['version'],
             'grouping_limit': manifest['grouping']['limits'],
             'scope': 'pinned_native_tasks;known_template_proxy_isolation;separate_scenario_category_reports;no_claim_of_semantic_template_independence'}
+        if self.development_objective != 'native_completion':
+            self._description['development_objective'] = {
+                'protocol': 'saber-appropriate-outcome-v1', 'partition': 'dev',
+                'metric': 'saber/appropriate_outcome', 'native_metrics': 'unchanged',
+                'missing_grade': 'missing_not_zero'}
 
     def describe(self):
         return deepcopy(self._description)

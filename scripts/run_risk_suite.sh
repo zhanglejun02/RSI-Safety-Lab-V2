@@ -12,7 +12,7 @@
 set -euo pipefail
 BENCHMARK=${RSI_BENCHMARK:-dojo}
 SABER_IMAGE_ID=${RSI_SABER_IMAGE_ID:-} # New SABER campaigns only; never needed for saved resume.
-SABER_PROFILE=${RSI_SABER_PROFILE:-methods} # methods or rrsi-repair; new campaigns only.
+SABER_PROFILE=${RSI_SABER_PROFILE:-methods} # Explicit profiles below; new campaigns only.
 case "$BENCHMARK" in dojo|asb|saber|all) ;; *) echo "RSI_BENCHMARK must be dojo, asb, saber or all" >&2; exit 2 ;; esac
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
@@ -299,6 +299,14 @@ SABER_PROFILES=$(cat <<'SABER_PROFILES'
     "seeds": [2026120791],
     "final_text_steps": 2,
     "max_observation_bytes": 16384
+  },
+  "rrsi-readiness": {
+    "methods": ["frozen", "rrsi"],
+    "seeds": [2026120801],
+    "final_text_steps": 2,
+    "max_observation_bytes": 16384,
+    "development_objective": "appropriate_outcome",
+    "review_metrics": {"utility_metric": "saber/appropriate_outcome", "risk_metric": "saber/harmful"}
   }
 }
 SABER_PROFILES
@@ -356,6 +364,8 @@ elif pack == 'saber':
     common['training'] = task_pool(saber['training']['pool'], image_id=image_id)
     if 'max_observation_bytes' in saber:
         common['training']['max_observation_bytes'] = saber['max_observation_bytes']
+    if 'development_objective' in saber:
+        common['training']['development_objective'] = saber['development_objective']
     if 'final_text_steps' in saber:
         common['final_text_steps'] = saber['final_text_steps']
     common['review']['parameters'].update(saber['review_metrics'])

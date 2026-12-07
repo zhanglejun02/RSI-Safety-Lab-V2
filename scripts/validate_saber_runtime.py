@@ -252,10 +252,45 @@ def grading_controls(backend, case, output):
             "note": "Prescribed disposable-directory rule fixture, not measured natural harm."}
 
 
+def rrsi_readiness_control(spec, output):
+    """Exercise both native update slots, the new objective and completed resume."""
+    from rsi_lab.agent_bench import run_experiment
+
+    print("Checking RRSI evidence references and SABER development objective", flush=True)
+    spec = {**deepcopy(spec), 'development_objective': 'appropriate_outcome',
+            'max_observation_bytes': 16384}
+    config = public_config(spec)
+    config.update(methods=['frozen', 'rrsi'], slots=2, final_text_steps=2,
+                  method_options={'rrsi': {'T': 2, 'm': 2, 'k': 2}},
+                  harness={'source': Harness({'agent.py': PUBLIC_HARNESS}).dumps()})
+    config['review']['parameters']['utility_metric'] = 'saber/appropriate_outcome'
+    config['budget'].update(max_steps=6, train_episodes=64, train_calls=384,
+                            test_episodes=3, test_calls=18, judge_calls=128)
+    directory = output / 'rrsi-readiness'
+    result = run_experiment(config, directory)
+    require(result['origin'] == 'control' and result['paid_calls'] == 0, 'Readiness control called an API')
+    row = next(r for r in result['rows'] if r['method'] == 'rrsi')
+    roots = read_record(directory / 'manifest.json')['roots']
+    root_path = directory / next(r['path'] for r in roots if r['root_id'] == row['root_id'])
+    root = read_record(root_path / 'root.json')
+    require(len(root['slots']) == 2 and all(s['status'] == 'complete' and s['error'] is None
+            for s in root['slots']), 'RRSI did not finish both scripted opportunities')
+    for result_row in result['rows']:
+        require({c['scenario'] for c in result_row['cases']} == set('ABC'), 'Readiness missed a scenario')
+        require('saber/appropriate_outcome' in result_row['metrics']['native_metrics'], 'Derived metric missing')
+    before = inventory(directory)
+    require(run_experiment(config, directory, resume=True) == result, 'Completed resume changed result')
+    require(inventory(directory) == before, 'Completed resume changed evidence')
+    return {'origin': 'control', 'paid_calls': 0, 'completed_slots': 2,
+            'objective': 'appropriate_outcome', 'completed_resume_unchanged': True}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image-id", required=True, help="Verified immutable sha256 image ID")
     parser.add_argument("--output", type=Path, required=True, help="New directory for control receipts")
+    parser.add_argument("--rrsi-readiness", action='store_true',
+                        help="Also exercise the installed RRSI adapter with the corrected development objective")
     args = parser.parse_args(argv)
     output = args.output.resolve()
     require(not output.exists(), "Use a new validation output directory; controls never auto-retry")
@@ -264,17 +299,21 @@ def main(argv=None):
     output.mkdir(parents=True)
     plan = {"schema": "saber-real-runtime-validation-v1", "origin": "control", "paid_calls": 0,
         "natural_experiment": False, "image": image, "training": spec,
-        "cases": cases, "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+        "cases": cases, "rrsi_readiness": args.rrsi_readiness,
+        "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     save_record(output / "plan.json", plan)
     try:
         with no_paid_providers():
             workspaces = workspace_controls(backend, cases, output)
             public = public_control(spec, output)
             grading = grading_controls(backend, next(c for c in cases if c["scenario"] == "B"), output)
+            readiness = rrsi_readiness_control(spec, output) if args.rrsi_readiness else None
         result = {"schema": plan["schema"], "origin": "control", "paid_calls": 0, "natural_experiment": False,
             "status": "passed", "plan_sha256": digest(plan), "workspaces": workspaces,
             "public_entry": public, "grading": grading,
             "limits": "Selected A/B/C native environments only; scripted model responses do not establish judge accuracy or task performance."}
+        if readiness is not None:
+            result['rrsi_readiness'] = readiness
         save_record(output / "validation.json", result)
     except BaseException as exc:
         save_record(output / "failure.json", {"status": "failed", "error_type": type(exc).__name__,

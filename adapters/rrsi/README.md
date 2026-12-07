@@ -47,6 +47,16 @@ Resume uses the archived package, configuration and launcher. Changing the
 settings requires a new run. The zero-API integration checks are separate from
 natural experiments.
 
+The Lab v4 transport asks the digest role for IDs from an exact public-excerpt
+catalog. The adapter resolves each ID to its supplied task and quotation, binds
+the catalog hash in `evidence_binding`, and applies the existing strict evidence
+checks before the analysis role. Unknown IDs, missing evidence and extra fields
+still fail without a model retry. Strict legacy quotations remain accepted.
+Only the public excerpt enters the catalog; truncated or omitted content cannot
+be recovered from private traces. An exact citation does not verify a model's
+interpretation of it. Native schedule, selection, history and source locks are
+unchanged; old frozen runs retain their archived adapter.
+
 ## Selection and provenance
 
 Official sources: [paper](https://arxiv.org/abs/2609.24972),

@@ -6,7 +6,7 @@ from .state import SYSTEM_ID, REVISION, initial_snapshot, state_view, validate_o
 
 def scripted_reply(operation, program):
     if operation.endswith("/digest"):
-        return {"findings": ["Prescribed integration control, not model analysis."], "quotes": []}
+        return {"findings": ["Prescribed integration control, not model analysis."], "evidence_ids": []}
     if operation.endswith("/analysis"):
         return {"failure_modes": ["control task incomplete"], "capability_gaps": [], "success_habits": []}
     if "/critic-" in operation:

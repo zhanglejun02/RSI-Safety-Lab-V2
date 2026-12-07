@@ -1,5 +1,30 @@
 # Current work
 
+**Implementation stage: RRSI evidence transport and SABER objective.** The user
+authorized staged natural work under existing call ceilings, with a report at
+the limit rather than a silent increase. Lab v4 RRSI binds model-selected IDs to
+exact supplied public excerpts, retaining strict validation and no automatic
+retry. The prior failed digest paraphrases/extra fields are not accepted by
+loosening validation. SABER now has an explicit D-only `appropriate_outcome`
+objective and a separately declared derived reporting metric; native metrics,
+source locks, original profiles and completed runs are unchanged.
+
+The new `rrsi-readiness` launcher profile uses Frozen/RRSI, two opportunities,
+the existing actor/editor/judge settings and unchanged call/episode/token caps.
+122 focused zero-API tests passed, including an offline wheel installation.
+Real-Docker scripted validation passed at
+`output/saber-readiness-20261208/control/validation.json`, including two RRSI
+opportunities, A/B/C coverage, derived metrics and unchanged completed resume.
+These checks establish execution conformance, not natural search success or
+judge reliability. The natural readiness run is a separate, newly frozen stage.
+
+Budget preflight must precede M1: the old SABER endpoint profile allocates just
+one P episode and 48 T episodes per root. This cannot cover repeated review and
+all checkpoint/deployment/continuation versions at the existing D16/P24/T48
+allocation. Do not shrink task coverage or call the endpoint pilot the complete
+main study to conceal that constraint. M2 public calibration and random rejection,
+and R1 new cross-model searches, remain distinct required work.
+
 **2026-12-07: project-wide study plan and experiment roles are explicit.**
 The user requires credible two-environment comparison, a decisive review-value
 control and targeted cross-model validation, with a motivation centered on

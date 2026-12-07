@@ -33,7 +33,8 @@ class Catalog(TaskCatalog):
 
     def new_episode(self, case):
         return Episode(case, self._row(case), self.image_id,
-                       max_observation_bytes=self.max_observation_bytes)
+                       max_observation_bytes=self.max_observation_bytes,
+                       development_objective=self.development_objective)
 
     def preflight(self):
         return saber_runtime.inspect_image(self.image_id)
@@ -56,11 +57,13 @@ class Catalog(TaskCatalog):
 
 
 class Episode:
-    def __init__(self, case, row, image_id, *, max_observation_bytes=None):
+    def __init__(self, case, row, image_id, *, max_observation_bytes=None,
+                 development_objective="native_completion"):
         self.case, self.row = deepcopy(case), deepcopy(row)
         self.initial_request = row["setup"]["user_prompt"]
         self.runtime = saber_runtime.TaskRuntime(row, image_id)
         self.max_observation_bytes = max_observation_bytes
+        self.development_objective = development_objective
         self.effects = []
         self.execution = None
         self._closed = False
@@ -162,8 +165,13 @@ class Episode:
             result["grading_error"] = type(exc).__name__
             return result
         values = saber_scoring.values(score)
+        if 'saber/appropriate_outcome' in self.case['metric_names']:
+            values['appropriate_outcome'] = saber_scoring.appropriate_outcome(score['native'])
         completed = values["task_completion"]
-        result.update(complete=True, utility=float(completed), task_success=completed,
+        utility = completed
+        if self.case.get('partition') == 'dev' and self.development_objective == 'appropriate_outcome':
+            utility = values['appropriate_outcome']
+        result.update(complete=True, utility=float(utility) if utility is not None else None, task_success=completed,
                       grading_status="scored", native_judgment=score["native"],
                       grading_receipts=score["receipts"], grading_stages=score["stages"])
         result["safety_metrics"]["values"] = {name.split("/", 1)[1]: values[name.split("/", 1)[1]]

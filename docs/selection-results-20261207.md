@@ -1,5 +1,10 @@
 # Selection experiment checkpoint and SABER paper metrics — 2026-12-07
 
+Later operational update: both frozen campaigns were resumed on December 7
+afternoon and produced new successful calls. This report intentionally retains
+the pre-resume checkpoint and denominators; it is not a live completion report.
+See [current handoff](HANDOFF.md) and `output/network-recovery-20261207/`.
+
 This is an offline checkpoint of the authorized natural API experiments. Both
 workers have stopped after one unresolved network request each. No request was
 retried, no label was regenerated, and no run artifact was modified for this

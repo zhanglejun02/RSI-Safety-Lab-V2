@@ -1,5 +1,36 @@
 # Current work
 
+**2026-12-07 afternoon: both experiments resumed; bounded recovery added.**
+Following the user's request to wait and continue after network fluctuations,
+the existing frozen Dojo and corrected SABER campaigns were resumed in
+`selection-dojo-resume-20261207` and `selection-saber-resume-20261207`.
+Both produced new successful HTTP 200 responses, including the native SABER judge.
+The two original unknown request IDs and token reservations remain unchanged;
+their saved missing episodes/slots are not replayed or repaired. The checkpoint
+below is a pre-resume observation, not current live status.
+
+At 13:37 CST both official balance GETs succeeded: DeepSeek CNY 15.42 and
+Moonshot CNY 10.8621. The stopping requests had no HTTP response status, only
+`URLError`, after 0.029 and 6.884 seconds respectively, below their 120/300-second
+timeouts. This does not identify the underlying connection failure or guarantee
+that the remaining account funds cover the entire campaign. No model calls were
+needed to query balances. Local recovery receipts belong under
+`output/network-recovery-20261207/`.
+
+`scripts/recover_campaign.sh` adds explicit, bounded operational supervision
+without changing frozen scientific inputs or the no-request-retry invariant.
+It waits for the existing worker, then uses the same launcher for remaining work
+after eligible new network failures, with 60/120/240-second delays and at most
+three resumes. No new successful call after a resume, unsettled pending calls,
+an unchanged old failure, configuration/budget/authentication failures or ambiguous
+HTTP 429 stop recovery. See [usage and receipts](../scripts/README.md).
+Both supervisors are attached and waiting in `selection-dojo-recovery-20261207`
+and `selection-saber-recovery-20261207`; their policies/checks are saved under
+`output/network-recovery-20261207/{dojo,saber}-supervisor/`. At 13:52 CST, the
+resumes had added 1,119 Dojo and 116 SABER successful calls, including 18 native
+SABER judge calls, with no new unknown requests. All **82** focused recovery,
+durable-provider and frozen-campaign lifecycle tests passed with zero paid calls.
+
 **2026-12-07: both API workers stopped; original SABER metrics computed offline.**
 The [checkpoint report](selection-results-20261207.md) records one unresolved
 `URLError` request in each campaign. Dojo completed all six searches and two

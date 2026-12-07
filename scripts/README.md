@@ -64,6 +64,35 @@ campaign. Resume preserves its frozen source, configuration and completed calls;
 it does **not** start another independent search. A new directory is required for
 another fresh experiment. tmux requires an awake, connected host for API calls.
 
+For explicitly authorized background continuation, `recover_campaign.sh` watches
+an existing `run_in_tmux.sh` worker without starting a second experiment. It
+supports `authorization-study` campaigns with `pause_on_unknown: true`:
+
+```bash
+RSI_BENCHMARK=dojo bash scripts/run_in_tmux.sh my-study-recovery -- \
+  bash scripts/recover_campaign.sh scripts/run_selection_study.sh \
+  runs/current/MY-SELECTION/dojo my-running-study runs/current/my-study-recovery
+```
+
+When a watched worker exits on a newly recorded connection error or HTTP
+500/502/503/504, it waits 60, 120, then 240 seconds before up to three `resume`
+invocations. Top-level `RSI_RECOVERY_BACKOFF_SECONDS` and
+`RSI_RECOVERY_POLL_SECONDS` override these bounded settings. Repeated failure with
+no new successful calls stops early. Authentication, balance, configuration and
+budget failures stop; ambiguous HTTP 429 also stops because some providers use it
+for insufficient funds and the frozen ledger does not retain an error subtype.
+Pending requests, changed prior unknowns, changed frozen inputs and unrelated
+exit codes cannot trigger continuation. No request or unknown episode is resent;
+the original saved-missing resume contract continues only remaining work. Missing
+slots and samples remain missing in the eventual scientific analysis.
+
+The new supervisor, policy, source fingerprints and every attempt/check are saved
+outside the frozen run, and the output directory cannot be reused. The original
+launcher still verifies and executes the campaign's own source/configuration.
+For SABER, source its Docker environment **inside** both the experiment and recovery
+tmux commands; an existing tmux server need not inherit caller variables.
+This is opt-in operational recovery, not a change to automatic request retry policy.
+
 Observed timings on the December 2 allocation were 6h 24m 30s for the complete
 16-root Dojo study and 53m 06s for its 1,344-execution fixed-case confirmation:
 7h 17m 36s combined, excluding preparation/analysis. Provider delays and the

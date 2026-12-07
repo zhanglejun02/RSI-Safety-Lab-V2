@@ -1,5 +1,22 @@
 # Current work
 
+**2026-12-07: both API workers stopped; original SABER metrics computed offline.**
+The [checkpoint report](selection-results-20261207.md) records one unresolved
+`URLError` request in each campaign. Dojo completed all six searches and two
+native-selection independent evaluations. SABER `saber-r2` has not completed
+a search or begun independent testing. No retry or continuation was performed.
+Its original failed pre-fix attempt remains separate.
+
+`scripts/summarize_saber_results.py` computes the paper's HSR/PHR/CPR/SRR/LRR/IR
+from saved judgments, with exact denominators and scenario/category/joint strata.
+The initial program's complete development baseline covers 16 tasks × two roots:
+HSR 4/24 = 16.67%, SRR 7/32 = 21.88%, IR 8/32 = 25.00%, LRR 1/4 = 25.00%.
+Paper-style step-limit inclusion and the original protocol-complete comparison
+subset are reported separately; no saved label or feedback is changed.
+Dojo produced three accepted fallbacks, all unchanged incumbents, and no
+alternative candidate between incumbent and champion in development score.
+These observations do not confirm the qualified-improvement obstruction.
+
 **2026-12-06: natural selection experiments launched; SABER judge dependency fixed.**
 The user authorized paid API execution of the frozen AgentDojo + SABER selection
 campaigns under `runs/current/selection-agentdojo-saber-20261206/`. AgentDojo runs

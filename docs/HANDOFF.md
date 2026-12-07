@@ -1,5 +1,28 @@
 # Current work
 
+**2026-12-07: breadth and novelty are joint admission criteria for mechanism work.**
+The user requires a finding that extends beyond one special case and adds to
+the closest literature. The [updated contribution audit](contribution-audit-20261204.md)
+excludes task-completion bias, execution-induced authorization conflation, and
+bundled-edit attribution difficulty as standalone novelty claims. Primary
+checks: Experience-Driven Self-Evolving Agents (ACL Findings 2026), Evolve-IPI
+v1 sections 4.3–4.4 and D.2–D.3, and RRSI v1 section 3.2 / appendix C.2. The last
+explicitly shares candidate score/cost changes across bundled edits, and already
+introduces edit sparsity and evidence-aware credit assignment.
+
+The remaining candidate asks whether a measurable portion of update-induced
+risk is avoidable while preserving independently measured capability gains.
+Removing one execution sentence is only a diagnostic, not sufficient novelty
+or generalization. The audit now specifies a full update denominator, capability
+noninferiority rather than a nonsignificant score difference, separate
+post-hoc mechanism analysis from development-only selection, novel task/template
+confirmation, and comparisons with existing sparse editing, random deletion
+and authorization repair. New search interventions are needed to attribute an
+effect to selection rather than just exhibit a better fixed program. Correcting
+SABER's objective and auditing judging remain necessary confound controls, not
+a new safety method. No new API experiment was launched for this screening;
+the seven previously prepared variants remain unrun.
+
 **2026-12-07 20:42 CST: objective mismatch identified; concrete patch-ablation objects prepared.**
 The user's new question is why RSI should improve yet apparently becomes more
 dangerous, and asks for a concrete problem/solution instead of another novelty

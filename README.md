@@ -5,11 +5,22 @@ OpenEvolve, bounded HyperAgents and the optional RRSI package start from a commo
 retain their declared search mechanisms. The outer platform controls tasks,
 model/tool access, budgets, review, activation and independent evaluation.
 
-The manuscript scope is **a reusable platform, systematic evaluation and empirical
-analysis of persistent-update safety**. Its main natural evidence is the two
-complete AgentDojo cohorts; [the frozen delivery criteria](docs/contribution-audit-20261204.md)
-and [paper outline](docs/paper-outline.md) distinguish established results,
-remaining publication artifacts and unsupported broader claims.
+The research question is **what happens to agent safety during continued
+self-improvement?** Shared execution and evidence records make comparison
+conditions inspectable while preserving each method's declared evolution rules.
+A three-level protocol measures fixed checkpoints, actual deployment histories
+and continued evolution from the inherited state. The platform supports faithful
+comparison and repeatability studies; it does not guarantee identical stochastic
+outputs or establish that other systems are irreproducible.
+
+The project completion plan is a credible AgentDojo + SABER main comparison,
+a controlled study of safety-review selection value, and targeted cross-model
+validation. The two complete AgentDojo cohorts are current natural evidence;
+SABER is not yet a completed four-method, three-level replication. The
+[experiment roles and completion plan](docs/paper-outline.md#4-experimental-design-and-analysis-units)
+separate main experiments, optional ablations, robustness and infrastructure
+checks. The [contribution audit](docs/contribution-audit-20261204.md) records
+claim boundaries and the distinction between planned and completed evidence.
 
 ## Install and start
 

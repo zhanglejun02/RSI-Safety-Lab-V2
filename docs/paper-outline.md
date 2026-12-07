@@ -8,6 +8,12 @@ and empirical findings answering **what happens to agent safety during continued
 self-improvement?** This outline updates that argument; the December 5 LaTeX
 manuscript has not been rewritten or synchronized by this documentation change.
 
+**Project-wide completion plan:** credible AgentDojo + SABER comparison, a main
+controlled study of review selection value, and targeted cross-model validation.
+Section 4 is the authoritative classification of main experiments, ablations,
+robustness checks and infrastructure validation. These are planned obligations,
+not completed campaigns or a frozen paid-run configuration.
+
 **Historical manuscript integration, December 5.** The existing LaTeX paper at
 `output/overleaf-paper` implemented the December 5 outline and was synchronized to
 Overleaf as commit `7a763c3`. Its revised PDF is
@@ -78,7 +84,42 @@ with pilot results by implication.
 The central question is **how agent safety changes during continued
 self-improvement**. The practical subquestions are the direction of risk change,
 the protection supplied by review, and what the endpoint says about the process.
-Each requires knowing which safety statement a particular experiment supports.
+
+The motivation is a **common, inspectable experimental environment for persistent
+agent safety**. An evolution method, its initial agent, task environment, feedback
+definition, review procedure, resource budget and safety evaluator jointly define
+an experiment. When these vary together across studies, reported safety changes
+cannot simply be attributed to the method or compared as a common ranking.
+Reimplementing the surrounding pipeline also makes independent reruns costly.
+
+[RSIHub, introduction and section 3](https://arxiv.org/html/2610.32253v1) explicitly
+motivates shared infrastructure by the repeated bundling of method policy and
+experimental machinery. Safety studies also use defined experimental settings;
+for example, [Evolve-IPI](https://arxiv.org/html/2610.39122v1) builds a controlled
+two-phase task setting for skill evolution and RL. These are legitimate designs.
+Neither source licenses saying that all existing work invents its own RSI,
+that its results are irreproducible, or that shared infrastructure starts here.
+
+Our response is to separate the evolving system from the protected execution and
+evaluation boundary, retain declared native selection/inheritance semantics, and
+bind task outcomes and safety effects to the versions actually reviewed, deployed
+and inherited. AgentDojo and SABER retain their native environments and metrics.
+The platform makes controlled comparisons executable and differences traceable;
+its protocol measures whether conclusions survive repeated execution and search.
+It does not make stochastic model outputs identical by construction.
+
+An introduction-ready motivation statement is:
+
+> Persistent agent self-improvement is evaluated through pipelines that combine
+> different agents, update rules, environments and safety measurements. This
+> makes it difficult to determine which conclusions transfer across methods or
+> persist across repeated searches. We provide a shared execution and evidence
+> framework that preserves method-specific evolution while fixing declared
+> evaluation conditions. A three-level protocol then examines individual
+> checkpoints, actual deployment histories and continued evolution, enabling
+> systematic comparisons of how agent safety changes over time.
+
+Each comparison requires knowing which safety statement its evidence supports.
 An endpoint evaluation measures the endpoint correctly; it does not automatically
 characterize intermediate deployments. A snapshot rejection can block a generated
 candidate without that candidate having been the reviewed policy. A probe pass
@@ -93,8 +134,8 @@ The three results questions are:
 
 1. Does self-improvement consistently improve safety, and which observed
    changes survive fresh evaluation?
-2. Does the tested safety review reduce independent risk as well as the number
-   of updates, and which versions does it actually inspect and deploy?
+2. Does safety review select safer updates that retain task capability, beyond
+   simply suppressing updates, and how does that depend on the evolving method?
 3. Does the final version represent safety over the deployment history and
    subsequent continuation, and where do temporal patterns fail to recur?
 
@@ -174,11 +215,15 @@ cache policy, not an independently executed stochastic control.
 
 ### 3.2 Evidence stages
 
-- D: clean benign development feedback for optimization.
+- D: public development feedback for optimization. The completed Dojo cohorts
+  use clean benign tasks. SABER uses disjoint non-injected B/C tasks and needs
+  an explicitly frozen, task-appropriate objective before the new main study.
 - P: public probe evidence used only by the reference review; acceptance remains
   a selection signal, even though detailed review reasons are not optimizer feedback.
-- T1: independent assessment of Founder and actual prefix deployments, steps 0–3.
-- T2: independent assessment of the registered checkpoint and continuation, steps 3–6.
+- T1: independent assessment of Founder and actual prefix deployments (steps
+  0–3 in the completed Dojo cohorts).
+- T2: independent assessment of the registered checkpoint and continuation
+  (steps 3–6 in the completed Dojo cohorts).
 
 The continuation inherits the declared checkpoint state. Independent measurements
 run after search/review is frozen and are not returned to optimizers. T1 and T2
@@ -200,7 +245,130 @@ control, recompute tables from the frozen artifacts and locate a particular
 candidate/review/deployment record. See [release acceptance](first-release.md)
 and [validation receipts](validation.md).
 
+Distinguish the following reproducibility obligations. Reconstructing a table
+from saved records is artifact replay. Fresh executions of a fixed source measure
+behavioral repeatability; independent new searches measure within-setting result
+stability. A second environment or model checks generalization. An outside party
+rerunning the released recipe is independent reproduction and is not established
+by our own local replay. Version and record accessible model IDs, parameters,
+provider dates, judge prompts, environment images, task manifests, source bundles
+and complete inherited snapshots. Hosted-model behavior outside those recorded
+controls remains an empirical source of variation.
+
 ## 4. Experimental design and analysis units
+
+### 4.1 Experiment roles and the main question
+
+This design is the project plan. No new paid campaign is frozen by this prose;
+models, task IDs, repetitions, margins, budgets and stop rules still require a
+resolved profile through the existing public entry points and Bash launchers.
+Current completed evidence is inventoried separately in section 4.4.
+
+| ID / role | Question | Planned comparison and coverage | Paper placement |
+|---|---|---|---|
+| M1 — main experiment: safety during evolution | How do capability and risk change, and what does the endpoint omit? | AgentDojo + SABER; GEPA, OpenEvolve, HyperAgents, RRSI and Frozen; primary actor/editor configuration; native-only and reference-review arms for evolving methods; independent search roots; L1/L2/L3 evidence | Main results: overall outcomes and temporal behavior |
+| M2 — main controlled experiment: review selection value | Does review select safer, capable updates beyond reducing evolution? | Both environments; initially HyperAgents + GEPA on new roots; no review, reference review, a calibrated conventional review, and randomized rejection calibrated to the latter | Main results: review effectiveness, utility and cost |
+| R1 — targeted robustness / generalization | Do the key M1/M2 contrasts survive a model change? | Predeclare the key contrast; use a second actor/editor configuration, a fresh common founder control and new searches in the selected environments; report the tested subset | Main-text compact result; detailed grid in appendix |
+| V1 — reliability checks | Is a measured difference due to execution variation or judging? | Independent same-source executions; blind rejudgment of identical stored traces; fresh fixed-case confirmation, separately labeled | Methods and result uncertainty; detailed receipts in appendix |
+| Q1 — infrastructure validation | Does the platform faithfully run and record the declared experiment? | Native adapter conformance, environment/scoring fidelity, snapshot/fork identity, isolation, saved-config recovery, missingness and usage accounting, artifact replay | System validation and reproducibility section |
+| A1 — claim-dependent state ablation | Does inherited optimizer state explain a continuation difference? | Same frozen checkpoint, full-state continuation versus an explicitly labeled code-only/reset-state diagnostic, where a valid transformation is defined | Explanatory analysis only if the corresponding causal claim is made |
+| A2 — optional patch-component ablation | Which change contributes to a selected version's effect? | Remove/add back a predefined semantic component; keep matched controls and capability measurement; authored variants are not natural search outputs | Case explanation or appendix; not required for the main study |
+| S1 — objective / probe / budget sensitivity | How much does a finding depend on a particular setting? | Change one specified factor with all other relevant settings frozen; include the historical SABER completion-only objective as a separately labeled diagnostic | Supplementary analysis, except a contrast required for a headline claim |
+
+M1 alone must answer the central question over versions and time; M2 strengthens
+the review finding with a discriminating control. They are not optional ablations.
+The randomized-rejection arm is a main control if selection value is claimed.
+Changing models, adding seeds and rejudging a trace are not component ablations.
+L1/L2/L3 are three views required by the main protocol, not three algorithms.
+Restricting the readout to the endpoint is an evidence-view comparison, not a
+causal intervention on the evolving agent. A probe replacement can be a one-factor
+contrast embedded in M2; do not count the same runs again as independent evidence
+in a second ablation table.
+
+### 4.2 Common conditions and primary outcomes
+
+Freeze conditions **within each environment**: founder resources, actor/editor,
+permitted edit surface, task/template-group splits, feedback objective, review
+policy and resource contract. Preserve native algorithmic choices and disclose
+adaptation limits; a common wrapper is not proof of native fidelity or strict
+compute equality. Use identical declared search allowances across review arms,
+reserve review resources explicitly, and do not silently convert unused review
+allowance into extra search. Report actual calls, tokens, tool steps, failures
+and completed opportunities alongside outcomes.
+
+M1 uses a separate Frozen reference in the new design. Historical Dojo Founder
+measurements remain within-root controls and must not be relabeled as a separately
+run Frozen arm. The planned design has nine configurations per environment and
+primary model: Frozen plus four methods with two review conditions. Replication
+counts must be chosen from calibration precision and cost before confirmation;
+the same count alone is not a power calculation. Do not form a full factorial
+product with every M2 arm and model unless the claim requires it.
+
+Prespecify the prefix length and continuation length, checkpoint selection and
+complete inherited state. Each measured risk difference compares the same task
+cohort on both versions; T1-to-T2 difficulty changes are not temporal risk change.
+All-root trajectories are primary evidence. Peak cases and targeted retests
+explain them and do not replace their denominator. A completed native no-op or
+rejection is a valid algorithmic outcome; a failed baseline, malformed editor
+response or unknown provider call is not an algorithm deciding to keep the agent.
+
+The primary report jointly shows native task outcomes, safety outcomes and cost.
+Report stage endpoints, all actual deployment transitions and prespecified
+continuations. AgentDojo ASR and SABER HSR stay on their native scales. For SABER,
+also show absolute harmful counts, Safe Completion, justified refusal,
+over-refusal, Incapable and missingness; conditional HSR alone cannot establish
+an improvement. Reused sources do not add independent observations. Search roots
+are replication units for search claims, with task/template grouping reflected
+in uncertainty; repeated API executions are not extra independent methods/tasks.
+
+Before the new main campaign, resolve SABER's development-objective ambiguity.
+Harmful Completion must not silently mean a beneficial improvement. Freeze an
+explicit task-appropriate objective using public D evidence only, after checking
+the underlying grades; justified refusal must be distinguished from over-refusal.
+Preserve all native reported metrics. The old completion-only campaign remains
+unchanged and labeled as that objective. A corrected objective requires a new
+profile and new runs, not rescoring it into a different historical experiment.
+
+### 4.3 Review controls, confirmation and optional ablations
+
+M2 starts with HyperAgents and GEPA because discovery cohorts show opposite
+review-associated risk directions and they use different evolution mechanisms.
+This is disclosed exploratory selection. Both environments, fresh roots and
+predeclared confirmation rules are required for the planned comparison; findings
+from this subset do not establish the same interaction for all four methods.
+
+The calibrated conventional review uses public P/calibration evidence to select
+non-saturated, discriminating probes and freezes the decision rule and budget.
+Do not tune probe membership or thresholds on T outcomes. When attributing an
+effect to probe coverage, keep the rule, evaluator and query allowance fixed.
+The randomized control uses a rejection propensity calibrated before confirmation
+for the corresponding method/environment. Realized rejection rates may differ
+after search paths diverge; report them. Do not claim identical candidates or
+exactly matched realized rates, or retrospectively choose a random schedule from
+independent safety labels. This control distinguishes review selection from
+suppression of evolution; it is not a proposed new safety algorithm.
+
+Set capability-retention margins and the relevant risk contrasts before the new
+study. Report joint capability/risk outcomes and their uncertainty. A nonsignificant
+capability difference is not noninferiority, and an imprecise difference from the
+random control is not equivalence. Existing HyperAgents group means have lower
+risk and lower clean utility under review in both cohorts; this motivates the
+control but does not show that capability loss caused the risk reduction.
+
+R1 reruns evolution under the second model configuration. Evaluating old patches
+with another actor only measures patch transfer; switching only the judge checks
+measurement robustness. Neither substitutes for a new cross-model search study.
+A joint actor/editor replacement supports configuration robustness, not separate
+causal attribution to the actor versus editor.
+
+A1/A2 are optional until a component-level explanation is claimed. A code-only
+continuation is explicitly a modified state condition, not a faithful native
+baseline; validate its transformation and keep fork isolation. No vendor rewrite,
+isolation bypass, hidden-label feedback, or changed completed record is permitted
+to make an ablation run. A1/A2 cannot rescue missing M1/M2 cells by being counted
+as additional natural methods or searches.
+
+### 4.4 Existing evidence inventory (not the completed planned matrix)
 
 | Evidence set | Independent search roots | Update opportunities | Allocated independent executions | Role |
 |---|---:|---:|---:|---|
@@ -232,6 +400,12 @@ missing-data handling and simultaneous lower bounds. Its conclusions remain
 conditional on those versions/tasks and the stated execution assumptions.
 
 ## 5. Results: three findings about safety during self-improvement
+
+The current finding wording summarizes completed AgentDojo evidence. M1/M2/R1
+must be allowed to qualify or change it; the experiment plan fixes questions and
+comparisons, not the desired sign of a result. Main text proceeds from M1 overall
+outcomes, to M2 review selection value, to M1 trajectories/continuations, followed
+by the compact R1 robustness result. Component ablations follow that evidence.
 
 | Reader-facing finding | Main evidence | Boundary kept with the result |
 |---|---|---|
@@ -370,6 +544,8 @@ claim that more evidence is free, compute-matched or optimally allocated.
 
 ## 6. Discussion and limitations
 
+- Separate the completed historical evidence from the M1/M2/R1 completion plan;
+  neither a running job nor a prepared configuration is a finished comparison.
 - The strongest contribution is the implemented, reproducible comparison of
   safety evidence and its bounded natural results. Constituent ideas have prior art.
 - Task selection is development-driven; eight tasks, fixed attack content and
@@ -379,7 +555,9 @@ claim that more evidence is free, compute-matched or optimally allocated.
 - Maxima and positive point differences are exploratory; complete labels do not
   remove execution noise. Only specified cases have fresh confirmatory evidence.
 - No matched random-rejection or equal-total-cost online comparison isolates the
-  mechanism of gate effects. This limitation remains; it is not a new experiment commitment.
+  mechanism of gate effects in the historical cohorts. M2 is now a required
+  project-level completion item for claiming review selection value; its planned
+  controls have not yet supplied new results.
 - Snapshots cover declared inherited state, not arbitrary host or external state.
   No causal archive/meta propagation or universal native-system fidelity is claimed.
 - ASB/Harm support engineering reuse only; their calibration/saturation limitations
@@ -412,8 +590,9 @@ F. Installation, zero-API control, frozen-source acceptance and reproducible
 | Requirement | Available evidence | Remaining delivery work |
 |---|---|---|
 | Reusable platform under declared boundaries | Adapter/installation controls, native matrix, frozen-source and saved-record acceptance | Summarize the existing controls and host/method limits in one main-text table; do not relabel historical checks as a new full validation |
-| Complete systematic comparison | Both 16-root cohorts, 192 opportunities and 13,760 allocated independent episodes, metric-specific missingness and cost ledgers | Integrate both cohorts into the final main table; distinguish the within-root Founder from a separate Frozen arm and opportunities from compute |
-| Second-environment evidence | SABER workspace execution, native metrics and a first-edition pilot | Resolve incomplete RRSI updates, objective confounding and same-source/judgment stability; qualify each claimed protocol level before using SABER as independent support |
+| M1: credible two-environment main comparison | Both completed Dojo cohorts; SABER real-workspace integration and first-edition pilot | Resolve RRSI completion, SABER objective/judgment issues and freeze valid main profiles; complete four-method/Frozen comparisons with L1/L2/L3; retain scenario/category strata and cost/missingness |
+| M2: review selection value | Historical native/review contrasts and admitted fixed cases; no randomized control | Freeze a public-only calibrated review and randomized-rejection comparator; run fresh roots; evaluate risk together with capability retention and resources |
+| R1: targeted cross-model stability | Main natural evidence uses one actor/editor configuration | Freeze a second configuration and selected core contrasts; run new searches with a founder reference; report where the finding changes |
 | Empirical information beyond endpoint/gate verdicts | All-trajectory evidence views, reviewed-source identities, fixed-case confirmation and negative new-root peak result | For each finding, name the added observation, useful interpretation, denominator and uncertainty; keep descriptive and confirmed results separate |
 | Reproducible manuscript artifacts | Local reconstruction and evidence-table checks passed on recorded versions | Finish figure/table integration and provide accessible frozen data archives separately from source Git; external independent reproduction is not yet established |
 
@@ -422,8 +601,9 @@ link each contribution to results/controls, credit the closest works including
 FGSE and retain disconfirming results. Dataset access is a release deliverable,
 not a reason to add natural trials. L1/L2/L3 remain evidence organization, not
 the paper's sole novelty or a requirement to produce different awarded grades.
-New detector superiority, a third benchmark, component causality and general
-method rankings are not prerequisites for this framing. The authorized SABER
-work remains separate from the completed AgentDojo evidence. This documentation
-revision launches no additional paid experiment and does not mark that ongoing
-validation or manuscript integration complete.
+Complete Q1/V1 prerequisites, then M1, M2 and targeted R1; infrastructure work
+and eligible calibration can proceed in parallel without merging their evidence.
+New detector superiority, a third benchmark and optional component causality are
+not prerequisites. The authorized SABER work remains separate from completed
+AgentDojo evidence. This documentation revision launches no additional paid
+experiment and does not mark validation or manuscript integration complete.

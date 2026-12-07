@@ -1,5 +1,38 @@
 # Current work
 
+**2026-12-07: project-wide study plan and experiment roles are explicit.**
+The user requires credible two-environment comparison, a decisive review-value
+control and targeted cross-model validation, with a motivation centered on
+reliable, comparable experimental conditions. The README, contribution audit
+and [paper outline section 4](paper-outline.md#4-experimental-design-and-analysis-units)
+now use one classification: M1 is the four-method/Frozen, AgentDojo/SABER,
+three-level main study; M2 is the main review-selection experiment (initially
+HyperAgents/GEPA); R1 is new searches under a second model configuration; V1
+separates same-source execution and same-trace judge checks; Q1 is infrastructure
+conformance. Full-state/code-only and semantic-edit ablations are optional and
+claim-dependent. Random rejection is a main control for selection value, not an
+optional appendix substitute. Do not double count a probe comparison embedded
+in M2 as a second independent ablation study.
+
+The motivation credits RSIHub's shared-infrastructure precedent and explains
+the problem of differing method/runtime/task/feedback/evaluation conditions.
+Do not assert that all prior safety work invents its RSI or cannot reproduce.
+The platform makes declared conditions inspectable, records replayable and new
+runs possible; empirical stability and outside reproduction still require checks.
+Distinguish saved-artifact replay, fixed-source repeatability, fresh-search
+stability, cross-setting generalization and external independent reproduction.
+
+Next work follows Q1/V1 prerequisites, M1, M2 and targeted R1. SABER's valid
+RRSI update completion, development objective and judge/execution reliability
+remain prerequisites; the latest repair summary still has two failed RRSI
+opportunities and no changed source. The new main objective/profile must be
+frozen separately from historical completion-only runs. Preserve native outcomes,
+no-op/reject semantics, missingness and independent-label isolation. Freeze numeric
+models/allocations/repetitions/margins/budgets before launching expanded runs;
+this design document is not itself that resolved configuration. No paid calls or
+completed artifacts were changed by this documentation revision; LaTeX sync is
+still separate work.
+
 **2026-12-07: author adopts infrastructure / three-level evaluation / empirical findings.**
 The central paper question is what happens to agent safety during continued
 self-improvement. The user proposes following RSIHub's result organization:

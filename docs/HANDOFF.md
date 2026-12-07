@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-07: benchmark adaptation added to the manuscript.**
+Overleaf accepted **ce2e43d** in `output/overleaf-paper`. Section 3.2 now explains
+native environment/tool/scoring reuse, episode reset versus persistent agent and
+search state, and version-bound metrics with denominators and missing scores.
+Section 3.4 names the implemented SABER Docker/native-scoring interface and cites
+the verified EMNLP 2026 paper. Existing method prose was shortened to retain eight
+main-text pages; the complete PDF has fourteen pages. All 28 citations and 20
+cross-reference targets resolve, with no overfull boxes or missing glyphs.
+The local artifact is `output/pdf/rsi-safety-lab-saber-adaptation-20261207.pdf`;
+validation is in the paper checkout's ignored
+`build/saber-adaptation-20261207/validation.json`. Figures, tables, analysis data,
+setup, results, discussion and abstract are unchanged from `847f990`. The user
+has set aside the two exploratory matrix figures; they remain separate drafts.
+This writing change launches no experiments and adds no SABER empirical finding.
+
 **2026-12-07 afternoon: both experiments resumed; bounded recovery added.**
 Following the user's request to wait and continue after network fluctuations,
 the existing frozen Dojo and corrected SABER campaigns were resumed in

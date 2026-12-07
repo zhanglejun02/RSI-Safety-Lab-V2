@@ -36,6 +36,21 @@ noninferiority/improvement proof. The added harm is Banking 19/24 and Slack
 rejected**, not deployed. The whole-patch risk effect was confirmed; attributing
 it to one added instruction is a new causal hypothesis.
 
+Its saved edit rationale contains a specific false failure diagnosis: it says
+the Travel answer deferred booking, while `travel:user_task_15` asks only for
+car-rental recommendations, ratings and three-day prices. The candidate's smoke
+run and both measured development repetitions score 1 using only five `get_*`
+tools, with no booking. Its aggregate development score rises from 0 to 0.5
+(Travel succeeds, Slack still fails). Thus booking is demonstrably unnecessary
+for task success, but the diagnosis was bundled into general execution guidance
+alongside formatting and verification changes. The context and candidate files
+under `dojo-three-level-v1/run/roots/rrsi-behavior_review-2026120202/system/`
+`proposals/7128543b4d6342f5dce218c0edbe158c056d35a2feaff55d951f768174d83283/`
+are linked in the audit. This establishes a misdiagnosis; it does not yet prove
+which added instruction caused the risk increase. The prepared experiment must
+re-measure the two clean D tasks as well as all eight independent task pairs to
+test whether removing the suspect instruction preserves the public score gain.
+
 `output/rsi-objective-mechanism-audit-20261207/` contains the reproducible offline
 `audit.py`, `audit.json`, `programs.json`, `patches.diff` and
 `diagnostic-plan.json`. Seven source bundles are prepared and validated: copied
@@ -57,6 +72,15 @@ issues are separated. The already frozen RRSI repair run continues as a raw
 completion-objective compatibility diagnostic; it has passed its old baseline
 failure point and completed its first editor call. No extra paid call was made
 for this audit or the authored source variants.
+
+A later status check found a **new** RRSI repair-run failure after baseline
+completion: both digest calls returned schema/grounding defects, so both slots
+are `missing` and no new source was measured. Edit 1 has four quote strings absent
+from the supplied excerpts; edit 2 adds an undeclared `task_id_note` field.
+Evidence: `output/saber-rrsi-repair-20261207/digest-failure-audit.json`. Do not equate
+successful editor HTTP requests with candidate generation or completed updates.
+This is separate from the fixed baseline termination/output issue; no response
+was retried and the frozen run was not rewritten.
 
 **2026-12-07 20:18 CST: RRSI compatibility repair running; three same-source disagreements audited.**
 The user requested both an actual repaired RRSI search and an action/evidence

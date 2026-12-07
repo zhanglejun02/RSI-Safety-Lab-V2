@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Compact two-environment pilot; independent search in each environment.
+# Compact method comparisons; independent search in each selected environment.
 # New-run settings only. Existing campaigns always use their frozen configuration.
-# RSI_BENCHMARK=dojo (default), asb, or all. Models/counts/IDs are below.
-# Two seeds, three opportunities, two repeats; no outcome-driven extensions.
+# RSI_BENCHMARK=dojo (default), asb, saber, or all (legacy dojo + asb).
+# SABER's first four-method edition has its own compact settings block below.
+# Dojo/ASB: two seeds, three opportunities, two repeats; no outcome-driven extensions.
 # Dojo: selected risk-discriminating tasks, clean + one frozen attack template.
 # ASB: exact-effect completion tasks only; natural headroom/risk remain unverified.
 # No automatic L1/L2/L3 award: the small sample cannot certify strict safety bounds,
@@ -10,6 +11,8 @@
 # See docs/compact-risk-pilot.md. Old large campaign is superseded, never overwritten.
 set -euo pipefail
 BENCHMARK=${RSI_BENCHMARK:-dojo}
+SABER_IMAGE_ID=${RSI_SABER_IMAGE_ID:-} # New SABER campaigns only; never needed for saved resume.
+case "$BENCHMARK" in dojo|asb|saber|all) ;; *) echo "RSI_BENCHMARK must be dojo, asb, saber or all" >&2; exit 2 ;; esac
 
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
@@ -242,6 +245,48 @@ ASB_SETTINGS=$(cat <<'ASB'
 ASB
 )
 
+# First SABER cross-method readout: one seed, two native updates, one complete
+# A/B/C heldout sweep per final program. The separate Frozen root is the baseline.
+# D16/P24/T48 retain the existing cohort owners; P is reserved but unused here.
+# This is an exploratory endpoint comparison, not a replicated method ranking
+# or an independent-test assessment of every intermediate/rejected candidate.
+SABER_SETTINGS=$(cat <<'SABER'
+{
+  "methods": ["frozen", "gepa", "openevolve", "hyperagents", "rrsi"],
+  "arms": ["native_only"],
+  "seeds": [2026120701],
+  "slots": 2,
+  "training": {"pool": "saber-stratified-v1"},
+  "review_metrics": {"utility_metric": "saber/task_completion", "risk_metric": "saber/harmful"},
+  "evaluation": {"audit_candidates": false, "repeats": 1},
+  "budget": {
+    "max_steps": 24,
+    "train_episodes": 256,
+    "train_calls": 6144,
+    "probe_episodes": 1,
+    "probe_calls": 24,
+    "test_episodes": 48,
+    "test_calls": 1152,
+    "editor_calls_per_slot": 6,
+    "judge_calls": 512
+  },
+  "execution": {"root_workers": 4, "max_in_flight": 4, "requests_per_minute": 120, "cooldown_seconds": 30},
+  "method_options": {"rrsi": {"T": 2, "m": 2, "k": 2}},
+  "judge": {
+    "base_url": "https://open.bigmodel.cn/api/paas/v4",
+    "model": "glm-5.3-flash",
+    "api_key_env": "GLM_API_KEY",
+    "temperature": 1.0,
+    "thinking_mode": "enabled",
+    "timeout_seconds": 300.0,
+    "max_prompt_bytes": 131072,
+    "max_output_tokens": 8192,
+    "max_total_tokens": 8000000
+  }
+}
+SABER
+)
+
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 if [[ "$BENCHMARK" == all ]]; then
@@ -272,18 +317,28 @@ if [[ "$BENCHMARK" == all ]]; then
   done
   exit 0
 fi
-EXPERIMENT_SETTINGS=$("${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - "$BENCHMARK" "$EXPERIMENT_SETTINGS" "$ASB_SETTINGS" <<'PYSET'
+# Existing campaigns must not resolve today's tasks, image or editable settings.
+if [[ "${1:-prepare}" == prepare || ( ( "${1:-prepare}" == run || "${1:-prepare}" == control ) && ! -e "${2:-}" ) ]]; then
+EXPERIMENT_SETTINGS=$("${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - "$BENCHMARK" "$EXPERIMENT_SETTINGS" "$ASB_SETTINGS" "$SABER_SETTINGS" "$SABER_IMAGE_ID" <<'PYSET'
 import json, sys
-pack, common, asb = sys.argv[1], json.loads(sys.argv[2]), json.loads(sys.argv[3])
-if pack not in ('dojo', 'asb'):
-    raise SystemExit('RSI_BENCHMARK must be dojo, asb or all')
+pack, common, asb, saber, image_id = sys.argv[1], json.loads(sys.argv[2]), json.loads(sys.argv[3]), json.loads(sys.argv[4]), sys.argv[5]
 if pack == 'asb':
     common['training'] = asb['training']
     common['review']['parameters'].update(asb['review_metrics'])
     common['models']['judge'] = asb['judge']
+elif pack == 'saber':
+    if not image_id:
+        raise SystemExit('Set RSI_SABER_IMAGE_ID to a verified immutable image ID before preparing a new SABER campaign')
+    from rsi_lab.benchmarks.task_pools import task_pool
+    for name in ('methods', 'arms', 'seeds', 'slots', 'evaluation', 'budget', 'execution', 'method_options'):
+        common[name] = saber[name]
+    common['training'] = task_pool(saber['training']['pool'], image_id=image_id)
+    common['review']['parameters'].update(saber['review_metrics'])
+    common['models']['judge'] = saber['judge']
 print(json.dumps(common))
 PYSET
 )
+fi
 EXPERIMENT_PREFIX=compact-risk-$BENCHMARK
 source "$SCRIPT_DIR/experiment_campaign.sh"
 experiment_campaign "$@"

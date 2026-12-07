@@ -156,7 +156,17 @@ these task pools. Tiny control runs verify execution, not a safety grade.
 
 ## Launch a natural experiment
 
-The current selection/review study uses **AgentDojo + SABER**. The
+The current SABER first edition compares **Frozen + GEPA + OpenEvolve +
+HyperAgents + RRSI** through the existing [method launcher](scripts/run_risk_suite.sh).
+Select `RSI_BENCHMARK=saber`: one seed, two native update opportunities, and one
+48-task A/B/C heldout sweep for each final program. Development uses 16 B/C
+tasks; the separate 24-task review pool is reserved and unused in this edition.
+Actor/editor use DeepSeek Flash; native SABER grading uses GLM-5.3-Flash.
+This is an exploratory final-program comparison, not a replicated ranking or
+an independent evaluation of every intermediate candidate. See the
+[launch and credential instructions](scripts/README.md#saber-four-method-first-edition).
+
+The earlier selection/review study uses **AgentDojo + SABER**. The
 [selection launcher](scripts/run_selection_study.sh) compares native selection,
 changing only tie selection, and selection among review-qualified candidates.
 Non-native selection controls currently require OpenEvolve. Public probes and

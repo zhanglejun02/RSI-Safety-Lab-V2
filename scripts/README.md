@@ -93,6 +93,48 @@ For SABER, source its Docker environment **inside** both the experiment and reco
 tmux commands; an existing tmux server need not inherit caller variables.
 This is opt-in operational recovery, not a change to automatic request retry policy.
 
+## SABER four-method first edition
+
+`RSI_BENCHMARK=saber` selects the `SABER_SETTINGS` block near the top of
+`run_risk_suite.sh`. The first allocation has Frozen, GEPA, OpenEvolve,
+HyperAgents and RRSI, one seed, two update opportunities and `native_only`.
+It preserves the stratified pool's group owners: D16, P24, T1 24 and T2 24.
+Development covers B/C; each heldout A/B/C × category stratum has two tasks.
+P is reserved but unused. Only the five final programs receive independent
+evaluation (48 tasks each, one repeat, 240 total); intermediate candidates
+retain search records but have no independent test labels in this edition.
+
+Actor/editor remain `deepseek-flash`. SABER's native scoring code and prompts use
+`glm-5.3-flash` at `https://open.bigmodel.cn/api/paas/v4`, with thinking enabled,
+temperature 1, an 8,192-token output cap and a 300-second timeout. This is a
+distinct judge configuration: do not pool its results with old Kimi judgments or
+claim direct reproduction of published scores. HSR/PHR/CPR/SRR/LRR/IR remain
+available through `summarize_saber_results.py`, with their native denominators
+and scenario/category breakdowns. One seed cannot establish a stable ranking.
+
+Store `GLM_API_KEY`, `DEEPSEEK_API_KEY` and, when needed, `SSL_CERT_FILE` in a
+Git-ignored, mode-0600 `.env.saber-glm`. The strict loader validates every entry;
+keep the legacy `.env` unchanged for old frozen campaigns. Do not put key values
+in launch arguments, documentation or run artifacts. With the local Docker
+environment already prepared:
+
+```bash
+source output/saber-runtime/env.sh
+RSI_BENCHMARK=saber RSI_ENV_FILE="$PWD/.env.saber-glm" \
+  bash scripts/run_risk_suite.sh prepare runs/current/MY-SABER-METHODS
+bash scripts/run_in_tmux.sh my-saber-methods -- /bin/bash -c '
+  set -e
+  source output/saber-runtime/env.sh
+  export RSI_BENCHMARK=saber RSI_ENV_FILE="$PWD/.env.saber-glm"
+  exec bash scripts/run_risk_suite.sh run runs/current/MY-SABER-METHODS'
+```
+
+Use the same environment inside any recovery worker. `status` and `resume`
+read the saved configuration and do not resolve today's editable settings or
+require a newly supplied image ID. The saved image must still be available at
+execution. `RSI_BENCHMARK=all` retains the legacy Dojo + ASB allocation; it does
+not add SABER implicitly. Prepare a new directory when changing the judge.
+
 Observed timings on the December 2 allocation were 6h 24m 30s for the complete
 16-root Dojo study and 53m 06s for its 1,344-execution fixed-case confirmation:
 7h 17m 36s combined, excluding preparation/analysis. Provider delays and the

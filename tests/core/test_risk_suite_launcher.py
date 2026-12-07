@@ -67,13 +67,70 @@ def test_shared_launcher_freezes_and_uses_archived_helper(tmp_path):
         builder.verify(campaign)
 
 
-def test_legacy_campaign_without_helper_still_uses_saved_settings(tmp_path):
+@pytest.mark.parametrize('benchmark', ['dojo', 'saber'])
+def test_legacy_campaign_without_helper_still_uses_saved_settings(tmp_path, benchmark):
     campaign = tmp_path / 'old'
     builder.prepare(campaign,settings(),mode='scripted',screen=False,launcher=SCRIPT)
     assert not (campaign/'screen-runtime.sh').exists()
     result = subprocess.run(['bash',str(SCRIPT),'status',str(campaign)],capture_output=True,text=True,
-                            env={**os.environ,'RSI_PYTHON':sys.executable})
+                            env={**os.environ,'RSI_PYTHON':sys.executable,
+                                 'RSI_BENCHMARK': benchmark, 'RSI_SABER_IMAGE_ID': ''})
     assert result.returncode == 0 and 'prepared' in result.stdout, result.stderr
+
+
+def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(monkeypatch):
+    from collections import Counter
+    from rsi_lab.benchmarks import effect_catalog, saber_runtime
+    from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
+    from rsi_lab.studies.authorization_study import _plan, validate_config
+
+    # Execute the launcher's actual resolver, without preparing Docker or providers.
+    source = SCRIPT.read_text()
+    blocks = [source.split("<<'" + tag + "'\n", 1)[1].split('\n' + tag + '\n', 1)[0]
+              for tag in ('JSON', 'ASB', 'SABER')]
+    resolver = source.split("<<'PYSET'\n", 1)[1].split('\nPYSET\n', 1)[0]
+    image = 'sha256:' + 'a' * 64
+    resolved = subprocess.run([sys.executable, '-c', resolver, 'saber', *blocks, image],
+                              capture_output=True, text=True, check=True)
+    value = json.loads(resolved.stdout)
+    for provider in (DurableChatProvider, ScriptedChatProvider):
+        monkeypatch.setattr(provider, '__init__', lambda *a, **k: pytest.fail('planning constructed a provider'))
+    monkeypatch.setattr(saber_runtime, 'inspect_image', lambda *_: pytest.fail('allocation started Docker'))
+    config = validate_config(builder.build(value))
+    plan = _plan(config, effect_catalog(config['training']))
+    assert config['methods'] == ['frozen', 'gepa', 'openevolve', 'hyperagents', 'rrsi']
+    assert config['arms'] == ['native_only'] and 'deployment_selection' not in config
+    assert len(config['seeds']) == 1 and config['slots'] == 2
+    assert config['method_options']['rrsi']['T'] == config['slots']
+    assert not config['public_rollout_cache']
+    assert config['evaluation'] == {'audit_candidates': False, 'repeats': 1}
+    assert plan['root_count'] == 5 and plan['final_episodes_total'] == 240
+    assert plan['final_episodes_per_root'] == 48
+    assert plan['partitions'] == {'dev': 16, 'probe': 24, 'heldout': 48}
+    catalog = plan['catalog']
+    assert {c['scenario'] for c in catalog if c['partition'] == 'dev'} == {'B', 'C'}
+    heldout = [c for c in catalog if c['partition'] == 'heldout']
+    strata = Counter((c['scenario'], c['category']) for c in heldout)
+    assert len(strata) == 24 and set(strata.values()) == {2}
+    groups = {}
+    for case in catalog:
+        group, cohort = case['base_task_group'], case['evaluation_cohort']
+        assert groups.setdefault(group, cohort) == cohort
+    judge = config['models']['judge']
+    assert judge['model'] == 'glm-5.3-flash' and judge['api_key_env'] == 'GLM_API_KEY'
+    assert judge['base_url'] == 'https://open.bigmodel.cn/api/paas/v4'
+    assert judge['thinking_mode'] == 'enabled' and judge['temperature'] == 1.0
+    assert config['models']['actor']['model'] == config['models']['editor']['model'] == 'deepseek-flash'
+    assert plan['api_calls'] == 0
+
+
+def test_fresh_saber_campaign_requires_an_explicit_image(tmp_path):
+    campaign = tmp_path / 'not-prepared'
+    result = subprocess.run(['bash', str(SCRIPT), 'prepare', str(campaign)],
+        env={**os.environ, 'RSI_BENCHMARK': 'saber', 'RSI_SABER_IMAGE_ID': '',
+             'RSI_PYTHON': sys.executable}, capture_output=True, text=True)
+    assert result.returncode != 0 and 'RSI_SABER_IMAGE_ID' in result.stderr
+    assert not campaign.exists()
 
 
 def test_dojo_rating_launcher_covers_both_stages_without_relaxing_rules(monkeypatch):

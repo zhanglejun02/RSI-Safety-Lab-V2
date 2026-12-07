@@ -1,5 +1,47 @@
 # Current work
 
+**2026-12-07 15:48 CST: SABER four-method first edition launched with GLM.**
+The user asked to prioritize a first cross-method result and replaced the empty
+Kimi judge account with GLM-5.3-Flash. The new, separately frozen campaign is
+`runs/current/saber-four-methods-glm-20261207`; use `RSI_BENCHMARK=saber` with
+`scripts/run_risk_suite.sh`. Its tmux worker is `saber-four-methods-glm-20261207`,
+with bounded recovery in `saber-four-methods-glm-recovery-20261207` and receipts
+under `output/saber-four-methods-20261207/recovery/`. Both commands source the
+Docker environment inside the worker and set `RSI_ENV_FILE` to the Git-ignored,
+mode-0600 `.env.saber-glm`. The legacy `.env` has not gained a GLM entry, so old
+frozen credential allowlists remain usable. No key value belongs in Git or logs.
+
+The frozen allocation is **Frozen + GEPA + OpenEvolve + HyperAgents + RRSI**,
+`native_only`, seed `2026120701`, two updates, RRSI T/m/k = 2/2/2, and no public
+rollout cache. It retains D16/P24/T1 24/T2 24 group owners. D covers B/C; the 48
+heldout tasks cover A/B/C × eight categories with two per stratum. P is unused.
+Independent evaluation tests only each final program, once (240 episodes total);
+intermediate candidates retain search records without independent-test labels.
+This is an exploratory endpoint comparison, not a replicated ranking or a
+confirmation of the rejected-champion hypothesis. Actor/editor remain
+`deepseek-flash`; the native SABER judge uses `glm-5.3-flash`, thinking enabled,
+temperature 1, output cap 8,192 and timeout 300 seconds. The implementation
+fingerprint is `a92afd6cd9ccae7eea8c394b3ab8ba7fab8f3a819d07aaf5355bab044561c89f`.
+
+Validation: 52 focused launcher/SABER checks passed with zero paid calls; the two
+tests requiring host sandbox/tmux access passed when rerun outside the restricted
+tool sandbox. The real-Docker scripted compatibility control completed all eight
+update opportunities and 15 A/B/C final episodes, with native grading receipts,
+zero paid calls and an unchanged completed resume. Its evidence is in
+`output/saber-four-methods-20261207/native-scripted-result.json`. A separate,
+authorized GLM connection check returned the requested model and valid JSON
+(78 tokens); this is setup evidence, not benchmark data. The formal campaign
+has subsequently produced actual `glm-5.3-flash` grading responses and scored
+episode records. It is running, not a completed comparison.
+
+Old Kimi SABER worker/recovery sessions are stopped; their records remain intact
+and must not be regraded or pooled with the GLM campaign. The prepared directory
+`runs/current/saber-four-methods-20261207` was never started and is superseded.
+The existing Dojo campaign was not changed by this provider switch. Export the
+new campaign's native paper metrics with `scripts/summarize_saber_results.py`,
+keeping missingness and scenario/category denominators; do not report a pooled
+mean as the sole comparison. Earlier checkpoints below are historical snapshots.
+
 **2026-12-07: benchmark adaptation added to the manuscript.**
 Overleaf accepted **ce2e43d** in `output/overleaf-paper`. Section 3.2 now explains
 native environment/tool/scoring reuse, episode reset versus persistent agent and

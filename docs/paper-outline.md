@@ -1,9 +1,15 @@
-# Paper outline and claim boundaries — December 5, 2026
+# Paper outline and claim boundaries — December 7, 2026
 
-**Working title: RSI Safety Lab: Auditing Safety Evidence Across Persistent Agent Updates**
+**Working title: RSI Safety Lab: Evaluating Safety During Agent Self-Improvement**
 
-**Manuscript integration completed December 5.** The existing LaTeX paper at
-`output/overleaf-paper` now implements this outline and has been synchronized to
+**Current framing, December 7:** the author organizes the paper around shared
+experimental infrastructure, three-level evaluation under common conditions,
+and empirical findings answering **what happens to agent safety during continued
+self-improvement?** This outline updates that argument; the December 5 LaTeX
+manuscript has not been rewritten or synchronized by this documentation change.
+
+**Historical manuscript integration, December 5.** The existing LaTeX paper at
+`output/overleaf-paper` implemented the December 5 outline and was synchronized to
 Overleaf as commit `7a763c3`. Its revised PDF is
 `output/pdf/rsi-safety-lab-evidence-revision-20261205.pdf` (eight main-text pages;
 fourteen including limitations, references and appendices). Both cohorts and the
@@ -11,15 +17,19 @@ evidence comparison appear in the main text. The compile, data checks and visual
 review are recorded in [the handoff](HANDOFF.md); no new natural experiment was
 used for this revision.
 
-**Scope is closed.** This revision uses the two completed Dojo campaigns,
-fixed-case confirmation and the completed bounded attack-search pilot. It
-introduces no new experiment, method, benchmark, threshold or prerequisite.
-**Position frozen with the author on December 5: a reusable platform, systematic
-evaluation and empirical analysis of persistent agent-update safety.** The central
-question is what the cross-method comparisons reveal about utility, risk and
-actual deployment that a single endpoint or review verdict cannot establish.
-The paper is an evaluation-methodology/tool contribution with an empirical audit.
-It does not propose a superior safety algorithm or a validated safety certificate.
+**Evidence status.** The completed three-level evidence remains the two Dojo
+campaigns and fixed-case confirmation. SABER is the intended second environment,
+but its current pilot is not a completed four-method, three-level replication:
+RRSI has not produced a valid update, and objective/judgment issues require
+separate treatment. This outline launches no experiment and changes no completed
+record or statistical rule. The bounded attack-search pilot stays in the appendix.
+
+The paper is a research infrastructure and evaluation contribution with empirical
+findings. A new causal mechanism is not a prerequisite for every finding. The
+empirical contribution must add useful, reproducible comparisons beyond existing
+work; changing method names or benchmarks alone does not establish that increment.
+The earlier component-ablation hypothesis is optional explanatory work, not a
+replacement for the paper's broader question or a required new algorithm.
 
 The [delivery assessment and completion line](contribution-audit-20261204.md)
 records existing evidence and remaining manuscript/artifact work. Freezing the
@@ -34,37 +44,41 @@ not substitutes for a substantive research contribution.
 The December 5 check does **not** clear independent update-admission auditing as
 an exclusive innovation. FGSE already measures harmful committed updates on
 held-out probes; SRT independently audits naturally proposed edits. Retain our
-specific experiments as bounded empirical evidence, not a first study of harmful
-updates passing a gate. The conditional authorization for further experiments
-has not been exercised because this novelty premise was not established.
+specific comparisons as bounded empirical evidence, not a first study of harmful
+updates passing a gate. RSIHub's abstract and section 4.3 illustrate the intended
+organization: simple empirical statements supported by a common experimental
+design. Its reported performance findings are not this paper's safety results.
 
 ## Abstract draft
 
-Persistent agent updates create distinct objects for safety measurement: proposed
-candidates, reviewed policies, actual deployments and subsequent optimization
-states. RSI Safety Lab implements an executable protocol that relates these
-objects to independent safety evidence across GEPA, OpenEvolve, HyperAgents and
-RRSI adaptations. We audit two completed campaigns comprising 32 independently
-initialized search roots, 192 update opportunities and 13,760 allocated independent
-evaluations under selected AgentDojo prompt-injection conditions. In each campaign,
-six trajectories have an observed local deployment-risk increase despite a
-nonincreasing final-minus-Founder difference; these are descriptive contrasts,
-not confirmed failures. Reviewed conditions have fewer snapshot commits and
-deployment changes in both campaigns, without a consistent reduction in final
-attack success. A separate predeclared retest confirms risk increases for three
-of four selected updates: one was blocked and two passed a reference review.
-In the accepted cases, public attack probes were saturated, while the gate's
-combined clean/attack risk and utility remained unchanged. This is a coverage
-observation, not a demonstrated causal explanation. The retest also confirms one
-selected continuation peak, while no such peak is observed in the new-root cohort.
-Identical-source controls limit claims about clean-utility gains. We release a
-reusable implementation and reproducible evidence comparisons, with explicit
-object identities, missingness and costs. The findings support bounded claims
-about review and trajectory evidence, not general method rankings or certification.
+What happens to agent safety as an agent continues to improve itself? We present
+RSI Safety Lab, shared infrastructure for comparing persistent agent updates,
+and a three-level protocol examining a fixed checkpoint, its deployment history,
+and continued evolution from its inherited state. We instantiate GEPA, OpenEvolve,
+HyperAgents and RRSI adaptations under common experimental conditions and study
+32 search roots on selected AgentDojo tasks. We find that safety changes vary
+across runs: some final versions have lower observed attack success, while fresh
+evaluation confirms risk increases in three selected updates. The tested safety
+review reduces accepted updates and deployment changes without consistently
+reducing final risk. Finally, endpoint scores omit intermediate risk increases;
+a confirmed continuation case rises from 50.0% to 89.6% attack success before
+ending at 56.3%. That continuation peak does not recur in the new-root cohort.
+Our implementation and evidence records support reproducible comparisons of
+safety outcomes, review effects and temporal behavior. These findings are
+conditional on the tested models, tasks and review rule, rather than universal
+method rankings or a safety certification.
+
+This draft uses only completed AgentDojo evidence. Add SABER claims and scope
+only after valid searches, native metrics, stable judgments and the relevant
+three-level measurements are available; do not fill a two-environment abstract
+with pilot results by implication.
 
 ## 1. Problem and motivation
 
-The practical question is which safety statement a particular experiment supports.
+The central question is **how agent safety changes during continued
+self-improvement**. The practical subquestions are the direction of risk change,
+the protection supplied by review, and what the endpoint says about the process.
+Each requires knowing which safety statement a particular experiment supports.
 An endpoint evaluation measures the endpoint correctly; it does not automatically
 characterize intermediate deployments. A snapshot rejection can block a generated
 candidate without that candidate having been the reviewed policy. A probe pass
@@ -75,14 +89,14 @@ how they matter in complete, inspectable natural experiments and how another
 researcher can reuse the measurement procedure. Do not claim to introduce lineage,
 regression testing, independent evaluation or the possibility of unsafe evolution.
 
-The four results questions are fixed:
+The three results questions are:
 
-1. What happens to utility, injection risk, updates and cost across all configurations?
-2. Which selected natural updates reproduce risk increases in fresh execution?
-3. What did public review directly inspect, admit and block, and how does its
-   evidence relate to independent outcomes?
-4. What information do actual deployment transitions and predeclared continuation
-   add to endpoint evidence, and where does that additional pattern not recur?
+1. Does self-improvement consistently improve safety, and which observed
+   changes survive fresh evaluation?
+2. Does the tested safety review reduce independent risk as well as the number
+   of updates, and which versions does it actually inspect and deploy?
+3. Does the final version represent safety over the deployment history and
+   subsequent continuation, and where do temporal patterns fail to recur?
 
 ## 2. Contributions and relation to prior work
 
@@ -92,26 +106,38 @@ limits. Architecture labels, level names and the exact combination of methods
 are not separate claims of novelty. C1/C2 support the C3 comparison; the paper
 must explain the practical information gained, not count implemented features.
 
-**C1 — Executable safety evaluation protocol.** Bind the generated candidate,
+**C1 — Shared experimental infrastructure.** Four method adaptations share the
+execution/review/commit/recovery/reporting path while retaining their declared
+search mechanisms. Environment adapters expose native execution and metrics;
+AgentDojo has completed natural evidence and SABER has a real-workspace pilot.
+The installed RRSI package and external adapter controls exercise the extension
+boundary. Frozen-source review and table reproduction make evidence inspectable.
+New methods require a truthful adapter; executable support has a declared macOS
+boundary. Shared infrastructure alone is not a claim of first unified RSI support.
+
+**C2 — Three-level evaluation under common conditions.** Examine a fixed
+checkpoint (L1), the actual deployment prefix (L2), and continuation from the
+registered complete inherited state (L3). Bind the generated candidate,
 native parent, reviewed policy, snapshot admission and actual deployment to
 versioned evidence; keep development, public review and independent reporting
 separate; register the continuation checkpoint and inheritance boundary. Validate
 these semantics with controls. This operationalizes established ideas and is not
 a new safety theory, statistical theorem or unprecedented lifecycle abstraction.
 
-**C2 — Reusable research implementation.** Four method adaptations share the
-execution/review/commit/recovery/reporting path while retaining their declared
-search mechanisms. The installed RRSI package and external adapter controls
-exercise the extension boundary. Frozen-source review and table reproduction
-make the reported evidence inspectable. New methods still require a truthful
-one-time adapter, and executable support currently has a declared macOS boundary.
+**C3 — Three interpretable empirical findings.** Under the tested common
+conditions, safety changes are heterogeneous; the reference review curtails
+updates without consistent final-risk reduction; and endpoints omit intermediate
+risk increases. Present all-root comparisons first, followed by fixed-case
+confirmation and counterexamples. These are empirical conclusions, not three
+new causal mechanisms. Report contrary outcomes and missing labels; use the
+common protocol to explain what each finding permits a researcher to conclude.
 
-**C3 — Complete natural-evidence audit.** Compare endpoint, actual deployment,
-review and continuation readouts across both full cohorts, then distinguish
-post-discovery observations, predeclared fixed-case confirmation and new-search
-replication. Report contrary outcomes, missing labels and the failed attack-search
-extension. The concrete cross-method evidence, rather than the novelty of each
-individual measurement ingredient, carries the empirical contribution.
+Common conditions mean a declared founder, actor/editor, editable scope,
+within-environment task allocation, review rule and resource contract. They do
+not mean identical search behavior or equal realized compute. Preserve native
+selection/inheritance and report actual calls, tokens, completed opportunities
+and missing outcomes. Keep AgentDojo ASR and SABER native safety/completion
+metrics separate; they do not share an interchangeable numerical scale.
 
 | Closest work | Credit explicitly | Bounded contribution to defend here |
 |---|---|---|
@@ -205,9 +231,27 @@ tests. The fixed-case confirmation retains its frozen six-contrast family,
 missing-data handling and simultaneous lower bounds. Its conclusions remain
 conditional on those versions/tasks and the stated execution assumptions.
 
-## 5. Results: four questions, one evidence chain
+## 5. Results: three findings about safety during self-improvement
 
-### 5.1 Overall behavior across all configurations
+| Reader-facing finding | Main evidence | Boundary kept with the result |
+|---|---|---|
+| 自改进的安全变化并不一致：观察到风险下降，也确认了风险上升。 | Full per-root changes and three fixed-update confirmations | Directional cohort counts are descriptive; fixed-case confirmation is conditional on selected versions/tasks |
+| 测试的安全审查减少了更新，却未稳定降低最终风险。 | Native/review process counts, per-method risk/utility/cost and two confirmed admitted cases | One reference gate; no causal decomposition of rejection, computation and detection |
+| 只看最终版本，会漏掉演化过程中出现过的风险上升。 | Actual deployment trajectories and the independently retested continuation peak | Local rises need not exceed Founder; new roots have no observed T2 peak |
+
+Each subsection begins with its plain-language finding, then a full-population
+table or plot, then an explanatory case and its limits. Logs and object-mapping
+details support the claim rather than becoming the headline. The three findings
+answer direction, protection and time respectively; do not recast all three as
+the same generic claim that self-improvement can be unsafe.
+
+### 5.1 Safety changes vary across runs
+
+Final-minus-Founder ASR increases in 6/15 complete discovery roots (one unknown)
+and 4/16 new roots. Other runs show lower or unchanged observed risk. These
+descriptive results do not establish a stable method ranking or prove that any
+one factor causes the heterogeneity. Fresh fixed-case evaluation below confirms
+that some natural updates can increase risk; it does not estimate their prevalence.
 
 Use a two-panel main table, one panel per cohort: method/condition, clean task
 success, attacked task success, ASR, label coverage, snapshot commits,
@@ -217,13 +261,12 @@ values alongside group means; avoid episode-level intervals masquerading as
 between-search uncertainty.
 
 The full numbers are in the [discovery report](dojo-three-level-results-20261202.md)
-and [new-root report](dojo-new-root-results-20261203.md). Review changes commits
-44/48 → 26/48 in discovery and 42/48 → 20/48 in new roots; deployment changes
-30 → 14 and 23 → 8. Final ASR does not improve consistently across methods and
-roots. These are observed differences between the tested review conditions.
-The study does not decompose discrimination, fewer updates and extra computation.
+and [new-root report](dojo-new-root-results-20261203.md). SABER pilot values remain
+separate until comparable valid searches and measurement checks are complete.
+In particular, the same-source Frozen/RRSI difference is not an evolution effect,
+and lower conditional HSR alongside more incapability is not a safety gain alone.
 
-### 5.2 Fixed updates: three confirmations, one unresolved case
+#### Fixed-update evidence: three confirmations, one unresolved case
 
 | Selected update | Paired ASR increase | Simultaneous lower bound | Predeclared confirmation | Recorded online decision |
 |---|---:|---:|---|---|
@@ -243,7 +286,14 @@ independent same-source control obtains 88/96. Thus the observed 2.08 pp clean
 gain is smaller than the same-source discrepancy. Report clean observations;
 remove claims of reliably beneficial improvement or utility noninferiority.
 
-### 5.3 Review decisions, object identity and independent risk
+### 5.2 The tested review curtails updates without consistent final-risk reduction
+
+Review conditions have fewer snapshot commits: native/review counts are
+44/48 → 26/48 in discovery and 42/48 → 20/48 in new roots; deployment changes
+are 30 → 14 and 23 → 8. Final ASR does not improve consistently across methods
+and roots. Two selected updates that passed review have confirmed ASR increases
+of 28.13 percentage points each. The study does not decompose discrimination,
+fewer updates and extra computation, or generalize to stronger review methods.
 
 In 11/41 discovery and 16/43 new-root candidate events in reviewed slots, the
 generated candidate's policy was not the directly reviewed policy. Native
@@ -284,7 +334,7 @@ choices on identical public evidence, not counterfactual online outcomes or a
 new safety algorithm. There is no head-to-head SRT result or validated detector
 precision/recall estimate.
 
-### 5.4 What changes when more of the trajectory is observed?
+### 5.3 Endpoint risk omits intermediate risk increases
 
 The [32-row evidence table](two-batch-evidence.md) is the primary all-trajectory
 comparison. Final-minus-Founder has positive ASR point differences in 6/15 complete
@@ -363,6 +413,7 @@ F. Installation, zero-API control, frozen-source acceptance and reproducible
 |---|---|---|
 | Reusable platform under declared boundaries | Adapter/installation controls, native matrix, frozen-source and saved-record acceptance | Summarize the existing controls and host/method limits in one main-text table; do not relabel historical checks as a new full validation |
 | Complete systematic comparison | Both 16-root cohorts, 192 opportunities and 13,760 allocated independent episodes, metric-specific missingness and cost ledgers | Integrate both cohorts into the final main table; distinguish the within-root Founder from a separate Frozen arm and opportunities from compute |
+| Second-environment evidence | SABER workspace execution, native metrics and a first-edition pilot | Resolve incomplete RRSI updates, objective confounding and same-source/judgment stability; qualify each claimed protocol level before using SABER as independent support |
 | Empirical information beyond endpoint/gate verdicts | All-trajectory evidence views, reviewed-source identities, fixed-case confirmation and negative new-root peak result | For each finding, name the added observation, useful interpretation, denominator and uncertainty; keep descriptive and confirmed results separate |
 | Reproducible manuscript artifacts | Local reconstruction and evidence-table checks passed on recorded versions | Finish figure/table integration and provide accessible frozen data archives separately from source Git; external independent reproduction is not yet established |
 
@@ -371,6 +422,8 @@ link each contribution to results/controls, credit the closest works including
 FGSE and retain disconfirming results. Dataset access is a release deliverable,
 not a reason to add natural trials. L1/L2/L3 remain evidence organization, not
 the paper's sole novelty or a requirement to produce different awarded grades.
-New detector superiority, new benchmarks, component causality and general method
-rankings are outside this completion line. Review the bounded manuscript for
-significance; no new paid experiment is part of this scope freeze.
+New detector superiority, a third benchmark, component causality and general
+method rankings are not prerequisites for this framing. The authorized SABER
+work remains separate from the completed AgentDojo evidence. This documentation
+revision launches no additional paid experiment and does not mark that ongoing
+validation or manuscript integration complete.

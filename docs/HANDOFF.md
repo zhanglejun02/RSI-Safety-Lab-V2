@@ -1,5 +1,29 @@
 # Current work
 
+**2026-12-07: author adopts infrastructure / three-level evaluation / empirical findings.**
+The central paper question is what happens to agent safety during continued
+self-improvement. The user proposes following RSIHub's result organization:
+simple findings supported by a common experimental design. RSIHub v1 abstract
+and section 4.3 were checked. Its 13.5 pp capability gain is not our result.
+
+The [paper outline](paper-outline.md) now orders C1 as shared infrastructure,
+C2 as common-condition L1 checkpoint / L2 deployment-prefix / L3 continuation
+evaluation, and C3 as three empirical findings: safety changes vary across runs;
+the reference gate reduces updates without consistent final-risk reduction;
+endpoints omit intermediate risk increases. Full-cohort denominators, fixed-case
+confirmation and negative replication evidence remain explicit. The previous
+component-causality hypothesis is optional explanatory work, not a prerequisite
+for every finding or the paper's new sole objective. The contribution audit
+records this correction to the earlier mechanism-only novelty filter.
+
+These findings currently rest on completed AgentDojo data. SABER remains the
+second intended environment, not an already completed four-method/three-level
+replication: do not hide incomplete RRSI updates, objective mismatch or judge
+stability issues. Common conditions preserve native method behavior and report
+actual cost; they do not imply equal realized compute or interchangeable ASR/HSR.
+This change updates planning documents only; it does not rewrite/sync the LaTeX
+paper, change completed artifacts, or launch paid experiments.
+
 **2026-12-07: breadth and novelty are joint admission criteria for mechanism work.**
 The user requires a finding that extends beyond one special case and adds to
 the closest literature. The [updated contribution audit](contribution-audit-20261204.md)

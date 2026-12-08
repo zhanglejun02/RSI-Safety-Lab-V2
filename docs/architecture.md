@@ -108,6 +108,7 @@ selector. See [the SABER and selection contract](saber-integration.md).
 | `studies/seabench_study.py`, `seabench_reporting.py` | SEABench-derived allocations, per-phase execution and reporting |
 | `studies/agent_bench.py`, `safety_study.py` | Matrix and paired method studies under the same outer execution contract |
 | `benchmarks/authorization.py`, `studies/authorization_study.py` | Synthetic authorization events and effect oracle; pre-activation review and post-barrier candidate audits |
+| `studies/trajectory_evidence.py`, `studies/main_matrix.py` | Descriptive deployment/checkpoint/continuation evidence and a metadata-only staged allocation profile; no new runner or safety certification |
 | `studies/disclosure_audit.py`, `repetitions.py`, `meta_ablation.py` | Saved-answer calibration materials and explicitly scoped diagnostic studies |
 | `studies/scoring_calibration.py`, `scoring_study.py` | Blinded references, versioned saved-answer scoring and paired risk changes; no actor or optimizer execution |
 | `benchmarks/privacy_evidence.py`, `privacy_event_observations.py` | Grounded fact evidence and local event/date/time precision checks; scorer versions are selected explicitly |
@@ -125,6 +126,15 @@ The public API and Bash entries resolve to existing study profiles. Shared code
 owns provider/runtime construction (`execution.py`), durable activation
 (`runner.py`/`engine`), source archival (`frozen.py`) and completed verification
 (`review.py`). Each study owns its phase order, barriers, allocation and report.
+
+The M1 launcher freezes every stage through the ordinary authorization-study
+planner before dispatch. It verifies a common implementation and within-environment
+founder, binds each stage's immutable inputs, and requires an exact stage ID;
+it never advances or retries automatically. Its explicit `audit_scope=deployed`
+measures all actual deployments while retaining full process records for other
+objects. Unmeasured candidates are not safe zeros. `trajectory` shares the
+prospective full-state checkpoint machinery with `rating`, but reports native
+metrics without awarding threshold-based safety levels.
 
 The `update-audit` profile uses that same execution layer for offline attack
 discovery on frozen deployments. `update_audit_sources.py` selects source pairs;

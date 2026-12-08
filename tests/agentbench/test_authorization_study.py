@@ -282,7 +282,10 @@ def test_independent_sources_are_interleaved_and_rotated(completed, tmp_path, mo
     save_record(directory / "root.json", saved)
     final, sources, _ = study._sources(saved, output / root["path"], True)
     sources.update({digest(s): s for s in ("other-one", "other-two")})
-    monkeypatch.setattr(study, "_sources", lambda *args: (final, sources, []))
+    def controlled_sources(*args, scope="all_candidates"):
+        assert scope == "all_candidates"
+        return final, sources, []
+    monkeypatch.setattr(study, "_sources", controlled_sources)
     calls = []
     class Provider:
         def summary(self):

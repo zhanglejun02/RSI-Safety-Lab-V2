@@ -22,6 +22,13 @@ separate main experiments, optional ablations, robustness and infrastructure
 checks. The [contribution audit](docs/contribution-audit-20261204.md) records
 claim boundaries and the distinction between planned and completed evidence.
 
+The [compact M1 allocation](docs/m1-staged-plan.md) resolves the main comparison
+into 40 explicit stages: 64 evolving roots and eight Frozen controls, with four
+seeds per cell and a 2+2 continuation horizon. `scripts/run_main_matrix.sh`
+freezes the entire matrix without API calls, then dispatches only the named
+stage. SABER's phase-budget redistribution requires a decision under the existing
+cap instruction; a prepared matrix is not a started natural main experiment.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

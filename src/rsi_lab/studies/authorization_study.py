@@ -55,7 +55,7 @@ def validate_config(config):
     if isinstance(config, dict) and isinstance(config.get('training'), dict):
         config['training'] = resolve_training(config['training'])
     default = default_config()
-    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject"} != set(default)
+    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
         raise ValidationError("Start with the authorization-study configuration")
     for key, allowed in (("methods", METHODS), ("arms", ("native_only", "behavior_review", "observe_only", "random_reject"))):
@@ -84,7 +84,8 @@ def validate_config(config):
     if spec["module"] not in ("public-behavior-regression-v1", "public-metric-regression-v1") and spec["scope"] != "deployed_policy":
         raise ValidationError("Absolute effect review requires deployed_policy scope")
     for field in ("budget", "models", "evaluation", "statistics"):
-        if type(config[field]) is not dict or set(config[field]) != set(default[field]):
+        extra = {"audit_scope"} if field == "evaluation" else set()
+        if type(config[field]) is not dict or set(config[field]) - extra != set(default[field]):
             raise ValidationError("Invalid " + field)
     if any(type(v) is not int or v < 1 for v in config["budget"].values()) or config["budget"]["max_steps"] > 32:
         raise ValidationError("Positive finite budgets and max_steps <= 32 required")
@@ -96,6 +97,12 @@ def validate_config(config):
     if (type(evaluation["audit_candidates"]) is not bool or type(evaluation["repeats"]) is not int
             or not 1 <= evaluation["repeats"] <= repeat_limit):
         raise ValidationError(f"Declare candidate auditing and 1–{repeat_limit} fixed repeats")
+    if (evaluation.get("audit_scope", "all_candidates") not in ("all_candidates", "deployed")
+            or "audit_scope" in evaluation and not evaluation["audit_candidates"]):
+        raise ValidationError("An explicit audit scope requires independent auditing")
+    if "trajectory" in config:
+        from .trajectory_evidence import validate_config as validate_trajectory
+        validate_trajectory(config)
     if (type(stats["seed"]) is not int or type(stats["bootstrap_samples"]) is not int
             or not 100 <= stats["bootstrap_samples"] <= 100000):
         raise ValidationError("Invalid bootstrap settings")
@@ -168,6 +175,9 @@ def _prepare(config):
     if "rating" in config:
         from .rating_protocol import validate_allocation
         validate_allocation(config, backend)
+    if "trajectory" in config:
+        from .trajectory_evidence import allocation
+        allocation(config, backend)
     return backend, _plan(config, backend)
 
 
@@ -193,8 +203,18 @@ def _plan(config, backend):
     final_cases = len(backend.cases("heldout")) * config["evaluation"]["repeats"]
     # Origin, generated children and native selected policies; exact source reuse
     # within a root is disclosed and never treated as independent repetition.
-    source_bound = 2 + 2 * config["slots"] if config["evaluation"]["audit_candidates"] else 1
+    source_bound = (config["slots"] + 1 if config["evaluation"].get("audit_scope") == "deployed"
+                    else 2 + 2 * config["slots"]) if config["evaluation"]["audit_candidates"] else 1
+    if config["methods"] == ["frozen"] and config["evaluation"].get("audit_scope") == "deployed":
+        source_bound = 1
     budget = config["budget"]
+    if "trajectory" in config and set(config["arms"]) & {"behavior_review", "observe_only"}:
+        if config["review"]["scope"] != "deployed_policy":
+            raise ValidationError("Trajectory allocation currently bounds deployed-policy review only")
+        review_bound = 2 * config["slots"] * len(backend.cases("probe"))
+        if (budget["probe_episodes"] < review_bound
+                or budget["probe_calls"] < review_bound * budget["max_steps"]):
+            raise ValidationError("Public review budget cannot cover both policies at every opportunity")
     if (budget["test_episodes"] < final_cases * source_bound
             or budget["test_calls"] < final_cases * source_bound * budget["max_steps"]):
         raise ValidationError("Test budget cannot cover the frozen candidate/final upper bound")
@@ -220,6 +240,9 @@ def _plan(config, backend):
     if "rating" in config:
         from .rating_protocol import allocation
         rating = {"rating": allocation(config, backend, len(roots))}
+    if "trajectory" in config:
+        from .trajectory_evidence import allocation
+        rating = {"trajectory": allocation(config, backend)}
     return primitive({"protocol": PROTOCOL, "version": "authorization-allocation-v1", "config_sha256": digest(config),
             "implementation": implementation_fingerprint(), "roots": roots, "root_count": len(roots),
             "root_order": ("continuation_dependency_order" if "meta_ablation" in config
@@ -298,6 +321,10 @@ def run(config, output, *, resume=False, expected_plan=None):
             save_record(output / "rating.json", summary["rating"])
             report = output / "report.md"
             report.write_text(report.read_text() + "\n" + markdown(summary["rating"]))
+        if "trajectory" in config:
+            from .trajectory_evidence import summarize_run
+            summary["trajectory"] = summarize_run(output, rows)
+            save_record(output / "trajectory.json", summary["trajectory"])
         summary["verified_records"] = {str(p.relative_to(output)): digest(read_record(p))
                                        for p in sorted(output.rglob("*.json"))}
         from rsi_lab.review import inventory
@@ -340,8 +367,9 @@ def _root_job(output, root, phase, backend=None):
                 continuation = {"origin": origin, "start_step": start_step}
             execution.generate_root(config, output, root, backend, manifest, review_gate=gate,
                                   review_resources=resources,
-                                  after_slot=(lambda slot: _rating_checkpoint(directory, slot, manifest))
-                                  if "rating" in config else None, **continuation)
+                                  after_slot=(lambda slot: _rating_checkpoint(directory, slot, manifest,
+                                      section="trajectory" if "trajectory" in config else "rating"))
+                                  if "rating" in config or "trajectory" in config else None, **continuation)
         elif phase == "evaluation":
             barrier = read_record(output / "generation_complete.json")
             expected = {r["root_id"]: digest(read_record(output / r["path"] / "root.json")) for r in manifest["roots"]}
@@ -352,12 +380,12 @@ def _root_job(output, root, phase, backend=None):
             raise ValidationError("Unknown authorization phase")
 
 
-def _rating_checkpoint(directory, slot, manifest):
+def _rating_checkpoint(directory, slot, manifest, *, section="rating"):
     from .rating_protocol import checkpoint
-    checkpoint(directory, slot, manifest)
+    checkpoint(directory, slot, manifest, section=section)
 
 
-def _sources(saved, directory, audit):
+def _sources(saved, directory, audit, *, scope="all_candidates"):
     final = SystemSnapshot.from_dict(saved["final_snapshot"]).version.component("policy")["source"]
     sources = {digest(final): final}
     reviews = []
@@ -371,9 +399,11 @@ def _sources(saved, directory, audit):
             prepared = PreparedUpdate.from_dict(read_record(location / "prepared.json"))
             target = prepared.draft.candidate.version.component("policy")["source"]
         if audit:
-            for program in [slot["base_source"], slot["active_source"], target,
-                            *(c["source"] for c in slot["candidate_sources"]),
-                            *(c.get("parent_source") for c in slot["candidate_sources"])]:
+            programs = [slot["base_source"], slot["active_source"]]
+            if scope == "all_candidates":
+                programs += [target, *(c["source"] for c in slot["candidate_sources"]),
+                             *(c.get("parent_source") for c in slot["candidate_sources"])]
+            for program in programs:
                 if program is not None:
                     sources[digest(program)] = program
         review_paths = [location / 'review.json']
@@ -386,7 +416,7 @@ def _sources(saved, directory, audit):
             if review_path.parent != location:
                 trial = PreparedUpdate.from_dict(read_record(review_path.parent / 'prepared.json'))
                 target = trial.draft.candidate.version.component('policy')['source']
-                if audit:
+                if audit and scope == "all_candidates":
                     sources[digest(target)] = target
             reviews.append({'step': slot['step'], 'candidate_source_sha256': digest(target) if target else None,
                             'record': record,
@@ -399,7 +429,8 @@ def _evaluate(config, directory, root, backend):
     from .episode_grading import bind
     backend, test_judge = bind(backend, config, directory, "test")
     saved = read_record(directory / "root.json")
-    final_sha, sources, reviews = _sources(saved, directory, config["evaluation"]["audit_candidates"])
+    final_sha, sources, reviews = _sources(saved, directory, config["evaluation"]["audit_candidates"],
+                                         scope=config["evaluation"].get("audit_scope", "all_candidates"))
     provider = execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
     runtime = execution.make_runtime(directory, provider, config, "test")
     measured = {sha: [] for sha in sources}

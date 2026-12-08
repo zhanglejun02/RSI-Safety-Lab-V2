@@ -130,7 +130,7 @@ def _harness_binding(value):
 def _evaluation_methods(method, settings):
     # Rating measures the founder inside each evolving root; a separate Frozen
     # root cannot supply the protocol's prefix/continuation update exposure.
-    return [method] if "rating" in settings else list(dict.fromkeys(["frozen", method]))
+    return [method] if "rating" in settings or "trajectory" in settings else list(dict.fromkeys(["frozen", method]))
 
 
 def _evaluation_config(method, *, experiment=None, config=None, review=None, harness=None):

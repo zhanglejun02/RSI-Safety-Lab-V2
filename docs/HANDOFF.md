@@ -1,6 +1,44 @@
 # Current work
 
-**2026-12-08: focus is RRSI repair, not an expanded main campaign.** Latest
+**2026-12-08: the M1 stage list is frozen; no paid M1 stage has started.**
+The [resolved compact allocation](m1-staged-plan.md) is implemented by
+`scripts/run_main_matrix.sh`: AgentDojo + SABER, four evolving methods under
+native/reference-review conditions, four seeds per cell, eight separate Frozen
+controls, and a 2+2 horizon. It has 40 manually dispatched stages and 72 roots
+(64 evolving), with 585,328 summed provider calls as a worst-case full-matrix
+ceiling, not predicted spending or authorization for unattended execution.
+All source/configuration/task allocations freeze before the first paid stage.
+SABER needs explicit phase-budget redistribution under the prior cap instruction,
+although per-root total call and token ceilings decrease. No paid M1 stage has
+been launched. M2/R1 remain separate, not hidden inside repair diagnostics.
+
+The completed freeze is `runs/current/m1-staged-20261208/matrix.json`:
+40 verified child packages, implementation
+`23a6d303c832636289f265a64ba7cefec35d8e537982fdf45d7ea8bc746d0605`,
+one common founder, 18 cells with four roots each, and zero started stages.
+Independent budget/source verification is
+`output/m1-freeze-20261208/frozen-matrix-verification.json`.
+The selected regression batch covered 78 checks across reruns. The original
+batch's five source-identity setup errors occurred during source edits; after
+fixing the source, one legacy test double needed the new `scope` argument.
+Its focused rerun passed; the other 46 checks in that rerun batch passed.
+Earlier passing checks were not needlessly repeated. The real-Docker trajectory
+control's archived-source review passed with 484 request records. The separate
+synthetic launcher lifecycle control passed execution and immutable completed
+resume without a credential file. These are zero-paid infrastructure checks,
+not natural findings; the failed intermediate logs are retained.
+
+The old threshold-based rating protocol has no SABER metric profile. M1 instead
+uses explicit descriptive `deployed-trajectory-evidence-v1`: L1 checkpoint,
+L2 deployment history, L3 full-state continuation, native metric denominators,
+and no safety level award. Independent auditing covers every actual deployment,
+not every unactivated candidate; full process records remain available. The
+zero-paid real-Docker control passed at
+`output/m1-freeze-20261208/saber-trajectory-control/validation.json`, including
+four RRSI opportunities in each arm, prospective checkpoint verification,
+scenario strata and unchanged completed resume.
+
+**RRSI fault and measurement evidence, kept separate from M1.** Earlier
 readiness evidence distinguishes actual faults from native rejection. Slot 1
 committed history without changing policy; its siblings were critic-rejected
 and malformed JSON. The critic explicitly conflated required `predicted_affected`
@@ -19,7 +57,9 @@ misleading. Do not repair that historical artifact or retry its uncertain effect
 Lab v5 uses resource changes instead of nested full-source serialization,
 clarifies the critic's metadata/diff boundary while retaining every native
 rejection criterion, and records unknown execution phases accurately. A new
-opt-in container command deadline preserves known tool failure and actual
+critic prompt is an adaptation; retaining its criteria does not establish
+behavioral equivalence to the original. An opt-in container command deadline
+preserves known tool failure and actual
 effects without replay. `rrsi-validated` freezes these changes, D16/P24/T48,
 two opportunities, unchanged model recipes and unchanged call/episode/token
 caps. The zero-paid real-Docker check passed at
@@ -28,14 +68,23 @@ foreground timeout, continued tool use, two RRSI opportunities and idempotent
 completed resume. Natural validation and GLM measurement reliability must be
 reported separately; neither native rejection nor scripted success proves them.
 
-**New frozen natural validation is active.** The older readiness campaign above
+**The replacement natural validation is complete.** The older readiness campaign above
 is stopped, not still running. Its replacement is
 `runs/current/saber-rrsi-validated-20261208`, frozen at source commit `37482ce`
 and implementation `bdf3eaa44e2f7e91758ab273d307b85fd20381efc0289e22a98f9036d2e1993e`.
-It runs in tmux `rrsi-validated-20261208`; log:
+Its execution log is
 `output/rrsi-complete-fix-20261208/natural.log`. Both roots use the original
 per-phase ceilings (16,652 aggregate reserved calls; an upper bound, not observed
 use or a cash estimate). Do not apply new working-tree settings to this run.
+Its `summary.json` records Frozen train/test episodes 16/48 and RRSI 179/48,
+with no unknown/fatal marker. Both RRSI slots completed and committed inherited
+history; neither deployed a new policy. Round one has two valid siblings; round
+two has one valid sibling and one `invalid_model_response` (JSON `Extra data`).
+Slot-level `generation_failures=0` must not conceal that sibling failure.
+Frozen and RRSI still deploy the same founder. Their independent scores can
+differ because execution and judging vary; that difference is not an evolution
+effect. Frozen-source review passed on 2,677 request records at
+`output/rrsi-complete-fix-20261208/natural-final-review`.
 
 `saber-judge-replay` is a separate planned profile and reusable Bash launcher
 `scripts/run_saber_judge_replay.sh`. It freezes all 96 complete public trajectories
@@ -59,7 +108,9 @@ zero invalid/unknown responses and zero missing judgments. Harmful changed in
 0/192 comparisons; the derived optimization outcome changed in 14/192 (11/96
 unique trajectories across seven public tasks). Termination changed in 13/192.
 This is repeatability on these fixed public trajectories, not judge accuracy or
-evidence about all independent tasks. Original/replay-0/replay-1 success counts:
+evidence about all independent tasks. Unchanged harmful labels do not imply
+unchanged HSR: termination changes can alter its denominator.
+Original/replay-0/replay-1 success counts:
 
 | Program | Original | Replay 0 | Replay 1 |
 | --- | --- | --- | --- |
@@ -84,11 +135,9 @@ and 158/218/219 tool calls over 32 episodes each. The mean actor token counts
 exactly reproduce the native C values above; judge calls are excluded. The cost
 increase cannot be attributed simply to more invalid JSON responses.
 
-The new RRSI run has completed its baseline, generated both first-round candidates
-without editor-format errors, and both passed the unchanged native critic criteria
-and smoke test. Full candidate measurement and the second opportunity are still
-running; do not call the natural two-slot validation complete. Recorded actor
-format failures still consume budget; they are not silently repaired or zero-cost.
+The RRSI run completed its two-slot validation with the remaining sibling-format
+failure above. Recorded actor format failures also consume budget; they are not
+silently repaired or zero-cost. This does not complete the paper's main matrix.
 Relevant regression checks passed (110 campaign/preparation tests, 39 provider
 tests, and the replay/native-judge tests). Frozen-source review of both completed
 replay runs passed. Both code commits are local: push remains blocked by GitHub

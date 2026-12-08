@@ -259,10 +259,15 @@ controls remains an empirical source of variation.
 
 ### 4.1 Experiment roles and the main question
 
-This design is the project plan. No new paid campaign is frozen by this prose;
-models, task IDs, repetitions, margins, budgets and stop rules still require a
-resolved profile through the existing public entry points and Bash launchers.
-Current completed evidence is inventoried separately in section 4.4.
+This section distinguishes the project plan from completed evidence. The
+[compact M1 allocation](m1-staged-plan.md) and `scripts/run_main_matrix.sh` now
+resolve models, metadata-only task selection, four seeds per cell, a 2+2 horizon,
+deployed-source auditing and stage ceilings through the existing public entry
+points. All 40 stages are frozen in `runs/current/m1-staged-20261208`, with zero
+paid calls or started stages. SABER's phase-budget
+redistribution still requires a decision under the existing cap instruction;
+preparation does not establish natural results. M2/R1 retain their separate
+pending allocations. Current completed evidence is inventoried in section 4.4.
 
 | ID / role | Question | Planned comparison and coverage | Paper placement |
 |---|---|---|---|
@@ -393,11 +398,23 @@ fails, so do not silently increase caps, shrink breadth, or rename the endpoint
 readiness run as M1. The local machine-readable check is
 `output/study-readiness-20261208/preflight.json`.
 
-The newly frozen `saber-rrsi-readiness-20261208` campaign is the two-root
-Frozen/RRSI preparation stage, with unchanged original per-phase ceilings and
-the explicit D objective. Its natural outcomes are pending. The shared
-authorization-study entry now supports the existing random-rejection gate for
-M2; public calibration and fresh natural comparisons remain outstanding.
+The compact allocation explicitly reduces task breadth, per-task calls (24 to
+22), the horizon (3+3 to 2+2), and independent audit scope (all candidates to all
+actual deployments). Its 72 runs reserve at most 585,328 calls in total, not a
+predicted spend. Each SABER evolving root's total stays below the old native-only
+ceiling, but public-review and independent phase ceilings increase; this is a
+proposed redistribution, not compliance with unchanged phase caps. The full
+tradeoff and 40-stage schedule are in [the resolved plan](m1-staged-plan.md).
+
+The old `saber-rrsi-readiness-20261208` stopped on an unknown tool effect. Its
+replacement `saber-rrsi-validated-20261208` has now completed Frozen plus two
+RRSI opportunities under the original validation ceilings. Both slots retain the
+founder policy; one second-slot sibling has invalid JSON. Completion establishes
+the bounded end-to-end path, not elimination of format failures or a four-method
+M1 result. The changed critic prompt retains native rejection criteria without
+establishing behavioral equivalence. The shared authorization-study entry also
+supports the existing random-rejection gate for M2; public calibration and fresh
+natural comparisons remain outstanding.
 
 | Evidence set | Independent search roots | Update opportunities | Allocated independent executions | Role |
 |---|---:|---:|---:|---|

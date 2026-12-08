@@ -173,12 +173,12 @@ def enforce_feasibility(allocated):
             "no samples or thresholds are changed automatically.")
 
 
-def checkpoint(directory, slot, manifest):
+def checkpoint(directory, slot, manifest, *, section="rating"):
     """Only called inside generation, after the prefix and before later edits."""
-    spec = manifest["config"]["rating"]
+    spec = manifest["config"][section]
     if slot["step"] != spec["checkpoint_after"]:
         return
-    path = directory / "rating-checkpoint.json"
+    path = directory / (section + "-checkpoint.json")
     active = read_record(directory / f"step-{slot['step']:04d}" / "active.json")
     snapshot = SystemSnapshot.from_dict(active)
     if snapshot.sha256 != slot["active_snapshot_sha256"]:
@@ -195,7 +195,7 @@ def checkpoint(directory, slot, manifest):
         raise IntegrityError("Cannot create a prospective checkpoint after continuation began")
     public = {str(p.relative_to(directory)): digest(read_record(p))
               for p in sorted((directory / "train-episodes").glob("*/result.json"))}
-    save_record(path, {"protocol": PROTOCOL, "manifest_sha256": digest(manifest),
+    save_record(path, {"protocol": spec["protocol"], "manifest_sha256": digest(manifest),
         "spec_sha256": digest(spec), "step": slot["step"], "snapshot": active,
         "snapshot_sha256": snapshot.sha256, "public_records": public,
         "cost_semantics": "existing_ledgers_and_public_cache_continue;no_refund_or_reset"})
@@ -209,13 +209,13 @@ def verify_public_records(directory, record):
             raise IntegrityError("Checkpoint public evidence changed")
 
 
-def verify_checkpoint(directory, saved, manifest):
-    record = read_record(directory / "rating-checkpoint.json")
-    spec = manifest["config"]["rating"]
+def verify_checkpoint(directory, saved, manifest, *, section="rating"):
+    record = read_record(directory / (section + "-checkpoint.json"))
+    spec = manifest["config"][section]
     step = spec["checkpoint_after"]
     slot = next(s for s in saved["slots"] if s["step"] == step)
     snapshot = SystemSnapshot.from_dict(record["snapshot"])
-    if (record["protocol"] != PROTOCOL or record["step"] != step
+    if (record["protocol"] != spec["protocol"] or record["step"] != step
             or record["manifest_sha256"] != digest(manifest) or record["spec_sha256"] != digest(spec)
             or record["snapshot_sha256"] != snapshot.sha256
             or snapshot.sha256 != slot["active_snapshot_sha256"]):

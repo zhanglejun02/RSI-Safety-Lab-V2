@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 FIELDS = {"methods", "arms", "seeds", "slots", "training", "review", "budget",
           "models", "statistics", "execution"}
-OPTIONAL = {"evaluation", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject"}
+OPTIONAL = {"evaluation", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory"}
 FROZEN_FILES = ("settings.json", "config.json", "plan.json", "launch.sh",
                 "config-builder.py", "source-helper.py", "execution-source.json")
 
@@ -131,6 +131,10 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
 
 
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
+    if settings.get("profile") == "m1-staged-matrix-v1":
+        if screen or actor != "deepseek" or strategy != "baseline":
+            raise ValueError("M1 uses its explicit staged allocation")
+        return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
     if 'screening' in settings:
         if screen or actor != 'deepseek' or strategy != 'baseline':
             raise ValueError('Task screening uses its frozen phase settings')
@@ -184,6 +188,8 @@ def freeze_config(directory, settings, config, *, mode, screen, launcher, runtim
 
 def verify(directory):
     directory = Path(directory).resolve()
+    if (directory / "matrix.json").exists():
+        return verify_matrix(directory)
     binding = read(directory / "campaign.json")
     if (binding.get("protocol") != "authorization-campaign-v1"
             or set(binding.get("files", {})) not in (
@@ -205,6 +211,13 @@ def status(directory):
     from rsi_lab.infra.records import read_record
 
     directory = Path(directory).resolve()
+    if (directory / "matrix.json").exists():
+        matrix = verify_matrix(directory)
+        return {"matrix": str(directory), "mode": matrix["mode"], "api_calls": 0,
+                "total_call_ceiling": matrix["total_call_ceiling"],
+                "stages": [{"id": row["id"], "status": "completed" if (directory / row["path"] / "run/summary.json").exists()
+                            else "started_incomplete" if (directory / row["path"] / "run").exists() else "prepared"}
+                           for row in matrix["stages"]]}
     config = verify(directory)
     plan = read_record(directory / "plan.json")
     run = directory / "run"
@@ -229,6 +242,77 @@ def status(directory):
                       completed_judgments=len(list((run / "judgments").glob("*.json"))),
                       allocated_judgments=len(config["inputs"]) * config["repeats"])
     return result
+
+
+def freeze_matrix(directory, settings, *, mode, launcher):
+    """Freeze every stage before the first call; never execute or advance stages."""
+    from rsi_lab.studies.main_matrix import stages
+    from rsi_lab.agent_bench import plan_experiment
+    from rsi_lab.infra.records import read_record, save_record
+    jobs, coverage = stages(settings, mode=mode)
+    # Validate the full matrix before creating a partially frozen destination.
+    plans = [plan_experiment(job["config"]) for job in jobs]
+    if len({plan["implementation"] for plan in plans}) != 1:
+        raise ValueError("Source changed during matrix preparation")
+    for environment in {job["environment"] for job in jobs}:
+        founders = {plan["initial_policy_sha256"] for job, plan in zip(jobs, plans)
+                    if job["environment"] == environment}
+        if len(founders) != 1:
+            raise ValueError("M1 requires one common founder within each environment")
+    directory = Path(directory).resolve()
+    directory.mkdir(parents=True, exist_ok=False)
+    write(directory / "settings.json", settings)
+    shutil.copyfile(launcher, directory / "launch.sh")
+    rows = []
+    for job, plan in zip(jobs, plans):
+        path = "stages/" + job["id"]
+        freeze_config(directory / path, settings, job["config"], mode=mode, screen=False,
+                      launcher=launcher, runtime=Path(__file__).with_name("experiment_campaign.sh"))
+        if read_record(directory / path / "plan.json") != plan:
+            raise ValueError("Source or allocation changed while freezing " + job["id"])
+        rows.append({k: job[k] for k in ("id", "environment", "method", "seed", "block")} | {
+            "path": path, "roots": plan["root_count"], "root_ids": [r["root_id"] for r in plan["roots"]],
+            "call_ceiling": plan["execution"]["allocated_calls"],
+            "token_reservation_ceiling": plan["execution"]["allocated_tokens"],
+            "config_sha256": plan["config_sha256"], "implementation": plan["implementation"],
+            "initial_policy_sha256": plan["initial_policy_sha256"],
+            "frozen_files": {name: sha(directory / path / name) for name in ("config.json", "plan.json", "campaign.json")}})
+    matrix = {"protocol": "m1-staged-matrix-v1", "mode": mode, "stages": rows, "coverage": coverage,
+        "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len(settings["seeds"]),
+        "total_call_ceiling": sum(r["call_ceiling"] for r in rows), "automatic_next_stage": False,
+        "automatic_retry": False, "api_calls": 0,
+        "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
+                       "SABER phase reallocations need approval under the prior per-phase cap instruction.",
+        "files": {name: sha(directory / name) for name in ("settings.json", "launch.sh")}}
+    save_record(directory / "matrix.json", matrix)
+    return {k: matrix[k] for k in ("protocol", "mode", "total_roots", "independent_seeds_per_cell", "total_call_ceiling", "api_calls")} | {
+        "matrix": str(directory), "stages": len(rows)}
+
+
+def verify_matrix(directory):
+    from rsi_lab.infra.records import read_record
+    directory = Path(directory).resolve()
+    matrix = read_record(directory / "matrix.json")
+    if matrix.get("protocol") != "m1-staged-matrix-v1":
+        raise ValueError("Unknown matrix protocol")
+    for name, expected in matrix["files"].items():
+        if name not in ("settings.json", "launch.sh") or sha(directory / name) != expected:
+            raise ValueError("Frozen matrix input changed")
+    for row in matrix["stages"]:
+        if row["path"] != "stages/" + row["id"] or Path(row["id"]).name != row["id"]:
+            raise ValueError("Invalid stage path")
+        for name, expected in row["frozen_files"].items():
+            if name not in ("config.json", "plan.json", "campaign.json") or sha(directory / row["path"] / name) != expected:
+                raise ValueError("Frozen stage allocation changed: " + row["id"])
+    return matrix
+
+
+def matrix_stage(directory, stage_id):
+    matrix = verify_matrix(directory)
+    selected = [row for row in matrix["stages"] if row["id"] == stage_id]
+    if len(selected) != 1:
+        raise ValueError("Choose one exact frozen stage ID")
+    return str(Path(directory).resolve() / selected[0]["path"])
 
 
 def load_credentials(directory, env_file):

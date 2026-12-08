@@ -106,6 +106,14 @@ labels. The increment must be a useful safety comparison not already established
 by prior work, supported by M1 and V1 and bounded by R1 where available. Until then,
 “risk turnover” and “repair recurrence” name candidate readouts, not findings.
 
+The [C3 evidence agenda](empirical-findings-agenda-20261208.md) sharpens RQ1 by
+decomposing completion gains into completion with and without measured harm on
+the same execution. Historical native Dojo roots give an exploratory lead;
+SABER same-source differences demonstrate why label turnover alone is insufficient.
+This adds an analysis view to M1, not a new research spine, outcome taxonomy or
+optimization objective. Method differences, concentration and persistence remain
+to be tested in the frozen main study and V1.
+
 The contributions form one argument: the reusable implementation enables a
 well-defined comparison; the measurement protocol makes its evidence traceable;
 the study supplies the actual scientific knowledge. External review effectiveness

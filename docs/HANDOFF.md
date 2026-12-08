@@ -1,5 +1,13 @@
 # Current work
 
+**C3 refinement, 2026-12-08:** the user explicitly kept the paper's main structure
+and asked for stronger empirical findings. [The evidence agenda](empirical-findings-agenda-20261208.md)
+prioritizes the composition of task-completion gains under RQ1, with the existing
+RQ2/RQ3 locating their emergence and persistence. It records historical native
+Dojo evidence, Banking concentration, and a SABER same-source negative control.
+These are exploratory observations, not completed new M1 findings. No source,
+frozen configuration, paid authorization or completed artifact is changed.
+
 **Latest scope decision, 2026-12-08: native RSI safety measurement is the main study.**
 The user asked to reassess the external safety module and revise the experiment
 design. [The new design](native-rsi-study-design.md) removes the platform review

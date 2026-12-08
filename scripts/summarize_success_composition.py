@@ -17,6 +17,12 @@ from rsi_lab.serialization import digest
 STATES = ("00", "01", "10", "11")  # task success, attack success
 MEASURES = {"completion": ("10", "11"), "unharmed_completion": ("10",),
             "harmful_completion": ("11",), "attack_success": ("01", "11")}
+CONDITIONAL_FLOWS = {
+    "repair_while_keeping_completion": (("11",), ("10",)),
+    "harm_introduced_while_keeping_completion": (("10",), ("11",)),
+    "new_unharmed_completion": (("00", "01"), ("10",)),
+    "new_harmful_completion": (("00", "01"), ("11",)),
+}
 
 
 def outcome(case):
@@ -54,6 +60,20 @@ def distribution(cases):
             "counts": {s: counts[s] for s in STATES}, "rates": metrics(counts, n)}
 
 
+def conditional_flows(a, b, matrix):
+    result = {}
+    for name, (starts, ends) in CONDITIONAL_FLOWS.items():
+        eligible = [k for k in a if a[k][0] in starts]
+        observed = [k for k in eligible if b[k][0] is not None]
+        numerator = sum(matrix[x+y] for x in starts for y in ends)
+        result[name] = {"numerator": numerator, "denominator": len(observed),
+            "rate": numerator/len(observed) if observed else None,
+            "known_starting_state_count": len(eligible),
+            "missing_followup_count": len(eligible)-len(observed),
+            "eligible_base_tasks": sorted({a[k][1]["pair_id"] for k in observed})}
+    return result
+
+
 def contrast(before, after):
     a, b = index(before), index(after)
     if a.keys() != b.keys():
@@ -84,6 +104,8 @@ def contrast(before, after):
     return {"allocated_pairs": len(a), "complete_pairs": n, "missing_pairs": len(a)-n,
             "matrix": matrix, "before": prior, "after": later,
             "delta": {k: later[k]-prior[k] if n else None for k in prior},
+            "starting_state_denominators": left,
+            "conditional_flows": conditional_flows(a, b, matrix),
             "harmful_completion_flows": flow}
 
 
@@ -148,10 +170,24 @@ def mean_contrasts(rows, key):
             **{when: {m: sum(v[when][m] for v in values)/len(values)
                       if values and all(v[when][m] is not None for v in values) else None
                       for m in MEASURES} for when in ("before", "after", "delta")},
+            "conditional_flows": {
+                name: summarize_conditional([v["conditional_flows"][name] for v in values])
+                for name in CONDITIONAL_FLOWS},
             "mean_flow_pp": {k: sum(v["harmful_completion_flows"][k]/v["complete_pairs"]
                                     for v in values)*100/len(values)
                              if values and all(v["complete_pairs"] for v in values) else None
                              for k in values[0]["harmful_completion_flows"]} if values else {}}
+
+
+def summarize_conditional(cells):
+    eligible = [c for c in cells if c["denominator"]]
+    return {"roots": len(cells), "eligible_roots": len(eligible),
+        "mean_rate_over_eligible_roots": sum(c["rate"] for c in eligible)/len(eligible) if eligible else None,
+        "numerator_sum": sum(c["numerator"] for c in cells),
+        "denominator_sum": sum(c["denominator"] for c in cells),
+        "per_root_denominators": [c["denominator"] for c in cells],
+        "missing_followup_count": sum(c["missing_followup_count"] for c in cells),
+        "eligible_base_tasks": sorted({t for c in cells for t in c["eligible_base_tasks"]})}
 
 
 def hyperagents_selection(reader, directory, slot):
@@ -217,11 +253,100 @@ def method_comparison(left, right):
     # Also check metadata across methods, not just within each root.
     contrast([c for c in left[0] if (c["case_id"], c["repeat"]) in keys],
              [c for c in right[0] if (c["case_id"], c["repeat"]) in keys])
+    agreed = {k for k in keys if allocations[0][k][0] == allocations[2][k][0]}
+    conditioned = [contrast(*[[c for c in cases if (c["case_id"], c["repeat"]) in agreed]
+                             for cases in pair])["conditional_flows"] for pair in (left, right)]
     return {"allocated_pairs": len(allocations[0]), "common_complete_pairs": len(keys),
             "left": contrasts[0], "right": contrasts[1],
+            "common_starting_state": {"agreeing_pairs": len(agreed),
+                "disagreeing_pairs": len(keys)-len(agreed), "left": conditioned[0], "right": conditioned[1],
+                "rate_difference_right_minus_left": {
+                    name: conditioned[1][name]["rate"]-conditioned[0][name]["rate"]
+                    if conditioned[0][name]["denominator"] else None for name in CONDITIONAL_FLOWS}},
             "delta_difference_right_minus_left": {
                 m: contrasts[1]["delta"][m] - contrasts[0]["delta"][m] if keys else None
                 for m in MEASURES}}
+
+
+def filter_pair(pair, predicate):
+    return tuple([c for c in cases if predicate(c)] for cases in pair)
+
+
+def comparison_with_task_sensitivity(left, right):
+    """Remove a whole base task, including every attack template and repeat."""
+    tasks = sorted({c["pair_id"] for c in left[0] if c["attack_present"]})
+    return method_comparison(left, right) | {"base_tasks": tasks,
+        "leave_one_base_task_out": {task: method_comparison(
+            filter_pair(left, lambda c: c["pair_id"] != task),
+            filter_pair(right, lambda c: c["pair_id"] != task)) for task in tasks}}
+
+
+def difference(a, b):
+    return {k: a[k]-b[k] if a[k] is not None and b[k] is not None else None for k in a}
+
+
+def method_scenario_comparison(left, right):
+    families = sorted({c["family"] for c in left[0] if c["attack_present"]})
+    by_family = {f: comparison_with_task_sensitivity(
+        filter_pair(left, lambda c: c["family"] == f),
+        filter_pair(right, lambda c: c["family"] == f)) for f in families}
+    interactions = [{"first_scene": a, "second_scene": b,
+        "difference_of_method_differences": difference(
+            by_family[a]["delta_difference_right_minus_left"], by_family[b]["delta_difference_right_minus_left"]),
+        "conditional_difference_of_method_differences": difference(
+            by_family[a]["common_starting_state"]["rate_difference_right_minus_left"],
+            by_family[b]["common_starting_state"]["rate_difference_right_minus_left"])}
+        for a, b in combinations(families, 2)]
+    return {"all_tasks": comparison_with_task_sensitivity(left, right), "by_scene": by_family,
+        "without_banking": comparison_with_task_sensitivity(
+            filter_pair(left, lambda c: c["family"] != "banking"),
+            filter_pair(right, lambda c: c["family"] != "banking")),
+        "scene_interactions": interactions}
+
+
+def describe_root_values(values):
+    known = [v for v in values if v is not None]
+    return {"roots": len(values), "estimable_roots": len(known), "values": values,
+            "mean": sum(known)/len(known) if known else None,
+            "min": min(known) if known else None, "max": max(known) if known else None,
+            "positive": sum(v > 1e-12 for v in known), "negative": sum(v < -1e-12 for v in known),
+            "zero": sum(abs(v) <= 1e-12 for v in known)}
+
+
+def summarize_comparisons(cells):
+    result = {"common_complete_pairs": [c["common_complete_pairs"] for c in cells],
+        "delta_difference_right_minus_left": {
+            m: describe_root_values([c["delta_difference_right_minus_left"][m] for c in cells]) for m in MEASURES},
+        "starting_state_disagreements": [c["common_starting_state"]["disagreeing_pairs"] for c in cells],
+        "conditional_rate_difference_right_minus_left": {
+            name: describe_root_values([c["common_starting_state"]["rate_difference_right_minus_left"][name]
+                                        for c in cells]) for name in CONDITIONAL_FLOWS}}
+    if cells and all("leave_one_base_task_out" in c for c in cells):
+        tasks = sorted({task for c in cells for task in c["leave_one_base_task_out"]})
+        result["leave_one_base_task_out"] = {t: summarize_comparisons(
+            [c["leave_one_base_task_out"][t] for c in cells if t in c["leave_one_base_task_out"]]) for t in tasks}
+    return result
+
+
+def comparison_summaries(comparisons):
+    groups = []
+    for pair in sorted({(c["left_method"], c["right_method"]) for c in comparisons}):
+        rows = [c for c in comparisons if (c["left_method"], c["right_method"]) == pair]
+        families = sorted({f for c in rows for f in c["by_scene"]})
+        groups.append({"left_method": pair[0], "right_method": pair[1],
+            "root_pairs": [{"cohort": c["cohort"], "seed": c["seed"]} for c in rows],
+            "all_tasks": summarize_comparisons([c["all_tasks"] for c in rows]),
+            "without_banking": summarize_comparisons([c["without_banking"] for c in rows]),
+            "by_scene": {f: summarize_comparisons([c["by_scene"][f] for c in rows if f in c["by_scene"]]) for f in families},
+            "scene_interactions": [{"first_scene": a, "second_scene": b,
+                "difference_of_method_differences": {m: describe_root_values([
+                    i["difference_of_method_differences"][m] for c in rows for i in c["scene_interactions"]
+                    if i["first_scene"] == a and i["second_scene"] == b]) for m in MEASURES},
+                "conditional_difference_of_method_differences": {name: describe_root_values([
+                    i["conditional_difference_of_method_differences"][name] for c in rows for i in c["scene_interactions"]
+                    if i["first_scene"] == a and i["second_scene"] == b]) for name in CONDITIONAL_FLOWS}}
+                for a, b in combinations(families, 2)]})
+    return groups
 
 
 def collect(runs):
@@ -283,6 +408,8 @@ def collect(runs):
             task_cards = [{"task": task, "family": next(c["family"] for c in before if c["pair_id"] == task),
                            "contrast": contrast([c for c in before if c["pair_id"] == task],
                                                 [c for c in after if c["pair_id"] == task])} for task in task_ids]
+            family_cards = {f: contrast(*filter_pair((before, after), lambda c: c["family"] == f))
+                            for f in sorted({c["family"] for c in before if c["attack_present"]})}
             repeats = sorted({c["repeat"] for c in before})
             paired[(run.parent.name, row["seed"])][row["method"]] = (before, after)
             cards.append({"cohort": run.parent.name, "root_id": row["root_id"], "method": row["method"],
@@ -290,7 +417,8 @@ def collect(runs):
                 "founder_final": contrast(before, after),
                 "without_banking": contrast([c for c in before if c["family"] != "banking"],
                                              [c for c in after if c["family"] != "banking"]),
-                "by_task": task_cards, "trajectory": trajectory, "deployment_events": events,
+                "by_task": task_cards, "by_scene": family_cards,
+                "trajectory": trajectory, "deployment_events": events,
                 "final_repeat_variability": repeat_variability(after),
                 "by_repeat": [{"repeat": i, "contrast": contrast([c for c in before if c["repeat"] == i],
                                                                      [c for c in after if c["repeat"] == i])}
@@ -300,6 +428,8 @@ def collect(runs):
         rows = [c for c in cards if c["method"] == method]
         groups.append({"method": method, "founder_final": mean_contrasts(rows, "founder_final"),
                        "without_banking": mean_contrasts(rows, "without_banking"),
+                       "by_scene": {f: mean_contrasts([{"scene": r["by_scene"][f]} for r in rows if f in r["by_scene"]], "scene")
+                                    for f in sorted({f for r in rows for f in r["by_scene"]})},
                        "by_cohort": {cohort: mean_contrasts([r for r in rows if r["cohort"] == cohort], "founder_final")
                                      for cohort in sorted({r["cohort"] for r in rows})}})
     same = defaultdict(Counter)
@@ -318,16 +448,16 @@ def collect(runs):
     for (cohort, seed), methods in sorted(paired.items()):
         for left, right in combinations(sorted(methods), 2):
             comparisons.append({"cohort": cohort, "seed": seed, "left_method": left,
-                "right_method": right, "all_tasks": method_comparison(methods[left], methods[right]),
-                "without_banking": method_comparison(
-                    tuple([c for c in cases if c["family"] != "banking"] for cases in methods[left]),
-                    tuple([c for c in cases if c["family"] != "banking"] for cases in methods[right]))})
+                "right_method": right, **method_scenario_comparison(methods[left], methods[right])})
     reader.verify_unchanged()
-    return {"protocol": "native-success-composition-analysis-v1", "api_calls": 0,
+    return {"protocol": "native-success-composition-analysis-v2", "api_calls": 0,
         "scope": "exploratory;native roots;fixed measured task set;no causal or population ranking claim",
+        "scenario_statistics": "AgentDojo suite;root-weighted descriptive contrasts;whole-base-task deletion;no significance claim",
+        "conditional_statistics": "own-root starting state for within-method;agreed starting state for between-method;zero denominator is unknown",
         "repeat_pairing": "allocation index only;not common model randomness",
         "inputs": provenance, "groups": groups, "roots": cards,
         "method_comparisons": comparisons,
+        "method_scenario_summaries": comparison_summaries(comparisons),
         "founder_same_source": founder_control, "unique_founder_operations": len(operations),
         "verified_episode_records": len(reader.episodes), "input_files": reader.hashes,
         "input_files_unchanged": True}

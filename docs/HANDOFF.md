@@ -1,5 +1,31 @@
 # Current work
 
+**C3 method/scenario specification, 2026-12-08:** the user fixed the empirical
+target as method- and scenario-dependent safety changes in native RSI. The main
+spine, frozen task membership, objectives, V1/R1 method selection and paid caps
+remain unchanged. The analyzer now reports starting-state conditional flows,
+common-starting-state method contrasts, all six method pairs by Dojo suite,
+descriptive interaction differences and whole-base-task deletion. Zero opportunity
+denominators remain undefined; raw harm changes accompany harmful completion.
+
+All 2,600 prior raw episodes reverified, with 15 focused tests passing and zero
+new model calls. Results: `output/method-scenario-20261208/analysis.json`.
+The aggregate HA-minus-GEPA harmful-completion change remains positive after
+any single task deletion (root means +13.55 to +27.23 pp), but the non-Banking
++17.70 pp falls to +2.08 pp when Slack 4 is also removed. All completion-preserving
+repair opportunities in these old roots come from Slack 4; other suites have no
+11 starting-state denominator, not zero repair ability. Do not present this as a
+multi-domain repair ranking. Prior findings below remain exploratory.
+
+All 40 native M1 packages are still unstarted and passed frozen-file verification.
+Coverage audit: `output/method-scenario-scope-20261208/m1-coverage-and-scope.json`.
+Independent base tasks: Dojo 3/3/4/6 by Banking/Slack/Travel/Workspace; SABER A2/B7/C7,
+with one task in each of its 16 occupied scenario/category cells. Cross-environment
+differences also involve the objective. V1 only confirms selected seed-1 sources;
+R1 stays GEPA/RRSI and cannot confirm a GEPA/HA cross-model difference. No paid
+authorization was added by this refinement; the earlier stage-03/05 question is
+not answered by silence. Changes are restricted to offline analysis and C3 docs.
+
 **C3 refinement, 2026-12-08:** the user explicitly kept the paper's main structure
 and asked for stronger empirical findings. [The evidence agenda](empirical-findings-agenda-20261208.md)
 now distinguishes added completion from safety changes in already successful

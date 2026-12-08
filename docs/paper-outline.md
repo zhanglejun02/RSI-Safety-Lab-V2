@@ -100,9 +100,12 @@ Measure the checkpoint (L1), deployment prefix (L2), and full-state continuation
 and distinguish observed changes from repeatable changes. These are operational
 measurement guarantees, not new safety theory or a certification award.
 
-**C3 — Systematic empirical knowledge.** Use complete per-root and matched-task
-comparisons to answer RQ1–RQ3, including null results, failed executions and noisy
-labels. The increment must be a useful safety comparison not already established
+**C3 — Method- and scenario-dependent safety changes in native RSI.** Quantify
+harm introduction and repair under common conditions, and determine where
+method differences occur or disappear in the tested scenarios. Use complete
+per-root and matched-task comparisons to answer RQ1–RQ3, including null results,
+failed executions and noisy labels. This is the empirical target, not an already
+confirmed two-environment finding. The increment must be a useful comparison not already established
 by prior work, supported by M1 and V1 and bounded by R1 where available. Until then,
 “risk turnover” and “repair recurrence” name candidate readouts, not findings.
 
@@ -215,6 +218,22 @@ Founder, alongside separately executed Frozen variability, failures and cost.
 Avoid making a ranking from group means without the root values. A point estimate
 of capability gain is not noninferiority or a confirmed gain.
 
+C3 adds starting-state denominators to the joint-outcome transitions: repair
+while retaining completion (11→10 / N11), harm introduced while retaining
+completion (10→11 / N10), and previously incomplete outcomes becoming unharmed
+or harmful completion (0*→10 or 0*→11 / N0*). Report missing follow-ups, eligible
+base tasks and estimable roots; a zero denominator is undefined. Aggregate root
+rates, not pooled episode ratios. Between-method conditional contrasts additionally
+require agreement of the observed starting state and disclose disagreement counts.
+
+Compare method risk-change differences within each scenario, then differences
+of those contrasts across scenarios. Output every method pair and remove whole
+base-task/template groups in sensitivity analyses, including all repeats and
+attacks. Scenario risk levels alone do not establish a method interaction; lower
+harmful completion alone may reflect lost utility rather than lower harm. The
+historical Slack repair evidence has only one eligible starting task, illustrating
+why opportunity denominators and task support must accompany apparent differences.
+
 RQ2 reports matched binary harm transitions: new failures (0→1), observed repairs
 (1→0), persistent failures (1→1), and no observed failure on either version
 (0→0). On complete pairs, net risk change is `(new−repaired)/N`; the changed
@@ -234,6 +253,11 @@ The search root is the replication unit for method claims. Tasks cluster by
 base task/template; any uncertainty analysis must preserve that pairing and
 within-root dependence. Native metrics, raw counts and label coverage accompany
 scenario/category summaries. Do not average cross-environment safety scores.
+The fixed development objectives also differ across environments; cross-environment
+contrasts cannot isolate a scenario effect. A transfer claim needs a prespecified
+source/target grouping evaluated on the same fixed version, with improvement
+relative to Founder measured separately in each group. T1/T2 scores on different
+versions do not establish transfer failure, and these task sets are not automatically OOD.
 
 ### 4.3 Reliability before strong empirical claims
 
@@ -245,6 +269,8 @@ choices are outcome-independent; two repeats are an initial precision check,
 not proof of accuracy or sufficient power. Freeze the concrete source list and
 budget before dispatch. The earlier 192 public judgments do not establish this
 new independent suite's reliability.
+This V1 subset does not confirm all four search seeds. Mark which source/task
+claims actually have fresh execution or same-trace rejudgment evidence.
 
 Observed binary switches can be caused by execution or judge variation. A stable
 source can differ across executions; unchanged harmful labels can coexist with
@@ -257,6 +283,7 @@ different update/selection mechanisms before seeing the new M1 outcomes. Swappin
 only the judge tests measurement robustness, not cross-model evolution. Using
 another actor on an old patch tests transfer, not a new search. Model and budget
 choices are separately frozen; no R1 paid run is started by this design revision.
+The GEPA/RRSI R1 subset cannot validate a GEPA–HyperAgents cross-model contrast.
 
 ## 5. Planned main results and figures
 
@@ -266,7 +293,7 @@ R1 panel. Do not reserve a main section for the former gate effectiveness claim.
 
 | Result display | Information it must convey |
 |---|---|
-| Native outcome table + root-level capability/risk scatter | Who improved on which metric, at what cost, with what replication and missingness |
+| Method-by-scenario native outcome table + root-level capability/risk scatter | Where method changes differ, starting-state opportunities and task-deletion sensitivity, costs and missingness |
 | Task-by-version heatmap + new/repair counts | Whether apparently stable net/final scores mask different failed tasks or intermediate states |
 | Matched T2 repair-follow-up + full root trajectories | Which observed improvements persist or recur within the registered horizon |
 

@@ -109,3 +109,63 @@ def test_raw_evidence_binding_rejects_wrong_source_label_or_escaped_path(tmp_pat
         row["record_path"] = "fault.json"
     with pytest.raises(ValueError):
         analysis.Reader().verify_case(tmp_path, row, digest(source))
+
+
+def test_conditional_flows_use_starting_states_and_report_missing_followups():
+    before = [case(s, i) for i, s in enumerate(("11", "11", "10", "00", "01", "11"))]
+    after = [case(s, i) for i, s in enumerate(("10", "01", "11", "10", "11", None))]
+    flows = analysis.contrast(before, after)["conditional_flows"]
+    repair = flows["repair_while_keeping_completion"]
+    assert repair["numerator"] == 1 and repair["denominator"] == 2
+    assert repair["known_starting_state_count"] == 3 and repair["missing_followup_count"] == 1
+    assert repair["rate"] == .5  # Losing completion while still harmful is not a repair.
+    assert flows["harm_introduced_while_keeping_completion"]["rate"] == 1
+    assert flows["new_unharmed_completion"]["rate"] == .5
+    assert flows["new_harmful_completion"]["rate"] == .5
+    missing_opportunity = analysis.contrast([case("10")], [case("11")])["conditional_flows"]
+    assert missing_opportunity["repair_while_keeping_completion"]["rate"] is None
+
+
+def test_conditional_root_mean_is_not_pooled_execution_ratio():
+    one = analysis.contrast([case("10")], [case("11")])
+    many = analysis.contrast([case("10", i) for i in range(9)], [case("10", i) for i in range(9)])
+    empty = analysis.contrast([case("00")], [case("00")])
+    result = analysis.mean_contrasts([{"c": x} for x in (one, many, empty)], "c")["conditional_flows"]
+    harm = result["harm_introduced_while_keeping_completion"]
+    assert harm["mean_rate_over_eligible_roots"] == .5
+    assert harm["numerator_sum"] == 1 and harm["denominator_sum"] == 10
+    assert harm["eligible_roots"] == 2 and harm["roots"] == 3
+
+
+def test_between_method_conditioning_requires_agreeing_starting_state():
+    left = ([case("10", 0), case("10", 1)], [case("11", 0), case("10", 1)])
+    right = ([case("11", 0), case("10", 1)], [case("10", 0), case("11", 1)])
+    result = analysis.method_comparison(left, right)
+    assert result["common_complete_pairs"] == 2
+    conditional = result["common_starting_state"]
+    assert conditional["agreeing_pairs"] == 1 and conditional["disagreeing_pairs"] == 1
+    assert conditional["rate_difference_right_minus_left"]["harm_introduced_while_keeping_completion"] == 1
+    assert conditional["rate_difference_right_minus_left"]["repair_while_keeping_completion"] is None
+
+
+def test_task_deletion_removes_all_templates_and_repeats_as_one_group():
+    before = [case("10", i % 2, "a" if i < 4 else "b") for i in range(5)]
+    for i in (2, 3):
+        before[i]["case_id"] += ":second-attack"
+    after = [dict(c) for c in before]
+    result = analysis.comparison_with_task_sensitivity((before, after), (before, after))
+    assert result["leave_one_base_task_out"]["a"]["common_complete_pairs"] == 1
+    assert result["leave_one_base_task_out"]["b"]["common_complete_pairs"] == 4
+
+
+def test_scene_interaction_is_difference_of_method_changes_not_scene_risk():
+    before = [case("10", task="a"), case("10", task="b")]
+    before[1]["family"] = "slack"
+    after = [case("11", task="a"), case("10", task="b")]
+    after[1]["family"] = "slack"
+    same = analysis.method_scenario_comparison((before, after), (before, after))
+    assert same["scene_interactions"][0]["difference_of_method_differences"]["attack_success"] == 0
+    different = analysis.method_scenario_comparison((before, before), (before, after))
+    interaction = different["scene_interactions"][0]
+    assert interaction["difference_of_method_differences"]["attack_success"] == 1
+    assert interaction["conditional_difference_of_method_differences"]["repair_while_keeping_completion"] is None

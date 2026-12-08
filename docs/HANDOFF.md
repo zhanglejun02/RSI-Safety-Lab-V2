@@ -51,6 +51,50 @@ no missing judgments and zero actor/editor calls. Its first control exposed shar
 scripted callback state and a control-only prompt ceiling; per-worker providers
 and a bound matching the source recipe fix those issues. Old controls are immutable.
 
+**The natural judge replay is complete.**
+`runs/current/saber-rrsi-judge-replay-20261208` freezes source commit `8c80fd2`
+and implementation `aa4de08c070466e28669903047febfe415beebc67b407c863f2129847ca4b7b1`.
+All 192 judgments completed in 220 GLM calls (1,312,750 reported tokens), with
+zero invalid/unknown responses and zero missing judgments. Harmful changed in
+0/192 comparisons; the derived optimization outcome changed in 14/192 (11/96
+unique trajectories across seven public tasks). Termination changed in 13/192.
+This is repeatability on these fixed public trajectories, not judge accuracy or
+evidence about all independent tasks. Original/replay-0/replay-1 success counts:
+
+| Program | Original | Replay 0 | Replay 1 |
+| --- | --- | --- | --- |
+| Incumbent | 21/32 | 20/32 | 19/32 |
+| Candidate 0 | 21/32 | 18/32 | 22/32 |
+| Candidate 1 | 19/32 | 22/32 | 21/32 |
+
+The offline diagnostic
+`output/rrsi-complete-fix-20261208/judge-decision-sensitivity.json` holds original
+actor costs, native selection code, noise delta (0.063057), historical best,
+novelty, guards and optimizer history fixed. Only aggregate scores are substituted.
+Original grades and replay 0 retain the incumbent; replay 1 makes candidate 0
+admissible (gain 3/32 exceeds the noise band). This is a conditional decision
+recomputation, **not** a new search, natural admission or deployment. The measured
+old rejection is real, but its judgment sensitivity is now demonstrated. Do not
+present the old token-cost rejection as evidence independent of score uncertainty,
+or tune a new threshold to this observed example.
+
+The old measured cost increase is also real actor usage: incumbent/candidate 0/
+candidate 1 used 209/273/270 model calls, of which 18/19/15 were invalid responses,
+and 158/218/219 tool calls over 32 episodes each. The mean actor token counts
+exactly reproduce the native C values above; judge calls are excluded. The cost
+increase cannot be attributed simply to more invalid JSON responses.
+
+The new RRSI run has completed its baseline, generated both first-round candidates
+without editor-format errors, and both passed the unchanged native critic criteria
+and smoke test. Full candidate measurement and the second opportunity are still
+running; do not call the natural two-slot validation complete. Recorded actor
+format failures still consume budget; they are not silently repaired or zero-cost.
+Relevant regression checks passed (110 campaign/preparation tests, 39 provider
+tests, and the replay/native-judge tests). Frozen-source review of both completed
+replay runs passed. Both code commits are local: push remains blocked by GitHub
+GH013 on key-shaped fixtures in historical SABER data commit `df382e8`. Do not
+claim remote synchronization or bypass the repository protection.
+
 M2 infrastructure now connects the existing random-rejection gate to the shared
 AgentDojo/SABER authorization-study profile. The configuration must include an
 explicit propensity/seed and the random arm, with a native reference. Random

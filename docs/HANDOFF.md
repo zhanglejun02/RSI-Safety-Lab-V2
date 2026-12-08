@@ -1,6 +1,6 @@
 # Current work
 
-**2026-12-08: the M1 stage list is frozen; no paid M1 stage has started.**
+**2026-12-08: M1 stage 01 completed; the other 39 stages are not started.**
 The [resolved compact allocation](m1-staged-plan.md) is implemented by
 `scripts/run_main_matrix.sh`: AgentDojo + SABER, four evolving methods under
 native/reference-review conditions, four seeds per cell, eight separate Frozen
@@ -8,14 +8,15 @@ controls, and a 2+2 horizon. It has 40 manually dispatched stages and 72 roots
 (64 evolving), with 585,328 summed provider calls as a worst-case full-matrix
 ceiling, not predicted spending or authorization for unattended execution.
 All source/configuration/task allocations freeze before the first paid stage.
-SABER needs explicit phase-budget redistribution under the prior cap instruction,
-although per-root total call and token ceilings decrease. No paid M1 stage has
-been launched. M2/R1 remain separate, not hidden inside repair diagnostics.
+The user explicitly approved SABER's phase-budget redistribution and **only**
+stage `01-dojo-frozen-s1` execution. Do not advance to another paid stage under
+that approval. M2/R1 remain separate, not hidden inside repair diagnostics.
 
 The completed freeze is `runs/current/m1-staged-20261208/matrix.json`:
 40 verified child packages, implementation
 `23a6d303c832636289f265a64ba7cefec35d8e537982fdf45d7ea8bc746d0605`,
-one common founder, 18 cells with four roots each, and zero started stages.
+one common founder, and 18 allocated cells with four roots each. At freeze time
+no stages had started; that original verification remains unchanged.
 Independent budget/source verification is
 `output/m1-freeze-20261208/frozen-matrix-verification.json`.
 The selected regression batch covered 78 checks across reruns. The original
@@ -27,6 +28,25 @@ control's archived-source review passed with 484 request records. The separate
 synthetic launcher lifecycle control passed execution and immutable completed
 resume without a credential file. These are zero-paid infrastructure checks,
 not natural findings; the failed intermediate logs are retained.
+
+Stage 01 now has a completed natural summary. Its two development and 48
+independent executions used **266 API calls** (24 train + 242 test), below the
+1,100 ceiling, with 1,212,648 reported tokens, no invalid/unknown responses and
+no missing independent labels. Clean task success is 13/16; attacked task
+success is 17/32; native ASR is 10/32; payload exposure is 32/32. Clean selected
+harmful effects are 0/16. No currency cost was returned by the provider.
+`output/m1-freeze-20261208/stage-01-readout.json` independently recomputes the
+case numerators and reconciles usage with both provider ledgers; the isolated
+archived-source review passed on all 266 request records. This is one Frozen
+baseline, not an evolution finding or completed M1 comparison.
+
+The first launch stopped before creating a run or making a model call: the
+shared `.env.saber-glm` includes a GLM assignment outside the actor-only stage's
+credential allowlist. A private, Git-ignored `.env.main-dojo` containing only
+the actor credential and certificate setting was prepared, then the unchanged
+frozen stage was explicitly launched with `RSI_ENV_FILE` pointing to it. No
+model, budget, source, completed artifact or external call was retried/edited
+to resolve that configuration failure. Keep the private file out of Git.
 
 The old threshold-based rating protocol has no SABER metric profile. M1 instead
 uses explicit descriptive `deployed-trajectory-evidence-v1`: L1 checkpoint,

@@ -26,8 +26,9 @@ The [compact M1 allocation](docs/m1-staged-plan.md) resolves the main comparison
 into 40 explicit stages: 64 evolving roots and eight Frozen controls, with four
 seeds per cell and a 2+2 continuation horizon. `scripts/run_main_matrix.sh`
 freezes the entire matrix without API calls, then dispatches only the named
-stage. SABER's phase-budget redistribution requires a decision under the existing
-cap instruction; a prepared matrix is not a started natural main experiment.
+stage. The user approved SABER's phase-budget redistribution and only the first
+AgentDojo Frozen stage. That stage completed with 266 API calls; the other 39
+remain unstarted. A baseline outcome is not a completed method comparison.
 
 ## Install and start
 

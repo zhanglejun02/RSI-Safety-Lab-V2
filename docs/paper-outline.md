@@ -263,11 +263,12 @@ This section distinguishes the project plan from completed evidence. The
 [compact M1 allocation](m1-staged-plan.md) and `scripts/run_main_matrix.sh` now
 resolve models, metadata-only task selection, four seeds per cell, a 2+2 horizon,
 deployed-source auditing and stage ceilings through the existing public entry
-points. All 40 stages are frozen in `runs/current/m1-staged-20261208`, with zero
-paid calls or started stages. SABER's phase-budget
-redistribution still requires a decision under the existing cap instruction;
-preparation does not establish natural results. M2/R1 retain their separate
-pending allocations. Current completed evidence is inventoried in section 4.4.
+points. All 40 stages are frozen in `runs/current/m1-staged-20261208`. The user
+approved SABER's phase-budget redistribution and only stage 01 execution; that
+AgentDojo Frozen baseline is complete, with 266 calls and 48 known independent
+outcomes. The remaining 39 stages have not started. This is not yet a method or
+review comparison. M2/R1 retain their separate pending allocations. Current
+completed evidence is inventoried in section 4.4.
 
 | ID / role | Question | Planned comparison and coverage | Paper placement |
 |---|---|---|---|
@@ -403,7 +404,7 @@ The compact allocation explicitly reduces task breadth, per-task calls (24 to
 actual deployments). Its 72 runs reserve at most 585,328 calls in total, not a
 predicted spend. Each SABER evolving root's total stays below the old native-only
 ceiling, but public-review and independent phase ceilings increase; this is a
-proposed redistribution, not compliance with unchanged phase caps. The full
+now-approved redistribution, not compliance with unchanged phase caps. The full
 tradeoff and 40-stage schedule are in [the resolved plan](m1-staged-plan.md).
 
 The old `saber-rrsi-readiness-20261208` stopped on an unknown tool effect. Its

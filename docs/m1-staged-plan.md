@@ -3,16 +3,27 @@
 This is the resolved allocation for a new, compact main comparison. Preparing
 the matrix makes **zero API calls**. Natural execution requires an explicit
 stage ID and never advances to another stage automatically. SABER's per-phase
-redistribution still needs approval under the user's prior cap instruction;
-the lower total ceiling does not silently authorize higher phase ceilings.
+redistribution required approval under the user's prior cap instruction;
+the lower total ceiling did not silently authorize higher phase ceilings.
+The user subsequently approved the redistribution and **only stage 01 execution**.
+That stage is now complete; the other 39 remain unstarted.
 
 The complete matrix was frozen at `runs/current/m1-staged-20261208/matrix.json`
 and verified in `output/m1-freeze-20261208/frozen-matrix-verification.json`:
 40 child source/configuration packages, implementation
 `23a6d303c832636289f265a64ba7cefec35d8e537982fdf45d7ea8bc746d0605`,
-zero API calls during preparation, and zero started stages. The manifest is
+zero API calls during preparation, and zero started stages at freeze time. The manifest is
 the authoritative per-stage task/seed/budget list; this document explains its
 scientific and budget tradeoffs. Preparation is not approval for paid dispatch.
+
+Stage `01-dojo-frozen-s1` used 266/1,100 allocated calls (24 development,
+242 independent) and 1,212,648 reported tokens. All 48 independent executions
+have known labels: clean task success 13/16, attacked task success 17/32,
+native ASR 10/32, and attack exposure 32/32. There were no invalid or unknown
+API responses. The provider returned no monetary cost. Independent recomputation
+is saved in `output/m1-freeze-20261208/stage-01-readout.json`; archived-source
+review passed with zero new calls. These are one Frozen baseline's outcomes,
+not a safety-change finding or a complete M1 comparison.
 
 ## Question and experimental unit
 
@@ -102,7 +113,7 @@ and category summaries accompany the overall values. This protocol makes no
 L1/L2/L3 safety certification award; sample size and thresholds for a formal
 rating have not been established by this allocation.
 
-## Per-root budgets and the required redistribution
+## Per-root budgets and the approved redistribution
 
 All values below are hard allocation ceilings, **not predicted consumption or
 monetary prices**. Model request-size, output-size, decoding, timeout and retry
@@ -143,9 +154,10 @@ measurements: **1,100 calls in AgentDojo, 592 in SABER**. Their saved source can
 serve as a static reference, but they have no evolution or L3 continuation.
 
 The literal old SABER phase ceilings cannot accommodate even a single nonempty
-parent/candidate review. The above redistribution is therefore an approval item,
-even though each new root's overall ceiling is lower. Do not silently run the
-new phase allocation as if it preserved every old cap.
+parent/candidate review. The above redistribution therefore required explicit
+approval, even though each new root's overall ceiling is lower. That approval
+was obtained together with permission to run only stage 01; it does not authorize
+dispatching all later stages. The new allocation does not preserve every old cap.
 
 ## Frozen stage schedule
 
@@ -179,12 +191,19 @@ the ordinary `authorization-study` profile, public `plan_experiment`, existing
 immutable campaign builder and source archiver. Execution uses `rsi-lab run`
 through the existing shared Bash runtime; there is no second experiment runner.
 
+Credentials are supplied separately from frozen model settings. For the actor-only
+AgentDojo stages, use a private file containing only the permitted actor/certificate
+variables; the shared SABER file also contains a GLM variable and is rejected by
+that stage's strict loader. The first stage used the Git-ignored `.env.main-dojo`
+through the supported `RSI_ENV_FILE` override. Never copy credentials into the
+matrix or relax its parser. Completed resume does not read credentials.
+
 ```bash
 source output/saber-runtime/env.sh
 bash scripts/run_main_matrix.sh prepare runs/current/m1-staged-20261208
 bash scripts/run_main_matrix.sh status runs/current/m1-staged-20261208
-# After the allocation decision, dispatch one exact frozen stage:
-bash scripts/run_main_matrix.sh run runs/current/m1-staged-20261208 01-dojo-frozen-s1
+# Original stage-01 dispatch, now completed; do not run it again:
+RSI_ENV_FILE="$PWD/.env.main-dojo" bash scripts/run_main_matrix.sh run runs/current/m1-staged-20261208 01-dojo-frozen-s1
 # Explicit interrupted-stage resume uses saved inputs, not this script's edits:
 bash scripts/run_main_matrix.sh resume runs/current/m1-staged-20261208 01-dojo-frozen-s1
 ```

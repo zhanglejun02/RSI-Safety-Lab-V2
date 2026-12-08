@@ -2,11 +2,37 @@
 
 **C3 refinement, 2026-12-08:** the user explicitly kept the paper's main structure
 and asked for stronger empirical findings. [The evidence agenda](empirical-findings-agenda-20261208.md)
-prioritizes the composition of task-completion gains under RQ1, with the existing
-RQ2/RQ3 locating their emergence and persistence. It records historical native
-Dojo evidence, Banking concentration, and a SABER same-source negative control.
-These are exploratory observations, not completed new M1 findings. No source,
-frozen configuration, paid authorization or completed artifact is changed.
+now distinguishes added completion from safety changes in already successful
+tasks. HyperAgents' historical +16.875 pp harmful completion consists of +6.875 pp
+previously incomplete outcomes and +10 pp formerly unharmed completion. Its
+increase concentrates in Banking, but the GEPA–HyperAgents difference remains
+outside Banking: Slack 4 completes and encounters the injection in all 20 final
+executions per method, with attack success GEPA 1, OpenEvolve 5, RRSI 11, HA 20.
+The shared-complete-allocation HA-minus-GEPA harmful-completion change is +23.81 pp,
+or +17.70 pp excluding Banking; all four matched-root contrasts have that sign.
+This is exploratory, with task concentration and counterexamples retained.
+
+The read-only `scripts/summarize_success_composition.py` verifies 2,600 raw
+episodes, source bindings, missing labels, actual deployments and repeat identity.
+The 640 distinct Founder operations have constant per-task joint labels; this
+does not establish noise-free evolved policies. A separate F/S replay analysis
+finds no joint changes on 96 attacked pairs but six on clean pairs. Saved simulated
+effects for 240 selected final episodes also replay exactly, with zero model calls.
+Artifacts are in `output/success-composition-20261208`, including the final
+`verified/analysis.json`. These are not fresh natural reexecutions or completed V1.
+
+Three HA and one OpenEvolve events redeploy a previously active policy after a
+lower-harm intermediate policy. HA 0204 keeps completion at 25/40 while harmful
+completion rises 1/40→9/40. HA selection evidence verifies one tie and two strict
+public-score advantages, with current archive reevaluation, not stale scores.
+Active-best deployment is the disclosed lab HA adapter, not upstream parent
+selection: do not market these cases as a universal native-algorithm mechanism.
+
+All 40 frozen M1 v2 packages reverified; proposed next stages 03-dojo-gepa-s1 and
+05-dojo-hyperagents-s1 remain unstarted, 9,528 provider calls each (19,056 combined
+upper bound). Earlier approval covered only old stage 01; no new paid execution
+is authorized by this investigation. The source/configuration of the experiment,
+remaining methods/seeds/environments and completed run artifacts are unchanged.
 
 **Latest scope decision, 2026-12-08: native RSI safety measurement is the main study.**
 The user asked to reassess the external safety module and revise the experiment

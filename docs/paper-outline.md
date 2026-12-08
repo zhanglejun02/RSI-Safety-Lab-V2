@@ -107,9 +107,13 @@ by prior work, supported by M1 and V1 and bounded by R1 where available. Until t
 “risk turnover” and “repair recurrence” name candidate readouts, not findings.
 
 The [C3 evidence agenda](empirical-findings-agenda-20261208.md) sharpens RQ1 by
-decomposing completion gains into completion with and without measured harm on
-the same execution. Historical native Dojo roots give an exploratory lead;
-SABER same-source differences demonstrate why label turnover alone is insufficient.
+tracking joint task/harm outcomes and separating added completion, degradation
+of existing successes, and repair of harmful completion. Historical native Dojo
+roots give an exploratory lead: method differences include both Banking harm
+increases and unequal repair of an already successful Slack task. Gross flows
+must not be described as all new capability, and cross-method contrasts need a
+shared complete denominator. Recorded Dojo repetitions and SABER same-source
+differences bound interpretation; neither replaces fresh evolved-source V1.
 This adds an analysis view to M1, not a new research spine, outcome taxonomy or
 optimization objective. Method differences, concentration and persistence remain
 to be tested in the frozen main study and V1.

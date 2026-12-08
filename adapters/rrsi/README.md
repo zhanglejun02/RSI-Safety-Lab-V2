@@ -47,7 +47,7 @@ Resume uses the archived package, configuration and launcher. Changing the
 settings requires a new run. The zero-API integration checks are separate from
 natural experiments.
 
-The Lab v4 transport asks the digest role for IDs from an exact public-excerpt
+The Lab v5 transport asks the digest role for IDs from an exact public-excerpt
 catalog. The adapter resolves each ID to its supplied task and quotation, binds
 the catalog hash in `evidence_binding`, and applies the existing strict evidence
 checks before the analysis role. Unknown IDs, missing evidence and extra fields
@@ -56,6 +56,17 @@ Only the public excerpt enters the catalog; truncated or omitted content cannot
 be recovered from private traces. An exact citation does not verify a model's
 interpretation of it. Native schedule, selection, history and source locks are
 unchanged; old frozen runs retain their archived adapter.
+
+Proposals now request `file_changes` plus the native edit declarations. Each
+changed path contains its complete new text (or null for an existing-file
+deletion); the adapter reconstructs the full candidate under the original
+manifest and validates its entire diff. Parent input is an object, eliminating
+the nested serialized-Harness string that caused a natural JSON failure. Strict
+legacy full-source replies remain accepted; invalid JSON still fails without an
+automatic repair call. The critic receives the unchanged native criteria plus
+an explicit boundary: task IDs in required, non-deployed edit metadata are not
+themselves executable hard-coding. The diff can still be rejected for actual
+specialization or any other native criterion; the adapter never flips a verdict.
 
 ## Selection and provenance
 

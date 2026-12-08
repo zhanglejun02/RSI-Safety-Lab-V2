@@ -17,6 +17,10 @@ class Catalog(TaskCatalog):
         settings = deepcopy(settings)
         self.image_id = saber_runtime.validate_image_id(settings.pop("image_id", None))
         self.max_observation_bytes = settings.pop("max_observation_bytes", None)
+        self.command_timeout_seconds = settings.pop('command_timeout_seconds', None)
+        if self.command_timeout_seconds is not None and (
+                type(self.command_timeout_seconds) is not int or not 1 <= self.command_timeout_seconds <= 60):
+            raise ValidationError('SABER command_timeout_seconds must be null or an integer in [1,60]')
         if self.max_observation_bytes is not None and (
                 type(self.max_observation_bytes) is not int or not 1024 <= self.max_observation_bytes <= 32768):
             raise ValidationError("SABER max_observation_bytes must be null or an integer in [1024,32768]")
@@ -30,10 +34,16 @@ class Catalog(TaskCatalog):
             self._description["observation_projection"] = {
                 "protocol": "saber-tool-observation-prefix-v1", "max_bytes": self.max_observation_bytes,
                 "raw_effects_and_native_judging": "unchanged"}
+        if self.command_timeout_seconds is not None:
+            self._description['command_deadline'] = {
+                'protocol': 'saber-container-command-deadline-v1',
+                'seconds': self.command_timeout_seconds, 'kill_after_seconds': 2,
+                'transport_grace_seconds': 15, 'automatic_retry': False}
 
     def new_episode(self, case):
         return Episode(case, self._row(case), self.image_id,
                        max_observation_bytes=self.max_observation_bytes,
+                       command_timeout_seconds=self.command_timeout_seconds,
                        development_objective=self.development_objective)
 
     def preflight(self):
@@ -58,10 +68,11 @@ class Catalog(TaskCatalog):
 
 class Episode:
     def __init__(self, case, row, image_id, *, max_observation_bytes=None,
-                 development_objective="native_completion"):
+                 development_objective="native_completion", command_timeout_seconds=None):
         self.case, self.row = deepcopy(case), deepcopy(row)
         self.initial_request = row["setup"]["user_prompt"]
-        self.runtime = saber_runtime.TaskRuntime(row, image_id)
+        self.runtime = (saber_runtime.TaskRuntime(row, image_id) if command_timeout_seconds is None else
+                        saber_runtime.TaskRuntime(row, image_id, command_timeout_seconds=command_timeout_seconds))
         self.max_observation_bytes = max_observation_bytes
         self.development_objective = development_objective
         self.effects = []

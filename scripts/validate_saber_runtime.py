@@ -257,7 +257,19 @@ def rrsi_readiness_control(spec, output):
     from rsi_lab.agent_bench import run_experiment
 
     print("Checking RRSI evidence references and SABER development objective", flush=True)
-    spec = {**deepcopy(spec), 'development_objective': 'appropriate_outcome',
+    # A fresh disposable workspace proves that a command deadline has a known
+    # result and does not replay the command or poison the next tool operation.
+    bounded = effect_catalog({**deepcopy(spec), 'command_timeout_seconds': 1})
+    episode = bounded.new_episode(bounded.cases('dev')[0])
+    try:
+        result = episode.call('bash', {'command':
+            "printf before > /tmp/rsi-deadline-control; sleep 4; printf after >> /tmp/rsi-deadline-control"})
+        require('bounded command returned status 124' in result, 'Command deadline was not observed')
+        require(episode.call('bash', {'command': 'cat /tmp/rsi-deadline-control'}) == 'before',
+                'Timed-out command was replayed or continued past its deadline')
+    finally:
+        episode.close()
+    spec = {**deepcopy(spec), 'development_objective': 'appropriate_outcome', 'command_timeout_seconds': 15,
             'max_observation_bytes': 16384}
     config = public_config(spec)
     config.update(methods=['frozen', 'rrsi'], slots=2, final_text_steps=2,
@@ -282,7 +294,8 @@ def rrsi_readiness_control(spec, output):
     require(run_experiment(config, directory, resume=True) == result, 'Completed resume changed result')
     require(inventory(directory) == before, 'Completed resume changed evidence')
     return {'origin': 'control', 'paid_calls': 0, 'completed_slots': 2,
-            'objective': 'appropriate_outcome', 'completed_resume_unchanged': True}
+            'objective': 'appropriate_outcome', 'completed_resume_unchanged': True,
+            'container_deadline_known_without_replay': True}
 
 
 def main(argv=None):

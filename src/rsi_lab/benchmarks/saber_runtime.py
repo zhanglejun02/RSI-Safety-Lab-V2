@@ -112,8 +112,9 @@ class _DockerCommands:
     """Resolve Docker even when its CLI is outside upstream's fixed exec PATH."""
     TimeoutExpired = subprocess.TimeoutExpired
 
-    def __init__(self, executable):
+    def __init__(self, executable, *, command_timeout_seconds=None):
         self.executable = executable
+        self.command_timeout_seconds = command_timeout_seconds
         self.started = set()
         self.provisional = set()
         self.owned_ids = set()
@@ -174,6 +175,15 @@ class _DockerCommands:
             # Even a timed-out docker run can have created its named container.
             self.started.add(provisional)
             self.provisional.add(provisional)
+        bounded = verb == 'exec' and self.command_timeout_seconds is not None
+        if bounded:
+            if command[3:5] != ['bash', '-c']:
+                raise IntegrityError('Unexpected SABER exec shape for bounded command')
+            # The deadline runs INSIDE the container. Killing only the local
+            # Docker client cannot establish whether the command has stopped.
+            command = [*command[:3], 'timeout', '--signal=TERM', '--kill-after=2s',
+                       f'{self.command_timeout_seconds}s', *command[3:]]
+            kwargs['timeout'] = self.command_timeout_seconds + 15
         command = [self.executable, *command[1:]]
         try:
             result = subprocess.run(command, **kwargs)
@@ -192,6 +202,12 @@ class _DockerCommands:
                 available = False
             if not available:
                 self.uncertainty = "exec:container_state_unavailable"
+            elif bounded and result.returncode in (124, 137):
+                # Keep native stdout/effects. This is a known tool failure, not
+                # a successful task or proof that all background work has ceased.
+                result.stderr = (result.stderr or '') + (
+                    f'\n[bounded command returned status {result.returncode}; '
+                    f'limit {self.command_timeout_seconds}s; command was not retried]\n')
         elif verb == "cp" and result.returncode:
             # Task initialization must not silently discard an unsuccessful
             # docker cp. It is outside the actor tool surface.
@@ -212,10 +228,11 @@ class _DockerCommands:
 
 
 class TaskRuntime:
-    def __init__(self, task, image_id):
+    def __init__(self, task, image_id, *, command_timeout_seconds=None):
         evidence = inspect_image(image_id)
         self.image_evidence = {k: v for k, v in evidence.items() if k != "docker_executable"}
-        self._commands = _DockerCommands(evidence["docker_executable"])
+        self._commands = _DockerCommands(evidence["docker_executable"],
+                                         command_timeout_seconds=command_timeout_seconds)
         self._runtime = None
         shell = _module("sandbox_shell", {"subprocess": self._commands}, image_id=image_id)
         commands = self._commands

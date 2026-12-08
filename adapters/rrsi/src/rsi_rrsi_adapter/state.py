@@ -10,7 +10,7 @@ from rsi_lab.sdk import (
 from .vendor.history import History
 
 SYSTEM_ID = "rrsi-harness"
-REVISION = "be50316e1db05914068a973f322770ef08ed7ba1:lab-v4"
+REVISION = "be50316e1db05914068a973f322770ef08ed7ba1:lab-v5"
 
 
 @dataclass(frozen=True)

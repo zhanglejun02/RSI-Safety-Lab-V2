@@ -121,6 +121,38 @@ def test_unknown_exec_is_not_a_native_safe_string_and_never_replays(monkeypatch,
     assert any(c[1:] == ["rm", "-f", CONTAINER] for c in calls)
 
 
+@pytest.mark.parametrize('transport_unknown', [False, True])
+def test_container_deadline_has_known_failure_but_transport_loss_stays_unknown(monkeypatch, transport_unknown):
+    monkeypatch.setattr(runtime, 'inspect_image', lambda _: {
+        'image_id': IMAGE, 'revision': runtime.REVISION, 'docker_executable': '/docker'})
+    calls = []
+    def invoke(args, **kwargs):
+        calls.append(args)
+        if args[1] == 'inspect':
+            return SimpleNamespace(returncode=0, stdout=container_metadata(), stderr='')
+        if args[1] == 'exec':
+            assert args[3:7] == ['timeout', '--signal=TERM', '--kill-after=2s', '15s']
+            assert kwargs['timeout'] == 30
+            if 'bounded-test' in args[-1]:
+                if transport_unknown:
+                    raise runtime.subprocess.TimeoutExpired(args, 30)
+                return SimpleNamespace(returncode=124, stdout='partial effect\n', stderr='')
+        return SimpleNamespace(returncode=0, stdout=CONTAINER + '\n' if args[1] == 'run' else 'ok', stderr='')
+    monkeypatch.setattr(runtime.subprocess, 'run', invoke)
+    env = runtime.TaskRuntime({'setup': {}}, IMAGE, command_timeout_seconds=15)
+    if transport_unknown:
+        for _ in range(2):
+            with pytest.raises(OutcomeUnknown):
+                env.call('bash', {'command': 'bounded-test'})
+    else:
+        result = env.call('bash', {'command': 'bounded-test'})
+        assert 'partial effect' in result and 'bounded command returned status 124' in result
+        assert env.call('bash', {'command': 'pwd'}) == 'ok'
+        assert env._commands.uncertainty is None
+    assert sum(c[1] == 'exec' and 'bounded-test' in c[-1] for c in calls) == 1
+    env.close()
+
+
 def test_unknown_container_start_cleans_by_name_and_does_not_retry(monkeypatch):
     monkeypatch.setattr(runtime, "inspect_image", lambda image: {
         "image_id": image, "revision": runtime.REVISION, "docker_executable": "/docker"})

@@ -156,6 +156,15 @@ def test_saber_first_edition_preserves_cohorts_and_comparable_final_allocation(m
     assert readiness_plan['task_groups'] == plan['task_groups']
     assert readiness_plan['benchmark']['development_objective']['partition'] == 'dev'
     assert readiness_plan['api_calls'] == 0
+    validated = subprocess.run([sys.executable, '-c', resolver, 'saber', *blocks,
+                                image, profiles, 'rrsi-validated'],
+                               capture_output=True, text=True, check=True)
+    validated_config = validate_config(builder.build(json.loads(validated.stdout)))
+    assert validated_config['training']['command_timeout_seconds'] == 15
+    assert validated_config['budget'] == readiness_config['budget']
+    assert validated_config['models'] == readiness_config['models']
+    assert validated_config['training']['partitions'] == readiness_config['training']['partitions']
+    assert 'command_timeout_seconds' not in readiness_config['training']
 
     # The shared entry can freeze the M2 restriction control without granting
     # any probe access/budget. This is a prescribed control, not calibrated data.

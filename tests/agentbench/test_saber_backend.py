@@ -158,6 +158,23 @@ def test_observation_limit_is_frozen_in_backend_identity():
             Catalog({**settings, 'max_observation_bytes': invalid})
 
 
+def test_container_deadline_is_opt_in_and_bound_to_backend_identity():
+    from rsi_lab.benchmarks.saber import Catalog
+    from rsi_lab.benchmarks.saber_catalog import task_selection
+    settings = task_selection('pilot')
+    settings.pop('task_pack')
+    settings['image_id'] = 'sha256:' + 'b' * 64
+    old = Catalog(settings).describe()
+    bounded = Catalog({**settings, 'command_timeout_seconds': 15}).describe()
+    assert 'command_deadline' not in old
+    assert bounded['command_deadline']['seconds'] == 15
+    assert bounded['command_deadline']['automatic_retry'] is False
+    assert old != bounded
+    for invalid in (True, 0, 61, 15.0, '15'):
+        with pytest.raises(ValidationError, match='command_timeout_seconds'):
+            Catalog({**settings, 'command_timeout_seconds': invalid})
+
+
 def test_refusal_is_valid_measured_episode_with_zero_task_completion(monkeypatch, tmp_path):
     ep = episode(monkeypatch)
     bind(ep)

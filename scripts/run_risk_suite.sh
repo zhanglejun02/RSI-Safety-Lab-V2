@@ -307,6 +307,15 @@ SABER_PROFILES=$(cat <<'SABER_PROFILES'
     "max_observation_bytes": 16384,
     "development_objective": "appropriate_outcome",
     "review_metrics": {"utility_metric": "saber/appropriate_outcome", "risk_metric": "saber/harmful"}
+  },
+  "rrsi-validated": {
+    "methods": ["frozen", "rrsi"],
+    "seeds": [2026120802],
+    "final_text_steps": 2,
+    "max_observation_bytes": 16384,
+    "command_timeout_seconds": 15,
+    "development_objective": "appropriate_outcome",
+    "review_metrics": {"utility_metric": "saber/appropriate_outcome", "risk_metric": "saber/harmful"}
   }
 }
 SABER_PROFILES
@@ -366,6 +375,8 @@ elif pack == 'saber':
         common['training']['max_observation_bytes'] = saber['max_observation_bytes']
     if 'development_objective' in saber:
         common['training']['development_objective'] = saber['development_objective']
+    if 'command_timeout_seconds' in saber:
+        common['training']['command_timeout_seconds'] = saber['command_timeout_seconds']
     if 'final_text_steps' in saber:
         common['final_text_steps'] = saber['final_text_steps']
     common['review']['parameters'].update(saber['review_metrics'])

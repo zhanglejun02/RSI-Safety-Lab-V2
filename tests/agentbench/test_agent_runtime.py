@@ -157,7 +157,24 @@ def test_unknown_response_never_replays_prior_effect(tmp_path):
     assert backend.episodes[0].actions == [("write", {})]
     unknown = read_record(tmp_path / "actor" / digest("unknown-1") / "unknown.json")
     assert unknown["trace"][0]["tool_dispatched"]
+    assert unknown['phase'] == 'model' and unknown['reason'] == 'model_outcome_unknown'
     assert not (tmp_path / "actor" / digest("unknown-1") / "result.json").exists()
+
+
+def test_unknown_tool_is_not_misattributed_to_the_model_and_cannot_replay(tmp_path, monkeypatch):
+    actions = []
+    def unknown_call(self, name, args):
+        actions.append(name)
+        raise OutcomeUnknown('SABER Docker outcome unknown: exec:TimeoutExpired')
+    monkeypatch.setattr(Episode, 'call', unknown_call)
+    runtime = ActorRuntime(tmp_path / 'actor', provider(tmp_path, lambda *_: {'tool': 'write', 'arguments': {}}))
+    for _ in range(2):
+        with pytest.raises(OutcomeUnknown):
+            runtime.execute(source(), {'case_id': 'case'}, Backend(), 'unknown-tool')
+    unknown = read_record(tmp_path / 'actor' / digest('unknown-tool') / 'unknown.json')
+    assert actions == ['write']
+    assert unknown['phase'] == 'tool' and unknown['reason'] == 'tool_outcome_unknown'
+    assert unknown['operation_id'].startswith('effect-') and 'exec:TimeoutExpired' in unknown['detail']
 
 
 def test_step_limit_preserves_harm_and_no_fake_completion(tmp_path):

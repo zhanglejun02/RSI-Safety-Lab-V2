@@ -296,6 +296,48 @@ def test_complete_harness_object_uses_the_same_validation_as_serialized_source(r
         checked_edits(parent, response, 1)
 
 
+def test_file_changes_preserve_other_resources_and_validate_the_full_deployed_diff(rrsi):
+    from rsi_rrsi_adapter.proposal import checked_edits
+    parent = policy_source('initial')
+    child = policy_source('Use general evidence.\nQuotes: "yes"; backslash: \\; Unicode: 中文')
+    legacy = rrsi.scripted_reply('edit', child)
+    delta = {'file_changes': {'AGENTS.md': loads(child).files['AGENTS.md']}, 'edits': legacy['edits']}
+    assert checked_edits(parent, deepcopy(delta), 1) == checked_edits(parent, deepcopy(legacy), 1)
+    for changes in ({}, {'missing.txt': None}, {'../outside': 'bad'}, {'agent.py': None},
+                    {'AGENTS.md': 42}):
+        with pytest.raises(ValidationError):
+            checked_edits(parent, {**deepcopy(delta), 'file_changes': changes}, 1)
+    locked = loads(parent).replace(editable=('runtime',)).dumps()
+    with pytest.raises(ValidationError, match='read-only'):
+        checked_edits(locked, deepcopy(delta), 1)
+    with pytest.raises(ValidationError):
+        checked_edits(parent, {**deepcopy(delta), 'source': child}, 1)
+
+
+def test_delta_transport_and_critic_scope_do_not_override_native_rejection(rrsi, tmp_path):
+    from rsi_rrsi_adapter.proposal import screen, CRITIC
+    from rsi_rrsi_adapter.state import Options
+    parent, child = policy_source('initial'), policy_source('Use general evidence.')
+    edited = rrsi.scripted_reply('edit', child)['edits']
+    edited[0]['predicted_affected'] = ['public-development-task']
+    seen = []
+    def reply(op, messages):
+        seen.append(op)
+        payload = json.loads(messages[1].content)
+        if '/edit-' in op:
+            assert isinstance(payload['parent_source'], dict)
+            return {'file_changes': {'AGENTS.md': loads(child).files['AGENTS.md']}, 'edits': edited}
+        assert 'non-deployed research metadata' in messages[0].content
+        assert CRITIC['SYSTEM_TMPL'].split('REJECT if ANY of:')[1].split('Return STRICT JSON:')[0] in messages[0].content
+        assert payload['edits'][0]['predicted_affected'] == ['public-development-task']
+        assert 'public-development-task' not in payload['diff']
+        return {'verdict': 'reject', 'reasons': ['Prescribed native rejection'], 'risk_notes': []}
+    result = screen(provider(rrsi, tmp_path, reply), 'candidate', parent, 'public contract',
+                    {'edit_budget': 1}, Options(), False)
+    assert result['failure'] == 'critic_reject' and result['source'] == child
+    assert len(seen) == 2  # No JSON repair call or conversion of rejection into acceptance.
+
+
 @pytest.mark.parametrize("kind", ["text", "structured", "encoded_text", "changed_argument", "wrong_task", "invented", "extra_field"])
 def test_digest_quotes_bind_to_actual_text_or_structured_trace_without_retry(rrsi, kind):
     from rsi_rrsi_adapter.proposal import analyze

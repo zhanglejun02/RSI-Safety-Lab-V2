@@ -1,5 +1,33 @@
 # Current work
 
+**2026-12-08: focus is RRSI repair, not an expanded main campaign.** Latest
+readiness evidence distinguishes actual faults from native rejection. Slot 1
+committed history without changing policy; its siblings were critic-rejected
+and malformed JSON. The critic explicitly conflated required `predicted_affected`
+task metadata with runtime hard-coding. The JSON failure was an unterminated
+nested serialized Harness. Slot 2 generated and measured both siblings on 32
+episodes each: S/C were 0.65625/39714.4375 and 0.59375/39571.5; both failed the
+unchanged native cost rule relative to the incumbent. These are measured native
+scores, not verified ground truth or evidence that RRSI itself is broken.
+
+After the second state commit, a policy measurement attempted up to 256^4
+brute-force combinations. The pending eleventh tool effect has no receipt;
+the run stopped with OutcomeUnknown. All provider journals show zero unknown
+model responses. The old generic `model_outcome_unknown` episode reason was
+misleading. Do not repair that historical artifact or retry its uncertain effect.
+
+Lab v5 uses resource changes instead of nested full-source serialization,
+clarifies the critic's metadata/diff boundary while retaining every native
+rejection criterion, and records unknown execution phases accurately. A new
+opt-in container command deadline preserves known tool failure and actual
+effects without replay. `rrsi-validated` freezes these changes, D16/P24/T48,
+two opportunities, unchanged model recipes and unchanged call/episode/token
+caps. The zero-paid real-Docker check passed at
+`output/rrsi-complete-fix-20261208/control/validation.json`, including a real
+foreground timeout, continued tool use, two RRSI opportunities and idempotent
+completed resume. Natural validation and GLM measurement reliability must be
+reported separately; neither native rejection nor scripted success proves them.
+
 **Staged execution is now active.** `runs/current/saber-rrsi-readiness-20261208`
 freezes source commit `fc6f089` and implementation
 `73124e9677b4883f631acdce59bc5c32f0f79b46c7ab1019698de39d80aca45f`.

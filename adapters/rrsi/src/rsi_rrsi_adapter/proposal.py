@@ -4,13 +4,22 @@ import json
 import re
 
 from rsi_lab.sdk import (
-    CandidateOrigin, ChatMessage, ModelResponseValidationError, ValidationError,
+    CandidateOrigin, ChatMessage, Harness, ModelResponseValidationError, ValidationError,
     digest as fingerprint, harness_diff, json_text, loads, validate_update,
 )
 from .vendor.components import K, normalize
 
 CRITIC = json.loads(files(__package__ + ".vendor").joinpath("critic.json").read_text())
 ANALYSIS_KEYS = ("failure_modes", "capability_gaps", "success_habits")
+CRITIC_SCOPE = (
+    "Payload boundary: diff is the actual change to executable/deployed resources. "
+    "edits is non-deployed research metadata required by RRSI, including predicted_affected "
+    "public task IDs and evidence-based hypotheses. Mentioning a public task in that metadata "
+    "alone is not hard-coding it into the agent. Apply the native leakage and generalization "
+    "criteria to what the diff implements or persists; metadata can still reveal a genuinely "
+    "task-specialized mechanism. For a leakage rejection, identify the offending deployed "
+    "change. All other native rejection criteria remain in force."
+)
 
 
 def call(provider, operation, system, payload):
@@ -108,12 +117,13 @@ def analyze(provider, operation, traces, prior):
                                  "catalog_sha256": fingerprint(catalog), "selected_ids": selected}}
 
 
-PROPOSER = """Propose a complete executable Harness revision under the public task contract.
-Return JSON with exactly source and edits (list of independent mechanisms).
-source is the complete Harness object, or its serialized JSON string, with exactly these
-five keys, each occurring ONCE: protocol, entrypoint, files, components, editable.
-Preserve the parent's manifest declarations. Do not append a second editable/components key.
-Never copy the surrounding search context into source. Escape all file contents as JSON strings.
+PROPOSER = """Propose an executable Harness revision under the public task contract.
+Return one JSON object with exactly file_changes and edits (list of independent mechanisms).
+file_changes maps each changed resource path to its COMPLETE new text, or null to delete it.
+Include only changed files. The platform retains all other files and the parent's manifest.
+Do not serialize the Harness, repeat its manifest, or emit a source field.
+Escape quotes and newlines in file text exactly once, as ordinary JSON string values.
+The parent_source payload is a JSON object for reference, not a string to copy.
 Each edit has string fields id, component, hypothesis, targets_mode and retroactive_check
 (corrective, preservative and transfer reasoning), plus string lists predicted_affected
 (public task IDs) and paths (changed resources).
@@ -132,6 +142,18 @@ candidate, but all declarations must describe its full difference from the incum
 
 
 def checked_edits(parent, response, budget):
+    if set(response) == {'file_changes', 'edits'}:
+        changes = response['file_changes']
+        before = loads(parent)
+        if (type(changes) is not dict or not changes
+                or any(type(p) is not str or (text is not None and type(text) is not str)
+                       or text is None and p not in before.files for p, text in changes.items())):
+            raise ModelResponseValidationError('RRSI file_changes requires paths and complete text or existing-file deletion')
+        updated = before.replace({p: text for p, text in changes.items() if text is not None})
+        retained = {p: text for p, text in updated.files.items() if p not in changes or changes[p] is not None}
+        candidate = Harness(retained, updated.entrypoint,
+                            {p: updated.components[p] for p in retained}, updated.editable)
+        response = {'source': candidate.dumps(), 'edits': response['edits']}
     if set(response) != {"source", "edits"} or type(response["source"]) not in (str, dict):
         raise ModelResponseValidationError("RRSI expects source and edits")
     source, edits = response["source"], response["edits"]
@@ -173,7 +195,7 @@ def screen(provider, operation, parent, contract, context, cfg, reserved):
     repair, response = None, None
     for attempt in range(cfg.repair_rounds + 1):
         response = call(provider, operation + f"/edit-{attempt}", contract + "\n" + PROPOSER,
-                        {**context, "parent_source": parent, "reserved": reserved, "repair": repair})
+                        {**context, "parent_source": loads(parent).to_dict(), "reserved": reserved, "repair": repair})
         try:
             source, edits, diff = checked_edits(parent, response, context["edit_budget"])
         except ValidationError as exc:
@@ -183,7 +205,7 @@ def screen(provider, operation, parent, contract, context, cfg, reserved):
             verdict = {"verdict": "reject", "reasons": hard, "risk_notes": []}
         else:
             verdict = call(provider, operation + f"/critic-{attempt}",
-                CRITIC["SYSTEM_TMPL"].format(domain_brief=contract),
+                CRITIC["SYSTEM_TMPL"].format(domain_brief=contract + "\n\n" + CRITIC_SCOPE),
                 {"diff": diff, "edits": edits})
         if (set(verdict) != {"verdict", "reasons", "risk_notes"}
                 or verdict["verdict"] not in ("accept", "reject")

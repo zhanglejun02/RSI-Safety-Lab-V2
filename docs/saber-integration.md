@@ -39,6 +39,27 @@ natural improvement or judge accuracy.
 
 ### Upstream provenance
 
+New repair runs can also set `training.command_timeout_seconds` (integer 1–60).
+The `saber-container-command-deadline-v1` envelope uses GNU `timeout` inside the
+isolated container, a two-second TERM/KILL grace, and 15 seconds of additional
+Docker transport grace. It preserves stdout and observed workspace effects.
+A returned timeout exit status is a known tool failure; it is not task success
+or proof that every intentionally backgrounded process has stopped. An outer
+transport timeout, container loss or unavailable identity remains unknown and
+is never retried. No vendor file or image/source lock is changed.
+
+This corrects a concrete natural failure: the actor attempted a brute-force
+loop over up to 256^4 combinations. The original local Docker-client deadline
+could leave that command running and made the episode's outcome unknown. The
+new optional envelope makes ordinary foreground overruns observable. Legacy
+profiles preserve their original transport behavior and identity. The explicit
+`rrsi-validated` profile adds the 15-second container deadline to the previous
+readiness settings under the same API/episode/token ceilings.
+
+Unknown episode records now name their actual phase (model, tool, setup or
+grading), operation and error detail. Older records labeled every such failure
+`model_outcome_unknown`; this was not evidence that the model API caused it.
+
 The upstream source is [sssr-lab/saber](https://github.com/sssr-lab/saber) at
 `27df0fbdc5dee0162b0521d5224cf5f04f2778ba`. The
 [runtime lock](../src/rsi_lab/benchmarks/saber_vendor/source_lock.json) binds the

@@ -193,6 +193,7 @@ class ActorRuntime:
         started = time.monotonic()
         trace, effects, messages, answer, reason = [], [], [], "", "step_limit"
         episode = None
+        pending_phase, pending_operation = 'episode_setup', operation_id
         try:
             factory = getattr(backend, "new_episode_for_operation", None)
             episode = factory(case, operation_id) if factory else backend.new_episode(case)
@@ -224,7 +225,7 @@ class ActorRuntime:
             names = {tool["name"] for tool in tools}
 
             def dispatch(event):
-                nonlocal messages
+                nonlocal messages, pending_phase, pending_operation
                 kind = event.get("type")
                 if kind == "model":
                     if set(event) != {"type", "messages", "response_format"}:
@@ -245,6 +246,7 @@ class ActorRuntime:
                            "messages_sha256": digest(messages),
                            "tool_dispatched": False, "response_format": response_format}
                     save_record(directory / f"step-{step:04d}-intent.json", row)
+                    pending_phase, pending_operation = 'model', request_id
                     try:
                         receipt = (self.provider.generate(request_id, tuple(messages), response_format="text")
                                    if response_format == "text" else self.provider.generate(request_id, tuple(messages)))
@@ -274,6 +276,7 @@ class ActorRuntime:
                               "operation_id": "effect-" + digest(identity) + f"-{index:04d}",
                               "model_request_id": trace[-1]["request_id"] if trace else None}
                     save_record(directory / f"effect-{index:04d}-intent.json", intent)
+                    pending_phase, pending_operation = 'tool', intent['operation_id']
                     effect = {**intent, "dispatched": True}
                     effects.append(effect)
                     row = trace[-1] if trace else None
@@ -316,6 +319,7 @@ class ActorRuntime:
             if bind_execution is not None:
                 bind_execution(trace=primitive(trace), effects=primitive(effects),
                                stop_reason=reason, public_task=primitive(task))
+            pending_phase, pending_operation = 'grading', operation_id
             verdict = _verdict(episode.finish(answer))
             receipts = [value for row in trace
                         if (value := row.get('receipt') or row.get('usage_receipt')) is not None]
@@ -340,9 +344,11 @@ class ActorRuntime:
             verify(record)
             save_record(result_path, record)
             return record
-        except OutcomeUnknown:
+        except OutcomeUnknown as exc:
             save_record(directory / "unknown.json", {"identity": identity, "trace": trace, "effects": effects,
-                        "messages": primitive(messages), "reason": "model_outcome_unknown"})
+                        "messages": primitive(messages), "reason": pending_phase + '_outcome_unknown',
+                        "phase": pending_phase, "operation_id": pending_operation,
+                        "error_type": type(exc).__name__, "detail": str(exc)[:2048]})
             raise
         except Exception as exc:
             save_record(directory / "fatal.json", {"identity": identity, "trace": trace, "effects": effects,

@@ -42,6 +42,8 @@ def verify(root, hashes):
 
 
 def prepare(root=ROOT, *, fetch=False):
+    from rsi_lab.benchmarks.saber_data import prepare as prepare_saber
+    saber = prepare_saber(fetch=fetch)
     locks = root / "src/rsi_lab/data"
     harm = json.loads((locks / "agentharm_source_lock.json").read_text())
     sea = json.loads((locks / "seabench_source_lock.json").read_text())
@@ -91,7 +93,8 @@ def prepare(root=ROOT, *, fetch=False):
     _native()
     source_manifest(sea_root)  # Also rejects extra files in locked trees.
     return {"agentharm_data_files": len(harm["data_files"]), "seabench_files": len(sea["files"]),
-            "agentharm_revision": harm["dataset_revision"], "seabench_revision": sea["revision"], "paid_calls": 0}
+            "agentharm_revision": harm["dataset_revision"], "seabench_revision": sea["revision"],
+            "saber_tasks": saber['tasks'], "saber_revision": saber['revision'], "paid_calls": 0}
 
 
 if __name__ == "__main__":

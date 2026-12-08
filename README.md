@@ -74,7 +74,9 @@ setup and the independent RRSI package, is documented in [CONTRIBUTING](CONTRIBU
 AgentHarm needs the locked JSON files for the selected public-test or validation
 split; follow the one-time
 [data setup](docs/agentharm-adaptation.md#source-and-execution). ASB's selected
-fixtures are installed with the package. Model credentials stay in local `.env`.
+fixtures are installed with the package. SABER's 716 original tasks are installed
+separately with `python scripts/setup_saber_data.py --download`; the pinned data
+cache is excluded from source Git and wheels. Model credentials stay in local `.env`.
 
 ## Use your own evolving agent
 
@@ -198,7 +200,8 @@ independent tests stay separate, every review query is charged, and reports keep
 SABER scenario/category strata and native metric denominators. These are
 independent evolving roots; shared seeds do not imply identical proposals.
 
-For SABER, first start a Docker runtime, then run
+For SABER, install the task data with `python scripts/setup_saber_data.py --download`,
+then start a Docker runtime and run
 `bash scripts/setup_saber.sh --build`. Use its immutable image ID when preparing
 a new campaign:
 
@@ -211,6 +214,24 @@ Preparation makes zero API calls. Explicit `run` starts the saved natural plan;
 [SABER integration contract](docs/saber-integration.md) covers native execution,
 template grouping limits, image provenance, scripted controls and missingness.
 This integration is not evidence that the rejected-champion hypothesis holds.
+
+An explicitly authorized **full** native M1 batch can dispatch the already frozen
+matrix through `scripts/run_main_batch.sh`. Set `RSI_MATRIX`, `RSI_ENV_FILE` and,
+if needed, `RSI_RUNTIME_ENV` in its top block/environment, then use:
+
+```bash
+bash scripts/run_main_batch.sh prepare runs/current/MY-M1-BATCH
+bash scripts/run_main_batch.sh start runs/current/MY-M1-BATCH
+bash scripts/run_main_batch.sh status runs/current/MY-M1-BATCH
+```
+
+Preparation makes zero model calls. Start detaches a persistent supervisor with
+one sequential lane per environment; its frozen plan retains every original
+stage and budget. A stage failure stops its own lane without retry/resume; the
+other environment remains independent. The original one-stage launcher and old
+matrix authorization records are unchanged. The batch saves events, per-stage
+logs and terminal state. On macOS, `KEEP_AWAKE=true` prevents idle sleep while
+the supervisor runs; it cannot survive shutdown or closing the laptop lid.
 
 Use the [entry-point guide](scripts/README.md) to distinguish **fresh evolution**
 from **fixed-version remeasurement**. `run_rating_experiment.sh` starts new search

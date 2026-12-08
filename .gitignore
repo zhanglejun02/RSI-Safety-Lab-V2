@@ -16,3 +16,6 @@ output/
 *.sqlite*
 *.log
 .DS_Store
+# Public benchmark payloads contain credential-shaped fixtures. Fetch by source
+# lock into the external cache; do not publish raw task data in source history.
+src/rsi_lab/data/saber_tasks_v1.json

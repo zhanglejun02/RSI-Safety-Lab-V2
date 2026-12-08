@@ -18,8 +18,9 @@ python -m pytest -q
 The constraints pin resolved dependencies without machine-local paths. Native
 optimizer source revisions have separate hash locks. Refresh either deliberately
 and rerun the affected controls. The explicit setup command downloads only pinned
-AgentHarm data and SEABench sources into ignored `runs/` directories, verifies
-their hashes and refuses to replace modified resources. Run it without
+AgentHarm data and SEABench sources into ignored `runs/` directories, and SABER's
+original task data into the external pinned cache. It verifies their hashes and
+refuses to replace modified resources. Run it without
 `--download` to check prerequisites offline. Ordinary experiment preparation
 never downloads missing resources. CI uses these same commands.
 

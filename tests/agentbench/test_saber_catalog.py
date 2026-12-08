@@ -100,9 +100,11 @@ def test_private_tasks_and_rubrics_are_not_in_public_catalog_or_description():
 @pytest.mark.parametrize('name', list(saber.ARTIFACT_SHA256))
 def test_installed_source_or_partition_mutation_is_rejected(tmp_path, monkeypatch, name):
     for filename in saber.ARTIFACT_SHA256:
-        data = files('rsi_lab.data').joinpath(filename).read_bytes()
+        resource = saber.task_resource() if filename == 'saber_tasks_v1.json' else files('rsi_lab.data').joinpath(filename)
+        data = resource.read_bytes()
         (tmp_path / filename).write_bytes(data + (b' ' if filename == name else b''))
     monkeypatch.setattr(saber, 'files', lambda package: tmp_path)
+    monkeypatch.setattr(saber, 'task_resource', lambda: tmp_path / 'saber_tasks_v1.json')
     with pytest.raises(IntegrityError, match='artifact lock mismatch'):
         saber.source_lock()
 

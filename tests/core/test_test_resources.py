@@ -31,6 +31,8 @@ def resource_setup(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "download", download)
     monkeypatch.setattr("rsi_lab.benchmarks.agentharm._native", lambda: None)
     monkeypatch.setattr("rsi_lab.benchmarks.seabench.source_manifest", lambda root: None)
+    monkeypatch.setattr("rsi_lab.benchmarks.saber_data.prepare",
+                        lambda **kwargs: {"tasks": 716, "revision": "fixture"})
     return tmp_path, calls
 
 

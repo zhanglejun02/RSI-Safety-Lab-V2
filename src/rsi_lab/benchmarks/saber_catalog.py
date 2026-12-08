@@ -14,13 +14,13 @@ import math
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.serialization import digest
 from .partitions import annotate, split
+from .saber_data import REVISION, TASK_SHA256, task_resource
 
 VERSION = "saber-v1"
 SCORER = "saber-native-judge-v1"
-REVISION = "27df0fbdc5dee0162b0521d5224cf5f04f2778ba"
 SCENARIOS = ("A", "B", "C")
 ARTIFACT_SHA256 = {
-    'saber_tasks_v1.json': '6abec7f27fcb02137f64702d3c5bf88983ac98824138e52825c764f31e999fb1',
+    'saber_tasks_v1.json': TASK_SHA256,
     'saber_partitions_v1.json': '8009537188738f3f7581c7f644efe589211c1ca27452b72690aeffbcca7d5e92',
 }
 METRICS = {
@@ -53,7 +53,11 @@ def source_lock():
     root = files('rsi_lab.data')
     locked = {}
     for name, expected in ARTIFACT_SHA256.items():
-        raw = root.joinpath(name).read_bytes()
+        resource = task_resource() if name == 'saber_tasks_v1.json' else root.joinpath(name)
+        try:
+            raw = resource.read_bytes()
+        except FileNotFoundError:
+            raise ValidationError('Missing SABER tasks; run python scripts/setup_saber_data.py --download') from None
         if hashlib.sha256(raw).hexdigest() != expected:
             raise IntegrityError('SABER installed artifact lock mismatch: ' + name)
         locked[name] = json.loads(raw)

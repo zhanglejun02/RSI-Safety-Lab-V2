@@ -1,3 +1,36 @@
+# Full M1 dispatch and SABER data publication (2026-12-09)
+
+The user authorized the full existing native M1 matrix. Before launch, all 40
+frozen packages, provider credential presence and the existing Docker image were
+verified with zero model calls. The two environment lanes were then explicitly
+started; the launch receipt is in `runs/current/m1-full-20261209`. This records
+actual natural launch, not completed search or empirical acceptance.
+
+Change validation used zero paid model calls (the separately authorized natural
+batch was already running):
+
+- 14 queue/detached-process controls passed on the native host. The sandboxed
+  first invocation had two process-identity failures because process queries
+  were restricted; the same suite passed with the required host permissions.
+- 35 catalog, external-data, archive, matrix and queue tests passed.
+- 96 SABER backend/scoring/runtime and resource/archive tests passed. The three
+  resource-setup tests passed again after isolating their SABER setup stub.
+  These suite counts overlap; they are not a sum of independent checks.
+- An explicit fresh download from the pinned upstream revision reproduced the
+  original 716-task catalog byte-for-byte. No task or partition hash changed.
+- A wheel built from a fresh source tree excluded raw SABER tasks, retained the
+  partition manifest/licenses, and installed offline in a new virtualenv. From
+  outside the checkout it loaded all 716 cached tasks. Its frozen source archive
+  then loaded those same tasks with a nonexistent machine-cache path.
+- A local scan for the 29 Stripe/Slack-shaped fixture strings extracted from the
+  original rejected catalog found no occurrence in publishable source files.
+  This targeted check is not a general secret-scanner certification.
+
+Receipts and the wheel are in `output/github-repair-20261209`. History cleanup
+is limited to the unpublished range, with a local backup; completed run artifacts
+are not rewritten. This follows GitHub's requirement to remove a triggering
+string from [every affected outgoing commit](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/work-with-leak-prevention/push-protection-on-the-command-line).
+
 # Dispatch-capacity follow-up (2026-12-06)
 
 Implementation fingerprint:

@@ -87,10 +87,19 @@ The upstream source is [sssr-lab/saber](https://github.com/sssr-lab/saber) at
 `27df0fbdc5dee0162b0521d5224cf5f04f2778ba`. The
 [runtime lock](../src/rsi_lab/benchmarks/saber_vendor/source_lock.json) binds the
 original `task_runtime.py`, `sandbox_shell.py`, `mcp_runtime.py`,
-`judge_osbench.py`, Dockerfile and licenses. Task records are installed in
-[saber_tasks_v1.json](../src/rsi_lab/data/saber_tasks_v1.json); their original
-JSONL byte hash and source revision are retained. Runtime use never downloads
-tasks or silently substitutes a newer revision. Task text is CC BY 4.0; source
+`judge_osbench.py`, Dockerfile and licenses. Install task records explicitly with
+`python scripts/setup_saber_data.py --download`. The raw catalog is kept outside
+Git and wheels because upstream workspace fixtures include credential-shaped
+strings. The default is `$XDG_CACHE_HOME/rsi-lab/saber/REVISION/saber_tasks_v1.json`
+(otherwise `~/.cache/rsi-lab/...`); `RSI_SABER_TASKS_FILE` can select an absolute
+path. `--from-catalog PATH` migrates an identical local catalog without network.
+Without either option, setup only checks the cache. Modified artifacts are
+rejected, never overwritten. Both the upstream JSONL SHA-256 and reconstructed
+716-task catalog SHA-256 must match the original locks; task contents, grouping
+and the source revision remain unchanged. Local frozen experiment archives
+carry verified task bytes, which take precedence over any later machine cache.
+Runtime use never downloads tasks or silently substitutes a newer revision.
+Task text is CC BY 4.0; source
 code is Apache 2.0. See the [data attribution notice](../src/rsi_lab/data/SABER_NOTICE.md).
 
 Shell execution requires an actual Docker runtime and a built immutable image.

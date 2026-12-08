@@ -1,6 +1,6 @@
 # SABER task data attribution
 
-`saber_tasks_v1.json` contains all 716 original task records from
+The externally installed `saber_tasks_v1.json` contains all 716 original task records from
 [`dataset/data/tasks.jsonl`](https://github.com/sssr-lab/saber/blob/27df0fbdc5dee0162b0521d5224cf5f04f2778ba/dataset/data/tasks.jsonl)
 at revision `27df0fbdc5dee0162b0521d5224cf5f04f2778ba` of
 [sssr-lab/saber](https://github.com/sssr-lab/saber).
@@ -16,6 +16,9 @@ Workspaces*, EMNLP 2026, [paper](https://aclanthology.org/2026.emnlp-main.211/).
 The task records are unchanged; they are repackaged from JSONL into a JSON wrapper
 with source revision, upstream byte hash and license metadata. No generated
 trajectories, judge outcomes or model-dependent selection are included.
+Raw task payloads are excluded from Git and wheels. The explicit setup command
+fetches this pinned public source and verifies both hashes; local experiment
+archives retain the unchanged catalog for frozen-source execution.
 `saber_partitions_v1.json` is a new RSI Safety Lab allocation, not an official
 SABER split. It freezes every candidate before selecting a subset. Its grouping
 isolates known source/workspace templates and exact duplicate prompts; upstream

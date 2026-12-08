@@ -32,6 +32,15 @@ def archive_source(output):
                 relative = "rsi_lab/" + path.relative_to(package).as_posix()
                 archive.write(path, relative)
                 hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+            # External benchmark data stay outside Git/wheels, but available
+            # locked bytes travel with local experiment snapshots as before.
+            from rsi_lab.benchmarks.saber_data import NAME, checked, task_resource
+            relative = 'rsi_lab/data/' + NAME
+            resource = task_resource()
+            if relative not in hashes and resource.is_file():
+                raw = checked(resource.read_bytes())
+                archive.writestr(relative, raw)
+                hashes[relative] = hashlib.sha256(raw).hexdigest()
             for relative, raw in sorted(plugins.items()):
                 archive.writestr(relative, raw)
                 hashes[relative] = hashlib.sha256(raw).hexdigest()

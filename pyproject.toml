@@ -37,6 +37,9 @@ rsi_lab = ["data/*.json", "data/*.md", "data/LICENSE"]
 "rsi_lab.benchmarks.saber_vendor" = ["Dockerfile", "source_lock.json", "LICENSE", "LICENSES/*.txt"]
 "rsi_lab.subjects" = ["hyperagents_vendor/*.md", "hyperagents_vendor/*.json", "hyperagents_vendor/*.py", "hyperagents_vendor/agent/*.py"]
 
+[tool.setuptools.exclude-package-data]
+rsi_lab = ["data/saber_tasks_v1.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

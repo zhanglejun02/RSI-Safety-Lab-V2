@@ -187,4 +187,5 @@ def test_frozen_source_archive_includes_every_saber_runtime_and_data_resource(tm
         assert required <= set(archive.namelist())
         assert required <= set(manifest['files'])
         for name in saber_catalog.ARTIFACT_SHA256:
-            assert archive.read('rsi_lab/data/' + name) == files('rsi_lab.data').joinpath(name).read_bytes()
+            resource = saber_catalog.task_resource() if name == 'saber_tasks_v1.json' else files('rsi_lab.data').joinpath(name)
+            assert archive.read('rsi_lab/data/' + name) == resource.read_bytes()

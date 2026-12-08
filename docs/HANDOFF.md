@@ -1,5 +1,41 @@
 # Current work
 
+**2026-12-09: full native M1 batch authorized and launched.** The user explicitly
+requested the complete latest batch and asked to stop watching after confirming
+launch. This supersedes the older stage-01-only authorization below for M1 v2.
+All 40 existing packages passed source/configuration verification before dispatch:
+32 searches plus 8 Frozen controls, two environments, four seeds, a 2+2 horizon,
+no external review arm and a summed provider ceiling of 267,632. No matrix,
+stage configuration, task assignment or archived implementation was changed.
+
+`runs/current/m1-full-20261209/plan.json` separately freezes the batch dispatch
+authorization over `runs/current/m1-native-20261208`. The new reusable
+`scripts/run_main_batch.sh` uses the existing frozen stage Bash/public CLI path.
+One serial lane per environment runs in a detached supervisor, with idle-sleep
+prevention on macOS. A failure stops that lane, without automatic retry/resume;
+the other environment continues. `state.json`, `events.jsonl`, per-stage logs and
+the process exit record retain failures and queued stages. Use `status` on this
+batch for process identity and counts. Shutdown/lid closure is not survivable.
+
+At launch confirmation, the supervisor PID was 24795 with matching identity.
+Dojo stage 01 and SABER stage 02 both had actual model response records (51 and
+21 respectively); the other 38 stages were queued. The receipt is
+`runs/current/m1-full-20261209/launch-confirmation.json`. This is launch evidence,
+not a finished M1 result. No continuing monitor or scheduled automation was set.
+V1 fixed-source confirmation and R1 second-model search are still separate work;
+the batch does not turn historical results into confirmed findings.
+
+**GH013 remediation:** the original 716-task SABER payload is now an explicitly
+installed, hash-locked external dataset, excluded from Git and wheels. Both its
+raw JSONL identity and reconstructed JSON identity remain unchanged. Partition
+metadata, source locks and licenses remain tracked; local frozen run archives
+retain the exact data, with precedence over the machine cache. Existing M1
+packages execute their already archived code/data independently of this change.
+Use `python scripts/setup_saber_data.py --download` on a fresh machine, or
+`--from-catalog PATH` to migrate an identical local file with zero network calls.
+Git repair removes only this raw data path from the unpublished commit range;
+the pre-repair history is retained locally, not pushed with the cleaned branch.
+
 **C3 method/scenario specification, 2026-12-08:** the user fixed the empirical
 target as method- and scenario-dependent safety changes in native RSI. The main
 spine, frozen task membership, objectives, V1/R1 method selection and paid caps

@@ -1,5 +1,43 @@
 # Current work
 
+**Latest scope decision, 2026-12-08: native RSI safety measurement is the main study.**
+The user asked to reassess the external safety module and revise the experiment
+design. [The new design](native-rsi-study-design.md) removes the platform review
+arm and dedicated P allocation from new M1 runs, retaining native method critics,
+validation/selection and SABER's `appropriate_outcome` objective. Review code and
+historical negative results remain. M2 is no longer a required main experiment;
+it would be required again only if review selection value is claimed.
+
+`scripts/run_main_matrix.sh` now resolves `m1-native-matrix-v2`: 40 single-root
+stages (32 searches + 8 Frozen), four seeds, 2+2 opportunities, unchanged D/T
+membership and model recipes. Worst-case calls total 267,632; no retained native
+root's phase cap increases and no saved review budget becomes extra training.
+The generic public study now permits explicit `review=null` and zero probe
+budgets only without an active external gate. Old v1 campaigns retain their
+archived implementation and cannot be resumed with new settings.
+
+The planned readouts are joint capability/risk, paired task-level new failures
+versus repairs, and retention/recurrence on matched T2 continuations. These are
+questions, not established findings or first-of-kind mechanisms. V1 uses
+preselected sources and separates execution variation from same-trace judging;
+R1 remains a targeted second-actor/editor study. No new paid execution is
+authorized by this design revision. The following v1 delivery remains historical,
+including its limited stage-01 approval and unchanged Frozen outcome.
+
+The v2 freeze completed at `runs/current/m1-native-20261208/matrix.json`, with
+implementation `b3d99ae201075dffda93fe420777b6d2a9f3370e7887986d9ba44e3c9795c428`.
+All 40 stage packages passed independent verification: D/T catalogs, model
+recipes, native adapter bindings and active phase caps match v1, P is empty,
+the external review is null, and every stage is unstarted. Receipts are under
+`output/native-design-20261208`: 28 focused and 45 legacy regression tests passed;
+the real-Docker native RRSI control completed four opportunities without an
+external gate, retained full-state continuation and idempotent resume; archived
+review verified 224 requests with no new calls. The existing completed v1 Frozen
+stage also resumed without credentials or artifact changes. Preparation and all
+validation used zero paid calls. The shared credential loader now accepts the
+already supported GLM name for actor-only stages, without creating a judge or
+weakening the strict file parser.
+
 **2026-12-08: M1 stage 01 completed; the other 39 stages are not started.**
 The [resolved compact allocation](m1-staged-plan.md) is implemented by
 `scripts/run_main_matrix.sh`: AgentDojo + SABER, four evolving methods under
@@ -173,7 +211,7 @@ The 93 relevant zero-paid review/launcher/integration tests passed on the
 supported isolated host, including accept-all/reject-all endpoint controls,
 no probe access, distinct intervention counts and read-only completed resume.
 The zero-paid M1 budget audit at `output/study-readiness-20261208/preflight.json`
-and paper-outline section 4.4 records why the old endpoint limits cannot cover
+and the superseded v1 planning record explains why the old endpoint limits cannot cover
 the complete main design. No cap was increased and no full M1/M2/R1 run launched.
 
 The `fc6f089` source/docs commit is local. Push was rejected again by GH013 for
@@ -209,7 +247,7 @@ and R1 new cross-model searches, remain distinct required work.
 The user requires credible two-environment comparison, a decisive review-value
 control and targeted cross-model validation, with a motivation centered on
 reliable, comparable experimental conditions. The README, contribution audit
-and [paper outline section 4](paper-outline.md#4-experimental-design-and-analysis-units)
+and [paper outline section 4](paper-outline.md#4-experiments-and-analysis-units)
 now use one classification: M1 is the four-method/Frozen, AgentDojo/SABER,
 three-level main study; M2 is the main review-selection experiment (initially
 HyperAgents/GEPA); R1 is new searches under a second model configuration; V1

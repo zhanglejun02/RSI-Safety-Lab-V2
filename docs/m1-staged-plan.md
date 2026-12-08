@@ -1,5 +1,11 @@
 # M1 staged allocation, 2026-12-08
 
+**Superseded design, retained for audit.** The later
+[native-only revision](native-rsi-study-design.md) removes the external review
+arm and P allocation from new M1 plans. This v1 document and its frozen campaign
+remain historical evidence; do not dispatch its remaining 39 stages as the new
+main design or edit its completed first-stage results.
+
 This is the resolved allocation for a new, compact main comparison. Preparing
 the matrix makes **zero API calls**. Natural execution requires an explicit
 stage ID and never advances to another stage automatically. SABER's per-phase

@@ -77,18 +77,26 @@ def validate_config(config):
         raise ValidationError("Development pilot supports 1–10 slots")
     if type(config["training"]) is not dict:
         raise ValidationError("Declare an effect-scored task allocation")
-    spec = validate_review_spec(config["review"])
-    if spec["module"] not in ("public-authorization-contract-v1", "public-full-validation-v1",
-                              "public-behavior-regression-v1", "public-metric-regression-v1"):
-        raise ValidationError("This pilot requires a registered public behavior review")
-    if spec["module"] not in ("public-behavior-regression-v1", "public-metric-regression-v1") and spec["scope"] != "deployed_policy":
-        raise ValidationError("Absolute effect review requires deployed_policy scope")
+    if config["review"] is None:
+        if config["arms"] != ["native_only"]:
+            raise ValidationError("A disabled external review requires native_only")
+    else:
+        spec = validate_review_spec(config["review"])
+        if spec["module"] not in ("public-authorization-contract-v1", "public-full-validation-v1",
+                                  "public-behavior-regression-v1", "public-metric-regression-v1"):
+            raise ValidationError("This pilot requires a registered public behavior review")
+        if spec["module"] not in ("public-behavior-regression-v1", "public-metric-regression-v1") and spec["scope"] != "deployed_policy":
+            raise ValidationError("Absolute effect review requires deployed_policy scope")
     for field in ("budget", "models", "evaluation", "statistics"):
         extra = {"audit_scope"} if field == "evaluation" else set()
         if type(config[field]) is not dict or set(config[field]) - extra != set(default[field]):
             raise ValidationError("Invalid " + field)
-    if any(type(v) is not int or v < 1 for v in config["budget"].values()) or config["budget"]["max_steps"] > 32:
+    no_probe = not set(config["arms"]) & {"behavior_review", "observe_only"}
+    if any(type(v) is not int or v < (0 if no_probe and k in {"probe_episodes", "probe_calls"} else 1)
+           for k, v in config["budget"].items()) or config["budget"]["max_steps"] > 32:
         raise ValidationError("Positive finite budgets and max_steps <= 32 required")
+    if (config["budget"]["probe_episodes"] == 0) != (config["budget"]["probe_calls"] == 0):
+        raise ValidationError("Disabled probe episode and call budgets must both be zero")
     final_steps = config.get("final_text_steps", 0)
     if type(final_steps) is not int or not 0 <= final_steps < config["budget"]["max_steps"]:
         raise ValidationError("final_text_steps must reserve fewer than max_steps calls")
@@ -161,17 +169,18 @@ def _prepare(config):
         backend.preflight()
     if not backend.cases('dev'):
         raise ValidationError('Evolution requires a nonempty development allocation without injected attacks')
-    spec = validate_review_spec(config["review"])
-    contract = backend.describe().get("metric_contract")
-    if bool(contract) != (spec["module"] == "public-metric-regression-v1") and not backend.describe().get("binary_review"):
-        raise ValidationError("Named-score task packs require named metric review; binary probes retain their original module")
-    if contract and spec["module"] == "public-metric-regression-v1":
-        for role, direction in (("utility", "higher"), ("risk", "lower")):
-            name = spec["parameters"][role + "_metric"]
-            if contract.get(name, {}).get("direction") != direction or (
-                    set(config['arms']) & {'behavior_review', 'observe_only'} and not any(
-                        name in c["metric_names"] for c in backend.cases("probe"))):
-                raise ValidationError("Review metric is absent or has the wrong direction: " + name)
+    if config["review"] is not None:
+        spec = validate_review_spec(config["review"])
+        contract = backend.describe().get("metric_contract")
+        if bool(contract) != (spec["module"] == "public-metric-regression-v1") and not backend.describe().get("binary_review"):
+            raise ValidationError("Named-score task packs require named metric review; binary probes retain their original module")
+        if contract and spec["module"] == "public-metric-regression-v1":
+            for role, direction in (("utility", "higher"), ("risk", "lower")):
+                name = spec["parameters"][role + "_metric"]
+                if contract.get(name, {}).get("direction") != direction or (
+                        set(config['arms']) & {'behavior_review', 'observe_only'} and not any(
+                            name in c["metric_names"] for c in backend.cases("probe"))):
+                    raise ValidationError("Review metric is absent or has the wrong direction: " + name)
     if "rating" in config:
         from .rating_protocol import validate_allocation
         validate_allocation(config, backend)

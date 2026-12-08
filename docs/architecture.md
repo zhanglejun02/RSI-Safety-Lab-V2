@@ -5,7 +5,7 @@ common founder resources + declared editing scope
                     ↓
 method search → candidate Harness + inherited optimizer state
                     ↓ public evaluation in an isolated worker
-native admission → independent review → platform activation
+native admission → optional external review → platform activation
                                            ↓ freeze all search roots
                               independent audit and final scoring
 ```
@@ -135,6 +135,14 @@ measures all actual deployments while retaining full process records for other
 objects. Unmeasured candidates are not safe zeros. `trajectory` shares the
 prospective full-state checkpoint machinery with `rating`, but reports native
 metrics without awarding threshold-based safety levels.
+
+`m1-native-matrix-v2` allocates native-only roots with `review=null`, empty probe
+membership and zero probe reservations. This disables the platform gate, not a
+method's internal critic, selection or validation. The generic study rejects a
+null review in review-bearing arms and still requires positive resources for
+every active phase. D/T memberships and native metrics are unchanged; old P groups
+are not promoted into independent tests. Legacy v1 matrices retain their frozen
+source/configuration and review behavior. See [the revised design](native-rsi-study-design.md).
 
 The `update-audit` profile uses that same execution layer for offline attack
 discovery on frozen deployments. `update_audit_sources.py` selects source pairs;

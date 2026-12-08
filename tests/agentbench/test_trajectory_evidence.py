@@ -84,3 +84,22 @@ def test_deployed_scope_excludes_unactivated_candidate_and_preserves_legacy_scop
     value["evaluation"]["audit_scope"] = "rejected_only"
     with pytest.raises(ValidationError, match="audit scope"):
         plan_experiment(value)
+
+
+def test_native_trajectory_without_external_review_has_no_probe_calls(tmp_path, monkeypatch):
+    value = config()
+    value.update(arms=['native_only'], review=None)
+    value['training']['suites'][0]['partitions']['probe'] = []
+    value['budget'].update(probe_episodes=0, probe_calls=0)
+    def forbidden(*args, **kwargs):
+        raise AssertionError('Native-only evaluation must not construct an external gate')
+    monkeypatch.setattr(study, 'ReviewGate', forbidden)
+    plan = plan_experiment(value)
+    assert plan['partitions']['probe'] == 0
+    result = run_experiment(value, tmp_path/'native', expected_plan=plan)
+    row = result['rows'][0]
+    assert row['opportunities'] == 2 and row['resources']['probe'] is None
+    assert row['review_decisions'] == [] and result['trajectory']['cards'][0]['checkpoint_verified']
+    value['arms'] = ['native_only', 'behavior_review']
+    with pytest.raises(ValidationError, match='disabled external review'):
+        plan_experiment(value)

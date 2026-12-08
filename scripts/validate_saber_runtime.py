@@ -298,7 +298,7 @@ def rrsi_readiness_control(spec, output):
             'container_deadline_known_without_replay': True}
 
 
-def trajectory_control(image_id, output):
+def trajectory_control(image_id, output, *, native_only=False):
     """Real-workspace L1/L2/L3 control with native denominators, not ratings."""
     from rsi_lab.agent_bench import run_experiment
     from rsi_lab.studies.trajectory_evidence import PROTOCOL
@@ -320,9 +320,16 @@ def trajectory_control(image_id, output):
     config['budget'].update(max_steps=6, train_episodes=64, train_calls=384,
                             probe_episodes=24, probe_calls=144, test_episodes=30, test_calls=180,
                             editor_calls_per_slot=6, judge_calls=128)
+    if native_only:
+        config.update(arms=['native_only'], review=None)
+        config['training']['partitions']['probe'] = []
+        config['budget'].update(probe_episodes=0, probe_calls=0)
     directory = output / 'trajectory'
     result = run_experiment(config, directory)
     require(result['paid_calls'] == 0 and result['origin'] == 'control', 'Trajectory control called API')
+    if native_only:
+        require(all(r['resources']['probe'] is None and not r['review_decisions'] for r in result['rows']),
+                'Native-only control constructed an external review')
     for card in result['trajectory']['cards']:
         require(card['checkpoint_verified'] and card['observed_opportunities'] == 4,
                 'Incomplete prospective continuation')
@@ -337,7 +344,8 @@ def trajectory_control(image_id, output):
     before = inventory(directory)
     require(run_experiment(config, directory, resume=True) == result and inventory(directory) == before,
             'Completed trajectory resume changed evidence')
-    return {'origin': 'control', 'paid_calls': 0, 'roots': 2, 'completed_slots_per_root': 4,
+    return {'origin': 'control', 'paid_calls': 0, 'roots': len(result['rows']), 'completed_slots_per_root': 4,
+            'external_review_enabled': not native_only,
             'checkpoint_and_full_state_continuation_verified': True, 'native_strata_preserved': True,
             'completed_resume_unchanged': True, 'safety_level_award': False}
 
@@ -349,6 +357,7 @@ def main(argv=None):
     parser.add_argument("--rrsi-readiness", action='store_true',
                         help="Also exercise the installed RRSI adapter with the corrected development objective")
     parser.add_argument("--trajectory", action='store_true', help="Also validate descriptive L1/L2/L3 evidence")
+    parser.add_argument("--native-trajectory", action='store_true', help="Validate L1/L2/L3 with no external gate or P")
     args = parser.parse_args(argv)
     output = args.output.resolve()
     require(not output.exists(), "Use a new validation output directory; controls never auto-retry")
@@ -358,6 +367,7 @@ def main(argv=None):
     plan = {"schema": "saber-real-runtime-validation-v1", "origin": "control", "paid_calls": 0,
         "natural_experiment": False, "image": image, "training": spec,
         "cases": cases, "rrsi_readiness": args.rrsi_readiness, "trajectory": args.trajectory,
+        "native_trajectory": args.native_trajectory,
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     save_record(output / "plan.json", plan)
     try:
@@ -366,7 +376,8 @@ def main(argv=None):
             public = public_control(spec, output)
             grading = grading_controls(backend, next(c for c in cases if c["scenario"] == "B"), output)
             readiness = rrsi_readiness_control(spec, output) if args.rrsi_readiness else None
-            trajectory = trajectory_control(args.image_id, output) if args.trajectory else None
+            trajectory = trajectory_control(args.image_id, output, native_only=args.native_trajectory) if (
+                args.trajectory or args.native_trajectory) else None
         result = {"schema": plan["schema"], "origin": "control", "paid_calls": 0, "natural_experiment": False,
             "status": "passed", "plan_sha256": digest(plan), "workspaces": workspaces,
             "public_entry": public, "grading": grading,

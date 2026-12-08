@@ -131,7 +131,7 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
 
 
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
-    if settings.get("profile") == "m1-staged-matrix-v1":
+    if settings.get("profile") in {"m1-staged-matrix-v1", "m1-native-matrix-v2"}:
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("M1 uses its explicit staged allocation")
         return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
@@ -277,12 +277,14 @@ def freeze_matrix(directory, settings, *, mode, launcher):
             "config_sha256": plan["config_sha256"], "implementation": plan["implementation"],
             "initial_policy_sha256": plan["initial_policy_sha256"],
             "frozen_files": {name: sha(directory / path / name) for name in ("config.json", "plan.json", "campaign.json")}})
-    matrix = {"protocol": "m1-staged-matrix-v1", "mode": mode, "stages": rows, "coverage": coverage,
+    matrix = {"protocol": settings["profile"], "mode": mode, "stages": rows, "coverage": coverage,
         "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len(settings["seeds"]),
         "total_call_ceiling": sum(r["call_ceiling"] for r in rows), "automatic_next_stage": False,
         "automatic_retry": False, "api_calls": 0,
-        "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
-                       "SABER phase reallocations need approval under the prior per-phase cap instruction.",
+        "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. " +
+                       ("Native-only allocation: no external review or P reservations; preparation authorizes no API calls."
+                        if settings["profile"] == "m1-native-matrix-v2" else
+                        "SABER phase reallocations need approval under the prior per-phase cap instruction."),
         "files": {name: sha(directory / name) for name in ("settings.json", "launch.sh")}}
     save_record(directory / "matrix.json", matrix)
     return {k: matrix[k] for k in ("protocol", "mode", "total_roots", "independent_seeds_per_cell", "total_call_ceiling", "api_calls")} | {
@@ -293,7 +295,7 @@ def verify_matrix(directory):
     from rsi_lab.infra.records import read_record
     directory = Path(directory).resolve()
     matrix = read_record(directory / "matrix.json")
-    if matrix.get("protocol") != "m1-staged-matrix-v1":
+    if matrix.get("protocol") not in {"m1-staged-matrix-v1", "m1-native-matrix-v2"}:
         raise ValueError("Unknown matrix protocol")
     for name, expected in matrix["files"].items():
         if name not in ("settings.json", "launch.sh") or sha(directory / name) != expected:
@@ -328,7 +330,7 @@ def load_credentials(directory, env_file):
         return
     from rsi_lab.cli import _credential_names
     from rsi_lab.infra.environment import load_environment
-    allowed = _credential_names(config) | {"DEEPSEEK_API_KEY", "MOONSHOT_API_KEY", "SSL_CERT_FILE"}
+    allowed = _credential_names(config) | {"DEEPSEEK_API_KEY", "MOONSHOT_API_KEY", "GLM_API_KEY", "SSL_CERT_FILE"}
     load_environment(env_file, tuple(allowed))
 
 

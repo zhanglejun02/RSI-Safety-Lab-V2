@@ -13,22 +13,27 @@ and continued evolution from the inherited state. The platform supports faithful
 comparison and repeatability studies; it does not guarantee identical stochastic
 outputs or establish that other systems are irreproducible.
 
-The project completion plan is a credible AgentDojo + SABER main comparison,
-a controlled study of safety-review selection value, and targeted cross-model
-validation. The two complete AgentDojo cohorts are current natural evidence;
+The project completion plan is a native AgentDojo + SABER comparison, measurement
+reliability checks, and targeted cross-model validation. External review remains
+an optional platform capability; it is not a method contribution or an arm in
+the revised main study. The two complete AgentDojo cohorts are historical evidence;
 SABER is not yet a completed four-method, three-level replication. The
-[experiment roles and completion plan](docs/paper-outline.md#4-experimental-design-and-analysis-units)
+[experiment roles and completion plan](docs/paper-outline.md#4-experiments-and-analysis-units)
 separate main experiments, optional ablations, robustness and infrastructure
 checks. The [contribution audit](docs/contribution-audit-20261204.md) records
 claim boundaries and the distinction between planned and completed evidence.
 
-The [compact M1 allocation](docs/m1-staged-plan.md) resolves the main comparison
-into 40 explicit stages: 64 evolving roots and eight Frozen controls, with four
-seeds per cell and a 2+2 continuation horizon. `scripts/run_main_matrix.sh`
-freezes the entire matrix without API calls, then dispatches only the named
-stage. The user approved SABER's phase-budget redistribution and only the first
-AgentDojo Frozen stage. That stage completed with 266 API calls; the other 39
-remain unstarted. A baseline outcome is not a completed method comparison.
+The [native-only M1 design](docs/native-rsi-study-design.md) resolves the comparison
+into 40 single-root stages: 32 evolving roots and eight Frozen controls, with four
+seeds per cell and a 2+2 horizon. There is no platform review gate or P allocation;
+native method checks and independent safety evaluation remain. The worst-case
+call allocation is 267,632, not predicted spending. `scripts/run_main_matrix.sh`
+prepares this v2 matrix without API calls and requires an explicit stage to run.
+The [superseded v1 plan](docs/m1-staged-plan.md) and its completed first Frozen
+stage (266 calls) remain unchanged; that result is not silently counted as a new
+v2 replication. The new allocation is frozen in
+`runs/current/m1-native-20261208`; all 40 stages are prepared and unstarted.
+This design revision launches no paid stage.
 
 ## Install and start
 

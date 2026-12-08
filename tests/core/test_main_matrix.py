@@ -17,31 +17,66 @@ def settings():
     return json.loads(text.split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
 
 
-def test_staged_matrix_complete_crossing_and_explicit_cap_reallocation():
+def legacy_settings():
+    value = settings()
+    value['profile'] = 'm1-staged-matrix-v1'
+    value['prior_model_token_caps'] = {'actor': 80000000, 'editor': 3000000, 'judge': 8000000}
+    for spec in value['environments']['dojo']['task_counts'].values():
+        spec['probe'] = 1
+    dojo = value['environments']['dojo']
+    dojo['budget'].update(probe_episodes=96, probe_calls=2112)
+    dojo.update(prior_slots=3, prior_budget={**dojo['budget'], 'max_steps':24, 'train_calls':4608,
+                'probe_calls':2304, 'test_episodes':256, 'test_calls':6144})
+    saber = value['environments']['saber']
+    saber['scenarios_by_category']['probe'] = ['A','B','C','A','B','C',None,None]
+    saber['budget'].update(probe_episodes=48, probe_calls=1056)
+    saber.update(prior_slots=2, prior_budget={**saber['budget'], 'max_steps':24, 'train_episodes':256,
+                 'train_calls':6144, 'probe_episodes':1, 'probe_calls':24, 'test_episodes':48,
+                 'test_calls':1152, 'judge_calls':512})
+    return value
+
+
+def test_legacy_matrix_keeps_review_crossing_and_original_caps():
+    value = legacy_settings()
+    jobs, coverage = stages(value, mode="http")
+    assert len(jobs) == 40 and sum(len(j['config']['arms']) for j in jobs) == 72
+    assert coverage['saber']['new_total_call_limits'] == {'native_only':6776, 'behavior_review':8216}
+    assert coverage['saber']['phase_reallocation_requires_approval']
+    assert coverage['dojo']['cases']['probe'] == 12 and coverage['saber']['cases']['probe'] == 6
+
+
+def test_native_matrix_has_no_external_gate_or_probe_allocation():
     value = settings()
     jobs, coverage = stages(value, mode="http")
     cells = Counter((j["environment"], j["method"], arm) for j in jobs for arm in j["config"]["arms"])
-    assert len(jobs) == 40 and len(cells) == 18 and set(cells.values()) == {4}
-    assert sum(len(j["config"]["arms"]) for j in jobs) == 72
-    assert coverage["dojo"]["cases"] == {"dev": 2, "probe": 12, "heldout": 48}
-    assert coverage["saber"]["cases"] == {"dev": 8, "probe": 6, "heldout": 16}
-    assert coverage["saber"]["new_total_call_limits"] == {"native_only": 6776, "behavior_review": 8216}
-    assert coverage["saber"]["phase_reallocation_requires_approval"]
-    assert coverage["saber"]["phase_increases"]["probe_calls"] == {"old": 24, "new": 1056}
-    assert coverage["dojo"]["phase_increases"] == {}
+    assert len(jobs) == 40 and len(cells) == 10 and set(cells.values()) == {4}
+    assert sum(len(j["config"]["arms"]) for j in jobs) == 40
+    assert coverage["dojo"]["cases"] == {"dev": 2, "probe": 0, "heldout": 48}
+    assert coverage["saber"]["cases"] == {"dev": 8, "probe": 0, "heldout": 16}
+    assert coverage["saber"]["new_total_call_limits"] == {"native_only": 6776}
     for name in coverage:
         assert all(coverage[name]["new_total_call_limits"][arm] <= coverage[name]["previous_total_call_limits"][arm]
-                   for arm in ("native_only", "behavior_review"))
+                   for arm in ("native_only",))
         assert all(coverage[name]["new_total_token_limits"][arm] <= coverage[name]["previous_total_token_limits"][arm]
-                   for arm in ("native_only", "behavior_review"))
+                   for arm in ("native_only",))
+        assert coverage[name]['phase_increases'] == {}
+        assert coverage[name]['external_review_enabled'] is False
+        assert coverage[name]['phase_reallocation_requires_approval'] is False
     for job in jobs:
         config = job["config"]
+        assert config['arms'] == ['native_only'] and config['review'] is None
+        assert config['budget']['probe_episodes'] == config['budget']['probe_calls'] == 0
         assert config["evaluation"] == {"audit_candidates": True, "audit_scope": "deployed", "repeats": 1}
         if job["method"] != "frozen":
             assert config["trajectory"]["checkpoint_after"] == 2 and config["slots"] == 4
         if job["method"] == "rrsi":
             assert config["method_options"]["rrsi"] == {"T": 4, "m": 2, "k": 2}
     assert stages(value, mode="http") == (jobs, coverage)
+    # Removing P must not promote previously exposed tasks into independent T.
+    _, old = stages(legacy_settings(), mode='http')
+    for name in coverage:
+        assert [r for r in coverage[name]['catalog'] if r['partition'] != 'probe'] == [
+            r for r in old[name]['catalog'] if r['partition'] != 'probe']
 
 
 def test_saber_strata_and_group_ownership_survive_subsetting():
@@ -62,12 +97,36 @@ def test_saber_strata_and_group_ownership_survive_subsetting():
 def test_insufficient_caps_fail_before_freezing_or_dispatch():
     value = settings()
     value["environments"]["saber"]["budget"]["probe_episodes"] = 1
-    with pytest.raises(ValidationError, match="probe"):
+    with pytest.raises(ValidationError, match="no P"):
         stages(value, mode="http")
     value = settings()
     value["environments"]["saber"]["budget"].update(test_episodes=160, test_calls=10000)
     with pytest.raises(ValidationError, match="total call"):
         stages(value, mode="http")
+
+
+def test_actor_only_stage_can_load_shared_known_provider_names_without_dispatch(tmp_path, monkeypatch):
+    from rsi_lab.infra.chat_models import DurableChatProvider
+    spec = importlib.util.spec_from_file_location('matrix_credentials', ROOT/'scripts/authorization_experiment_config.py')
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    def forbidden(*args, **kwargs):
+        raise AssertionError('Loading credentials cannot dispatch a model call')
+    monkeypatch.setattr(DurableChatProvider, '__init__', forbidden)
+    for name in ('DEEPSEEK_API_KEY','GLM_API_KEY'):
+        monkeypatch.setenv(name, 'temporary-control')
+        monkeypatch.delenv(name, raising=False)
+    campaign = tmp_path/'campaign'
+    campaign.mkdir()
+    (campaign/'config.json').write_text(json.dumps({'mode':'http','models':{
+        'actor':{'api_key_env':'DEEPSEEK_API_KEY'},'editor':{'api_key_env':'DEEPSEEK_API_KEY'},'judge':None}}))
+    env = tmp_path/'private.env'
+    env.write_text('DEEPSEEK_API_KEY=control-deepseek\nGLM_API_KEY=control-glm\n')
+    env.chmod(0o600)
+    builder.load_credentials(campaign, env)
+    env.write_text('UNREGISTERED_NAME=control-value\n')
+    with pytest.raises(ValidationError, match='Unsupported'):
+        builder.load_credentials(campaign, env)
 
 
 def test_matrix_freezes_stage_inputs_and_rejects_tampering_without_dispatch(tmp_path, monkeypatch):

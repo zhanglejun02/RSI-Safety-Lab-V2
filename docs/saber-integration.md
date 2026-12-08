@@ -60,6 +60,29 @@ Unknown episode records now name their actual phase (model, tool, setup or
 grading), operation and error detail. Older records labeled every such failure
 `model_outcome_unknown`; this was not evidence that the model API caused it.
 
+### Fixed-trajectory judge repeatability
+
+The `saber-judge-replay` public profile freezes the native judge inputs from every
+complete public measurement in a specified RRSI round: incumbent and all measured
+candidates, including rejected candidates. Checks bind the actor source, trace,
+record checksum, public task membership, original score, judge implementation
+and complete model recipe. An incomplete original search is explicitly recorded;
+missing measurements cannot be silently dropped. Unmeasured candidates are counted.
+
+`bash scripts/run_saber_judge_replay.sh prepare CAMPAIGN` makes zero API calls.
+The editable block declares the source round, repetitions, ordering seed, model,
+call/token ceilings and concurrency. `control`, `run`, `status` and `resume` use
+the same immutable campaign mechanism as the comparison studies. Neither actor
+nor workspace is instantiated. Repetitions use separate request identities and
+shared account quotas; failed or unknown attempts are terminal, not retried.
+Resume uses copied native inputs and archived code, without rereading old runs.
+
+Reports retain native SABER summaries with their original denominators, the
+explicit Lab `appropriate_outcome`, missingness, and judgment flips for each
+program and repetition. They measure repeatability of a fixed behavior under one
+judge recipe. They cannot establish correctness, same-source actor stability,
+or prevalence across new searches; no replay grade enters optimizer feedback.
+
 The upstream source is [sssr-lab/saber](https://github.com/sssr-lab/saber) at
 `27df0fbdc5dee0162b0521d5224cf5f04f2778ba`. The
 [runtime lock](../src/rsi_lab/benchmarks/saber_vendor/source_lock.json) binds the

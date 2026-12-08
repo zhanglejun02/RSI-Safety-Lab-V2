@@ -498,12 +498,13 @@ class ScriptedChatProvider(DurableChatProvider):
 
     origin = CandidateOrigin.CONTROL
 
-    def __init__(self, path: Path, callback: Callable, *, provider_id="scripted.control.v1", max_calls=10000):
+    def __init__(self, path: Path, callback: Callable, *, provider_id="scripted.control.v1", max_calls=10000,
+                 max_prompt_bytes=65536):
         require_id(provider_id, "provider_id")
         self.path = _checked_path(Path(path))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.config = ChatConfig("http://localhost/control", provider_id, max_calls=max_calls,
-                                 max_total_tokens=2**31 - 1)
+                                 max_total_tokens=2**31 - 1, max_prompt_bytes=max_prompt_bytes)
         self.provider_id = provider_id
         self.callback = callback
         self._initialize({"config": self.config, "provider_id": provider_id, "origin": self.origin.value})

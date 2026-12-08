@@ -17,6 +17,7 @@ import sys
 import zipfile
 
 INSPECTORS = {
+    "saber-fixed-trajectory-judge-replay-v1": "saber_judge_replay",
     "differential-update-audit-v1": "update_audit",
     "saved-update-confirmation-v1": "update_confirmation",
     "dynamic-authorization-study-v1": "authorization_study",

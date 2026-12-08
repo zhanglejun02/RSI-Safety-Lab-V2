@@ -90,6 +90,11 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
         return resolve(settings, mode=mode)[0]
     if isinstance(settings, dict) and 'training' in settings:
         settings['training'] = resolve_training(settings['training'])
+    if isinstance(settings, dict) and settings.get("profile") == "saber-judge-replay":
+        from rsi_lab.studies.saber_judge_replay import resolve
+        if screen or actor != "deepseek" or strategy != "baseline":
+            raise ValueError("Judge replay uses fixed saved trajectories without screening")
+        return resolve(settings, mode=mode)
     if isinstance(settings, dict) and settings.get("profile") == "update-audit":
         from rsi_lab.studies.update_audit_sources import resolve
         if screen or actor != "deepseek" or strategy != "baseline":
@@ -219,6 +224,10 @@ def status(directory):
         result.update(generated_roots=sum((p / "search.json").exists() for p in root_dirs),
                       roots_kind="fixed_pair_audit_jobs_not_RSI_roots",
                       search_barrier_frozen=(run / "search_complete.json").exists())
+    elif config["profile"] == "saber-judge-replay":
+        result.update(generated_roots=None, roots_kind="fixed_trajectory_judgments_not_search_roots",
+                      completed_judgments=len(list((run / "judgments").glob("*.json"))),
+                      allocated_judgments=len(config["inputs"]) * config["repeats"])
     return result
 
 

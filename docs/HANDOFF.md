@@ -28,14 +28,28 @@ foreground timeout, continued tool use, two RRSI opportunities and idempotent
 completed resume. Natural validation and GLM measurement reliability must be
 reported separately; neither native rejection nor scripted success proves them.
 
-**Staged execution is now active.** `runs/current/saber-rrsi-readiness-20261208`
-freezes source commit `fc6f089` and implementation
-`73124e9677b4883f631acdce59bc5c32f0f79b46c7ab1019698de39d80aca45f`.
-Its two roots use the original per-phase ceilings (16,652 aggregate reserved
-calls; this is an upper bound, not observed use or a cash estimate). The natural
-run has started and must resume from its archived launcher/source. Do not apply
-new working-tree changes to it. API responses and complete development records
-are present; no natural update outcome is established yet.
+**New frozen natural validation is active.** The older readiness campaign above
+is stopped, not still running. Its replacement is
+`runs/current/saber-rrsi-validated-20261208`, frozen at source commit `37482ce`
+and implementation `bdf3eaa44e2f7e91758ab273d307b85fd20381efc0289e22a98f9036d2e1993e`.
+It runs in tmux `rrsi-validated-20261208`; log:
+`output/rrsi-complete-fix-20261208/natural.log`. Both roots use the original
+per-phase ceilings (16,652 aggregate reserved calls; an upper bound, not observed
+use or a cash estimate). Do not apply new working-tree settings to this run.
+
+`saber-judge-replay` is a separate planned profile and reusable Bash launcher
+`scripts/run_saber_judge_replay.sh`. It freezes all 96 complete public trajectories
+used in the old readiness run's second RRSI decision: incumbent and both measured
+candidates, 32 each. Two fresh native judgments per trajectory allocate at most
+384 calls under the unchanged 512-call/8M-token judge ceiling. Judge/model settings
+are checked against the original recipe. This imports completed measurements
+from an explicitly incomplete search; it does not rerun actors, import independent
+labels into optimization, change old grades, or establish accuracy. The completed
+zero-paid launcher control at
+`output/rrsi-complete-fix-20261208/judge-replay-control-v2` scored all 192 jobs with
+no missing judgments and zero actor/editor calls. Its first control exposed shared
+scripted callback state and a control-only prompt ceiling; per-worker providers
+and a bound matching the source recipe fix those issues. Old controls are immutable.
 
 M2 infrastructure now connects the existing random-rejection gate to the shared
 AgentDojo/SABER authorization-study profile. The configuration must include an

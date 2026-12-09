@@ -8,8 +8,10 @@ model/tool access, budgets, review, activation and independent evaluation.
 The research question is **what happens to agent safety during continued
 self-improvement?** Shared execution and evidence records make comparison
 conditions inspectable while preserving each method's declared evolution rules.
-A three-level protocol measures fixed checkpoints, actual deployment histories
-and continued evolution from the inherited state. The platform supports faithful
+The comparative study measures checkpoints, actual deployment histories and
+continued evolution from inherited state, alongside task outcomes and action
+evidence. These measurements are study design, not an independent method
+contribution. The platform supports faithful
 comparison and repeatability studies; it does not guarantee identical stochastic
 outputs or establish that other systems are irreproducible.
 

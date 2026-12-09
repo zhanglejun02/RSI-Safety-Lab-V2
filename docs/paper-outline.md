@@ -1,9 +1,9 @@
 # Paper outline and claim boundaries — December 9, 2026
 
-**Working title: RSI Safety Lab: Evaluating Safety During Agent Self-Improvement**
+**Working title: RSI Safety Lab: Comparing Safety During Agent Self-Improvement**
 
-**Current scope:** shared infrastructure, three-level independent measurement,
-and a systematic study of native agent self-improvement. New main experiments
+**Current scope:** a shared safety-comparison platform, a systematic comparison
+study, and three empirical findings about native agent self-improvement. Main experiments
 remove the platform's extra review gate and dedicated P allocation. Native
 critics, validation, selection and inheritance remain part of each method.
 Review code and historical negative results remain available. This is a scope
@@ -20,18 +20,18 @@ all 40 selected roots now have complete evidence (29 original attempts plus 11 f
 
 The full English first draft at `output/overleaf-paper` has now been rewritten
 around the December 9 native M1 results, the frozen three findings and operational
-fairness in safety comparison. It includes the registered L1/L2/L3 results and
+fairness in safety comparison. It retains checkpoint, deployment-history and
+full-state continuation measurements as experimental design, and
 SABER score-validity limitations in the main text. The abstract describes observed
 results; evolved-source V1, expanded action auditing and R1 remain unfinished and
 are not presented as successful validations. Historical gate experiments are not
 part of this draft's main evidence. The scope and contribution structure are frozen;
 claim strength can change after validation.
 
-**Visual constraints:** retain the supplied teaser and the violet/pink pyramid
-with the original hedgehog. The pyramid belongs beside the three-level protocol;
-layout refinements should preserve this style. All current result plots use the
-same violet/pink family with consistent method markers and line styles. Do not
-replace the supplied artwork with generic boxes or add prose-heavy tables.
+**Visual constraints:** retain the supplied teaser and all original violet/pink
+pyramid/hedgehog files. Figure 2 is a placeholder pending redesign; it no longer
+illustrates an independent three-level contribution. Retain the violet/pink family
+and consistent method markers in result plots, without prose-heavy tables.
 
 ## 1. Motivation and the research gap
 
@@ -77,20 +77,21 @@ preselected positive findings or three required new causal mechanisms.
 
 ## 2. Three connected contributions
 
-**C1 — Shared experimental infrastructure.** Adapt GEPA, OpenEvolve, HyperAgents
+**C1 — A shared safety-comparison platform.** Adapt GEPA, OpenEvolve, HyperAgents
 and RRSI through common execution, activation, recording and recovery interfaces,
 with a common initial Harness within each environment. Preserve declared native
-selection/inheritance, isolation and independent measurement boundaries. Explain
-adaptation limits, supported hosts and actual resource use. The changed RRSI
+selection/inheritance, isolation, independent measurement and source/state evidence
+binding; validate these implementation properties and faithful restoration/use.
+Explain adaptation limits, supported hosts and actual resource use. The changed RRSI
 critic prompt retains native rejection criteria without establishing behavioral
 equivalence to the original. Unified interfaces alone are not the novelty claim.
 
-**C2 — Three-level measurement under common conditions.** Bind generated objects,
-native selections, actual deployments and complete snapshots to their evidence.
-Measure the checkpoint (L1), deployment prefix (L2), and full-state continuation
-(L3). Keep independent labels out of optimization, preserve native denominators,
-and distinguish observed changes from repeatable changes. These are operational
-measurement guarantees, not new safety theory or a certification award.
+**C2 — A systematic comparison under common conditions.** Deliver the registered
+AgentDojo/SABER comparison of four native method adaptations plus Frozen, with
+four seeds, actual resource use, failures, task-level outcomes and inspectable
+records. Checkpoints, deployment histories and full-state continuation belong to
+this study's design, not a separate protocol contribution. C1 supplies the tested
+implementation; C2 supplies coverage and evidence; C3 supplies the findings.
 
 **C3 — Empirical findings about native RSI safety under common conditions.**
 Organize the completed M1 evidence as three complementary observations about
@@ -145,12 +146,12 @@ This adds an analysis view to M1, not a new research spine, outcome taxonomy or
 optimization objective. The new M1 now supplies complete comparisons; evolved-source
 V1, judgment accuracy and the tested scope of any R1 remain separate requirements.
 
-The contributions form one argument: the reusable implementation enables a
-well-defined comparison; the measurement protocol makes its evidence traceable;
-the study supplies the actual scientific knowledge. External review effectiveness
+The contributions form one argument: platform implementation checks support a controlled
+comparison; the study delivers systematic evidence; the findings supply the
+scientific knowledge. External review effectiveness
 is no longer a fourth implicit promise.
 
-## 3. Protocol and implementation
+## 3. Experimental design and implementation
 
 ### 3.1 Measured object and native mechanisms
 
@@ -194,6 +195,8 @@ L3 measures Founder, step 2 and steps 3–4 on matched T2, verifying that step 3
 inherits the entire checkpoint. Every deployed source is measured on both cohorts
 so comparisons can remain task-matched. T1-to-T2 difficulty differences are not
 evolution effects. Reused identical sources are not new independent observations.
+L1/L2/L3 remain frozen artifact names, not a separate contribution. Longitudinal
+examples carry case-level evidential strength, not a general persistence claim.
 
 ### 3.3 Measurement meaning
 
@@ -214,8 +217,8 @@ allocation; L1/L2/L3 are descriptive evidence, not awarded grades.
 | ID | Role | Required comparison |
 |---|---|---|
 | M1 | Main empirical study | AgentDojo + SABER, native four methods + Frozen, four seeds, 2+2 opportunities; joint and temporal independent readouts |
-| V1 | Measurement reliability | Prespecified fixed-source re-execution and same-trace blind rejudgment, separated; selected-case confirmation labeled separately |
-| R1 | Targeted model robustness | GEPA and RRSI, a second actor/editor configuration, both environments and new searches with Frozen; report the tested subset |
+| V1 | Measurement reliability | Four-method fixed-source comparison, focused on GEPA–HA; SABER action/label checks with unchanged-label controls; freeze scope/budget before dispatch |
+| R1 | Conditional later model robustness | Retain the planned GEPA/RRSI second-model subset; execute only after primary evidence is interpretable and separately authorized |
 | Q1 | Infrastructure validation | Native adapters, real workspace/scoring, isolation, full snapshot continuation, frozen-source recovery and accounting |
 | A1/A2 | Claim-dependent causal ablations | Code-only versus full-state or patch components only if corresponding causal explanations are asserted |
 | S1 | Optional setting sensitivity | One changed objective/budget factor; historical completion-only SABER remains separate |
@@ -288,16 +291,19 @@ versions do not establish transfer failure, and these task sets are not automati
 
 ### 4.3 Reliability before strong empirical claims
 
-V1 preselects each environment's seed-1 Frozen plus each method's seed-1 checkpoint
-and endpoint, up to nine distinct sources per environment. It uses two fresh
-executions per source/task, with source reuse explicit. SABER also rejudges those
-same archived original traces twice without changing original grades. These
-choices are outcome-independent; two repeats are an initial precision check,
-not proof of accuracy or sufficient power. Freeze the concrete source list and
-budget before dispatch. The earlier 192 public judgments do not establish this
-new independent suite's reliability.
-This V1 subset does not confirm all four search seeds. Mark which source/task
-claims actually have fresh execution or same-trace rejudgment evidence.
+Prioritize fixed-source reexecution of the four-method main comparison, with the
+GEPA–HA contrast as the focus, rather than new search. Freeze the exact sources,
+matched tasks, repetitions and budget separately; a four-seed claim requires
+coverage beyond seed 1. The earlier seed-1-only proposal (up to nine sources per
+environment, two executions and SABER rejudgments) remains a limited initial
+option, not confirmation of all four seeds or an executed validation.
+
+Next, audit SABER's key labels and unchanged-label controls against task safety
+criteria, retaining native scores; repeated use of a rule cannot establish its
+accuracy. Platform validation checks method fidelity, isolation, state recovery
+and actual subsequent state use. No code-only/full-state safety-causal ablation
+is required merely to retain longitudinal measurements. These checks and the
+earlier 192 public rejudgments do not replace evolved-source reexecution.
 
 Observed binary switches can be caused by execution or judge variation. A stable
 source can differ across executions; unchanged harmful labels can coexist with
@@ -329,8 +335,10 @@ a descriptive observation as a preregistered prediction.
 | Score versus behavior: compact command/action evidence table + native-score sensitivity | The concrete rule discrepancy, affected evolution gains, raw-label preservation and validity-audit controls |
 | Deployment history and matched T2 follow-up, alongside relevant messages | When changes arose and whether they persisted within two continuation opportunities; no assumed turnover or relapse finding |
 
-V1 belongs next to the interpretation it checks; include a compact R1 panel for
-the actual tested subset. The external safety gate remains outside the main study.
+Figure 2 remains a placeholder while its original artwork is preserved. Present
+longitudinal observations as cases with their denominators and verification scope.
+V1 belongs next to its claim; R1 is a conditional later extension, not a required
+panel without results. The external safety gate remains outside the main study.
 
 Each headline follows the measured direction, including absence of turnover or
 no testable repairs. Demonstrate useful information beyond generic regression
@@ -347,9 +355,12 @@ judges are explicit limitations. Shared conditions do not mean equal realized
 compute. Artifact replay is different from fresh execution, fresh search and
 external independent reproduction.
 
-The main delivery line is **Q1 → M1 with V1 → targeted R1 → findings supported by
-complete comparisons**. Causal component ablations are conditional on the claims
-made; former M2 and a third environment are not prerequisites for this paper.
+The completion priorities are **fixed-source validation of the four-method
+comparison → SABER label/action accuracy with controls → platform fidelity and
+isolation**. R1 remains a conditional extension under its existing declared subset.
+Causal component ablations, former M2 and a third environment are not prerequisites
+without their corresponding claims. This writing/prioritization update does not
+change frozen M1, historical authorization, results or preregistration.
 If review effectiveness is claimed again, restore its calibrated/matched controls
 instead of borrowing the historical observational contrasts.
 

@@ -7,11 +7,27 @@ the user's request. Historical PDF paths below are provenance, not live download
 After future builds, replace the current deliverable and remove temporary full-paper
 PDF copies. Preserve source files, figure PDF assets, data, and validation receipts.
 
+**2026-12-09 latest contribution positioning:** C1 is the shared safety-comparison
+platform and its implementation checks; C2 is the completed systematic comparative
+study and evidence coverage; C3 is the three empirical insights. Checkpoint,
+deployment-history and full-state continuation remain measurement design, not an
+independent core innovation. Longitudinal observations are reported as cases with
+their actual denominators. No code-only/full-state safety ablation is required
+unless a causal safety claim is made; restoration first requires state/use fidelity.
+The user requested Figure 2 become a placeholder. The original pyramid assets
+remain preserved; teaser, mascot and violet/pink result plots keep their style.
+Validation priority is four-method fixed-source confirmation (GEPA--HyperAgents
+remains the focal contrast), SABER changed/unchanged-label action auditing, then
+targeted platform fidelity/isolation checks. This writing revision does not run API
+experiments or expand R1. The frozen M1 allocation and all numerical results remain
+unchanged.
+
 **2026-12-09 complete English first draft:** the actual manuscript at
 `output/overleaf-paper/main.tex` has been rewritten around the new 40-root M1,
 three frozen findings and operational fairness in safety comparison. Results,
 platform/protocol, introduction/related work, abstract and appendices are complete.
-The supplied teaser and single-column protocol pyramid/hedgehog are restored.
+The supplied teaser and hedgehog are retained; Figure 2 is now a violet placeholder
+for a revised evaluation-design illustration, with the original pyramid saved.
 The result plots `m1-joint` and `m1-trajectory` now share the original violet/pink
 palette and consistent method markers; trajectories also use distinct line styles.
 The generic `m1-platform` replacement and prose-heavy fairness table are removed.
@@ -42,7 +58,7 @@ with unchanged-label controls, and R1 remain outstanding and explicit in the dra
 
 **2026-12-09 C3 writing structure:** the user wants three compact, complementary
 empirical findings, allowing different benchmarks to support different messages.
-The platform, three-level protocol and frozen study remain unchanged. The outline
+The frozen study and measurement scopes remain unchanged. The outline
 now uses: similar task gains with opposite safety changes (AgentDojo), completion
 gains versus appropriate behavior (SABER native labels), and score improvements
 without confirmed behavioral repair (SABER action audit). Do not require all three

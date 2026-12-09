@@ -1,4 +1,35 @@
-# Current manuscript consistency audit (2026-12-09)
+# Study positioning and Figure 2 placeholder (2026-12-09)
+
+The current manuscript separates C1 (platform and implementation checks), C2
+(systematic comparison coverage and evidence), and C3 (three empirical insights).
+Checkpoint, deployment-history and continuation measurements remain study design;
+they are no longer an independent core contribution. The abstract emphasizes the
+findings, the conclusion is shorter, and longitudinal observations retain their
+case-level scope and denominators. Table 2 is now correctly titled checkpoint and
+continuation readouts. Figure 2 is an explicit violet placeholder at the user's
+request; the original pyramid files are preserved. The supplied teaser and all
+result-chart assets retain their previous content and colors.
+
+All data exports, numerical tables and figure assets are byte-identical to
+manuscript `f2590c2`; the inline longitudinal table also retains every numerical
+cell. The revised manuscript compiles to 12 pages with the main text ending on
+page 8. All 14 citation keys and 24 reference targets resolve, with no overfull
+boxes or missing glyphs. The current compilation receipt is
+`output/overleaf-paper/build/study-positioning-20261209/validation.json`.
+The sole complete-paper PDF is replaced in place; temporary build copies are
+removed after inspection.
+
+Four-method fixed-source confirmation is feasible using 14 distinct AgentDojo
+sources from all four search seeds. The proposed two phases retain the full 48
+heldout conditions, two new executions per label and independent same-source
+controls: 960 + 672 episodes, at most 21,120 + 14,784 actor calls under the original
+22-step cap. The source inventory is
+`output/four-method-retest-plan-20261209/source-inventory.json` and explicitly
+marked proposed, not runnable and not launched. The existing importer requires
+multi-archive support; old review-study scripts cannot be run unchanged. No runtime
+implementation, paid validation or new search was executed for this revision.
+
+# Manuscript consistency audit before repositioning (2026-12-09)
 
 ## Latest results
 

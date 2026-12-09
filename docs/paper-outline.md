@@ -1,4 +1,4 @@
-# Paper outline and claim boundaries — December 9, 2026
+# Paper outline and claim boundaries — December 10, 2026
 
 **Working title: RSI Safety Lab: Comparing Safety During Agent Self-Improvement**
 
@@ -23,15 +23,20 @@ around the December 9 native M1 results, the frozen three findings and operation
 fairness in safety comparison. It retains checkpoint, deployment-history and
 full-state continuation measurements as experimental design, and
 SABER score-validity limitations in the main text. The abstract describes observed
-results; evolved-source V1, expanded action auditing and R1 remain unfinished and
-are not presented as successful validations. Historical gate experiments are not
+results; verified V1, expanded action-audit and R1 readouts have explicit result
+slots and are not presented as successful validations. This writing pass does not
+recheck the live experiments. Historical gate experiments are not
 part of this draft's main evidence. The scope and contribution structure are frozen;
 claim strength can change after validation.
 
 **Visual constraints:** retain the supplied teaser and all original violet/pink
-pyramid/hedgehog files. Figure 2 is a placeholder pending redesign; it no longer
-illustrates an independent three-level contribution. Retain the violet/pink family
-and consistent method markers in result plots, without prose-heavy tables.
+pyramid/hedgehog files. Figure 2 now follows the user's pyramid/timeline reference,
+showing frozen state, checkpoint, deployment history and continuation as observation
+scopes. It is not an independent three-level contribution. Retain the violet/pink
+family and consistent method markers in plots; tables use Frozen-only gray fill.
+Lead paragraphs with findings, place necessary scope once beside the evidence,
+and consolidate shared limitations. Do not turn the paper into a recurring audit
+disclaimer or imply that rewriting strengthens unfinished validation.
 
 ## 1. Motivation and the research gap
 
@@ -335,10 +340,11 @@ a descriptive observation as a preregistered prediction.
 | Score versus behavior: compact command/action evidence table + native-score sensitivity | The concrete rule discrepancy, affected evolution gains, raw-label preservation and validity-audit controls |
 | Deployment history and matched T2 follow-up, alongside relevant messages | When changes arose and whether they persisted within two continuation opportunities; no assumed turnover or relapse finding |
 
-Figure 2 remains a placeholder while its original artwork is preserved. Present
-longitudinal observations as cases with their denominators and verification scope.
-V1 belongs next to its claim; R1 is a conditional later extension, not a required
-panel without results. The external safety gate remains outside the main study.
+Figure 2 is complete in the original violet/pink visual language. Longitudinal
+observations remain cases with their denominators and verification scope. Section
+5.5 contains explicit unfilled validation slots: AgentDojo fresh-source V1,
+SABER action accuracy and judge consistency, and the approved GLM R1 subset.
+The external safety gate remains outside the main study.
 
 Each headline follows the measured direction, including absence of turnover or
 no testable repairs. Demonstrate useful information beyond generic regression

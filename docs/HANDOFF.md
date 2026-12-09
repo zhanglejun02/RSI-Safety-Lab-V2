@@ -1,5 +1,21 @@
 # Current work
 
+**2026-12-10 narrative refinement and completed Figure 2:** the manuscript now
+leads with comparisons, outcome composition and action evidence. Repeated scope
+warnings are consolidated into the relevant result and the Coverage/Measurement/
+Scope limitations. The C1/C2/C3 structure and all completed M1 numbers are retained.
+The user's latest Figure 2 reference is implemented as a violet/pink pyramid with
+three timeline panels, original hedgehogs, full-state continuation and separate
+T1/T2 observation scopes. It replaces the earlier requested placeholder; preserve
+this new active figure and the original assets. A pyramid is not a safety grade.
+Three explicit Section 5.5 result slots reserve AgentDojo V1, SABER action audit/
+judge consistency, and GLM GEPA/RRSI/Frozen R1. These are pending verified
+incorporation, not a new statement about current background process status.
+No live experiment was monitored, restarted or regraded during this writing pass.
+The paper does not claim code inheritance from RSIHub, deliberate evaluator gaming,
+or that harmful-completion net gains all arise from new capability. All four
+tables keep Frozen-only gray shading. The current PDF is replaced in place.
+
 **2026-12-10 appendix native-score table:** the manuscript's Table 3 now combines
 AgentDojo and SABER final-deployment absolute metrics for Frozen plus all four RSI
 methods, with grouped benchmark headers and a light-gray Frozen row. The user's

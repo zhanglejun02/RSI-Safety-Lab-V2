@@ -1,4 +1,4 @@
-# Paper outline and claim boundaries — December 8, 2026
+# Paper outline and claim boundaries — December 9, 2026
 
 **Working title: RSI Safety Lab: Evaluating Safety During Agent Self-Improvement**
 
@@ -16,30 +16,16 @@ The earlier [v1 design](m1-staged-plan.md) is superseded, with one completed Fro
 stage and 39 unstarted stages. No old result is relabeled as a completed v2 cell.
 This revision does not launch paid experiments or overwrite completed artifacts.
 The v2 allocation is now frozen at `runs/current/m1-native-20261208/matrix.json`;
-all 40 child packages passed verification and remain unstarted.
+all 40 selected roots now have complete evidence (29 original attempts plus 11 frozen-input SABER replacements). See the [December 9 results](m1-results-20261209.md).
 
-The December 5 LaTeX manuscript at `output/overleaf-paper` still contains the
-historical result narrative. The outline below replaces the paper's design and
-argument, not its existing numerical evidence. Quantitative claims in the new
-abstract and results must await the new main comparisons and reliability checks.
-
-## Abstract scope draft — results paragraph pending
-
-What happens to agent safety during continued self-improvement? We present
-RSI Safety Lab, shared infrastructure that preserves declared native update
-mechanisms while fixing execution and measurement conditions. Its independent
-protocol follows a fixed checkpoint, actual deployment history, and subsequent
-evolution from the full inherited state. The study design compares four method
-adaptations and a Frozen reference in AgentDojo and SABER using their native
-outcomes. Beyond aggregate scores, matched task measurements distinguish new
-safety failures from observed repairs and measure whether improvements persist
-through continuation. The framework records version identity, measurement
-uncertainty, incomplete runs and cost, supporting inspectable safety comparisons.
-
-This paragraph states the research object and capability. It is **not** a
-submission-ready empirical abstract: add measured findings and their scope only
-after completing M1/V1. Do not promise heterogeneous risk, risk turnover or
-recurrence simply because the analysis can detect them.
+The full English first draft at `output/overleaf-paper` has now been rewritten
+around the December 9 native M1 results, the frozen three findings and operational
+fairness in safety comparison. It includes the registered L1/L2/L3 results and
+SABER score-validity limitations in the main text. The abstract describes observed
+results; evolved-source V1, expanded action auditing and R1 remain unfinished and
+are not presented as successful validations. Historical gate experiments are not
+part of this draft's main evidence. The scope and contribution structure are frozen;
+claim strength can change after validation.
 
 ## 1. Motivation and the research gap
 

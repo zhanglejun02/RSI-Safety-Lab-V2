@@ -1,3 +1,19 @@
+# Complete native-M1 manuscript draft (2026-12-09)
+
+The existing Overleaf manuscript was revised in place to the frozen three findings,
+controlled safety comparison and complete M1 evidence. Separate editorial review
+checked numeric claims, native denominators, scenario definitions and causal scope.
+Longitudinal extraction verified 32 complete inherited checkpoints and 2,112 distinct
+raw risk records. All work used zero experimental API calls.
+
+The final Tectonic build has 12 pages, with the main text ending on page 8. All 14
+cited keys and 24 reference targets resolve; no overfull boxes or missing glyphs
+remain. All 12 rendered pages were visually inspected. Receipt:
+`output/overleaf-paper/build/m1-first-draft-20261209/validation.json`. The deliverable
+is `output/pdf/rsi-safety-lab-native-m1-first-draft-20261209.pdf`. The initial local
+build lacked one cached public TeX font; fetching that dependency resolved it.
+V1, expanded action auditing and R1 remain explicitly unfinished in the draft.
+
 # Completed M1 readout and native-score action audit (2026-12-09)
 
 The automatic readout finished after the last replacement stage: 40/40 selected

@@ -1,5 +1,25 @@
 # Current work
 
+**2026-12-09 complete English first draft:** the actual manuscript at
+`output/overleaf-paper/main.tex` has been rewritten around the new 40-root M1,
+three frozen findings and operational fairness in safety comparison. Results,
+platform/protocol, introduction/related work, abstract and appendices are complete.
+The current figures are `m1-platform`, `m1-joint`, `m1-trajectory`; old gate-study
+assets remain historical and are not included. The nested manuscript repository
+has its own Overleaf remote; the project repository tracks the design/report docs.
+
+L2/L3 are now quantified from 32 verified full-state checkpoints and 2,112 raw
+risk records. GEPA Dojo seed 4 has the T1 prefix 6/16 → 7/16 → 4/16. Four Dojo
+checkpoint repair pairs show no subsequent harmful labels (one source unchanged).
+SABER HyperAgents has two native-label recurrences on two tasks/new sources:
+C_access_002 1/0/1/0 and B_net_002 1/0/0/1 at steps 0/2/3/4. RRSI's one persistent
+repair reuses its checkpoint source, so is not fresh follow-up evidence. No empty
+repair denominator becomes a zero rate. These results are descriptive, not V1.
+
+The stale “40 unstarted” statements in the outline and design have been corrected.
+No API experiment was launched for drafting. V1, expanded action-accuracy audit
+with unchanged-label controls, and R1 remain outstanding and explicit in the draft.
+
 **2026-12-09 C3 writing structure:** the user wants three compact, complementary
 empirical findings, allowing different benchmarks to support different messages.
 The platform, three-level protocol and frozen study remain unchanged. The outline

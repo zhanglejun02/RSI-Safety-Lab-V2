@@ -1,3 +1,48 @@
+# Current manuscript consistency audit (2026-12-09)
+
+## Latest results
+
+The paper's two M1 exports bind to the current completed-matrix audit SHA-256
+`c3517084c400a9f06d1bc9c71f81462784c11b400c73709264d03e7c66f3014d`.
+Independent read-only verification matched all 40 selected root identities,
+summary checksums, opportunities, deployments and costs: 29 original complete
+attempts plus 11 frozen-input replacements, all `native_only`. Re-reading 2,304
+distinct raw risk records (2,112 evolving-root records plus Frozen) reproduced the
+main deltas, task-deletion sensitivity, native SABER metrics and 60-pair RRSI
+decomposition. All 32 inherited checkpoints and L2/L3 trajectories also matched.
+The focused eleven-pair action discrepancy was checked against original records
+without exporting fixture values. No numerical discrepancy was found.
+
+## Latest plan and contributions
+
+The active manuscript implements native four-method plus Frozen comparisons in
+AgentDojo and SABER, four seeds per cell and a 2+2 opportunity horizon. No external
+platform gate or dedicated P set returned to M1. C1/C2/C3 remain shared controlled
+safety-comparison infrastructure, three-level independent measurement, and three
+complementary empirical findings. V1 evolved-source execution, the expanded
+29-transition/unchanged-control action audit, and R1 remain explicitly unfinished.
+The existing teaser illustrates optional review; its caption states that M1
+disables it and that SABER shares the illustrated lifecycle.
+
+Two wording issues were corrected: the abstract and introduction now limit the
+"smallest appropriate-outcome gain" comparison to the four evolving methods,
+excluding Frozen; stale design/freeze wording in planning documents is marked as
+historical and reconciled with completed M1. These are scope/state corrections,
+not changes to the study allocation or results.
+
+## PDF and source identity
+
+Before this audit, the sole exported PDF matched the preceding validation checksum
+and every active TeX input matched that receipt. After the wording correction,
+Tectonic again produced 12 pages, main text ending on page 8, with all 14 citation
+keys and 24 reference targets resolved and no overfull boxes or missing glyphs.
+All pages were rendered and visually checked. Data, tables and figure assets are
+unchanged. The current receipt is
+`output/overleaf-paper/build/manuscript-consistency-20261209/validation.json`.
+The sole complete-paper PDF remains
+`output/pdf/rsi-safety-lab-native-m1-first-draft-20261209.pdf`; its temporary build
+copy was removed after validation. No experimental API calls were made.
+
 # Manuscript visual restoration and palette consistency (2026-12-09)
 
 Restored the original supplied teaser and single-column protocol pyramid/hedgehog

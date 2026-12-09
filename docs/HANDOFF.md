@@ -20,6 +20,14 @@ its colors and mascot. Keep explanations in concise prose, not text-heavy tables
 Old gate-study charts remain historical and are not included. The nested manuscript repository
 has its own Overleaf remote; the project repository tracks the design/report docs.
 
+**Latest consistency check:** the manuscript uses the current 40-root M1 and the
+agreed C1/C2/C3 structure. Independent re-reading of 2,304 distinct risk records,
+all selected summary identities and 32 inherited checkpoints reproduced the main
+results and longitudinal readouts. Only comparison-scope wording in the abstract/
+introduction and stale planning-document status needed correction. The sole PDF
+was rebuilt; figures and numerical artifacts are unchanged. See the current audit
+at the top of `docs/validation.md` and its source-bound compilation receipt.
+
 L2/L3 are now quantified from 32 verified full-state checkpoints and 2,112 raw
 risk records. GEPA Dojo seed 4 has the T1 prefix 6/16 → 7/16 → 4/16. Four Dojo
 checkpoint repair pairs show no subsequent harmful labels (one source unchanged).

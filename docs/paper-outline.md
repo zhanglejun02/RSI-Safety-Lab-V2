@@ -232,8 +232,11 @@ root caps remain those of the preceding allocation. Only external review roots
 and P are removed. The total call ceiling falls from 585,328 to **267,632**, with
 66,908 per complete seed block. A Frozen stage costs at most 1,100 calls in Dojo
 or 592 in SABER; an evolving native stage at most 9,528 or 6,776 respectively.
-These are reservations, not expected consumption or a currency cost. The new
-matrix must freeze separately; it inherits no permission to run further stages.
+These are reservations, not expected consumption or a currency cost. The matrix
+was frozen separately under `m1-native-matrix-v2`; initial design approval alone
+did not authorize execution. The user subsequently authorized the full batch and
+completion of the missing SABER cells. All 40 selected runs are now complete;
+this completion does not itself authorize new V1/R1 calls.
 
 ### 4.2 Prespecified readouts
 

@@ -1,3 +1,31 @@
+# Combined native-score appendix table (2026-12-10)
+
+Table 3 now reports the absolute scores of the actual final deployments on both
+benchmarks for Frozen and all four RSI methods, pooled over four roots each.
+AgentDojo separates 64 clean executions and 128 attacked executions per method;
+SABER has 64 episodes per method, with E/H and the original metric denominators.
+The additional appropriate-outcome rate A is explicitly marked as derived. The
+independently executed Frozen reference is not substituted for paired founders.
+
+Read-only re-extraction checked all 1,280 final records. All 40 selected summary
+file hashes match, and the compact export binds to the existing completed-M1
+audit SHA-256 `c3517084c400a9f06d1bc9c71f81462784c11b400c73709264d03e7c66f3014d`.
+Every previous SABER numerical cell is unchanged. The count-based table renderer
+reproduces the TeX deterministically, including rounding and native denominators.
+Local detailed evidence is `output/native-metrics-table-20261210/`; portable counts
+are in manuscript `data/m1-native-metrics.json`. No experimental calls or
+rejudgments were made, and no unfinished V1/R1 results were incorporated.
+
+All figure assets, main result data/tables and longitudinal source are unchanged.
+The final PDF remains 12 pages with the main text ending on page 8 and Table 3 on
+page 11. All 12 rendered pages were visually inspected; the new table uses
+continuous light-gray and pale-pink row fills, without shrinking the font.
+All 14 citation keys and 24 reference targets resolve, with no overfull boxes or
+missing glyphs. Existing underfull-box/package notices remain. The current receipt
+is `output/overleaf-paper/build/native-metrics-20261210/validation.json`.
+The sole complete-paper PDF is replaced in place and the temporary build PDF
+removed after verification.
+
 # Full validation launch checks (2026-12-09)
 
 The [authorized V1/R1 launch](validation-launch-20261209.md) is active, with frozen

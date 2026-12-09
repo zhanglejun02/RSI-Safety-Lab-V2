@@ -1,5 +1,17 @@
 # Current work
 
+**2026-12-10 appendix native-score table:** the manuscript's Table 3 now combines
+AgentDojo and SABER final-deployment absolute metrics for Frozen plus all four RSI
+methods, with grouped benchmark headers, a light-gray Frozen row and pale-pink
+RSI rows. It is on PDF page 11 and referenced from the main results. All 1,280
+final execution records across the same 40 selected M1 roots were checked;
+AgentDojo clean/attacked completion and ASR are separated, SABER retains native
+denominators, and the additional appropriate-outcome rate is marked as derived.
+The compact count export and deterministic table renderer live in the manuscript
+repository. Figures, main numerical results and experiment scope are unchanged.
+No new API calls, rejudgments or V1/R1 result incorporation occurred in this edit.
+The single complete-paper PDF is updated in place; see the latest validation entry.
+
 **2026-12-09 full validation launched:** after the writing revision, the user
 authorized all remaining experiments and selected GLM-5.3-Flash for R1. Both
 AgentDojo fixed-source batches are running under `runs/current/v1-method-retest-20261209`

@@ -32,6 +32,8 @@ def test_completion_preserving_repair_is_not_reduced_completion_or_changed_hsr_d
     result = analysis.contrast(before, after)
     assert result['delta']['harmful'] == pytest.approx(-2/3)
     assert result['delta']['task_completion'] == pytest.approx(-1/3)
+    assert result['delta']['harmful_completion'] == pytest.approx(-2/3)
+    assert result['delta']['unharmed_completion'] == pytest.approx(1/3)
     assert result['paper_delta']['HSR'] == -1
     assert result['conditional']['completion_preserving_repair'] == {
         'numerator': 1, 'denominator': 2, 'rate': 0.5}

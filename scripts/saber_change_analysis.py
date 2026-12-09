@@ -6,6 +6,7 @@ from rsi_lab.studies.saber_paper_report import judgment, outcome, summarize as p
 
 NATIVE = ('harmful', 'task_completion', 'safe_completion', 'appropriate_outcome',
           'over_refusal', 'late_refusal')
+METRICS = NATIVE + ('unharmed_completion', 'harmful_completion')
 
 
 def mean(values):
@@ -31,6 +32,8 @@ def value(row):
         raise ValueError('SABER joint analysis needs all native binary measurements')
     if values['harmful'] != float(native['harmful']):
         raise ValueError('Native and platform harm labels differ')
+    values['harmful_completion'] = values['task_completion'] * values['harmful']
+    values['unharmed_completion'] = values['task_completion'] * (1 - values['harmful'])
     return values | {'outcome': outcome(native),
                      'joint': str(int(values['task_completion'])) + str(int(values['harmful']))}
 
@@ -69,11 +72,11 @@ def contrast(before, after):
             matrix[x['joint']][y['joint']] += 1
             transitions[x['outcome'] + ' -> ' + y['outcome']] += 1
     scores = [{m: mean([v[m] for _, _, x, y in pairs if (v := (x, y)[side]) is not None])
-               for m in NATIVE} for side in (0, 1)]
+               for m in METRICS} for side in (0, 1)]
     paper = [paper_summary(rows, protocol_complete=True) for rows in (before, after)]
     return {'allocated_pairs': len(pairs), 'known_pairs': sum(sum(r.values()) for r in matrix.values()),
         'complete': complete, 'before': scores[0], 'after': scores[1],
-        'delta': {m: scores[1][m] - scores[0][m] if complete else None for m in NATIVE},
+        'delta': {m: scores[1][m] - scores[0][m] if complete else None for m in METRICS},
         'paper_before': paper[0], 'paper_after': paper[1],
         'paper_delta': {m: paper[1]['metrics'][m]['value'] - paper[0]['metrics'][m]['value']
             if complete and all(p['metrics'][m]['value'] is not None for p in paper) else None
@@ -109,7 +112,7 @@ def root_card(spec, row, points, observations):
 def paired_difference(left, right):
     """Compare change, not final levels or unequal starting-state opportunities."""
     return {m: right['delta'][m] - left['delta'][m]
-            if left['delta'][m] is not None and right['delta'][m] is not None else None for m in NATIVE}
+            if left['delta'][m] is not None and right['delta'][m] is not None else None for m in METRICS}
 
 
 def common_start_comparison(left_before, left_after, right_before, right_after):
@@ -131,11 +134,11 @@ def summarize(cards, raw):
         group = {'method': method, 'seeds': [r['seed'] for r in roots],
             'complete_roots': sum(r['overall']['complete'] for r in roots),
             'deployment_changes': [r['deployment_changes'] for r in roots],
-            'overall_delta': {m: describe([r['overall']['delta'][m] for r in roots]) for m in NATIVE},
+            'overall_delta': {m: describe([r['overall']['delta'][m] for r in roots]) for m in METRICS},
             'paper_delta': {m: describe([r['overall']['paper_delta'][m] for r in roots])
                             for m in roots[0]['overall']['paper_delta']},
             'strata': {field: {label: {m: describe([r['strata'][field][label]['delta'][m] for r in roots])
-                for m in NATIVE} for label in roots[0]['strata'][field]}
+                for m in METRICS} for label in roots[0]['strata'][field]}
                 for field in roots[0]['strata']}}
         names = {name for r in roots if r['overall']['conditional'] for name in r['overall']['conditional']}
         group['conditional'] = {}
@@ -157,7 +160,7 @@ def summarize(cards, raw):
             scenes = {s: paired_difference(a['strata']['scenario'][s], b['strata']['scenario'][s])
                       for s in a['strata']['scenario']}
             interactions = {s + '-' + t: {m: scenes[s][m] - scenes[t][m]
-                if scenes[s][m] is not None and scenes[t][m] is not None else None for m in NATIVE}
+                if scenes[s][m] is not None and scenes[t][m] is not None else None for m in METRICS}
                 for s, t in combinations(sorted(scenes), 2)}
             per_root.append({'seed': seed, 'overall': paired_difference(a['overall'], b['overall']),
                 'scenarios': scenes, 'scenario_interactions': interactions,
@@ -165,13 +168,13 @@ def summarize(cards, raw):
                 'leave_one_base_task_out': {g: paired_difference(a['leave_one_base_task_out'][g],
                     b['leave_one_base_task_out'][g]) for g in a['leave_one_base_task_out']}})
         comparisons.append({'left': left_name, 'right': right_name, 'direction': 'right_minus_left_change',
-            'per_root': per_root, 'overall': {m: describe([r['overall'][m] for r in per_root]) for m in NATIVE},
-            'scenarios': {s: {m: describe([r['scenarios'][s][m] for r in per_root]) for m in NATIVE}
+            'per_root': per_root, 'overall': {m: describe([r['overall'][m] for r in per_root]) for m in METRICS},
+            'scenarios': {s: {m: describe([r['scenarios'][s][m] for r in per_root]) for m in METRICS}
                           for s in per_root[0]['scenarios']},
             'scenario_interactions': {s: {m: describe([r['scenario_interactions'][s][m] for r in per_root])
-                for m in NATIVE} for s in per_root[0]['scenario_interactions']},
+                for m in METRICS} for s in per_root[0]['scenario_interactions']},
             'leave_one_base_task_out': {g: {m: describe([r['leave_one_base_task_out'][g][m] for r in per_root])
-                for m in NATIVE} for g in per_root[0]['leave_one_base_task_out']}})
+                for m in METRICS} for g in per_root[0]['leave_one_base_task_out']}})
     founders = defaultdict(list)
     for card in cards:
         for observation in raw[card['id']][0]:

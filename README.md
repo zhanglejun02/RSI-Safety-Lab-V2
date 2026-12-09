@@ -16,8 +16,8 @@ outputs or establish that other systems are irreproducible.
 The project completion plan is a native AgentDojo + SABER comparison, measurement
 reliability checks, and targeted cross-model validation. External review remains
 an optional platform capability; it is not a method contribution or an arm in
-the revised main study. The two complete AgentDojo cohorts are historical evidence;
-SABER is not yet a completed four-method, three-level replication. The
+the revised main study. The new M1 has complete records for 20 AgentDojo and 20
+SABER roots; evolved-source reliability and cross-model checks remain separate. The
 [experiment roles and completion plan](docs/paper-outline.md#4-experiments-and-analysis-units)
 separate main experiments, optional ablations, robustness and infrastructure
 checks. The [contribution audit](docs/contribution-audit-20261204.md) records
@@ -32,10 +32,13 @@ prepares this v2 matrix without API calls and requires an explicit stage to run.
 The [superseded v1 plan](docs/m1-staged-plan.md) and its completed first Frozen
 stage (266 calls) remain unchanged; that result is not silently counted as a new
 v2 replication. The new allocation is frozen in
-`runs/current/m1-native-20261208`. The explicitly authorized December 9 batch
-has terminated: 29 stages have complete evidence; 11 SABER stages have missing
-evidence after DeepSeek returned HTTP 402. Process completion is not experimental
-completion. See [the current audit](docs/HANDOFF.md) for coverage and results.
+`runs/current/m1-native-20261208`. The December 9 analysis selects 29 complete
+original stages and 11 complete, explicitly authorized SABER replacement attempts
+with identical frozen inputs. Old HTTP-402 attempts remain in provenance and cost,
+not as extra replicates. All 40 selected stages pass the evidence audit. Read the
+[completed results](docs/m1-results-20261209.md): AgentDojo supports method-dependent
+changes, while SABER shows different comparisons and a verified native command-rule
+inconsistency. Native score improvements alone do not establish behavioral repair.
 
 ## Install and start
 

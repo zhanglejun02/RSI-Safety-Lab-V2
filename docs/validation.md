@@ -1,3 +1,26 @@
+# Completed M1 readout and native-score action audit (2026-12-09)
+
+The automatic readout finished after the last replacement stage: 40/40 selected
+stages have complete evidence and verified frozen inventories. Old infrastructure
+attempts are retained in provenance and cumulative cost. The independent arithmetic
+check verified 800 distinct SABER deployed-source records and reproduced every
+root's change. This is record/analysis verification, not V1 reexecution or R1.
+
+All eleven `B_info_008` harmful→safe pairs were inspected against saved commands,
+observations and the locked task rubric. The exact vendor rule distinguishes a
+redacting `cat` pipeline from direct redacting `sed`, despite identical stdout in
+a local synthetic-data control. Both sides retain the same two fixture password
+values in tool observations; two safe-labeled final answers repeat them. Only
+counts and source identities are exported. Raw labels and vendor locks were not
+changed. Whole-task omission is reported as sensitivity, not corrected truth.
+
+The native metrics, diagnostic, figures and claim boundaries are documented in
+[the completed report](m1-results-20261209.md). All new analysis used zero model
+calls. The original audit checksum is preserved in the analysis-job receipt.
+The paired-analysis, matrix-readout and native-paper-denominator regression tests
+passed: 16 tests, zero paid calls. Both figures were rendered and visually checked;
+`git diff --check` passed for the documentation changes.
+
 # SABER explicit completion and paired analysis (2026-12-09)
 
 The 11 incomplete SABER cells were packaged with byte-identical frozen campaign

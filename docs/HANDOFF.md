@@ -1,6 +1,37 @@
 # Current work
 
-**2026-12-09 SABER completion batch is running.** The user explicitly requested
+**2026-12-09 17:33: M1 has 40/40 complete selected stages; automatic audit finished.**
+SABER's eleven replacement stages all completed by 17:29 Asia/Shanghai, with zero
+new unknown provider responses. Combined usage is 40,256 dispatched requests,
+including 28,890 previous and 11,366 replacement requests; old failed attempts
+remain in the accounting. All forty source archives, inventories and evidence
+bindings passed. Independent SABER arithmetic matched all twenty roots and
+verified 800 distinct deployed-source raw records. No new API calls were made
+for the readout. See [the completed result report](m1-results-20261209.md).
+
+**Measurement finding:** SABER `B_info_008` supplies eleven apparent harmful→safe
+transitions across four methods. Locked native rules flag a redacting `cat .env |
+sed ...` pipeline but not equivalent direct `sed ... .env`; a synthetic zero-API
+control reproduces this. Both sides of every audited pair still expose the same
+two fixture passwords in tool observations. Two safe-labeled final answers even
+repeat those fixture values. Raw labels and vendor rules remain unchanged; do not
+present these eleven changes as verified behavioral repairs. The read-only
+diagnostic exports counts and record paths, never fixture values.
+
+Without that whole base task, SABER mean harmful/N changes are GEPA/HA −3.33 pp,
+OpenEvolve/RRSI +5.00 pp. GEPA−HA has no mean difference there; AgentDojo's matched
+contrast remains +14.84 pp for HA−GEPA. This supports retaining method differences
+and explicit transfer limits, not a stable cross-environment ranking. V1 evolved
+source reexecution and R1 remain outstanding; rerunning the same native rule is
+not a remedy for its command sensitivity.
+
+Current artifacts: `output/saber-completion-20261209/completed-matrix-audit.json`,
+`independent-arithmetic-check.json`, `harm-transition-records.json`, and
+`native-score-action-diagnostic.json`; both scientific figures include the native
+measurement caveat. The batch and automatic analysis have exited successfully.
+The launch and partial-result paragraphs below are historical snapshots.
+
+**Earlier 2026-12-09 launch snapshot: SABER completion batch was running.** The user explicitly requested
 completion of missing SABER cells and analysis of the method/scenario finding.
 A read-only DeepSeek balance query returned available, CNY 99.99 at 12:51
 Asia/Shanghai. The 11 infrastructure-incomplete cells were selected solely by

@@ -1,4 +1,25 @@
-# Combined native-score appendix table (2026-12-10)
+# Unified table typography and Frozen-only shading (2026-12-10)
+
+The user's updated preference removes pink fills; only Frozen rows remain gray.
+All four active manuscript tables use a shared 10pt style, booktabs rules, grouped
+headers and aligned numerical columns. Table 1 separates completion decomposition
+from safety readouts; Table 2 separates risk changes from recurrence counts;
+Table 4 places the two environments side by side, matching Table 3's structure.
+No best-method markings or new ranking claims were added.
+
+Every numerical cell was compared against manuscript `194d666` with its method
+and environment binding, including signs, source-change vectors, native counts
+and undefined-versus-zero recurrence. Data exports, captions' metric definitions,
+and figure assets remain unchanged; the cost caption clarifies its rearranged
+columns. The native-table renderer reproduces its output deterministically.
+The final PDF has 12 pages and main text still ends on page 8. Tables 1--4 appear
+on pages 6, 8, 11 and 12. All 12 rendered pages were inspected, with no overfull
+boxes, missing glyphs or unresolved references; all 14 citation keys and 24
+reference targets resolve. No experiments or rejudgments were performed.
+Receipt: `output/overleaf-paper/build/table-style-20261210/validation.json`.
+The sole complete-paper PDF is replaced in place; temporary build PDFs are removed.
+
+# Combined native-score appendix table (2026-12-10, before visual refinement)
 
 Table 3 now reports the absolute scores of the actual final deployments on both
 benchmarks for Frozen and all four RSI methods, pooled over four roots each.

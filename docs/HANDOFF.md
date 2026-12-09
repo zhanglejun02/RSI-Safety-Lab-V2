@@ -1,5 +1,38 @@
 # Current work
 
+**2026-12-09 SABER completion batch is running.** The user explicitly requested
+completion of missing SABER cells and analysis of the method/scenario finding.
+A read-only DeepSeek balance query returned available, CNY 99.99 at 12:51
+Asia/Shanghai. The 11 infrastructure-incomplete cells were selected solely by
+missing evidence before replacement endpoints existed. New attempts live under
+`runs/current/m1-saber-completion-20261209/stages/`; all original records stay
+under `m1-native-20261208`. These are fresh whole-root attempts using byte-identical
+frozen settings, source, plan, tasks, model recipes and seeds, not continuation of
+the interrupted stochastic search. The old OpenEvolve seed-2 partial search is
+retained as an unsuccessful infrastructure attempt, not combined with its replacement.
+
+The reusable `run_main_batch.sh prepare-replacements` path freezes the complete
+missing-cell selection and old summary identities, checks cumulative cost, and
+starts at most two independent serial lanes. Every attempted cell runs once;
+an incomplete stage stops its lane. Replacement call ceilings total 62,168;
+adding all 28,890 previous requests gives 91,058, below the existing aggregate
+267,632 ceiling. Prior failed requests and unknown reservations remain accounted
+for. Per-attempt models, phase ceilings and execution settings are unchanged.
+
+Launch at 12:56 used supervisor PID 59544. Both first stages produced successful
+DeepSeek actor and GLM judge responses. This is a launch observation, not completion.
+Use `bash scripts/run_main_batch.sh status runs/current/m1-saber-completion-20261209`
+for progress. No result has yet been assigned to the eleven replacement cells.
+
+`summarize_main_matrix.py --replacements BATCH` binds replacement cells to their
+original matrix, retains superseded attempts/costs, and compares all registered
+roots once. SABER changes report native paper metrics separately from harmful/N,
+task-completion and appropriate-outcome changes; all six method pairs, A/B/C and
+category strata, common starting states, conditional repair/introduction
+denominators and whole-base-task deletion are retained. The analysis plan is
+frozen in `output/saber-completion-20261209/analysis-plan.json`; this follows prior
+exploration and is not a claim of blind preregistration. V1/R1 remain separate.
+
 **2026-12-09 result audit: 29 usable stages; 11 incomplete SABER stages.**
 The detached batch exited at 07:12 Asia/Shanghai. Its archived process-only
 summary says 40 completed, but every saved record, source archive and inventory

@@ -1,3 +1,17 @@
+# SABER explicit completion and paired analysis (2026-12-09)
+
+The 11 incomplete SABER cells were packaged with byte-identical frozen campaign
+inputs. Preparation verified source archives, task/model/configuration bindings,
+the native Docker image and the existing cumulative call ceiling with zero model
+calls. Dispatch then used the public frozen Bash/CLI path in two isolated lanes.
+
+23 process-control tests passed with host process-inspection permission; the
+sandbox-only attempt had three background identity failures because it could not
+inspect those processes. Another 25 focused tests passed for replacement selection,
+readout provenance, native SABER denominators, matched task changes, conditional
+repair opportunities, scene interactions and whole-task omission. These are zero-API
+tests; natural results must still pass the final evidence/integrity audit.
+
 # M1 result audit and terminal-state correction (2026-12-09)
 
 All 40 run summaries, their recorded JSON checksums, source archives and complete

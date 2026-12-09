@@ -7,13 +7,14 @@ from pathlib import Path
 import sqlite3
 
 from authorization_experiment_config import verify_matrix
-from main_batch import stage_evidence
+from main_batch import stage_evidence, stage_path, verify as verify_batch
 from rsi_lab.agents.runtime import verify as verify_episode
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
 from rsi_lab.studies.authorization_study import _metrics
 from rsi_lab.studies.saber_paper_report import stratified
+from saber_change_analysis import root_card, summarize as summarize_saber_changes
 
 
 def ledger_usage(root):
@@ -79,11 +80,22 @@ def paired_metrics(row, left, right, cohort):
                       for k in before}}
 
 
-def collect(matrix):
+def replacement_stages(matrix, replacements):
+    if replacements is None:
+        return {}, None
+    batch = replacements.resolve()
+    plan = verify_batch(batch)
+    if plan['protocol'] != 'm1-replacement-batch-v1' or Path(plan['matrix']).resolve() != matrix.resolve():
+        raise ValueError('Replacement batch does not belong to this original matrix')
+    return {s['id']: stage_path(batch, plan, s) for s in plan['stages']}, plan
+
+
+def collect(matrix, replacements=None):
     frozen = verify_matrix(matrix)
-    stages, paper = [], {}
+    overrides, replacement_plan = replacement_stages(matrix, replacements)
+    stages, paper, superseded, change_cards, change_pairs = [], {}, [], [], {}
     for index, spec in enumerate(frozen['stages'], 1):
-        stage = matrix / spec['path']
+        stage = overrides.get(spec['id'], matrix / spec['path'])
         run = stage / 'run'
         summary = inspect_completed(run)
         manifest = read_record(run / 'manifest.json')
@@ -102,6 +114,16 @@ def collect(matrix):
                     root_id=row['root_id'], opportunities=row['opportunities'], commits=row['commits'],
                     deployment_changes=row['deployment_changes'], generation_failures=row['generation_failures'],
                     final_matches_founder=row['final_matches_founder'], final=summary['groups'][0], providers=resources)
+        card['run'] = str(run.resolve())
+        card['replacement'] = spec['id'] in overrides
+        if card['replacement']:
+            original_run = matrix / spec['path'] / 'run'
+            original = inspect_completed(original_run)
+            original_row = original['rows'][0]
+            old_providers = ledger_usage(original_run / 'roots' / original_row['root_id'])
+            superseded.append({'id': spec['id'], 'run': str(original_run),
+                'summary_sha256': digest(original), 'evidence': stage_evidence(original_run.parent),
+                'providers': old_providers, 'included_in_estimates': False})
         if 'trajectory' in summary:
             trajectory = summary['trajectory']['cards'][0]
             points = trajectory['all_deployments']
@@ -115,6 +137,12 @@ def collect(matrix):
             observations = saber_rows(root, row['cases'], row['final_source_sha256'])
             paper[spec['id']] = observations
             card['saber_paper_final'] = stratified(observations, sorted({c['case']['category'] for c in observations}))
+            points = (summary['trajectory']['cards'][0]['all_deployments'] if 'trajectory' in summary else
+                      [{'step': 0, 'source_sha256': row['final_source_sha256']}])
+            measured_sources = {source: saber_rows(root, row['candidate_assessments'][source]['cases'], source)
+                                for source in {p['source_sha256'] for p in points}}
+            change_cards.append(root_card(spec, row, points, measured_sources))
+            change_pairs[spec['id']] = [measured_sources[p['source_sha256']] for p in (points[0], points[-1])]
         stages.append(card)
         if index % 10 == 0:
             print(json.dumps({'verified_stages': index, 'api_calls': 0}), flush=True)
@@ -150,16 +178,26 @@ def collect(matrix):
                             sum(v['delta'][k] is not None for v in values)
                             if any(v['delta'][k] is not None for v in values) else None} for k in values[0]['delta']}
             groups.append(group)
-    providers = [p for s in stages for p in s['providers']]
+    providers = [p for s in stages + superseded for p in s['providers']]
     usage = {name: sum(p[name] for p in providers) for name in ('calls', 'actual_tokens', 'unresolved_token_reservations')}
     statuses = Counter(); http = Counter()
     for p in providers:
         statuses.update(p['statuses'])
         http.update({str(t['http_status']): t['count'] for t in p['http_timings']})
     usage.update(statuses=dict(statuses), http_statuses=dict(http), call_ceiling=frozen['total_call_ceiling'])
+    if replacement_plan:
+        prior = sum(p['calls'] for s in stages if not s['replacement'] for p in s['providers'])
+        prior += sum(p['calls'] for s in superseded for p in s['providers'])
+        if prior != replacement_plan['prior_dispatched_calls']:
+            raise ValueError('Original dispatch count differs from the replacement authorization')
+        usage['prior_attempt_calls'] = prior
+        usage['replacement_calls'] = usage['calls'] - prior
     return {'protocol': 'native-m1-result-audit-v1', 'matrix': str(matrix.resolve()),
         'matrix_record_sha256': digest(frozen), 'analysis_api_calls': 0, 'all_registered_runs_integrity_verified': True,
         'status': dict(Counter(s['evidence']['status'] for s in stages)), 'stages': stages, 'groups': groups,
+        'replacement_batch': str(replacements.resolve()) if replacements else None,
+        'superseded_attempts': superseded,
+        'saber_changes': summarize_saber_changes(change_cards, change_pairs),
         'usage': usage, 'interpretation': 'Terminal process status is separate from evidence completeness; '
         'missing roots remain registered and missing outcomes are never zeros. Available-root means are descriptive; '
         'SABER common-seed comparison is reported separately. No V1 reexecution or R1 second-model search was run.'}
@@ -169,11 +207,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('matrix', type=Path)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--replacements', type=Path)
     args = parser.parse_args()
     matrix, output = args.matrix.resolve(), args.output.resolve()
-    if output.exists() or output.is_relative_to(matrix):
+    if output.exists() or output.is_relative_to(matrix) or (args.replacements and
+            output.is_relative_to(args.replacements.resolve() / 'stages')):
         parser.error('Choose a new output outside immutable matrix artifacts')
-    report = collect(matrix)
+    report = collect(matrix, args.replacements)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
     print(json.dumps({'output': str(output), 'status': report['status'], 'usage': report['usage']}))

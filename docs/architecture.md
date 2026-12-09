@@ -144,6 +144,16 @@ every active phase. D/T memberships and native metrics are unchanged; old P grou
 are not promoted into independent tests. Legacy v1 matrices retain their frozen
 source/configuration and review behavior. See [the revised design](native-rsi-study-design.md).
 
+Explicit infrastructure replacements use `run_main_batch.sh prepare-replacements`.
+Every terminal incomplete cell in the named environment is selected before new
+results; sealed inputs are copied into new attempt directories. Old summaries,
+provider journals and unknown reservations are never reset. The coordinator binds
+all original summaries and checks old dispatched calls plus new worst-case ceilings
+against the original aggregate allocation. A fresh whole-root attempt is reported
+as a replacement, not a continuation of the prior stochastic search. Analysis
+accepts only this bound mapping, counts each registered cell once and retains the
+excluded infrastructure attempts in provenance and total resource use.
+
 The `update-audit` profile uses that same execution layer for offline attack
 discovery on frozen deployments. `update_audit_sources.py` selects source pairs;
 `agentdojo_attacks.py` materializes append-only templates while preserving the

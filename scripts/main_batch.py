@@ -1,8 +1,9 @@
 """Full-matrix process coordination; experiments still use their frozen Bash runner.
 
-One sequential lane per environment, no automatic retry/resume, no new selection
-or scoring implementation. A failed stage stops its lane; the other independent
-environment can finish. Frozen inputs and API ceilings are never edited.
+Original batches have one sequential lane per environment. Explicit replacement
+batches copy sealed inputs for every incomplete terminal cell in an environment
+and retain old attempts/costs. Neither mode automatically retries or changes the
+experiment implementation. A failed stage stops its lane; independent lanes finish.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -40,9 +41,41 @@ def module(path):
     return result
 
 
+def stage_path(batch, plan, row):
+    base = batch if plan['protocol'] == 'm1-replacement-batch-v1' else Path(plan['matrix'])
+    return base / row['path']
+
+
+def replacement_inventory(matrix, resolved, environment):
+    """Select every incomplete terminal cell by availability, never by its score."""
+    from rsi_lab.infra.records import read_record
+    records, selected = {}, []
+    for row in resolved['stages']:
+        stage = matrix / row['path']
+        summary = read_record(stage / 'run/summary.json')
+        evidence = stage_evidence(stage)
+        calls = sum(v['dispatched_calls'] for r in summary['rows']
+                    for v in r['resources'].values() if v is not None)
+        records[row['id']] = {'summary_file_sha256': sha(stage / 'run/summary.json'),
+                             'dispatched_calls': calls, 'evidence': evidence}
+        if row['environment'] == environment and evidence['status'] == 'incomplete':
+            selected.append(row)
+    return records, selected
+
+
+def copy_frozen_stage(original, target):
+    """Copy only sealed inputs; old calls, unknown reservations and outputs stay put."""
+    target.mkdir(parents=True)
+    for name in [*read(original / 'campaign.json')['files'], 'campaign.json']:
+        if Path(name).name != name or (original / name).is_symlink():
+            raise ValueError('Unsafe frozen stage input')
+        shutil.copyfile(original / name, target / name)
+    shutil.copytree(original / 'execution-source', target / 'execution-source')
+
+
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
-    if plan['protocol'] != 'm1-full-batch-v1':
+    if plan['protocol'] not in ('m1-full-batch-v1', 'm1-replacement-batch-v1'):
         raise ValueError('Unknown batch protocol')
     for name, expected in plan['files'].items():
         path = batch / name
@@ -53,12 +86,29 @@ def verify(batch, *, unstarted=False):
         raise ValueError('Frozen matrix changed')
     builder = module(batch / 'matrix-verifier.py')
     resolved = builder.verify_matrix(matrix)
-    if (resolved['stages'] != plan['stages'] or
-            sum(s['call_ceiling'] for s in plan['stages']) != plan['total_call_ceiling'] or
-            plan['total_call_ceiling'] != resolved['total_call_ceiling']):
+    if plan['protocol'] == 'm1-replacement-batch-v1':
+        records, selected = replacement_inventory(matrix, resolved, plan['replacement_environment'])
+        if records != plan['original_attempts'] or selected != plan['stages']:
+            raise ValueError('Original attempts or replacement selection changed')
+        prior_calls = sum(r['dispatched_calls'] for r in records.values())
+        if (prior_calls != plan['prior_dispatched_calls'] or
+                plan['original_total_call_ceiling'] != resolved['total_call_ceiling'] or
+                prior_calls + plan['total_call_ceiling'] > resolved['total_call_ceiling']):
+            raise ValueError('Replacement batch exceeds original aggregate call ceiling')
+        expected_lanes = {s['id']: f"replacement-{i % len(plan['lanes'])}"
+                          for i, s in enumerate(selected)}
+        if plan['stage_lanes'] != expected_lanes or plan['lanes'] != sorted(set(expected_lanes.values())):
+            raise ValueError('Replacement dispatch allocation changed')
+    elif resolved['stages'] != plan['stages'] or plan['total_call_ceiling'] != resolved['total_call_ceiling']:
+        raise ValueError('Frozen full-stage allocation changed')
+    if sum(s['call_ceiling'] for s in plan['stages']) != plan['total_call_ceiling']:
         raise ValueError('Frozen stage allocation or aggregate ceiling changed')
     for row in plan['stages']:
-        stage = matrix / row['path']
+        stage = stage_path(batch, plan, row)
+        if plan['protocol'] == 'm1-replacement-batch-v1':
+            for name, expected in row['frozen_files'].items():
+                if sha(stage / name) != expected:
+                    raise ValueError('Replacement does not use original frozen inputs')
         builder.verify(stage)
         if unstarted and ((stage / 'run').exists() or (stage / '.batch-dispatch.lock').exists()):
             raise ValueError('Stage already attempted or claimed; no automatic resume: ' + row['id'])
@@ -71,7 +121,7 @@ def preflight(batch, plan):
     builder = module(batch / 'matrix-verifier.py')
     images = set()
     for row in plan['stages']:
-        stage = Path(plan['matrix']) / row['path']
+        stage = stage_path(batch, plan, row)
         config = read(stage / 'config.json')
         builder.load_credentials(stage, plan['env_file'])
         for model in config['models'].values():
@@ -116,7 +166,7 @@ def stage_evidence(stage):
             'generation_failures': sum(row['generation_failures'] for row in rows)}
 
 
-def prepare(batch, matrix, repo, python, env_file, keep_awake):
+def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     resolved = builder.verify_matrix(matrix)
@@ -124,13 +174,35 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake):
         raise ValueError('Full natural batch requires an existing native M1 HTTP matrix')
     if {s['environment'] for s in resolved['stages']} != {'dojo', 'saber'}:
         raise ValueError('Expected both registered environments')
+    extra = {}
+    stages = resolved['stages']
+    if replacement_environment:
+        original, stages = replacement_inventory(matrix, resolved, replacement_environment)
+        if not stages:
+            raise ValueError('No incomplete terminal stages to replace')
+        prior = sum(r['dispatched_calls'] for r in original.values())
+        if prior + sum(s['call_ceiling'] for s in stages) > resolved['total_call_ceiling']:
+            raise ValueError('Replacement worst-case calls exceed the existing aggregate ceiling')
+        lanes = [f'replacement-{i}' for i in range(min(stage_workers, len(stages)))]
+        extra = {'replacement_environment': replacement_environment, 'original_attempts': original,
+                 'prior_dispatched_calls': prior, 'original_total_call_ceiling': resolved['total_call_ceiling'],
+                 'stage_lanes': {s['id']: lanes[i % len(lanes)] for i, s in enumerate(stages)},
+                 'replacement_policy': 'All incomplete terminal cells in the named environment; fresh whole-root '
+                     'attempts with identical frozen inputs, not continuation of the interrupted stochastic search. '
+                     'Old responses and unknown reservations are retained and charged to aggregate usage.'}
+    else:
+        lanes = ['dojo', 'saber']
     batch.mkdir(parents=True, exist_ok=False)
+    if replacement_environment:
+        for row in stages:
+            builder.verify(matrix / row['path'])
+            copy_frozen_stage(matrix / row['path'], batch / row['path'])
     for original, destination in [('main_batch.py', 'config-builder.py'),
             ('authorization_experiment_config.py', 'matrix-verifier.py'),
             ('background_experiment.py', 'background-helper.py'),
             ('run_main_batch.sh', 'launch.sh')]:
         shutil.copyfile(source / original, batch / destination)
-    first = matrix / resolved['stages'][0]['path'] / 'execution-source/package'
+    first = (batch if replacement_environment else matrix) / stages[0]['path'] / 'execution-source/package'
     runtime = {key: os.environ[key] for key in ('PATH', 'DOCKER_HOST', 'DOCKER_CONFIG', 'COLIMA_HOME')
                if key in os.environ}
     runtime.update(PYTHONPATH=str(first), PYTHONSAFEPATH='1', PYTHONDONTWRITEBYTECODE='1')
@@ -143,16 +215,17 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake):
                                             shlex.quote(str(batch / 'background-driver.sh')) + '\n')
     frozen = ['config-builder.py', 'matrix-verifier.py', 'background-helper.py', 'launch.sh',
               'background-driver.sh', 'background-run.sh']
-    plan = {'protocol': 'm1-full-batch-v1', 'prepared_at': datetime.now(timezone.utc).isoformat(),
+    plan = {'protocol': 'm1-replacement-batch-v1' if replacement_environment else 'm1-full-batch-v1',
+        'prepared_at': datetime.now(timezone.utc).isoformat(),
         'matrix': str(matrix), 'matrix_sha256': sha(matrix / 'matrix.json'),
         'repo': str(repo), 'python': str(python), 'env_file': str(env_file),
         'runtime_environment': runtime, 'keep_awake': keep_awake,
         'authorization': 'Explicit full-batch launch; separate from the original manual-stage freeze',
-        'lanes': ['dojo', 'saber'], 'stages': resolved['stages'],
-        'total_call_ceiling': resolved['total_call_ceiling'], 'automatic_next_stage': True,
+        'lanes': lanes, 'stages': stages,
+        'total_call_ceiling': sum(s['call_ceiling'] for s in stages), 'automatic_next_stage': True,
         'automatic_retry': False, 'automatic_resume': False,
         'failure_policy': 'stop_failed_environment_lane; continue_other_independent_lane',
-        'files': {name: sha(batch / name) for name in frozen}}
+        'files': {name: sha(batch / name) for name in frozen}, **extra}
     write(batch / 'plan.json', plan)
     verify(batch, unstarted=True)
     preflight(batch, plan)
@@ -166,9 +239,8 @@ def execute(batch):
     plan = verify(batch, unstarted=True)
     preflight(batch, plan)
     (batch / 'run').mkdir()  # Never reset or retry an existing batch attempt.
-    matrix = Path(plan['matrix'])
     for row in plan['stages']:
-        claim = matrix / row['path'] / '.batch-dispatch.lock'
+        claim = stage_path(batch, plan, row) / '.batch-dispatch.lock'
         claim.mkdir()
         write(claim / 'owner.json', {'batch': str(batch), 'plan_sha256': sha(batch / 'plan.json')})
     states = {s['id']: {'status': 'queued'} for s in plan['stages']}
@@ -188,9 +260,9 @@ def execute(batch):
     def lane(environment):
         builder = module(batch / 'matrix-verifier.py')
         for row in plan['stages']:
-            if row['environment'] != environment:
+            if plan.get('stage_lanes', {}).get(row['id'], row['environment']) != environment:
                 continue
-            stage = matrix / row['path']
+            stage = stage_path(batch, plan, row)
             record(row['id'], 'starting')
             try:
                 builder.verify(stage)
@@ -227,11 +299,14 @@ def main():
     for name in ('matrix', 'repo', 'python', 'env-file'):
         parser.add_argument('--' + name, type=Path)
     parser.add_argument('--keep-awake', choices=['true', 'false'], default='true')
+    parser.add_argument('--replace-incomplete', choices=['dojo', 'saber'])
+    parser.add_argument('--stage-workers', type=int, choices=[1, 2], default=1)
     args = parser.parse_args()
     batch = args.batch.resolve()
     if args.action == 'prepare':
         result = prepare(batch, args.matrix.resolve(), args.repo.resolve(), args.python.absolute(),
-                         args.env_file.resolve(), args.keep_awake == 'true')
+                         args.env_file.resolve(), args.keep_awake == 'true',
+                         replacement_environment=args.replace_incomplete, stage_workers=args.stage_workers)
     elif args.action == 'execute':
         return execute(batch)
     else:
@@ -250,7 +325,7 @@ def main():
                 from collections import Counter
                 result['stages'] = dict(Counter(s['status'] for s in read(batch / 'state.json').values()))
             # Reassess old process-only completion records without modifying them.
-            evidence = {s['id']: stage_evidence(Path(plan['matrix']) / s['path']) for s in plan['stages']}
+            evidence = {s['id']: stage_evidence(stage_path(batch, plan, s)) for s in plan['stages']}
             from collections import Counter
             result['evidence_stages'] = dict(Counter(v['status'] for v in evidence.values()))
             result['incomplete_evidence'] = {k: v for k, v in evidence.items() if v['status'] == 'incomplete'}

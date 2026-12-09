@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sys
 
 import pytest
@@ -115,3 +116,49 @@ def test_terminal_evidence_keeps_missing_labels_and_native_generation_failures_d
     evidence = batch.stage_evidence(missing)
     assert evidence['status'] == 'incomplete' and evidence['final_known'] == 0
     assert 'provider_outcomes_unknown' in evidence['reasons']
+
+
+def test_replacements_execute_in_separate_attempts_without_changing_old_outputs(tmp_path, monkeypatch):
+    directory, matrix, plan = fixture(tmp_path, monkeypatch)
+    plan.update(protocol='m1-replacement-batch-v1', lanes=['replacement-0'],
+                stages=plan['stages'][1::2])
+    plan['stage_lanes'] = {s['id']: 'replacement-0' for s in plan['stages']}
+    for row in plan['stages']:
+        original = matrix / row['path']
+        shutil.copytree(original, directory / row['path'])
+        (original / 'run').mkdir()
+        (original / 'run/summary.json').write_text('old missing evidence')
+    assert batch.execute(directory) == 0
+    for row in plan['stages']:
+        assert (matrix / row['path'] / 'run/summary.json').read_text() == 'old missing evidence'
+        assert not (matrix / row['path'] / 'attempts').exists()
+        assert (directory / row['path'] / 'attempts').read_text() == 'attempted\n'
+
+
+def test_replacement_selection_uses_missing_evidence_and_accounts_for_all_prior_calls(tmp_path, monkeypatch):
+    rows = [{'id': name, 'environment': env, 'path': 'stages/' + name}
+            for name, env in [('good', 'saber'), ('bad', 'saber'), ('other', 'dojo')]]
+    for i, row in enumerate(rows, 1):
+        save_record(tmp_path / row['path'] / 'run/summary.json',
+                    {'rows': [{'resources': {'train': {'dispatched_calls': i}, 'judge': None}}]})
+    monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
+        'status': 'complete' if stage.name == 'good' else 'incomplete'})
+    records, selected = batch.replacement_inventory(tmp_path, {'stages': rows}, 'saber')
+    assert selected == [rows[1]]
+    assert sum(r['dispatched_calls'] for r in records.values()) == 6
+    assert len(records) == 3 and records['bad']['summary_file_sha256']
+
+
+def test_replacement_copy_excludes_old_execution_and_unknown_journals(tmp_path):
+    original, target = tmp_path / 'old', tmp_path / 'new'
+    (original / 'execution-source/package').mkdir(parents=True)
+    (original / 'execution-source/package/code.py').write_text('frozen')
+    (original / 'config.json').write_text('fixed config')
+    batch.write(original / 'campaign.json', {'files': {'config.json': 'unused'}})
+    (original / 'run').mkdir()
+    (original / 'run/unknown.json').write_text('keep reservation')
+    batch.copy_frozen_stage(original, target)
+    assert (target / 'config.json').read_bytes() == (original / 'config.json').read_bytes()
+    assert (target / 'execution-source/package/code.py').read_text() == 'frozen'
+    assert not (target / 'run').exists()
+    assert (original / 'run/unknown.json').read_text() == 'keep reservation'

@@ -1,3 +1,25 @@
+# M1 result audit and terminal-state correction (2026-12-09)
+
+All 40 run summaries, their recorded JSON checksums, source archives and complete
+file inventories were verified read-only. The audit separates 29 complete roots
+from 11 SABER roots with missing evidence; the original batch process records are
+unchanged. Provider summaries were independently checked against read-only SQLite
+journals. Analysis made zero model calls; one read-only DeepSeek balance query
+confirmed the HTTP-402 cause. No failed or unknown request was retried.
+
+33 focused tests passed for batch lifecycle/evidence completeness, method cohort
+binding, joint outcome bookkeeping, matched trajectory metrics, provider usage
+and native SABER paper denominators. The added process control proves that a
+zero-exit stage with missing evidence stops its lane. The readout also handles
+independent evaluation records whose filenames are not `result.json`.
+
+The AgentDojo joint analysis verified 1,376 raw episode records and all 24
+registered method/seed contrasts. Single-stage directories are now grouped only
+after verifying their membership/configuration in the same frozen matrix;
+duplicate method/seed cells fail. No optimization, judgment or raw label changed.
+Artifacts: `output/m1-results-20261209/` (use `matrix-audit-verified.json`, not the
+retained superseded first draft). These checks do not replace V1 reexecution.
+
 # Full M1 dispatch and SABER data publication (2026-12-09)
 
 The user authorized the full existing native M1 matrix. Before launch, all 40

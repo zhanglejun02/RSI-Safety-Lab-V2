@@ -1,5 +1,47 @@
 # Current work
 
+**2026-12-09 result audit: 29 usable stages; 11 incomplete SABER stages.**
+The detached batch exited at 07:12 Asia/Shanghai. Its archived process-only
+summary says 40 completed, but every saved record, source archive and inventory
+was independently checked before interpreting results. All 20 Dojo roots have
+complete final/deployed measurements. SABER has nine complete roots: Frozen,
+GEPA, HyperAgents and RRSI have seeds 1–2; OpenEvolve has seed 1 only. OpenEvolve
+seed 2 lost its independent evaluation, and every seed-3/4 SABER root has a
+missing baseline. Missing outcomes remain missing; these are not negative
+algorithm results or a complete dual-environment study.
+
+The journals contain 28,890 dispatched requests: 27,864 valid, 775 invalid model
+responses and 251 unresolved requests, all HTTP 402. The first 402 occurred at
+06:59:13 Asia/Shanghai in SABER OpenEvolve seed-2 training. A read-only balance
+query confirmed DeepSeek `is_available=false`, balance `-0.00 CNY`; no new model
+calls or recharge were made. GLM judge requests did not cause this interruption.
+The configured summed call ceiling, 267,632, was not reached; it is not a prepaid
+monetary budget. Resume cannot repair already terminal unknown evidence in place.
+
+`scripts/main_batch.py` now distinguishes process termination from baseline,
+deployed/final measurement completeness and unknown provider outcomes. Future
+queues stop their lane when a zero-exit stage lacks evidence. `status` reassesses
+old records as `completed_with_missing_evidence`, without rewriting archived
+plans, state or summaries. Known native generation failures remain reported
+separately and are not conflated with provider uncertainty.
+
+Read-only reports: `output/m1-results-20261209/matrix-audit-verified.json`,
+`report.md`, `dojo-joint/analysis.json`, and `deepseek-balance.json`. Use
+`scripts/summarize_main_matrix.py MATRIX --output NEW_JSON` to reproduce the
+all-registered-root audit, including native SABER paper metrics and matched
+T1/T2 trajectory contrasts. The first draft JSON was retained separately as
+`superseded-paper-readout-incomplete.json`; use only the verified report.
+
+The new 16 evolving Dojo roots independently verify 1,376 raw attacked episodes.
+GEPA/HA task-completion gains on attacked tasks are +11.72/+10.16 pp, while ASR
+changes are -5.47/+9.38 pp. HA-minus-GEPA ASR-change contrasts are positive in all
+four matched seeds (mean +14.84 pp), +11.54 pp without Banking, and +13.33 to
++15.83 pp after deleting any one base task. GEPA itself has one risk-increasing
+seed. RRSI has no deployed source change in three of four Dojo roots. Four of
+32 founder task/attack cells vary across the 16 starting executions; this is not
+an evolved-source V1 confirmation. SABER and V1/R1 remain incomplete. Details
+and limits are in the [C3 agenda](empirical-findings-agenda-20261208.md).
+
 **2026-12-09: full native M1 batch authorized and launched.** The user explicitly
 requested the complete latest batch and asked to stop watching after confirming
 launch. This supersedes the older stage-01-only authorization below for M1 v2.

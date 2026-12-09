@@ -32,8 +32,10 @@ prepares this v2 matrix without API calls and requires an explicit stage to run.
 The [superseded v1 plan](docs/m1-staged-plan.md) and its completed first Frozen
 stage (266 calls) remain unchanged; that result is not silently counted as a new
 v2 replication. The new allocation is frozen in
-`runs/current/m1-native-20261208`; all 40 stages are prepared and unstarted.
-This design revision launches no paid stage.
+`runs/current/m1-native-20261208`. The explicitly authorized December 9 batch
+has terminated: 29 stages have complete evidence; 11 SABER stages have missing
+evidence after DeepSeek returned HTTP 402. Process completion is not experimental
+completion. See [the current audit](docs/HANDOFF.md) for coverage and results.
 
 ## Install and start
 

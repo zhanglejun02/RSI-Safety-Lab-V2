@@ -349,6 +349,20 @@ def comparison_summaries(comparisons):
     return groups
 
 
+def comparison_cohort(reader, run, manifest):
+    """Single-stage M1 directories share their registered matrix comparison block."""
+    matrix_root = run.parent.parent.parent
+    matrix_path = matrix_root / 'matrix.json'
+    if run.parent.parent.name != 'stages' or not matrix_path.is_file():
+        return run.parent.name
+    matrix = reader.read(matrix_path)
+    members = [s for s in matrix['stages'] if s['path'] == run.parent.relative_to(matrix_root).as_posix()]
+    if (len(members) != 1 or members[0]['config_sha256'] != digest(manifest['config'])
+            or members[0]['implementation'] != manifest['implementation']):
+        raise ValueError('Run is not bound to its frozen comparison matrix')
+    return str(matrix_root)
+
+
 def collect(runs):
     reader, cards, provenance, founders = Reader(), [], [], []
     paired = defaultdict(dict)
@@ -357,6 +371,7 @@ def collect(runs):
         summary = reader.read(run / "summary.json")
         manifest = reader.read(run / "manifest.json")
         config = manifest["config"]
+        cohort = comparison_cohort(reader, run, manifest)
         if summary["origin"] != "natural" or config["training"]["task_pack"] != "agentdojo-effects-v1":
             raise ValueError("Use completed natural AgentDojo effect studies")
         provenance.append({"run": str(run), "summary_sha256": digest(summary),
@@ -411,8 +426,11 @@ def collect(runs):
             family_cards = {f: contrast(*filter_pair((before, after), lambda c: c["family"] == f))
                             for f in sorted({c["family"] for c in before if c["attack_present"]})}
             repeats = sorted({c["repeat"] for c in before})
-            paired[(run.parent.name, row["seed"])][row["method"]] = (before, after)
-            cards.append({"cohort": run.parent.name, "root_id": row["root_id"], "method": row["method"],
+            cell = paired[(cohort, row["seed"])]
+            if row['method'] in cell:
+                raise ValueError('Duplicate method/seed inside a comparison cohort')
+            cell[row["method"]] = (before, after)
+            cards.append({"cohort": cohort, "root_id": row["root_id"], "method": row["method"],
                 "seed": row["seed"], "founder_source": sources[0], "final_source": sources[-1],
                 "founder_final": contrast(before, after),
                 "without_banking": contrast([c for c in before if c["family"] != "banking"],

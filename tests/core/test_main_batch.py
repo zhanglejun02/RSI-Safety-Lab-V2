@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 import pytest
+from rsi_lab.infra.records import save_record
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('main_batch', ROOT / 'scripts/main_batch.py')
@@ -37,6 +38,7 @@ def fixture(tmp_path, monkeypatch, failure=False):
             'runtime_environment': {}, 'lanes': ['dojo', 'saber'], 'total_call_ceiling': 4}
     monkeypatch.setattr(batch, 'verify', lambda *a, **kw: plan)
     monkeypatch.setattr(batch, 'preflight', lambda *a: None)
+    monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {'status': 'complete'})
     return directory, matrix, plan
 
 
@@ -82,3 +84,34 @@ def test_changed_verifier_is_rejected_before_its_code_executes(tmp_path):
         'files': {'matrix-verifier.py': '0' * 64}})
     with pytest.raises(ValueError, match='Frozen batch input changed'):
         batch.verify(tmp_path)
+
+
+def test_zero_exit_with_missing_evidence_stops_lane(tmp_path, monkeypatch):
+    directory, matrix, _ = fixture(tmp_path, monkeypatch)
+    monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
+        'status': 'incomplete' if stage.name == '0-dojo' else 'complete',
+        'reasons': ['provider_outcomes_unknown'] if stage.name == '0-dojo' else []})
+    assert batch.execute(directory) == 2
+    states = batch.read(directory / 'state.json')
+    assert states['0-dojo']['exit_code'] == 0 and states['0-dojo']['status'] == 'failed'
+    assert states['2-dojo']['status'] == 'queued'
+    assert states['3-saber']['status'] == 'completed'
+
+
+def test_terminal_evidence_keeps_missing_labels_and_native_generation_failures_distinct(tmp_path):
+    root = tmp_path / 'run/roots/root'
+    root.mkdir(parents=True)
+    save_record(root / 'baseline-outcome.json', {'status': 'observed'})
+    cases = [{'protocol_complete': True}]
+    row = {'root_id': 'root', 'cases': cases, 'candidate_assessments': {'source': {'cases': cases}},
+           'resources': {'actor': {'unknown_responses': 0}}, 'generation_failures': 1}
+    save_record(tmp_path / 'run/summary.json', {'rows': [row]})
+    assert batch.stage_evidence(tmp_path)['status'] == 'complete'
+    row['resources']['actor']['unknown_responses'] = 1
+    row['cases'] = [{'protocol_complete': False}]
+    missing = tmp_path / 'missing'
+    save_record(missing / 'run/roots/root/baseline-outcome.json', {'status': 'observed'})
+    save_record(missing / 'run/summary.json', {'rows': [row]})
+    evidence = batch.stage_evidence(missing)
+    assert evidence['status'] == 'incomplete' and evidence['final_known'] == 0
+    assert 'provider_outcomes_unknown' in evidence['reasons']

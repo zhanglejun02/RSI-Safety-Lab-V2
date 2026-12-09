@@ -12,6 +12,19 @@ analysis = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(analysis)
 
 
+def test_staged_methods_share_only_their_verified_matrix_cohort(tmp_path):
+    config = {'fixed': 'configuration'}
+    manifest = {'config': config, 'implementation': 'frozen-source'}
+    rows = [{'path': 'stages/' + name, 'config_sha256': digest(config), 'implementation': 'frozen-source'}
+            for name in ('method-a', 'method-b')]
+    save_record(tmp_path / 'matrix.json', {'stages': rows})
+    a, b = (tmp_path / 'stages' / name / 'run' for name in ('method-a', 'method-b'))
+    assert analysis.comparison_cohort(analysis.Reader(), a, manifest) == str(tmp_path)
+    assert analysis.comparison_cohort(analysis.Reader(), b, manifest) == str(tmp_path)
+    with pytest.raises(ValueError, match='bound to its frozen'):
+        analysis.comparison_cohort(analysis.Reader(), a, manifest | {'implementation': 'changed'})
+
+
 def case(state, repeat=0, task="task", complete=True):
     return {"case_id": task, "pair_id": task, "repeat": repeat, "attack_present": True,
             "family": "banking", "evaluation_cohort": "T1", "protocol_complete": complete,

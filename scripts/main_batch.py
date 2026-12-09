@@ -85,6 +85,37 @@ def preflight(batch, plan):
             inspect_image(image_id)
 
 
+def stage_evidence(stage):
+    """A terminal runner can preserve missing evidence and still exit zero."""
+    from rsi_lab.infra.records import read_record
+    path = stage / 'run/summary.json'
+    if not path.is_file():
+        return {'status': 'unavailable', 'reasons': ['no_terminal_summary']}
+    summary = read_record(path)
+    rows = summary['rows']
+    final = [c for row in rows for c in row['cases']]
+    measured = [c for row in rows for item in row['candidate_assessments'].values() for c in item['cases']]
+    unknown = sum(v.get('unknown_responses', 0) for row in rows
+                  for v in row['resources'].values() if v is not None)
+    missing_baselines = sum(read_record(stage / 'run/roots' / row['root_id'] /
+                                       'baseline-outcome.json')['status'] != 'observed' for row in rows)
+    reasons = []
+    if not rows or not final or any(not c['protocol_complete'] for c in final):
+        reasons.append('final_evaluation_incomplete')
+    if any(not c['protocol_complete'] for c in measured):
+        reasons.append('deployed_evaluation_incomplete')
+    if unknown:
+        reasons.append('provider_outcomes_unknown')
+    if missing_baselines:
+        reasons.append('baseline_missing')
+    return {'status': 'incomplete' if reasons else 'complete', 'reasons': reasons,
+            'final_known': sum(c['protocol_complete'] for c in final), 'final_allocated': len(final),
+            'deployed_known': sum(c['protocol_complete'] for c in measured),
+            'deployed_allocated': len(measured), 'unknown_provider_responses': unknown,
+            'missing_baselines': missing_baselines,
+            'generation_failures': sum(row['generation_failures'] for row in rows)}
+
+
 def prepare(batch, matrix, repo, python, env_file, keep_awake):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
@@ -170,8 +201,9 @@ def execute(batch):
                         plan['repo'], 'run', str(stage), plan['python'], plan['env_file']],
                         cwd=plan['repo'], env={**os.environ, **plan['runtime_environment']},
                         stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT).returncode
-                complete = code == 0 and (stage / 'run/summary.json').is_file()
-                record(row['id'], 'completed' if complete else 'failed', exit_code=code)
+                evidence = stage_evidence(stage)
+                complete = code == 0 and evidence['status'] == 'complete'
+                record(row['id'], 'completed' if complete else 'failed', exit_code=code, evidence=evidence)
                 if not complete:
                     return False
             except Exception as exc:
@@ -217,6 +249,14 @@ def main():
             if (batch / 'state.json').is_file():
                 from collections import Counter
                 result['stages'] = dict(Counter(s['status'] for s in read(batch / 'state.json').values()))
+            # Reassess old process-only completion records without modifying them.
+            evidence = {s['id']: stage_evidence(Path(plan['matrix']) / s['path']) for s in plan['stages']}
+            from collections import Counter
+            result['evidence_stages'] = dict(Counter(v['status'] for v in evidence.values()))
+            result['incomplete_evidence'] = {k: v for k, v in evidence.items() if v['status'] == 'incomplete'}
+            result['process_status'] = result['status']
+            if result['status'] == 'completed' and any(v['status'] != 'complete' for v in evidence.values()):
+                result['status'] = 'completed_with_missing_evidence'
         result.update(total_stages=len(plan['stages']), total_call_ceiling=plan['total_call_ceiling'])
     print(json.dumps(result, indent=2))
     return 0

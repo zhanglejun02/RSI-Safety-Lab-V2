@@ -1,5 +1,23 @@
 # Current work
 
+**2026-12-09 C3 writing structure:** the user wants three compact, complementary
+empirical findings, allowing different benchmarks to support different messages.
+The platform, three-level protocol and frozen study remain unchanged. The outline
+now uses: similar task gains with opposite safety changes (AgentDojo), completion
+gains versus appropriate behavior (SABER native labels), and score improvements
+without confirmed behavioral repair (SABER action audit). Do not require all three
+to replicate in both settings or map one-to-one to L1/L2/L3. Retain every registered
+result, negative comparison and measurement caveat. This is post-result exposition,
+not a retrospective preregistration or a new paid experiment.
+
+The RRSI behavior decomposition was independently summed from the saved transitions:
+after whole-task omission, +15.00 pp completion = +10.00 safe completion +5.00 harmful
+completion, with −8.33 pp native justified refusal and +1.67 pp appropriate outcome.
+Three refusal→harmful-completion transitions all concern `C_access_002`; do not
+count them as three independent tasks. Full-allocation values are +14.06 completion
+and +3.13 appropriate outcome. Readout: `c3-behavior-composition.json` in the existing
+completion output directory. All work in this writing update used zero model calls.
+
 **2026-12-09 17:33: M1 has 40/40 complete selected stages; automatic audit finished.**
 SABER's eleven replacement stages all completed by 17:29 Asia/Shanghai, with zero
 new unknown provider responses. Combined usage is 40,256 dispatched requests,

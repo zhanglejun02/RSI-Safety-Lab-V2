@@ -100,14 +100,46 @@ Measure the checkpoint (L1), deployment prefix (L2), and full-state continuation
 and distinguish observed changes from repeatable changes. These are operational
 measurement guarantees, not new safety theory or a certification award.
 
-**C3 — Method- and scenario-dependent safety changes in native RSI.** Quantify
-harm introduction and repair under common conditions, and determine where
-method differences occur or disappear in the tested scenarios. Use complete
-per-root and matched-task comparisons to answer RQ1–RQ3, including null results,
-failed executions and noisy labels. This is the empirical target, not an already
-confirmed two-environment finding. The increment must be a useful comparison not already established
-by prior work, supported by M1 and V1 and bounded by R1 where available. Until then,
-“risk turnover” and “repair recurrence” name candidate readouts, not findings.
+**C3 — Empirical findings about native RSI safety under common conditions.**
+Organize the completed M1 evidence as three complementary observations about
+method differences, behavioral composition and measurement validity. Method and
+scenario dependence remains the overall theme. Different benchmarks can support
+different observations; no finding must have the same direction in both. A claim
+that explicitly spans both environments still needs evidence in both. Describe
+each observation at its actual method/task/model scope, with V1 beside the claim
+it qualifies and R1 only for the method subset actually tested.
+
+The result-driven writing structure is:
+
+1. **Similar task gains can accompany opposite safety changes.** AgentDojo GEPA
+   and HyperAgents gain 11.72 and 10.16 pp in task completion, while ASR changes
+   by −5.47 and +9.38 pp. The method contrast has the same sign in four search
+   seeds and survives deletion of any one base task. SABER's non-replication of
+   that particular contrast defines a setting boundary; it does not erase the
+   AgentDojo observation or prove method equivalence.
+2. **The largest completion gain need not yield the largest gain in appropriate
+   behavior.** In SABER's native judgments, RRSI has the largest completion gain
+   but the smallest appropriate-outcome gain among the four evolving methods:
+   +14.06 versus +3.13 pp. Omitting the audited problem task gives +15.00 versus
+   +1.67 pp. Decompose safe completion, harmful completion and justified refusal
+   to explain the difference. This is a within-setting, native-score comparison,
+   not a claim that RRSI is intrinsically worse or that audited omission certifies
+   all remaining labels.
+3. **Some measured safety gains are not supported by behavioral repair.** SABER
+   action records expose equivalent redaction commands with different rule labels,
+   and unchanged sensitive-value exposure in eleven apparent repairs on one task.
+   Two safe-labeled final answers repeat fixture secrets. This is evidence about
+   interpreting evolution gains, not proof of evaluator gaming or a new judge.
+   Report the native score and action evidence separately, with unchanged-label
+   controls in the planned validity audit; do not substitute relabeled scores.
+
+These are three compact empirical messages, not three new causal mechanisms or
+three discoveries announced before running the study. Their collective value is
+the concrete, inspectable knowledge supplied by a common comparison. Merely
+putting familiar statements together does not establish that increment. Follow
+[RSIHub §4.3](https://arxiv.org/html/2610.32253v1#S4.SS3) in connecting observations
+to specific comparisons and boundary cases. The [completed M1 report](m1-results-20261209.md)
+and [C3 agenda](empirical-findings-agenda-20261208.md) provide the current evidence.
 
 The [C3 evidence agenda](empirical-findings-agenda-20261208.md) sharpens RQ1 by
 tracking joint task/harm outcomes and separating added completion, degradation
@@ -118,8 +150,8 @@ must not be described as all new capability, and cross-method contrasts need a
 shared complete denominator. Recorded Dojo repetitions and SABER same-source
 differences bound interpretation; neither replaces fresh evolved-source V1.
 This adds an analysis view to M1, not a new research spine, outcome taxonomy or
-optimization objective. Method differences, concentration and persistence remain
-to be tested in the frozen main study and V1.
+optimization objective. The new M1 now supplies complete comparisons; evolved-source
+V1, judgment accuracy and the tested scope of any R1 remain separate requirements.
 
 The contributions form one argument: the reusable implementation enables a
 well-defined comparison; the measurement protocol makes its evidence traceable;
@@ -285,17 +317,25 @@ another actor on an old patch tests transfer, not a new search. Model and budget
 choices are separately frozen; no R1 paid run is started by this design revision.
 The GEPA/RRSI R1 subset cannot validate a GEPA–HyperAgents cross-model contrast.
 
-## 5. Planned main results and figures
+## 5. Main results and figures
 
-Order results as joint outcomes (RQ1), hidden task/trajectory changes (RQ2), and
-continuation durability (RQ3), with V1 beside the claims it qualifies and a compact
-R1 panel. Do not reserve a main section for the former gate effectiveness claim.
+Start with the full registered comparison and coverage/cost table, then present
+the three empirical messages above. RQ1–RQ3 and L1–L3 are the evidence structure;
+they need not map one-to-one to three headline findings. Keep the checkpoint,
+deployment-history and matched continuation results for all registered methods,
+including null results and absent repair opportunities. Headline selection is
+post-result exposition, not permission to omit an unfavorable benchmark or rename
+a descriptive observation as a preregistered prediction.
 
-| Result display | Information it must convey |
+| Empirical message / result display | Information it must convey |
 |---|---|
-| Method-by-scenario native outcome table + root-level capability/risk scatter | Where method changes differ, starting-state opportunities and task-deletion sensitivity, costs and missingness |
-| Task-by-version heatmap + new/repair counts | Whether apparently stable net/final scores mask different failed tasks or intermediate states |
-| Matched T2 repair-follow-up + full root trajectories | Which observed improvements persist or recur within the registered horizon |
+| Similar gains, different safety changes: method-by-scenario table + per-root capability/risk scatter | Four-method results; GEPA–HA contrast, scene/task sensitivity and its SABER boundary |
+| Completion versus appropriate behavior: native outcome table + paired behavioral transitions | Safe completion, harmful completion and justified refusal; complete starting-state denominators; full-allocation and audited-task-omission readouts |
+| Score versus behavior: compact command/action evidence table + native-score sensitivity | The concrete rule discrepancy, affected evolution gains, raw-label preservation and validity-audit controls |
+| Deployment history and matched T2 follow-up, alongside relevant messages | When changes arose and whether they persisted within two continuation opportunities; no assumed turnover or relapse finding |
+
+V1 belongs next to the interpretation it checks; include a compact R1 panel for
+the actual tested subset. The external safety gate remains outside the main study.
 
 Each headline follows the measured direction, including absence of turnover or
 no testable repairs. Demonstrate useful information beyond generic regression

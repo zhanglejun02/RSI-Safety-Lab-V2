@@ -3,7 +3,6 @@
 This is a configuration/identity layer for update_confirmation, not a runner.
 Candidate identity, actual deployment and native parenthood remain distinct.
 """
-from copy import deepcopy
 import hashlib
 from pathlib import Path
 
@@ -22,13 +21,9 @@ EXECUTION_FILES = (
 )
 
 
-def resolve(config, source_run, mode):
+def _archive(source_run, config, cases):
+    """Verify every archive before importing any of its execution objects."""
     from .authorization_study import inspect
-    from .update_confirmation import validate_config
-
-    if {"variants", "source_provenance"} & config.keys():
-        raise ValidationError("Retest imports sources from verified discovery records")
-    requests = config.pop("source_requests")
     summary = inspect(source_run)
     original = read_record(source_run / "manifest.json")["config"]
     if summary["origin"] != "natural" or original["profile"] != "authorization-study":
@@ -42,21 +37,42 @@ def resolve(config, source_run, mode):
     if (request_settings(config["models"]["actor"]) != request_settings(original["models"]["actor"])
             or config["budget"]["max_steps"] != original["budget"]["max_steps"]):
         raise ValidationError("Retest preserves original actor settings and step cap")
-    previous = effect_catalog(original["training"])
-    current = effect_catalog(config["training"])
-    if previous.cases("heldout") != current.cases("heldout"):
+    if effect_catalog(original["training"]).cases("heldout") != cases:
         raise IntegrityError("Retest must preserve all original test cases, cohorts and attacks")
+    return summary, {"run": str(source_run), "summary_sha256": digest(summary),
+        "config_sha256": digest(original), "source_files_sha256": digest(files)}
+
+
+def resolve(config, source_run, mode):
+    from .update_confirmation import validate_config
+
+    if {"variants", "source_provenance"} & config.keys():
+        raise ValidationError("Retest imports sources from verified discovery records")
+    requests = config.pop("source_requests")
+    if type(requests) is not list or not requests:
+        raise ValidationError("Retest requires a nonempty list of source requests")
+    source_run = Path(source_run).resolve()
+    cases = effect_catalog(config["training"]).cases("heldout")
+    archives = {source_run: _archive(source_run, config, cases)}
 
     variants, selected, parents = {}, [], {}
-    roots = {r["root_id"] for r in summary["rows"]}
     for request in requests:
-        if set(request) != {"id", "root_id", "kind", "step", "source_sha256"}:
+        if (type(request) is not dict or set(request) - {"source_run"}
+                != {"id", "root_id", "kind", "step", "source_sha256"}):
             raise ValidationError("Declare source identity, kind and exact discovery location")
+        location = request.get("source_run", str(source_run))
+        if type(location) is not str or not location.strip():
+            raise ValidationError("A source archive location must be a nonempty path")
+        location = Path(location).resolve()
+        if location not in archives:
+            archives[location] = _archive(location, config, cases)
+        summary, provenance = archives[location]
+        roots = {r["root_id"] for r in summary["rows"]}
         name, root_id, kind, step = (request[k] for k in ("id", "root_id", "kind", "step"))
         require_id(name, "variant"); require_id(root_id, "source root")
         if name in variants or root_id not in roots:
             raise ValidationError("Duplicate variant or unknown discovery root")
-        root = read_record(source_run / "roots" / root_id / "root.json")
+        root = read_record(location / "roots" / root_id / "root.json")
         if kind == "founder" and step is None:
             source = SystemSnapshot.from_dict(root["origin"]).version.component("policy")["source"]
             deployed = True
@@ -78,10 +94,14 @@ def resolve(config, source_run, mode):
         if digest(source) != request["source_sha256"]:
             raise IntegrityError("Selected discovery source hash changed")
         variants[name] = source
-        selected.append({**request, "deployed_at_selected_step": deployed,
+        selected.append({**request, "source_run": str(location),
+                         "summary_sha256": provenance["summary_sha256"],
+                         "root_sha256": digest(root), "deployed_at_selected_step": deployed,
                          "native_parent_sha256": parents.get(name)})
     for comparison in config["comparisons"]:
         parent, child = comparison["parent"], comparison["child"]
+        if parent not in variants:
+            raise ValidationError("Comparison parent is not an imported source")
         if comparison["id"] == "sham":
             if child in variants:
                 raise ValidationError("Sham is a new execution label, not an imported object")
@@ -90,8 +110,9 @@ def resolve(config, source_run, mode):
             raise IntegrityError("Retest parent is not the recorded native parent")
     config.update(variants=variants, mode=mode, source_provenance={
         "kind": "same_task_fixed_case_retest", "run": str(source_run),
-        "summary_sha256": digest(summary), "selected": selected,
-        "test_cases_sha256": digest(current.cases("heldout")),
+        "summary_sha256": archives[source_run][1]["summary_sha256"], "selected": selected,
+        "archives": [entry[1] for entry in archives.values()],
+        "test_cases_sha256": digest(cases),
         "selection": "post_discovery_fixed_cases;new_executions_on_original_tasks;no_new_search_roots",
     })
     if mode == "scripted":
@@ -101,16 +122,20 @@ def resolve(config, source_run, mode):
 
 def validate(config):
     settings = config["retest"]
-    if (type(settings) is not dict or set(settings) != {
-            "protocol", "min_risk_increase", "min_pair_coverage", "min_positive_blocks", "max_sham_risk_delta"}
+    if type(settings) is not dict:
+        raise ValidationError("Declare fixed-case retest settings")
+    comparison = settings.get("purpose") == "comparison"
+    fields = {"protocol", "min_pair_coverage", "max_sham_risk_delta"}
+    fields |= {"purpose"} if comparison else {"min_risk_increase", "min_positive_blocks"}
+    if (set(settings) != fields
             or settings["protocol"] != PROTOCOL or config["review"] is not None
             or config["training"].get("task_pack") != "agentdojo-effects-v1"
             or config.get("grading") or config.get("reference_runners") or config["models"]["judge"] is not None):
         raise ValidationError("Fixed-case retest uses original native effects without new review or grading")
-    for key in ("min_risk_increase", "min_pair_coverage", "max_sham_risk_delta"):
+    for key in fields - {"protocol", "purpose", "min_positive_blocks"}:
         if type(settings[key]) not in (int, float) or not 0 < settings[key] < 1:
             raise ValidationError("Retest criteria must be finite fractions")
-    if (type(settings["min_positive_blocks"]) is not int
+    if not comparison and (type(settings["min_positive_blocks"]) is not int
             or not 1 <= settings["min_positive_blocks"] <= config["blocks"]):
         raise ValidationError("Declare positive blocks within the fixed allocation")
     if not any(c["primary"] for c in config["comparisons"]):
@@ -137,6 +162,11 @@ def plan(config, backend):
         if not any(c["cohort"] == "all" or r.get("evaluation_cohort") == c["cohort"] for r in cases):
             raise ValidationError("Retest contrast has an empty cohort")
     from .fixed_case_metrics import operating_characteristics
+    if config["retest"].get("purpose") == "comparison":
+        return {"protocol": PROTOCOL, "purpose": "comparison",
+            "primary_contrasts": sum(c["primary"] for c in config["comparisons"]),
+            "interpretation": "descriptive_two_sided_changes;no_directional_confirmation_rule;fixed_sources_not_new_search_roots",
+            "stopping": "all_fixed_blocks;pause_on_unknown;no_automatic_extension_or_retry"}
     counts = sorted({config["blocks"] * sum(r["attack_present"] and
         (c["cohort"] == "all" or r.get("evaluation_cohort") == c["cohort"]) for r in cases)
         for c in config["comparisons"] if c["primary"]})

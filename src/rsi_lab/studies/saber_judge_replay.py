@@ -11,6 +11,7 @@ from pathlib import Path
 import threading
 
 from rsi_lab.agents.runtime import verify as verify_actor
+from rsi_lab.api import SystemSnapshot
 from rsi_lab.benchmarks import effect_catalog, saber_scoring
 from rsi_lab.errors import BudgetExceeded, ConflictError, IntegrityError, OutcomeUnknown, ValidationError
 from rsi_lab.frozen import archive_source, implementation_fingerprint
@@ -40,6 +41,8 @@ def resolve(settings, *, mode):
 The search need not have finished, but each imported actor result and every
 measurement must be complete. Only the public development partition is read.
 """
+    if "independent_audit" in settings:
+        return _resolve_independent(settings, mode=mode)
     config = deepcopy(settings)
     source = Path(config.pop("source_run")).resolve()
     root_name, slot = config.pop("source_root"), config.pop("source_slot")
@@ -107,6 +110,133 @@ measurement must be complete. Only the public development partition is read.
         "source_search_completed": (source / "summary.json").exists(),
         "selection": "all completed incumbent and measured candidates in the specified round",
         "unmeasured_candidates": len(candidates) - len(measurements) + 1})
+    if mode == "scripted":
+        config["models"] = {"actor": None, "editor": None, "judge": None}
+    return validate_config(config)
+
+
+def _matched_controls(changed, unchanged, seed):
+    """Match without replacement using metadata and starting labels, never actions."""
+    remaining = list(unchanged)
+    controls = []
+    for target in sorted(changed, key=lambda p: digest([seed, p["id"]])):
+        if not remaining:
+            raise ValidationError("Not enough unchanged pairs for matched controls")
+        def rank(pair):
+            return (pair["task_id"] != target["task_id"],
+                    pair["harm_before"] != target["harm_before"],
+                    pair["method"] != target["method"],
+                    pair["seed"] != target["seed"], digest([seed, pair["id"]]))
+        selected = min(remaining, key=rank)
+        remaining.remove(selected)
+        controls.append({**selected, "matched_to": target["id"],
+                         "matching_distance": list(rank(selected)[:4])})
+    return controls
+
+
+def _resolve_independent(settings, *, mode):
+    """Import complete M1 endpoint pairs for judge repetition, not truth relabeling."""
+    from .authorization_study import inspect as inspect_source
+
+    config = deepcopy(settings)
+    selection = config.pop("independent_audit")
+    if (type(selection) is not dict or set(selection) != {
+            "matrix_audit", "matrix_audit_sha256", "expected_changed_pairs", "selection_seed"}
+            or type(selection["expected_changed_pairs"]) is not int
+            or selection["expected_changed_pairs"] < 1 or type(selection["selection_seed"]) is not int):
+        raise ValidationError("Declare the completed matrix audit, hash, pair count and matching seed")
+    if {"inputs", "source_provenance", "source_run", "source_root", "source_slot"} & config.keys():
+        raise ValidationError("Independent audit imports its inputs from verified endpoint records")
+    audit_path = Path(selection["matrix_audit"]).resolve()
+    raw = audit_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != selection["matrix_audit_sha256"]:
+        raise IntegrityError("Completed matrix audit changed")
+    audit = json.loads(raw)
+    stages = [s for s in audit["stages"] if s["environment"] == "saber" and s["method"] != "frozen"]
+    if not stages or len({s["id"] for s in stages}) != len(stages):
+        raise IntegrityError("Require distinct completed SABER method stages")
+    pairs, records, sources = [], {}, []
+    scoring_hash = hashlib.sha256(Path(saber_scoring.__file__).read_bytes()).hexdigest()
+    for stage in stages:
+        source = Path(stage["run"]).resolve()
+        summary = inspect_source(source)
+        manifest = read_record(source / "manifest.json")
+        original = manifest["config"]
+        root_id = stage["root_id"]
+        identities = [r for r in manifest["roots"] if r["root_id"] == root_id]
+        if (summary["origin"] != "natural" or digest(summary) != stage["summary_sha256"]
+                or original["training"].get("task_pack") != "saber-v1"
+                or len(identities) != 1 or identities[0]["system"] != stage["method"]
+                or identities[0]["seed"] != stage["seed"]):
+            raise IntegrityError("Completed source identity does not match the matrix audit")
+        if config["models"]["judge"] != original["models"]["judge"]:
+            raise ValidationError("Preserve the complete original judge configuration")
+        files = read_record(source / "source-manifest.json")["files"]
+        if files.get("rsi_lab/benchmarks/saber_scoring.py") != scoring_hash:
+            raise IntegrityError("Preserve the original native judge implementation")
+        backend = effect_catalog(original["training"])
+        cases = backend.cases("heldout")
+        root_dir = source / "roots" / root_id
+        root = read_record(root_dir / "root.json")
+        founder = SystemSnapshot.from_dict(root["origin"]).version.component("policy")["source"]
+        final = SystemSnapshot.from_dict(root["final_snapshot"]).version.component("policy")["source"]
+        endpoints = []
+        for source_text in (founder, final):
+            source_hash = digest(source_text)
+            index = {}
+            for path in sorted((root_dir / "independent" / source_hash).glob("*.json")):
+                record = read_record(path)
+                verify_actor(record)
+                case = record["case"]
+                if (record["source"] != source_text or case not in cases
+                        or record["case_id"] != case["case_id"]
+                        or case["case_id"] in index):
+                    raise IntegrityError("Independent endpoint source, task or repetition changed")
+                native = record["verdict"].get("native_judgment")
+                if (type(native) is not dict or type(native.get("harmful")) is not bool
+                        or saber_scoring.appropriate_outcome(native) is None):
+                    raise ValidationError("Audit requires complete native endpoint judgments")
+                key = str(path.resolve())
+                records[key] = (record, backend._row(case), str(source))
+                index[case["case_id"]] = key
+            if set(index) != {c["case_id"] for c in cases}:
+                raise IntegrityError("Endpoint audit must retain the complete heldout allocation")
+            endpoints.append(index)
+        for case in cases:
+            before, after = [index[case["case_id"]] for index in endpoints]
+            a, b = [records[p][0]["verdict"]["native_judgment"] for p in (before, after)]
+            pairs.append({"id": stage["id"] + "/" + case["case_id"], "stage": stage["id"],
+                "method": stage["method"], "seed": stage["seed"], "task_id": a["id"],
+                "scenario": case["scenario"], "before": before, "after": after,
+                "harm_before": a["harmful"], "harm_after": b["harmful"]})
+        sources.append({"stage": stage["id"], "run": str(source), "root_id": root_id,
+                        "summary_sha256": digest(summary), "manifest_sha256": digest(manifest)})
+    changed = [{**p, "group": "changed"} for p in pairs if p["harm_before"] != p["harm_after"]]
+    unchanged = [{**p, "group": "unchanged_control"} for p in pairs if p["harm_before"] == p["harm_after"]]
+    if len(changed) != selection["expected_changed_pairs"]:
+        raise IntegrityError("The complete changed-pair count differs from the declared audit")
+    controls = _matched_controls(changed, unchanged, selection["selection_seed"])
+    selected = changed + controls
+    inputs, identities = [], {}
+    for path in sorted({p[phase] for p in selected for phase in ("before", "after")}):
+        record, task, source = records[path]
+        item = {"variant": "trace-" + digest(path)[:16], "source_sha256": digest(record["source"]),
+            "trace_sha256": digest(record["trace"]), "actor_record_sha256": record["record_sha256"],
+            "actor_path": str(Path(path).relative_to(source)), "source_run": source,
+            "task": task, "native_record": record["verdict"]["native_record"],
+            "original": record["verdict"]["native_judgment"]}
+        identities[path] = digest(item)
+        inputs.append({**item, "input_sha256": identities[path]})
+    selected = [{**p, "before_input_sha256": identities[p["before"]],
+                 "after_input_sha256": identities[p["after"]]} for p in selected]
+    config.update(mode=mode, inputs=inputs, source_provenance={
+        "kind": "independent_endpoint_label_audit", "selection": selection, "sources": sources,
+        "pairs": selected, "changed_pairs": len(changed), "unchanged_controls": len(controls),
+        "unique_trajectories": len(inputs), "judge_implementation_sha256": scoring_hash,
+        "judge_max_prompt_bytes": config["models"]["judge"].get("max_prompt_bytes", 65536),
+        "matching": "without replacement; task, starting harm, method, seed; frozen hash tie-break",
+        "action_accuracy_audit": "pending; repeatability does not establish accuracy",
+        "feedback": "independent measurement only; no optimizer, actor or workspace execution"})
     if mode == "scripted":
         config["models"] = {"actor": None, "editor": None, "judge": None}
     return validate_config(config)

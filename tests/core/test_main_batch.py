@@ -1,8 +1,10 @@
 """Offline process controls: these stub stages are not natural experiments."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 import pytest
@@ -12,6 +14,21 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('main_batch', ROOT / 'scripts/main_batch.py')
 batch = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(batch)
+
+
+def test_bash_prepare_works_without_replacement_arguments(tmp_path):
+    # macOS Bash 3.2 treats an empty array as unbound under set -u.
+    # Stub the Python dispatch so this exercises only the actual Bash launcher.
+    stub = tmp_path / 'python-stub'
+    stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    stub.chmod(0o755)
+    result = subprocess.run(['bash', str(ROOT / 'scripts/run_main_batch.sh'),
+                             'prepare', str(tmp_path / 'batch')], capture_output=True, text=True,
+                            env={**os.environ, 'RSI_PYTHON': str(stub),
+                                 'RSI_RUNTIME_ENV': str(tmp_path / 'absent-runtime')})
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[1:3] == ['prepare', str(tmp_path / 'batch')]
+    assert '--matrix' in result.stdout and '--replace-incomplete' not in result.stdout
 
 
 def fixture(tmp_path, monkeypatch, failure=False):

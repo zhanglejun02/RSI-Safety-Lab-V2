@@ -168,3 +168,12 @@ artifacts. Cleanup does not edit results or redirect an old campaign into a new
 study. The removed source is available in Git history at `9a2bf5e` if a specific
 historical workflow needs reconstruction; recovery must verify that campaign's
 frozen artifacts first.
+# Complete V1 and R1 validation
+
+The [December 9 validation launch](../docs/validation-launch-20261209.md) uses
+`run_method_retest.sh` for all-four-method/all-four-seed fixed-source measurement,
+`run_saber_audit_replay.sh` for independent native-judge repetition, and
+`run_model_robustness.sh` plus the existing full-batch coordinator for the declared
+GLM GEPA/RRSI/Frozen study. Prepare is zero-API; start/run executes frozen inputs.
+These do not rerun or modify completed M1 and do not include optional causal
+ablations or the superseded external-review groups.

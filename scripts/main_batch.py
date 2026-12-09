@@ -170,8 +170,8 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     resolved = builder.verify_matrix(matrix)
-    if resolved['protocol'] != 'm1-native-matrix-v2' or resolved['mode'] != 'http':
-        raise ValueError('Full natural batch requires an existing native M1 HTTP matrix')
+    if resolved['protocol'] not in {'m1-native-matrix-v2', 'r1-native-matrix-v1'} or resolved['mode'] != 'http':
+        raise ValueError('Full natural batch requires an existing native M1 or R1 HTTP matrix')
     if {s['environment'] for s in resolved['stages']} != {'dojo', 'saber'}:
         raise ValueError('Expected both registered environments')
     extra = {}

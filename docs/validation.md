@@ -1,4 +1,25 @@
-# Study positioning and Figure 2 placeholder (2026-12-09)
+# Full validation launch checks (2026-12-09)
+
+The [authorized V1/R1 launch](validation-launch-20261209.md) is active, with frozen
+implementation `39f9248dbe75d26a129a6aac5dd9e17cd7d5e8badb14f901d69e2d79d16a3864`
+shared across all new campaigns. Real Docker image inspection passed. First
+successful provider responses were observed in both Dojo remeasurement batches,
+SABER judge repetition and both R1 environment lanes; the remaining R1 stages are
+queued. Startup evidence is saved in `output/validation-launch-20261209/startup-check.json`.
+No final validation findings are claimed yet.
+
+Zero-API checks: 29 fixed-case/transfer tests, 25 source-inventory/SABER-replay
+tests, 19 R1/matrix/batch tests, and 47 isolation/trajectory/background/lifecycle
+tests passed. The final method/batch selection passed 22 tests, including the
+macOS Bash empty-array regression discovered during preparation. These groups
+overlap and must not be summed as a unique-test count. Shell syntax and diff
+checks passed. Completed M1 artifacts and manuscript numerical results are unchanged.
+
+All new natural calls are bounded by 173,568; including 40,256 original M1 calls
+gives 213,824, below the earlier 267,632 cap. The original unknown requests remain
+reserved. SABER action-accuracy review remains separate and pending.
+
+# Study positioning and Figure 2 placeholder (2026-12-09, before launch)
 
 The current manuscript separates C1 (platform and implementation checks), C2
 (systematic comparison coverage and evidence), and C3 (three empirical insights).

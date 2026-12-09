@@ -131,7 +131,7 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
 
 
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
-    if settings.get("profile") in {"m1-staged-matrix-v1", "m1-native-matrix-v2"}:
+    if settings.get("profile") in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1"}:
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("M1 uses its explicit staged allocation")
         return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
@@ -283,7 +283,7 @@ def freeze_matrix(directory, settings, *, mode, launcher):
         "automatic_retry": False, "api_calls": 0,
         "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. " +
                        ("Native-only allocation: no external review or P reservations; preparation authorizes no API calls."
-                        if settings["profile"] == "m1-native-matrix-v2" else
+                        if settings["profile"] in {"m1-native-matrix-v2", "r1-native-matrix-v1"} else
                         "SABER phase reallocations need approval under the prior per-phase cap instruction."),
         "files": {name: sha(directory / name) for name in ("settings.json", "launch.sh")}}
     save_record(directory / "matrix.json", matrix)
@@ -295,7 +295,7 @@ def verify_matrix(directory):
     from rsi_lab.infra.records import read_record
     directory = Path(directory).resolve()
     matrix = read_record(directory / "matrix.json")
-    if matrix.get("protocol") not in {"m1-staged-matrix-v1", "m1-native-matrix-v2"}:
+    if matrix.get("protocol") not in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1"}:
         raise ValueError("Unknown matrix protocol")
     for name, expected in matrix["files"].items():
         if name not in ("settings.json", "launch.sh") or sha(directory / name) != expected:

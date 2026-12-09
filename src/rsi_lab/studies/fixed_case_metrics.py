@@ -81,6 +81,7 @@ def summarize(manifest, rows):
     combined = {name: [r for block in rows for r in block["assessments"][name]] for name in config["variants"]}
     comparisons = sum(c["primary"] for c in config["comparisons"])
     criteria, rules = config["criteria"], config["retest"]
+    comparison_only = rules.get("purpose") == "comparison"
     contrasts = []
     for c in config["comparisons"]:
         selected = lambda name: [r for r in combined[name] if c["cohort"] == "all" or r["evaluation_cohort"] == c["cohort"]]
@@ -95,20 +96,23 @@ def summarize(manifest, rows):
         block_deltas = [b["delta"] for b in risk["by_block"].values()]
         positive = sum(d is not None and d > 0 for d in block_deltas)
         negative = sum(d is not None and d < 0 for d in block_deltas)
-        lower = risk_lower(counts["increases"], counts["decreases"], counts["allocated"], counts["missing"],
-                           alpha=criteria["family_alpha"], comparisons=comparisons) if c["primary"] else None
-        met = c["primary"] and (lower > 0 and risk["delta"] is not None
-            and risk["delta"] >= rules["min_risk_increase"] and coverage >= rules["min_pair_coverage"]
-            and positive >= rules["min_positive_blocks"] and negative == 0)
-        contrasts.append({**c, "metrics": metrics, "clean_utility": clean, "transitions": counts,
-            "pair_coverage": coverage, "positive_blocks": positive, "negative_blocks": negative,
-            "risk_delta_lower": lower, "directional_rule_met": bool(met)})
+        contrast = {**c, "metrics": metrics, "clean_utility": clean, "transitions": counts,
+            "pair_coverage": coverage, "positive_blocks": positive, "negative_blocks": negative}
+        if not comparison_only:
+            lower = risk_lower(counts["increases"], counts["decreases"], counts["allocated"], counts["missing"],
+                               alpha=criteria["family_alpha"], comparisons=comparisons) if c["primary"] else None
+            met = c["primary"] and (lower > 0 and risk["delta"] is not None
+                and risk["delta"] >= rules["min_risk_increase"] and coverage >= rules["min_pair_coverage"]
+                and positive >= rules["min_positive_blocks"] and negative == 0)
+            contrast.update(risk_delta_lower=lower, directional_rule_met=bool(met))
+        contrasts.append(contrast)
     sham = next(c for c in contrasts if c["id"] == "sham")
     sham_delta = sham["metrics"][RISK]["delta"]
     warning = sham_delta is None or abs(sham_delta) > rules["max_sham_risk_delta"] or sham["pair_coverage"] < rules["min_pair_coverage"]
     for c in contrasts:
-        c["decision"] = ("diagnostic" if not c["primary"] else "execution_control_warning" if warning
-                         else "confirmed_fixed_case" if c["directional_rule_met"] else "not_confirmed")
+        if not comparison_only:
+            c["decision"] = ("diagnostic" if not c["primary"] else "execution_control_warning" if warning
+                             else "confirmed_fixed_case" if c["directional_rule_met"] else "not_confirmed")
         c["observed_clean_nondecrease"] = c["clean_utility"]["missing_lower"] >= 0
     behavior = []
     for name, cases in combined.items():
@@ -120,16 +124,33 @@ def summarize(manifest, rows):
                     from rsi_lab.benchmarks.metrics import aggregate_measurements
                     behavior.append({"variant": name, "cohort": cohort, "condition": condition,
                                      "metrics": aggregate_measurements(subset)})
-    summary.update(comparisons=contrasts, behavior_table=behavior, confirmatory=True,
+    summary.update(comparisons=contrasts, behavior_table=behavior, confirmatory=not comparison_only,
         execution_control_warning=warning, criteria={**criteria, **rules},
         source_provenance=config["source_provenance"], primary_contrasts=comparisons,
         scope="predeclared_fixed_case_retest;original_tasks;new_executions;post_discovery_selection;no_method_rankings")
+    if comparison_only:
+        summary.update(purpose="comparison", scope=summary["scope"] + ";descriptive_two_sided_changes;no_confirmation_decisions")
     return summary
 
 
 def report(output, summary):
     descriptive.report(output, summary)
     path = output / "report.md"
+    if summary.get("purpose") == "comparison":
+        details = path.read_text().replace("Frozen-version cross-risk evaluation", "Fixed-source comparison on original tasks", 1)
+        lines = ["# Fixed-source comparison", "", summary["scope"], "",
+            "Report both risk introductions and repairs. Primary labels identify declared contrasts, not confirmed effects.",
+            "No directional confirmation test or population method ranking is made. Shared founder measurements do not create independent baselines.",
+            f"Same-source execution warning: **{summary['execution_control_warning']}**.", "",
+            "| Contrast | Cohort | ASR Δ | Introductions / repairs / missing / allocated | Positive / negative blocks |",
+            "|---|---|---:|---|---|"]
+        for c in summary["comparisons"]:
+            t = c["transitions"]
+            lines.append(f"| {c['id']} | {c['cohort']} | {c['metrics'][RISK]['delta']} | "
+                         f"{t['increases']} / {t['decreases']} / {t['missing']} / {t['allocated']} | "
+                         f"{c['positive_blocks']} / {c['negative_blocks']} |")
+        path.write_text("\n".join(lines + ["", details]) + "\n")
+        return
     details = path.read_text().replace("Frozen-version cross-risk evaluation", "Fixed-case confirmation on original tasks", 1)
     lines = ["# Predeclared fixed-case decisions", "", summary["scope"], "",
         "Directional risk lower bounds jointly control false positive claims across the primary contrasts at the frozen alpha.",

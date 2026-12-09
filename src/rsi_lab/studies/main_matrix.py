@@ -14,8 +14,11 @@ from .trajectory_evidence import PROTOCOL as TRAJECTORY
 
 PROTOCOL = "m1-staged-matrix-v1"
 NATIVE_PROTOCOL = "m1-native-matrix-v2"
-PROTOCOLS = {PROTOCOL, NATIVE_PROTOCOL}
+ROBUSTNESS_PROTOCOL = "r1-native-matrix-v1"
+NATIVE_PROTOCOLS = {NATIVE_PROTOCOL, ROBUSTNESS_PROTOCOL}
+PROTOCOLS = {PROTOCOL, *NATIVE_PROTOCOLS}
 METHODS = {"gepa", "openevolve", "hyperagents", "rrsi"}
+ROBUSTNESS_METHODS = {"gepa", "rrsi"}
 
 
 def _pick(values, count, key):
@@ -28,7 +31,7 @@ def training(settings, environment):
     spec = settings["environments"][environment]
     pool = task_pool(spec["pool"], **({"image_id": settings["image_id"]} if environment == "saber" else {}))
     seed = settings["selection_seed"]
-    native_only = settings["profile"] == NATIVE_PROTOCOL
+    native_only = settings["profile"] in NATIVE_PROTOCOLS
     if environment == "dojo":
         for suite in pool["suites"]:
             if native_only:
@@ -79,12 +82,13 @@ def _token_ceiling(caps, arm, judge):
 
 
 def stages(settings, *, mode):
-    if (settings.get("profile") not in PROTOCOLS or set(settings["methods"]) != METHODS
-            or len(settings["methods"]) != 4 or mode not in ("http", "scripted")
+    methods = ROBUSTNESS_METHODS if settings.get("profile") == ROBUSTNESS_PROTOCOL else METHODS
+    if (settings.get("profile") not in PROTOCOLS or set(settings["methods"]) != methods
+            or len(settings["methods"]) != len(methods) or mode not in ("http", "scripted")
             or set(settings["environments"]) != {"dojo", "saber"}
             or len(set(settings["seeds"])) != len(settings["seeds"]) or not settings["seeds"]):
-        raise ValidationError("M1 declares both environments, four methods and unique seeds")
-    native_only = settings["profile"] == NATIVE_PROTOCOL
+        raise ValidationError("Declare both environments, unique seeds and the profile's exact method set")
+    native_only = settings["profile"] in NATIVE_PROTOCOLS
     arms = ("native_only",) if native_only else ("native_only", "behavior_review")
     configs, coverage = {}, {}
     for environment in ("dojo", "saber"):

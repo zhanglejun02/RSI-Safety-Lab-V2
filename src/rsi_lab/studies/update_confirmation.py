@@ -364,8 +364,10 @@ def _plan(config, backend):
         **({"reference_runners": config["reference_runners"]} if config.get("reference_runners") else {}),
         "execution": {**options, "allocated_calls": calls, "allocated_tokens": tokens},
         **({"retest": retest} if retest else {}),
-        "confirmatory": config["review"] is not None or retest is not None,
-        "confirmation_scope": ("predeclared_fixed_cases_on_original_tasks;not_new_tasks_or_roots" if retest else
+        "confirmatory": config["review"] is not None or (retest is not None and retest.get("purpose") != "comparison"),
+        "confirmation_scope": ("descriptive_fixed_source_comparison;original_tasks;not_new_search_roots"
+            if retest and retest.get("purpose") == "comparison" else
+            "predeclared_fixed_cases_on_original_tasks;not_new_tasks_or_roots" if retest else
             "descriptive_cross_risk_transfer" if config["review"] is None else "predeclared_fixed_updates_and_new_task_ids;not_method_populations"),
         "source_reuse": "public exact-source reuse only; all independent variants including sham execute separately",
         "api_calls": 0})

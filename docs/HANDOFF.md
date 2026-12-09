@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-09 full validation launched:** after the writing revision, the user
+authorized all remaining experiments and selected GLM-5.3-Flash for R1. Both
+AgentDojo fixed-source batches are running under `runs/current/v1-method-retest-20261209`
+(all four methods/four original seeds, 1,632 episodes, 35,904 actor cap).
+`runs/current/v1-saber-audit-replay-20261209` runs 216 rejudgments of 108 saved
+trajectories (29 changed pairs + 29 controls; 464 judge cap).
+`runs/current/r1-glm-batch-20261209` dispatches all 24 GEPA/RRSI/Frozen roots from
+`runs/current/r1-glm-native-20261209` (137,200 cap). Both R1 environment lanes
+and all three V1 jobs have initial successful API responses. Startup is verified,
+not experiment completion. No continuous monitor was requested. The independent
+action-accuracy audit remains pending; rejudging is not an accuracy substitute.
+See [scope, budgets and commands](validation-launch-20261209.md). This latest
+authorization supersedes the earlier prepare-only/conditional-run statements;
+optional causal ablations and obsolete review studies were not added.
+
 **PDF retention preference (2026-12-09):** keep only the latest complete-paper PDF,
 `output/pdf/rsi-safety-lab-native-m1-first-draft-20261209.pdf`. Superseded exports,
 the old standalone table preview, and duplicate build PDFs have been deleted at

@@ -20,12 +20,12 @@ cd "$REPO"
 case "$ACTION" in
   prepare|prepare-replacements)
     if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi
-    EXTRA=()
+    EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON"
+      --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE")
     if [[ "$ACTION" == prepare-replacements ]]; then
-      EXTRA=(--replace-incomplete "$REPLACEMENT_ENVIRONMENT" --stage-workers "$REPLACEMENT_WORKERS")
+      EXTRA+=(--replace-incomplete "$REPLACEMENT_ENVIRONMENT" --stage-workers "$REPLACEMENT_WORKERS")
     fi
-    "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" --matrix "$MATRIX" \
-      --repo "$REPO" --python "$PYTHON" --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE" "${EXTRA[@]}"
+    "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" "${EXTRA[@]}"
     ;;
   start|status)
     # Verify the frozen helper before loading it. Start never reads new settings.

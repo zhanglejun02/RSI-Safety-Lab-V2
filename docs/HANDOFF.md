@@ -4,8 +4,13 @@
 `output/overleaf-paper/main.tex` has been rewritten around the new 40-root M1,
 three frozen findings and operational fairness in safety comparison. Results,
 platform/protocol, introduction/related work, abstract and appendices are complete.
-The current figures are `m1-platform`, `m1-joint`, `m1-trajectory`; old gate-study
-assets remain historical and are not included. The nested manuscript repository
+The supplied teaser and single-column protocol pyramid/hedgehog are restored.
+The result plots `m1-joint` and `m1-trajectory` now share the original violet/pink
+palette and consistent method markers; trajectories also use distinct line styles.
+The generic `m1-platform` replacement and prose-heavy fairness table are removed.
+Preserve the user's visual style; refinements may fit the new paper but must retain
+its colors and mascot. Keep explanations in concise prose, not text-heavy tables.
+Old gate-study charts remain historical and are not included. The nested manuscript repository
 has its own Overleaf remote; the project repository tracks the design/report docs.
 
 L2/L3 are now quantified from 32 verified full-state checkpoints and 2,112 raw

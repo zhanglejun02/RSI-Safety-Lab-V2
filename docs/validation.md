@@ -1,3 +1,18 @@
+# Manuscript visual restoration and palette consistency (2026-12-09)
+
+Restored the original supplied teaser and single-column protocol pyramid/hedgehog
+in the active manuscript and removed the prose-heavy fairness table. Result plots
+now use the same violet/pink palette with consistent markers and distinct trajectory
+line styles. Original artwork files are byte-identical to manuscript `ce2e43d`;
+data exports, numerical tables and experimental records are unchanged.
+
+The rebuilt PDF retains 12 pages with main text ending on page 8. All pages were
+rendered and visually checked; citation/reference resolution and overflow checks
+pass. The current receipt is
+`output/overleaf-paper/build/visual-restoration-20261209/validation.json`.
+The deliverable remains `output/pdf/rsi-safety-lab-native-m1-first-draft-20261209.pdf`.
+This correction uses zero experimental API calls.
+
 # Complete native-M1 manuscript draft (2026-12-09)
 
 The existing Overleaf manuscript was revised in place to the frozen three findings,

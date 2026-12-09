@@ -27,6 +27,12 @@ are not presented as successful validations. Historical gate experiments are not
 part of this draft's main evidence. The scope and contribution structure are frozen;
 claim strength can change after validation.
 
+**Visual constraints:** retain the supplied teaser and the violet/pink pyramid
+with the original hedgehog. The pyramid belongs beside the three-level protocol;
+layout refinements should preserve this style. All current result plots use the
+same violet/pink family with consistent method markers and line styles. Do not
+replace the supplied artwork with generic boxes or add prose-heavy tables.
+
 ## 1. Motivation and the research gap
 
 The main question is **how agent safety changes during continued native

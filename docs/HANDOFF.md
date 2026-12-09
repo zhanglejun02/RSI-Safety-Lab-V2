@@ -1,5 +1,12 @@
 # Current work
 
+**PDF retention preference (2026-12-09):** keep only the latest complete-paper PDF,
+`output/pdf/rsi-safety-lab-native-m1-first-draft-20261209.pdf`. Superseded exports,
+the old standalone table preview, and duplicate build PDFs have been deleted at
+the user's request. Historical PDF paths below are provenance, not live downloads.
+After future builds, replace the current deliverable and remove temporary full-paper
+PDF copies. Preserve source files, figure PDF assets, data, and validation receipts.
+
 **2026-12-09 complete English first draft:** the actual manuscript at
 `output/overleaf-paper/main.tex` has been rewritten around the new 40-root M1,
 three frozen findings and operational fairness in safety comparison. Results,

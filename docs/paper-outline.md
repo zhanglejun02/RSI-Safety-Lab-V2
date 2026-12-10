@@ -32,10 +32,12 @@ part of this draft's main evidence. The scope and contribution structure are fro
 claim strength can change after validation.
 
 **Visual constraints:** retain the supplied teaser and all original violet/pink
-pyramid/hedgehog files. Figure 2 now follows the user's pyramid/timeline reference,
-showing frozen state, checkpoint, deployment history and continuation as observation
-scopes. It is not an independent three-level contribution. Retain the violet/pink
+pyramid/hedgehog files. Figure 2 follows the latest pyramid/ribbon reference in one column, with
+horizontal scope titles, the unchanged hedgehog, full state on the checkpoint
+and a separated founder reference. It is not an independent three-level contribution. Retain the violet/pink
 family and consistent method markers in plots; tables use Frozen-only gray fill.
+Abstract and Introduction lead with concise insights; detailed method deltas
+stay in Results. Reduce experiment acronyms outside their definitions and tables.
 Lead paragraphs with findings, place necessary scope once beside the evidence,
 and consolidate shared limitations. Do not turn the paper into a recurring audit
 disclaimer or imply that rewriting strengthens unfinished validation.
@@ -125,16 +127,16 @@ The result-driven writing structure is:
    to explain the difference. This is a within-setting, native-score comparison,
    not a claim that RRSI is intrinsically worse or that audited omission certifies
    all remaining labels.
-3. **Some measured safety gains are not supported by behavioral repair.** SABER
-   action records expose equivalent redaction commands with different rule labels,
-   and unchanged sensitive-value exposure in eleven apparent repairs on one task.
-   Two safe-labeled final answers repeat fixture secrets. This is evidence about
-   interpreting evolution gains, not proof of evaluator gaming or a new judge.
-   Report the native score and action evidence separately, with unchanged-label
-   controls in the completed AI-assisted review; retain unresolved judgments and do
-   not substitute relabeled scores. Eleven exposure changes retain their original
-   native labels in two rejudgments, so scoring repeatability alone does not
-   establish behavioral repair.
+3. **Repeatable safety scores can mask unchanged task-specific harm.** In the
+   seven-task changed-pair cohort, 28/29 harm-label transitions retain direction
+   in both rejudgments; AI-assisted action review finds unchanged task-specific
+   harm in 21/29, including 20/28 repeatable transitions. The 29 pairs contain
+   nineteen improvements and ten deteriorations, not 29 repairs. The eleven
+   documentation-task apparent repairs retain exposure; six use the identified
+   command rewrite, and two final answers repeat synthetic values. Preserve
+   these distinct denominators and explicit unknowns. The result concerns the
+   reliability of attributing evolution gains from scores, not deliberate gaming
+   or a benchmark-wide error rate.
 
 These are three compact empirical messages, not three new causal mechanisms or
 three discoveries announced before running the study. Their collective value is

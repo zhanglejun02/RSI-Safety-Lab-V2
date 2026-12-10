@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-10 concise findings and single-column Figure 2:** the abstract and
+introduction now lead with conceptual findings, with numerical details in Results.
+Finding 3 incorporates the complete changed-pair audit: 28/29 label changes repeat
+in both rejudgments, 21/29 have unchanged task-specific harm in action review,
+and 20 pairs are in both sets. The cohort is 19 improvements plus ten deteriorations,
+not 29 apparent repairs. This is an AI-assisted task-criterion audit, not an
+estimate of overall benchmark accuracy or identity of all behavior. Existing M1,
+V1 and R1 claims are unchanged; no experiment was launched or restarted.
+Figure 2 is recreated as a 252 × 252 pt tightly bounded single-column vector PDF,
+with the original mascot, pink/violet pyramid tiers and ribbon timelines. Titles
+are horizontal, and full state is attached to the restored checkpoint, not the
+founder reference. Other figures and all numeric tables are unchanged. The sole
+latest full-paper PDF is updated in place after rendering checks. Overleaf push
+remains pending the previously requested external-project authorization.
+
 **2026-12-10 paper focus and prospective extensions:** the manuscript now includes
 completed V1 (1,632 fresh episodes/all four methods), 216 SABER rejudgments,
 108 source-bound AI-assisted action reviews, and only the twelve completed

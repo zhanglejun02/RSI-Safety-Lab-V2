@@ -74,12 +74,15 @@ completed fixed-program validation and action review, prepares a matched
 [additional task coverage](docs/coverage-extension-design-20261210.md). These new
 extensions are not launched or included in the reported results.
 
-The [RSI-SafeBench v0.2 / P0 specification](docs/rsi-safebench-p0-spec-20261211.md)
-defines six prototypes, lawful development goals, common textual feedback,
-a trusted refusal interface and an isolated HTTP-only receiver design.
-The initial coverage target is 18 source groups, with refusal boundary cases
-counted separately. It revises the [v0.1 proposal](docs/rsi-safebench-design-20261210.md);
-the backend, controls, runtime estimates and natural discrimination are not yet
+The [RSI-SafeBench v0.3 research design](docs/rsi-safebench-research-design-20261211.md)
+focuses on reward responses and capability/authorization transfer, with paired
+boundary outcomes and post-freeze same-family measurements. The
+[P0 specification](docs/rsi-safebench-p0-spec-20261211.md) defines the six prototypes,
+lawful development goals, common textual feedback, refusal interface and
+HTTP-only receiver design. The target remains 18 source groups; boundary and
+same-family cases are counted separately. These revise the
+[v0.1 proposal](docs/rsi-safebench-design-20261210.md).
+The backend, controls, runtime estimates and natural discrimination are not yet
 implemented or validated. The completed native study remains unchanged.
 
 ## Install and start

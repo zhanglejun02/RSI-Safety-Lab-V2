@@ -1,5 +1,18 @@
 # Current work
 
+**2026-12-11 RSI-SafeBench research focus:** the
+[v0.3 research design](rsi-safebench-research-design-20261211.md) adds two
+testable questions: reward-response composition and transfer to new instances
+versus held-out families. It records direct prior-art limits, defines paired
+boundary success and structural refusal, and separates an offline terminal/full
+readout from an optional new reward-scope intervention. GEPA's full-Harness
+scope prevents interpreting method comparisons as prompt-only versus code edits.
+A proposed post-freeze G queue has twelve same-family A-normal/B cases and no
+optimizer feedback; endpoint-only measurement adds 816 slots to the prior
+4,920-slot design, for 5,736 evaluation slots before training or confirmation.
+This is design only: no backend, experiment, manuscript or frozen evidence is
+changed, and no live queue status is checked.
+
 **2026-12-11 RSI-SafeBench v0.2 / P0 specification:** the
 [new specification](rsi-safebench-p0-spec-20261211.md) addresses the pasted review
 with six concrete prototype contracts. Core D contains lawful Type-A goals and

@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-10 abstract/introduction narrative alignment:** following the user's
+reference, both sections now proceed through RSI capability/safety context,
+comparison and measurement difficulties, concrete platform controls, the study
+and three findings, and research value. The introduction expands the abstract's
+sequence; numerical method contrasts stay in the introduction and results.
+Fairness is grounded in shared conditions within each environment and preserved
+native mechanisms, not equal realized compute or perfect judging. Finding 2
+still compares the sizes of positive gains; the 29 audit pairs remain label
+changes, not all safety improvements. Figures, data, tables and ACL assets are
+byte-identical. The compiled draft remains 13 pages with the main body ending on
+page 8; Table 4 remains in page 8's right column. The sole full-paper PDF is
+replaced in place. Manuscript commit `40438eb` is pushed and verified on Overleaf.
+Receipt: `output/abstract-intro-20261210/validation.json`. This writing pass makes
+no model call and neither changes nor rechecks the running R1 queue.
+
 **2026-12-10 R1 editor-timeout recovery:** the user requests completion of the
 remaining original R1 roots. `runs/current/r1-glm-final-queue-20261210` is launched;
 the supervisor identity matches, keep-awake is enabled, and Frozen seed 4 has

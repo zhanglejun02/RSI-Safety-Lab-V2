@@ -50,7 +50,7 @@ original call allocation. Unresolved action outcomes remain explicit.
 After a later training-network interruption, the
 [remaining-queue update](docs/r1-remaining-queue-20261210.md) documents preserved
 failure evidence and a separate continuation for the four unstarted roots.
-The [latest read-only check](docs/r1-latest-check-20261210.md) finds that queue
+The [earlier read-only check](docs/r1-latest-check-20261210.md) finds that queue
 stopped on a new editor timeout: R1 has eighteen evidence-complete roots, three
 incomplete roots and three unstarted roots. The paper retains partial SABER
 readouts separately; a launch receipt is not evidence of current execution.
@@ -58,6 +58,12 @@ The [editor-timeout recovery](docs/r1-final-queue-20261210.md) subsequently laun
 the three remaining seed-4 roots, with verified initial provider responses. Its
 coordinator retains exactly bound terminal editor failures as well as training
 failures, while preserving incomplete evidence and original budgets.
+The [latest inventory and final-root recovery](docs/r1-last-root-20261210.md)
+records a subsequent stop at 21:39:56: eighteen roots have complete evidence,
+five retain censoring or unknown calls, and only RRSI seed 4 remains to dispatch.
+The coordinator now binds GEPA's hashed training operations through their saved
+public requests. The isolated final-root continuation preserves the frozen
+experiment and all earlier failures; its startup receipt determines launch status.
 
 The [paper-strengthening update](docs/paper-strengthening-20261210.md) incorporates
 completed fixed-program validation and action review, prepares a matched

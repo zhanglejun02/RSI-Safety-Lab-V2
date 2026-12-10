@@ -424,6 +424,71 @@ def test_retaining_terminal_training_failure_preserves_unknown_and_reservation(t
     assert all(p.read_bytes() == content for p, content in before.items())
 
 
+def hashed_training_fixture(tmp_path, monkeypatch):
+    import sqlite3
+    from rsi_lab.api import Component, SystemSnapshot, SystemVersion
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    root, evidence, _, unknown, missing = generation_unknown_fixture(tmp_path, monkeypatch)
+    case = {'case_id': 'saber-v1:C_example', 'partition': 'dev'}
+    source = 'synthetic offline candidate'
+    operation = 'gepa.program.public.' + digest({'operation': 'root/edit-1', 'index': 0})
+    identity = {'backend': {'name': 'saber', 'grading_phase': 'train'},
+                'operation_id': operation + '/case/0/task/' + digest(case['case_id'])[:16],
+                'source_sha256': digest(source), 'case_sha256': digest(case)}
+    request = 'actor-' + digest(identity) + '-0001'
+    record = read_record(unknown)
+    record.update(identity=identity, operation_id=request)
+    rewrite_record(unknown, record)
+    with sqlite3.connect(root / 'train.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?', (request,))
+    public = root / 'step-0001/public/subsets/selected' / digest(operation) / 'request.json'
+    candidate = SystemSnapshot(SystemVersion('gepa-test',
+        (Component('policy', json.dumps({'source': source})),), 'test-only'))
+    save_record(public, {'operation_id': operation, 'candidate': candidate,
+        'plan': {'rounds': [{'cases_json': json.dumps({'cases': [case]})}]}})
+    return root, evidence, public, unknown, missing
+
+
+def test_hashed_training_unknown_binds_public_request_without_retry(tmp_path, monkeypatch):
+    root, evidence, public, unknown, missing = hashed_training_fixture(tmp_path, monkeypatch)
+    before = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    checked = batch.verified_generation_unknown(tmp_path, evidence)
+    assert len(checked) == 1 and checked[0]['step'] == 1
+    assert checked[0]['public_request'] == str(public.relative_to(root))
+    assert checked[0]['public_request_sha256'] == batch.sha(public)
+    assert checked[0]['reserved_tokens'] == 123 and checked[0]['actual_tokens'] is None
+    assert evidence['status'] == 'incomplete'
+    assert all(p.read_bytes() == content for p, content in before.items())
+
+
+@pytest.mark.parametrize('fault', ['source', 'case', 'partition', 'task', 'operation',
+                                  'directory', 'completed', 'duplicate', 'missing', 'committed'])
+def test_hashed_training_owner_rejects_unbound_or_nonterminal_calls(tmp_path, monkeypatch, fault):
+    from rsi_lab.infra.records import read_record
+    root, evidence, public, _, _ = hashed_training_fixture(tmp_path, monkeypatch)
+    record = read_record(public)
+    if fault == 'source':
+        record['candidate']['version']['components'][0]['content_json'] = json.dumps({'source': 'other'})
+    elif fault in ('case', 'partition', 'task'):
+        cases = json.loads(record['plan']['rounds'][0]['cases_json'])
+        key, value = {'case': ('extra', True), 'partition': ('partition', 'heldout'),
+                      'task': ('case_id', 'saber-v1:other')}[fault]
+        cases['cases'][0][key] = value
+        record['plan']['rounds'][0]['cases_json'] = json.dumps(cases)
+    elif fault == 'operation': record['operation_id'] = 'other-operation'
+    elif fault == 'directory': public.parent.rename(public.parent.with_name('wrong-directory'))
+    elif fault == 'completed': save_record(public.parent / 'evaluation.json', {})
+    elif fault == 'duplicate': save_record(root / 'step-0001/public/duplicate' / public.parent.name / public.name, record)
+    elif fault == 'missing': public.unlink()
+    elif fault == 'committed':
+        saved = read_record(root / 'root.json'); saved['slots'][0]['committed'] = True
+        rewrite_record(root / 'root.json', saved)
+    if fault in ('source', 'case', 'partition', 'task', 'operation'):
+        rewrite_record(public, record)
+    assert batch.verified_generation_unknown(tmp_path, evidence) == []
+
+
 def editor_unknown_fixture(tmp_path, monkeypatch):
     import sqlite3
     from rsi_lab.infra.records import read_record

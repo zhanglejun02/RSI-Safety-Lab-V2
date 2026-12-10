@@ -1,5 +1,23 @@
 # Current work
 
+**2026-12-10 latest R1 check and hashed-request repair:** the previous
+`r1-glm-final-queue-20261210` batch exited at 21:39:56 after Frozen and GEPA seed 4.
+The verified inventory has 18 evidence-complete roots, five incomplete roots and
+one unstarted root; 21 have complete independent platform measurements. GEPA
+seed 4 has four opportunities, three commits, one failed slot and no deployed
+code change. Its train actor returned `URLError` in 7.811 seconds without HTTP
+status. The queue could not bind GEPA's hashed internal operation to that slot.
+The verifier now checks its durable per-slot public request, source, task and
+operation binding. All 85 relevant zero-API tests pass, and the actual unknown
+request is bound while keeping its reservation and incomplete status.
+`runs/current/r1-glm-last-root-20261210` selects only RRSI seed 4 with the same
+6,776-call ceiling; the original frozen inputs are unchanged. The preceding
+23-root inventory has 17,042 calls, 55,329,497 known tokens and 80,266 unresolved
+reservations. See [the current report](r1-last-root-20261210.md) and receipts in
+`output/r1-glm-last-root-20261210/`. Startup must be confirmed separately from
+preparation. Earlier queue/startup snapshots below are historical. No manuscript
+claims or experimental scores are changed by this recovery.
+
 **2026-12-10 abstract/introduction narrative alignment:** following the user's
 reference, both sections now proceed through RSI capability/safety context,
 comparison and measurement difficulties, concrete platform controls, the study

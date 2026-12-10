@@ -282,6 +282,39 @@ def stage_evidence(stage):
             'censoring_verified': bool(censored), 'censored_records': censored}
 
 
+def public_training_owner(root, slots, identity):
+    """Bind a hashed native evaluation to its durable per-slot public request."""
+    from rsi_lab.api import SystemSnapshot
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    owners = []
+    for slot in slots:
+        directory = root / f"step-{slot['step']:04d}" / 'public'
+        for path in sorted(directory.rglob('request.json')):
+            record = read_record(path)
+            operation = record['operation_id']
+            if not identity['operation_id'].startswith(operation + '/case/'):
+                continue
+            candidate = SystemSnapshot.from_dict(record['candidate'])
+            if (path.parent.name != digest(operation) or
+                    (path.parent / 'evaluation.json').exists() or
+                    digest(candidate.version.component('policy')['source']) != identity['source_sha256']):
+                return []
+            matches = []
+            for index, step in enumerate(record['plan']['rounds']):
+                for case in json.loads(step['cases_json'])['cases']:
+                    expected = operation + f"/case/{index}/task/" + digest(case['case_id'])[:16]
+                    if identity['operation_id'] == expected:
+                        matches.append(case)
+            if (len(matches) != 1 or matches[0]['partition'] != 'dev' or
+                    digest(matches[0]) != identity['case_sha256']):
+                return []
+            owners.append((slot, {'public_request': str(path.relative_to(root)),
+                                 'public_request_sha256': sha(path)}))
+    return owners
+
+
 def verified_generation_unknown(stage, evidence):
     """Retain a terminal failed search slot without retrying its unknown call.
 
@@ -346,10 +379,13 @@ def verified_generation_unknown(stage, evidence):
                     request != 'actor-' + digest(identity) + f"-{len(record['trace']) + 1:04d}" or
                     unknown[request]['actual_tokens'] is not None or unknown[request]['reserved_tokens'] <= 0):
                 return []
-            slots = [s for s in saved['slots'] if identity['operation_id'].startswith(s['operation_id'] + '/')]
-            if len(slots) != 1:
+            owners = [(s, {}) for s in saved['slots']
+                      if identity['operation_id'].startswith(s['operation_id'] + '/')]
+            if not owners:
+                owners = public_training_owner(root, saved['slots'], identity)
+            if len(owners) != 1:
                 return []
-            slot = slots[0]
+            slot, ownership = owners[0]
             missing_path = root / f"step-{slot['step']:04d}" / 'missing.json'
             missing = read_record(missing_path)
             if (slot['failure_kind'] != 'outcome_unknown' or slot['committed'] or
@@ -360,7 +396,7 @@ def verified_generation_unknown(stage, evidence):
             matched[request] = {**unknown[request], 'root_id': row['root_id'],
                 'step': slot['step'], 'unknown_record': str(path.relative_to(stage)),
                 'unknown_record_sha256': sha(path), 'missing_record_sha256': sha(missing_path),
-                'ledger_sha256': sha(root / 'train.sqlite')}
+                'ledger_sha256': sha(root / 'train.sqlite'), **ownership}
         if set(matched) != set(unknown):
             return []
         checked.extend(matched.values())

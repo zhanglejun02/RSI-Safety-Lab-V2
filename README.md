@@ -51,6 +51,12 @@ After a later training-network interruption, the
 [remaining-queue update](docs/r1-remaining-queue-20261210.md) documents preserved
 failure evidence and a separate continuation for the four unstarted roots.
 
+The [paper-strengthening update](docs/paper-strengthening-20261210.md) incorporates
+completed fixed-program validation and action review, prepares a matched
+[HyperAgents R1 extension](docs/r1-hyperagents-extension-20261210.md), and specifies
+[additional task coverage](docs/coverage-extension-design-20261210.md). These new
+extensions are not launched or included in the reported results.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

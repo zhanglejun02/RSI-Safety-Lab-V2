@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-10 paper focus and prospective extensions:** the manuscript now includes
+completed V1 (1,632 fresh episodes/all four methods), 216 SABER rejudgments,
+108 source-bound AI-assisted action reviews, and only the twelve completed
+AgentDojo R1 roots. Section 5.5 has no result-pending boxes. C1/C2/C3 and all M1
+numbers/figures remain; the new appendix table gives four-method V1. Interpretation
+of RRSI refusal transitions is tightened to native outcome composition. The
+additional HyperAgents R1 allocation is prepared, not started; task coverage is
+metadata-selected and still needs predicate/group validation and a checked source
+import profile. No new paid calls or changes to the running original R1 queue.
+See [paper and experiment focus](paper-strengthening-20261210.md),
+[HA extension](r1-hyperagents-extension-20261210.md), and
+[coverage extension](coverage-extension-design-20261210.md).
+The status entries below are timestamped historical snapshots, not statements
+that current manuscript validation slots or action reviews remain pending.
+
 **2026-12-10 second R1 continuation:** the first continuation stopped at 14:28
 after RRSI seed 3 completed all 32 independent measurements but retained a first-slot
 training actor `URLError` with unknown outcome. That root has four opportunities,

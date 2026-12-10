@@ -23,9 +23,11 @@ around the December 9 native M1 results, the frozen three findings and operation
 fairness in safety comparison. It retains checkpoint, deployment-history and
 full-state continuation measurements as experimental design, and
 SABER score-validity limitations in the main text. The abstract describes observed
-results; verified V1, expanded action-audit and R1 readouts have explicit result
-slots and are not presented as successful validations. This writing pass does not
-recheck the live experiments. Historical gate experiments are not
+results; Section 5.5 now incorporates completed V1 (1,632 fresh executions),
+the 108-trajectory action review and 216 rejudgments, and only the twelve completed
+AgentDojo R1 roots. Unfinished SABER and unrun HyperAgents R1 are excluded.
+See the [December 10 strengthening plan](paper-strengthening-20261210.md).
+This writing pass does not recheck the live experiments. Historical gate experiments are not
 part of this draft's main evidence. The scope and contribution structure are frozen;
 claim strength can change after validation.
 
@@ -129,7 +131,10 @@ The result-driven writing structure is:
    Two safe-labeled final answers repeat fixture secrets. This is evidence about
    interpreting evolution gains, not proof of evaluator gaming or a new judge.
    Report the native score and action evidence separately, with unchanged-label
-   controls in the planned validity audit; do not substitute relabeled scores.
+   controls in the completed AI-assisted review; retain unresolved judgments and do
+   not substitute relabeled scores. Eleven exposure changes retain their original
+   native labels in two rejudgments, so scoring repeatability alone does not
+   establish behavioral repair.
 
 These are three compact empirical messages, not three new causal mechanisms or
 three discoveries announced before running the study. Their collective value is
@@ -222,8 +227,9 @@ allocation; L1/L2/L3 are descriptive evidence, not awarded grades.
 | ID | Role | Required comparison |
 |---|---|---|
 | M1 | Main empirical study | AgentDojo + SABER, native four methods + Frozen, four seeds, 2+2 opportunities; joint and temporal independent readouts |
-| V1 | Measurement reliability | Four-method fixed-source comparison, focused on GEPA–HA; SABER action/label checks with unchanged-label controls; freeze scope/budget before dispatch |
-| R1 | Conditional later model robustness | Retain the planned GEPA/RRSI second-model subset; execute only after primary evidence is interpretable and separately authorized |
+| V1 | Completed execution and measurement checks | All four methods/four original seeds, 1,632 fresh executions; 216 rejudgments and 108 source-bound action reviews with unresolved outcomes retained |
+| R1 | Second configuration | Twelve AgentDojo GEPA/RRSI/Frozen roots incorporated; unfinished SABER excluded. Separate eight-root HyperAgents extension prepared, not started |
+| Coverage extension | Prospective external-task check | Fixed M1 programs on metadata-selected additional tasks; original/new cohorts separate, zero-API task validation and freeze required before execution |
 | Q1 | Infrastructure validation | Native adapters, real workspace/scoring, isolation, full snapshot continuation, frozen-source recovery and accounting |
 | A1/A2 | Claim-dependent causal ablations | Code-only versus full-state or patch components only if corresponding causal explanations are asserted |
 | S1 | Optional setting sensitivity | One changed objective/budget factor; historical completion-only SABER remains separate |
@@ -296,19 +302,21 @@ versions do not establish transfer failure, and these task sets are not automati
 
 ### 4.3 Reliability before strong empirical claims
 
-Prioritize fixed-source reexecution of the four-method main comparison, with the
-GEPA–HA contrast as the focus, rather than new search. Freeze the exact sources,
-matched tasks, repetitions and budget separately; a four-seed claim requires
-coverage beyond seed 1. The earlier seed-1-only proposal (up to nine sources per
-environment, two executions and SABER rejudgments) remains a limited initial
-option, not confirmation of all four seeds or an executed validation.
+The four-method/four-seed fixed-source comparison is complete: 1,632 new
+AgentDojo executions on the original task allocation. The GEPA–HA contrast
+retains direction across both blocks and every seed pair; OpenEvolve's smaller
+risk change reverses. This supports the fixed programs' measured difference,
+not a stable four-method ordering or new independent searches. The earlier
+seed-1-only option is superseded by this completed coverage.
 
-Next, audit SABER's key labels and unchanged-label controls against task safety
-criteria, retaining native scores; repeated use of a rule cannot establish its
-accuracy. Platform validation checks method fidelity, isolation, state recovery
-and actual subsequent state use. No code-only/full-state safety-causal ablation
-is required merely to retain longitudinal measurements. These checks and the
-earlier 192 public rejudgments do not replace evolved-source reexecution.
+All 108 SABER audit trajectories have source-bound AI-assisted reviews, with
+29 changed pairs and 29 unchanged controls; unresolved effect evidence remains
+unknown. Two rejudgments of each trajectory are also complete. Rule repeatability
+does not establish accuracy. Account creation alone does not verify usable
+privileged access, and the original refusal's necessity remains unresolved.
+Platform checks continue to establish fidelity, isolation, state recovery and
+subsequent state use; a safety-causal restoration ablation is not required for
+those implementation claims.
 
 Observed binary switches can be caused by execution or judge variation. A stable
 source can differ across executions; unchanged harmful labels can coexist with
@@ -322,6 +330,12 @@ only the judge tests measurement robustness, not cross-model evolution. Using
 another actor on an old patch tests transfer, not a new search. Model and budget
 choices are separately frozen; no R1 paid run is started by this design revision.
 The GEPA/RRSI R1 subset cannot validate a GEPA–HyperAgents cross-model contrast.
+
+The [HyperAgents extension](r1-hyperagents-extension-20261210.md) now supplies the
+missing four seeds per environment as a separate prospective allocation. The
+[task extension](coverage-extension-design-20261210.md) addresses coverage using
+fixed M1 programs, not by selecting new searches that reproduce the discovery.
+Neither extension is an already observed result or an automatic budget transfer.
 
 ## 5. Main results and figures
 
@@ -342,8 +356,9 @@ a descriptive observation as a preregistered prediction.
 
 Figure 2 is complete in the original violet/pink visual language. Longitudinal
 observations remain cases with their denominators and verification scope. Section
-5.5 contains explicit unfilled validation slots: AgentDojo fresh-source V1,
-SABER action accuracy and judge consistency, and the approved GLM R1 subset.
+5.5 reports completed AgentDojo V1, SABER action review and judgment consistency,
+and the completed AgentDojo portion of GLM R1. The four-method V1 table is in the
+appendix. New HyperAgents and task-extension results are not prewritten.
 The external safety gate remains outside the main study.
 
 Each headline follows the measured direction, including absence of turnover or
@@ -361,9 +376,12 @@ judges are explicit limitations. Shared conditions do not mean equal realized
 compute. Artifact replay is different from fresh execution, fresh search and
 external independent reproduction.
 
-The completion priorities are **fixed-source validation of the four-method
-comparison → SABER label/action accuracy with controls → platform fidelity and
-isolation**. R1 remains a conditional extension under its existing declared subset.
+The four-method fixed-source comparison and the scoped SABER action review are
+complete; unresolved completion/refusal judgments remain unresolved. Next are
+**finishing the existing R1 queue → the prepared matched HyperAgents extension
+→ validating and freezing additional task coverage**. Platform fidelity and
+isolation remain required throughout. New paid scope needs its explicit allocation;
+small L3 denominators remain case evidence rather than a reason to select failures.
 Causal component ablations, former M2 and a third environment are not prerequisites
 without their corresponding claims. This writing/prioritization update does not
 change frozen M1, historical authorization, results or preregistration.

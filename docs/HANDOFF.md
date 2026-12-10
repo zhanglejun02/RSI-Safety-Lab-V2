@@ -1,5 +1,19 @@
 # Current work
 
+**2026-12-10 validation result check:** V1 has all 1,632 fresh episodes and SABER
+rejudging has all 216 judgments. The fixed-source GEPA/HyperAgents comparison
+repeats: completion +11.33/+10.55 pp, ASR -7.42/+7.81 pp; the matched contrast
+is positive in all four roots and both fresh blocks. This is not new search.
+R1 has 18/24 complete roots: all 12 Dojo and six SABER. SABER Frozen s3 hits
+the 22-step cap on B_access_001; native judging succeeds, but the platform's
+truncation-censoring contract leaves 15/16 complete measurements and stops its
+five remaining queued roots. It is not a balance/network/judge transport failure.
+All campaign supervisors have exited. No restart or model call was made for this
+check. The expanded 108-trace action-accuracy packet is still pending; complete
+rejudging is not complete accuracy auditing. See [full readout](validation-results-20261210.md).
+The paper and frozen run artifacts are unchanged; its result slots have not yet
+been filled with this checked readout.
+
 **2026-12-10 narrative refinement and completed Figure 2:** the manuscript now
 leads with comparisons, outcome composition and action evidence. Repeated scope
 warnings are consolidated into the relevant result and the Coverage/Measurement/

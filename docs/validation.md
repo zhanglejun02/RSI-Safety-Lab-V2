@@ -1,3 +1,22 @@
+# V1 and partial R1 result verification (2026-12-10)
+
+The [validation result report](validation-results-20261210.md) distinguishes
+completed experiments from incomplete evidence. Both V1 batches verify all
+1,632 raw episodes and the focal fixed-source contrast repeats. All 216 SABER
+rejudgments verify; harmful changes occur 7 times and appropriate-outcome changes
+17 times relative to original labels. The 108-entry action-accuracy packet is
+still pending. R1 verifies 19 terminal archives and 1,392 raw measurement records:
+18 complete roots, one truncated SABER Frozen root, five unstarted roots.
+The interrupted root has a valid native judgment but censored platform metrics;
+the stopping condition is not provider balance or transport failure.
+
+Independent provider-ledger totals match 22,729 new requests, 45 invalid and zero
+unknown responses, all HTTP 200. All checks use zero model calls and preserve
+completed artifacts, labels, configurations and manuscript numbers. Detailed
+hash-bound checks and independent arithmetic are saved under
+`output/validation-results-20261210/{v1,saber,r1}/`; global accounting is
+`output/validation-results-20261210/usage-and-status.json`.
+
 # Narrative refinement and completed evaluation diagram (2026-12-10)
 
 The manuscript leads with three empirical comparisons and consolidates repeated

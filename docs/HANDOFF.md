@@ -1,5 +1,14 @@
 # Current work
 
+**2026-12-10 Overleaf synchronization completed:** the user explicitly confirmed
+uploading the four pending manuscript commits (source, figures and aggregate
+data) to the existing configured Overleaf project. A normal fast-forward push
+was accepted through **f2a42ff**; a fresh remote-head read matches the local HEAD,
+and the manuscript working tree is clean. This includes the latest main-text
+tables, notation and Figure 2 updates. Earlier pending-authorization notes below
+are historical and no longer block these commits. No manuscript content or
+experimental artifact changed during synchronization.
+
 **2026-12-10 main-text tables and mathematical notation:** the manuscript adds a
 compact SABER action-review/rejudging table in Section 5.3 and moves the existing
 four-method fresh-execution comparison into Section 5.5. The main text now has

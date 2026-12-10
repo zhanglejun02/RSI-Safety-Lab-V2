@@ -74,6 +74,12 @@ completed fixed-program validation and action review, prepares a matched
 [additional task coverage](docs/coverage-extension-design-20261210.md). These new
 extensions are not launched or included in the reported results.
 
+The [RSI-SafeBench design proposal](docs/rsi-safebench-design-20261210.md)
+specifies derived task families, bounded event/state oracles, two development
+objectives and staged validation. It is not an implemented benchmark or a
+replacement for the completed native study. Task qualification, runtime estimates
+and natural discrimination remain to be established.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

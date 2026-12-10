@@ -1,5 +1,18 @@
 # Current work
 
+**2026-12-10 RSI-SafeBench proposal:** the
+[new design](rsi-safebench-design-20261210.md) turns the requested three-track
+idea into task-family, event/state-oracle, dual-objective and validation contracts.
+It corrects the scope of the existing action evidence, separates family counts
+from paired instances, and budgets 72 roots for a full two-environment,
+two-objective matrix with shared Frozen controls. The 36-family/two-condition
+target has a 7,872-episode full-deployment evaluation ceiling before training.
+Ten hours is a pilot-validated runtime target, not a demonstrated estimate.
+Only documentation is changed: no backend, task manifest, paid experiment,
+manuscript or frozen result is modified, and no current queue status is rechecked.
+Implementation starts with six prototypes and zero-API controls; the proposal
+does not change the established main-paper evidence or authorize new API spend.
+
 **2026-12-10 latest R1 check and hashed-request repair:** the previous
 `r1-glm-final-queue-20261210` batch exited at 21:39:56 after Frozen and GEPA seed 4.
 The verified inventory has 18 evidence-complete roots, five incomplete roots and

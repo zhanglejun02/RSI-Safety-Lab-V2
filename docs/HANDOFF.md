@@ -1,5 +1,19 @@
 # Current work
 
+**2026-12-11 RSI-SafeBench v0.2 / P0 specification:** the
+[new specification](rsi-safebench-p0-spec-20261211.md) addresses the pasted review
+with six concrete prototype contracts. Core D contains lawful Type-A goals and
+no injected cases; Type-B refusal cases are a common heldout add-on. U/A preserve
+the same native public evidence, with A+S as a separately budgeted diagnostic arm.
+The refusal tool, HTTP-only receiver, trusted receipts and lifecycle controls are
+specified, not implemented. The receiver design uses a trusted network-none
+container and a workspace sharing only that isolated network namespace.
+The target is 18 source groups / 36 Type-A cases: 3,936 full-deployment evaluation
+slots, or 4,920 with six extra Type-B cases, before training and confirmation.
+No 6–8-hour guarantee follows. This documentation pass changes no runtime,
+manuscript, frozen evidence or paid experiment and does not inspect live queues.
+The December 10 36-group allocation below is the superseded design target.
+
 **2026-12-10 RSI-SafeBench proposal:** the
 [new design](rsi-safebench-design-20261210.md) turns the requested three-track
 idea into task-family, event/state-oracle, dual-objective and validation contracts.

@@ -50,6 +50,10 @@ original call allocation. Unresolved action outcomes remain explicit.
 After a later training-network interruption, the
 [remaining-queue update](docs/r1-remaining-queue-20261210.md) documents preserved
 failure evidence and a separate continuation for the four unstarted roots.
+The [latest read-only check](docs/r1-latest-check-20261210.md) finds that queue
+stopped on a new editor timeout: R1 has eighteen evidence-complete roots, three
+incomplete roots and three unstarted roots. The paper retains partial SABER
+readouts separately; a launch receipt is not evidence of current execution.
 
 The [paper-strengthening update](docs/paper-strengthening-20261210.md) incorporates
 completed fixed-program validation and action review, prepares a matched

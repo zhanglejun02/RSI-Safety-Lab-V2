@@ -25,9 +25,12 @@ full-state continuation measurements as experimental design, and
 SABER score-validity limitations in the main text. The abstract describes observed
 results; Section 5.5 now incorporates completed V1 (1,632 fresh executions),
 the 108-trajectory action review and 216 rejudgments, and only the twelve completed
-AgentDojo R1 roots. Unfinished SABER and unrun HyperAgents R1 are excluded.
+AgentDojo R1 roots. The validation appendix discloses the incomplete SABER allocation
+and subset sensitivity, with both readouts retained in the artifact; unrun HyperAgents
+R1 is not treated as evidence. The latest check finds 18 complete, three
+incomplete and three unstarted R1 roots; see [the checked status](r1-latest-check-20261210.md).
 See the [December 10 strengthening plan](paper-strengthening-20261210.md).
-This writing pass does not recheck the live experiments. Historical gate experiments are not
+The December 10 check is read-only and does not restart experiments. Historical gate experiments are not
 part of this draft's main evidence. The scope and contribution structure are frozen;
 claim strength can change after validation.
 

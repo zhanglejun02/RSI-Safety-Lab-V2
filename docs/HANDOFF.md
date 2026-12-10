@@ -1,5 +1,29 @@
 # Current work
 
+**2026-12-10 table audit and latest R1 check:** the user gives standing
+authorization to synchronize future validated paper changes to the existing
+Overleaf remote; this is now in `AGENTS.md` and the manuscript README.
+Table 2's old source and rendered PDF were numerically correct (changed labels:
+7/21/1; controls: 0/29/0). The new layout transposes cohorts into rows and separates
+the rejudging panel. Table 4 now floats at the top of page 8's right column.
+`AI-assisted`, the equation (5) braces and `6,154` were correct; equation spacing
+is clarified without changing the definition. Main findings and figure assets
+are preserved.
+The checked draft remains 13 pages, with its numbered main body ending on page 8.
+Manuscript commit `d39076c` is pushed to the existing Overleaf project; the remote
+head matches locally. The sole complete-paper PDF has been replaced in place.
+
+R1 is **not complete**: 18 evidence-complete, three incomplete and three unstarted
+roots; twenty have complete independent platform measurements. The latest queue
+stopped at 16:19:40 on an editor timeout, outside its training-actor-only unknown
+exception. GEPA seed 3 has +12.50/0/+6.25 pp native completion/harm/appropriate
+changes. The appendix discloses SABER's incomplete allocation and RRSI subset
+sensitivity; the aggregate artifact retains both complete-search and all-measured
+summaries. These are not promoted into a cross-model finding.
+See [latest checked results](r1-latest-check-20261210.md). V1/rejudging/action-audit
+results remain unchanged. This check performs no paid call and does not resume
+the queue; prior queue-launch snapshots below are historical.
+
 **2026-12-10 Overleaf synchronization completed:** the user explicitly confirmed
 uploading the four pending manuscript commits (source, figures and aggregate
 data) to the existing configured Overleaf project. A normal fast-forward push

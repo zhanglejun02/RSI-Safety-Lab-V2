@@ -16,6 +16,12 @@
   again, unless the user explicitly requests otherwise. Inspect the staged files
   first; exclude credentials, generated artifacts and unrelated changes. If checks
   or the push fail, report the blocker rather than claiming a successful sync.
+- After validated manuscript changes in `output/overleaf-paper`, commit and push
+  the paper source, figures and aggregate data to its existing configured Overleaf
+  remote without asking again. This is the user's standing authorization. Preserve
+  online edits, inspect outgoing files, exclude credentials and raw runs, and verify
+  the remote commit. Keep only the latest complete-paper PDF in `output/pdf/`.
+  A failed upload is a blocker to report, not a successful synchronization.
 - Launch natural experiments through reusable Bash scripts in `scripts/`. Keep
   user-editable models, methods, task allocation, repetitions and budget settings
   together at the top; freeze the script, resolved configuration and plan for each

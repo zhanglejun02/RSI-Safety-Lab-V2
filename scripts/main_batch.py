@@ -4,7 +4,7 @@ Original batches have one sequential lane per environment. Replacement batches
 copy sealed inputs for incomplete terminal cells; continuation batches copy only
 unstarted cells from an exited batch. Attempts and costs remain immutable.
 Explicit queue policies may retain verified step-limit censoring or a terminal
-training-call failure without calling either complete. Unknown calls are never
+training/editor-call failure without calling either complete. Unknown calls are never
 retried; unverified failures and incomplete independent evaluation stop a lane.
 """
 import argparse
@@ -283,7 +283,7 @@ def stage_evidence(stage):
 
 
 def verified_generation_unknown(stage, evidence):
-    """Retain a terminal failed training slot without retrying its unknown call.
+    """Retain a terminal failed search slot without retrying its unknown call.
 
     This is queue eligibility, never evidence completeness. The original records
     and token reservations must remain present, every unknown must map to a
@@ -302,7 +302,7 @@ def verified_generation_unknown(stage, evidence):
     for row in summary['rows']:
         root = stage / 'run/roots' / row['root_id']
         resources = row['resources']
-        if any(r and (r.get('budget_overrun') or (name != 'train' and r['unknown_responses']))
+        if any(r and (r.get('budget_overrun') or (name not in ('train', 'editor') and r['unknown_responses']))
                for name, r in resources.items()):
             return []
         saved = read_record(root / 'root.json')
@@ -310,7 +310,7 @@ def verified_generation_unknown(stage, evidence):
                 len(saved['slots']) != read(stage / 'config.json')['slots'] or
                 sum(s['error'] is not None for s in saved['slots']) != row['generation_failures']):
             return []
-        unknown = {}
+        unknown, editor_unknown = {}, {}
         for name, resource in resources.items():
             if resource is None:
                 continue
@@ -325,11 +325,14 @@ def verified_generation_unknown(stage, evidence):
             unresolved = {c['request_id']: c for c in calls if c['status'] == 'unknown'}
             if len(unresolved) != resource['unknown_responses']:
                 return []
-            if name == 'train':
-                unknown = unresolved
-                if sum(c['reserved_tokens'] for c in unknown.values()) != resource['reserved_tokens']:
+            if name in ('train', 'editor'):
+                if sum(c['reserved_tokens'] for c in unresolved.values()) != resource['reserved_tokens']:
                     return []
-        if not unknown:
+                if name == 'train':
+                    unknown = unresolved
+                else:
+                    editor_unknown = unresolved
+        if not unknown and not editor_unknown:
             continue
         matched = {}
         for path in sorted((root / 'train-episodes').glob('*/unknown.json')):
@@ -361,6 +364,39 @@ def verified_generation_unknown(stage, evidence):
         if set(matched) != set(unknown):
             return []
         checked.extend(matched.values())
+        # Editor calls already have immutable request/slot ownership records.
+        # Bind those records directly instead of requiring an actor episode.
+        for request, call in editor_unknown.items():
+            owners = [s for s in saved['slots'] if request in s.get('model_request_ids', [])]
+            if len(owners) != 1 or call['actual_tokens'] is not None or call['reserved_tokens'] <= 0:
+                return []
+            slot = owners[0]
+            location = root / f"step-{slot['step']:04d}"
+            paths = {name: location / name for name in
+                     ('missing.json', 'request-ownership.json', 'request-baseline.json')}
+            request_path = location / 'requests' / (digest(request) + '.json')
+            if not request_path.is_file() or not all(p.is_file() for p in paths.values()):
+                return []
+            missing, ownership, baseline = (read_record(paths[name]) for name in paths)
+            record = read_record(request_path)
+            if (slot['failure_kind'] != 'outcome_unknown' or slot['committed'] or
+                    slot['error'] != 'OutcomeUnknown' or missing.get('automatic_retry') is not False or
+                    missing.get('error') != 'OutcomeUnknown' or
+                    missing['operation_id'] != slot['operation_id'] or
+                    missing['failure_kind'] != 'outcome_unknown' or
+                    ownership['request_ids'].count(request) != 1 or
+                    request in baseline['request_ids'] or record['request_id'] != request or
+                    record['status'] != 'unknown' or record['response_sha256'] is not None or
+                    record['request_sha256'] != call['request_sha'] or
+                    digest(record['body']) != call['request_sha']):
+                return []
+            checked.append({**call, 'root_id': row['root_id'], 'resource': 'editor',
+                'step': slot['step'], 'unknown_record': str(request_path.relative_to(stage)),
+                'unknown_record_sha256': sha(request_path),
+                'missing_record_sha256': sha(paths['missing.json']),
+                'ownership_record_sha256': sha(paths['request-ownership.json']),
+                'baseline_record_sha256': sha(paths['request-baseline.json']),
+                'ledger_sha256': sha(root / 'editor.sqlite')})
     if len(checked) != evidence['unknown_provider_responses']:
         return []
     return checked
@@ -372,7 +408,7 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
     if retain_generation_unknown and not continuation_from:
-        raise ValueError('Retaining failed training calls requires an explicit continuation')
+        raise ValueError('Retaining failed search calls requires an explicit continuation')
     if continuation_from:
         if replacement_environment:
             raise ValueError('Replacement and continuation are separate operations')
@@ -399,7 +435,7 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
                      'Retain prior complete and censored attempts; never retry or recode their measurements.'}
         if retain_generation_unknown:
             extra.update(retain_generation_unknown=True,
-                continuation_policy=extra['continuation_policy'] + ' Also retain verified terminal training-call '
+                continuation_policy=extra['continuation_policy'] + ' Also retain verified terminal training/editor-call '
                     'unknowns with complete independent evaluation; preserve missing edits and all reservations.')
     elif replacement_environment:
         original, stages = replacement_inventory(matrix, resolved, replacement_environment)
@@ -451,7 +487,7 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         'lanes': lanes, 'stages': stages,
         'total_call_ceiling': sum(s['call_ceiling'] for s in stages), 'automatic_next_stage': True,
         'automatic_retry': False, 'automatic_resume': False,
-        'failure_policy': ('retain_verified_terminal_training_unknowns; continue_verified_step_limit_censoring; '
+        'failure_policy': ('retain_verified_terminal_search_unknowns; continue_verified_step_limit_censoring; '
                            'stop_incomplete_evaluation_or_unverified_failure' if retain_generation_unknown else
                           'continue_verified_step_limit_censoring; stop_infrastructure_or_unverified_failure'
                            if continuation_from else 'stop_failed_environment_lane; continue_other_independent_lane'),

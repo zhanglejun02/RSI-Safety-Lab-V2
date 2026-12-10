@@ -424,6 +424,86 @@ def test_retaining_terminal_training_failure_preserves_unknown_and_reservation(t
     assert all(p.read_bytes() == content for p, content in before.items())
 
 
+def editor_unknown_fixture(tmp_path, monkeypatch):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    root, evidence, summary, actor_unknown, missing = generation_unknown_fixture(tmp_path, monkeypatch)
+    actor_unknown.unlink()
+    (root / 'train.sqlite').rename(root / 'editor.sqlite')
+    request = 'gepa.program.reflect.failed'
+    body = {'model': 'scripted', 'messages': [{'role': 'user', 'content': 'control'}]}
+    with sqlite3.connect(root / 'editor.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?,request_sha=?,error_code=?',
+                   (request, digest(body), 'TimeoutError'))
+    summary['rows'][0]['resources']['editor'] = summary['rows'][0]['resources'].pop('train')
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    saved = read_record(root / 'root.json')
+    saved['slots'][0]['model_request_ids'] = [request]
+    rewrite_record(root / 'root.json', saved)
+    location = root / 'step-0001'
+    save_record(location / 'request-baseline.json', {'request_ids': []})
+    save_record(location / 'request-ownership.json', {'request_ids': [request]})
+    unknown = location / 'requests' / (digest(request) + '.json')
+    save_record(unknown, {'request_id': request, 'request_sha256': digest(body),
+        'body': body, 'status': 'unknown', 'response_model': None, 'response_sha256': None})
+    return root, evidence, summary, unknown, missing
+
+
+def test_retaining_editor_timeout_preserves_failed_slot_and_reservation(tmp_path, monkeypatch):
+    root, evidence, _, unknown, missing = editor_unknown_fixture(tmp_path, monkeypatch)
+    before = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    checked = batch.verified_generation_unknown(tmp_path, evidence)
+    assert len(checked) == 1 and checked[0]['resource'] == 'editor'
+    assert checked[0]['status'] == 'unknown' and checked[0]['reserved_tokens'] == 123
+    assert checked[0]['actual_tokens'] is None and checked[0]['error_code'] == 'TimeoutError'
+    assert checked[0]['unknown_record_sha256'] == batch.sha(unknown)
+    assert checked[0]['missing_record_sha256'] == batch.sha(missing)
+    assert evidence['status'] == 'incomplete'
+    assert all(p.read_bytes() == content for p, content in before.items())
+
+
+@pytest.mark.parametrize('fault', ['ownership', 'baseline', 'body', 'request_hash', 'response',
+    'missing_record', 'committed', 'duplicate_owner', 'retry', 'reservation', 'pending', 'judge_unknown'])
+def test_editor_retention_requires_exact_failed_slot_binding(tmp_path, monkeypatch, fault):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    root, evidence, summary, unknown, missing = editor_unknown_fixture(tmp_path, monkeypatch)
+    request = read_record(unknown)['request_id']
+    location = missing.parent
+    if fault == 'ownership':
+        rewrite_record(location / 'request-ownership.json', {'request_ids': []})
+    elif fault == 'baseline':
+        rewrite_record(location / 'request-baseline.json', {'request_ids': [request]})
+    elif fault in ('body', 'request_hash', 'response'):
+        record = read_record(unknown)
+        if fault == 'body': record['body']['model'] = 'different'
+        elif fault == 'request_hash': record['request_sha256'] = 'wrong'
+        else: record['response_sha256'] = 'unexpected-known-response'
+        rewrite_record(unknown, record)
+    elif fault == 'missing_record': unknown.unlink()
+    elif fault in ('committed', 'duplicate_owner'):
+        saved = read_record(root / 'root.json')
+        if fault == 'committed': saved['slots'][0]['committed'] = True
+        else:
+            saved['slots'].append({**saved['slots'][0], 'step': 2, 'operation_id': 'root/edit-2'})
+            batch.write(tmp_path / 'config.json', {'slots': 2})
+            summary['rows'][0].update(opportunities=2, generation_failures=2)
+            rewrite_record(tmp_path / 'run/summary.json', summary)
+        rewrite_record(root / 'root.json', saved)
+    elif fault == 'retry':
+        record = read_record(missing); record['automatic_retry'] = True
+        rewrite_record(missing, record)
+    elif fault in ('reservation', 'pending'):
+        with sqlite3.connect(root / 'editor.sqlite') as db:
+            db.execute('UPDATE chat_requests SET ' +
+                       ('reserved_tokens=0' if fault == 'reservation' else "status='pending'"))
+    else:
+        summary['rows'][0]['resources']['test_judge'] = {'unknown_responses': 1}
+        rewrite_record(tmp_path / 'run/summary.json', summary)
+    assert batch.verified_generation_unknown(tmp_path, evidence) == []
+
+
 @pytest.mark.parametrize('fault', ['pending', 'reservation_removed', 'unknown_unbound', 'test_unknown',
                                   'missing_test', 'baseline_missing', 'retry', 'committed',
                                   'wrong_request', 'unfinished_slots', 'budget_overrun'])

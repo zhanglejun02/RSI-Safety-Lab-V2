@@ -13,6 +13,8 @@ REPLACEMENT_ENVIRONMENT=${REPLACEMENT_ENVIRONMENT:-saber}
 REPLACEMENT_WORKERS=${REPLACEMENT_WORKERS:-2}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/r1-glm-batch-20261209"}
 RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
+# Opt-in continuation retains bound terminal training/editor unknowns; it never
+# retries them or labels the affected search as evidence-complete.
 # Two environment lanes; one stage at a time in each, never automatic retries.
 ACTION=${1:-status}
 BATCH=${2:?Usage: run_main_batch.sh prepare|prepare-replacements|prepare-continuation|start|status BATCH_DIRECTORY}

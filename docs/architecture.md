@@ -162,11 +162,15 @@ advance this explicitly opted-in queue, while the platform's missing measurement
 values remain missing. Provider unknowns and unverified failures still stop the
 lane. Saved experiment source/configuration and original budgets remain binding.
 An additional explicit `RSI_RETAIN_GENERATION_UNKNOWN=true` continuation policy
-may retain a terminal training actor unknown and advance independent queued roots.
+may retain a terminal training actor or editor unknown and advance independent queued roots.
 It requires complete independent evaluation, an observed baseline, no pending or
 test/judge unknown calls, preserved reservations, and an exact binding from each
 unknown to a durable failed update. The affected root remains incomplete; no call
 or failed slot is retried. Unverified failures still stop the queue.
+Editor failures bind the ledger's request hash to the step's request, ownership,
+baseline and missing-update records. An editor request must have exactly one
+failed-slot owner, no known response and a positive retained reservation. This
+does not relax test/judge completeness or modify frozen request timeouts.
 The matrix readout's `--continuation` option resolves first-execution paths without
 replacement or duplicate-cost semantics; native-paper metrics and platform-complete
 subsets retain their distinct denominators. Measurement completeness is reported

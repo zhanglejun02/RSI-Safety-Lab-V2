@@ -1,5 +1,11 @@
 # R1 continuation and SABER action review — 2026-12-10
 
+**Later update:** the first continuation stopped at 14:28 because RRSI seed 3
+retained one training actor unknown. Its 32 independent measurements completed.
+The [remaining-queue report](r1-remaining-queue-20261210.md) supersedes the startup
+status and documents the narrowly scoped second continuation. The action-review
+results below remain unchanged.
+
 R1 has resumed the five previously unstarted SABER roots. At **12:49
 Asia/Shanghai**, the detached supervisor was running RRSI seed 3, with 19
 successful actor responses and five successful judge responses. The other four

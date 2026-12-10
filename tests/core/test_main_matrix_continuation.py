@@ -111,7 +111,8 @@ def collection_fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(report, 'stage_evidence', lambda stage: {
         'status': 'incomplete' if stage.name == '2' else 'complete',
         'censoring_verified': stage.name == '2', 'final_known': 15 if stage.name == '2' else 16,
-        'final_allocated': 16})
+        'final_allocated': 16, 'deployed_known': 15 if stage.name == '2' else 16,
+        'deployed_allocated': 16})
     return matrix, new, lookup, inspected, summaries
 
 
@@ -121,6 +122,7 @@ def test_collect_counts_actual_calls_once_and_keeps_censoring_and_native_readout
     assert len(inspected) == 3 and matrix / 'stages/3/run' not in inspected
     assert result['registered_roots_executed'] == 3
     assert result['measurement_complete_roots'] == 2 and result['verified_censored_roots'] == 1
+    assert result['evidence_complete_roots'] == 2
     assert result['status'] == {'complete': 2, 'incomplete': 1}
     assert result['superseded_attempts'] == []
     assert not any(s['replacement'] for s in result['stages'])
@@ -147,6 +149,26 @@ def test_continuation_cost_snapshot_must_match_prior_actual_dispatch(tmp_path, m
     lookup[new]['prior_dispatched_calls'] = 31
     with pytest.raises(ValueError, match='Prior dispatch count'):
         report.collect(matrix, continuation=new)
+
+
+def test_training_unknown_does_not_hide_completed_measurements_or_become_complete_search(tmp_path, monkeypatch):
+    matrix, new, _, _, _ = collection_fixture(tmp_path, monkeypatch)
+    original_evidence = report.stage_evidence
+
+    def evidence(stage):
+        saved = original_evidence(stage)
+        if stage.name == '3':
+            saved.update(status='incomplete', unknown_provider_responses=1)
+        return saved
+
+    monkeypatch.setattr(report, 'stage_evidence', evidence)
+    result = report.collect(matrix, continuation=new)
+    assert result['measurement_complete_roots'] == 2
+    assert result['evidence_complete_roots'] == 1
+    assert result['roots_with_unknown_provider_outcomes'] == 1
+    assert result['groups'][0]['usable_roots'] == 1
+    assert result['groups'][0]['paper_all_registered']['overall']['paper_judged_rollouts']['scored'] == 48
+    assert result['usage']['calls'] == 60
 
 
 def test_replacement_and_continuation_cannot_be_conflated(tmp_path):

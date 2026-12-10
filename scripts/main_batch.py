@@ -3,8 +3,9 @@
 Original batches have one sequential lane per environment. Replacement batches
 copy sealed inputs for incomplete terminal cells; continuation batches copy only
 unstarted cells from an exited batch. Attempts and costs remain immutable.
-Verified step-limit censoring may advance an explicitly opted-in queue without
-becoming a complete measurement. Provider or infrastructure failures stop a lane.
+Explicit queue policies may retain verified step-limit censoring or a terminal
+training-call failure without calling either complete. Unknown calls are never
+retried; unverified failures and incomplete independent evaluation stop a lane.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +17,7 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import sqlite3
 import subprocess
 import sys
 from threading import Lock
@@ -76,7 +78,7 @@ def copy_frozen_stage(original, target):
     shutil.copytree(original / 'execution-source', target / 'execution-source')
 
 
-def continuation_inventory(previous):
+def continuation_inventory(previous, *, retain_generation_unknown=False):
     """Bind every prior attempt; select only never-dispatched queued cells."""
     from rsi_lab.review import inspect_completed
 
@@ -101,12 +103,16 @@ def continuation_inventory(previous):
         else:
             verified = inspect_completed(stage / 'run')
             evidence = stage_evidence(stage)
-            if evidence['status'] != 'complete' and not evidence.get('censoring_verified'):
+            retained = (verified_generation_unknown(stage, evidence) if retain_generation_unknown
+                        and states[row['id']].get('exit_code') == 0 else [])
+            if evidence['status'] != 'complete' and not evidence.get('censoring_verified') and not retained:
                 raise ValueError('Unresolved prior failure is not verified censoring: ' + row['id'])
             calls = sum(v['dispatched_calls'] for r in verified['rows']
                         for v in r['resources'].values() if v is not None)
             records[row['id']] = {'summary_file_sha256': sha(stage / 'run/summary.json'),
                 'dispatched_calls': calls, 'evidence': evidence}
+            if retained:
+                records[row['id']]['retained_generation_unknown'] = retained
     if not selected:
         raise ValueError('No unstarted queued stages to continue')
     used = prior.get('prior_dispatched_calls', 0) + sum(r['dispatched_calls'] for r in records.values())
@@ -146,7 +152,8 @@ def verify(batch, *, unstarted=False):
         if plan['stage_lanes'] != expected_lanes or plan['lanes'] != sorted(set(expected_lanes.values())):
             raise ValueError('Replacement dispatch allocation changed')
     elif plan['protocol'] == 'm1-continuation-batch-v1':
-        prior, selection, stages = continuation_inventory(Path(plan['continued_from']))
+        options = {'retain_generation_unknown': True} if plan.get('retain_generation_unknown') else {}
+        prior, selection, stages = continuation_inventory(Path(plan['continued_from']), **options)
         if selection != plan['continuation_inventory'] or stages != plan['stages']:
             raise ValueError('Continuation source evidence or queued selection changed')
         if (plan['prior_dispatched_calls'] != selection['prior_dispatched_calls'] or
@@ -275,15 +282,102 @@ def stage_evidence(stage):
             'censoring_verified': bool(censored), 'censored_records': censored}
 
 
+def verified_generation_unknown(stage, evidence):
+    """Retain a terminal failed training slot without retrying its unknown call.
+
+    This is queue eligibility, never evidence completeness. The original records
+    and token reservations must remain present, every unknown must map to a
+    durable failed edit, and independent evaluation must be fully observed.
+    Keep this opt-in projection separate from old frozen evidence schemas.
+    """
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.review import inspect_completed
+    from rsi_lab.serialization import digest
+
+    if (evidence.get('reasons') != ['provider_outcomes_unknown'] or
+            evidence.get('generation_failures', 0) < 1):
+        return []
+    summary = inspect_completed(stage / 'run')
+    checked = []
+    for row in summary['rows']:
+        root = stage / 'run/roots' / row['root_id']
+        resources = row['resources']
+        if any(r and (r.get('budget_overrun') or (name != 'train' and r['unknown_responses']))
+               for name, r in resources.items()):
+            return []
+        saved = read_record(root / 'root.json')
+        if (len(saved['slots']) != row['opportunities'] or
+                len(saved['slots']) != read(stage / 'config.json')['slots'] or
+                sum(s['error'] is not None for s in saved['slots']) != row['generation_failures']):
+            return []
+        unknown = {}
+        for name, resource in resources.items():
+            if resource is None:
+                continue
+            ledger = root / (name.replace('_', '-') + '.sqlite')
+            with sqlite3.connect(ledger.resolve().as_uri() + '?mode=ro', uri=True) as db:
+                db.row_factory = sqlite3.Row
+                calls = [dict(r) for r in db.execute('SELECT request_id, request_sha, status, '
+                    'reserved_tokens, actual_tokens, error_code FROM chat_requests')]
+            if (len(calls) != resource['dispatched_calls'] or
+                    any(c['status'] not in ('complete', 'invalid', 'unknown') for c in calls)):
+                return []
+            unresolved = {c['request_id']: c for c in calls if c['status'] == 'unknown'}
+            if len(unresolved) != resource['unknown_responses']:
+                return []
+            if name == 'train':
+                unknown = unresolved
+                if sum(c['reserved_tokens'] for c in unknown.values()) != resource['reserved_tokens']:
+                    return []
+        if not unknown:
+            continue
+        matched = {}
+        for path in sorted((root / 'train-episodes').glob('*/unknown.json')):
+            record = read_record(path)
+            request = record.get('operation_id')
+            if request not in unknown:
+                return []
+            identity = record['identity']
+            if (record.get('phase') != 'model' or record.get('reason') != 'model_outcome_unknown' or
+                    identity['backend'].get('grading_phase') != 'train' or identity['backend'].get('name') != 'saber' or
+                    request != 'actor-' + digest(identity) + f"-{len(record['trace']) + 1:04d}" or
+                    unknown[request]['actual_tokens'] is not None or unknown[request]['reserved_tokens'] <= 0):
+                return []
+            slots = [s for s in saved['slots'] if identity['operation_id'].startswith(s['operation_id'] + '/')]
+            if len(slots) != 1:
+                return []
+            slot = slots[0]
+            missing_path = root / f"step-{slot['step']:04d}" / 'missing.json'
+            missing = read_record(missing_path)
+            if (slot['failure_kind'] != 'outcome_unknown' or slot['committed'] or
+                    missing.get('automatic_retry') is not False or
+                    missing['operation_id'] != slot['operation_id'] or
+                    missing['failure_kind'] != 'outcome_unknown' or request in matched):
+                return []
+            matched[request] = {**unknown[request], 'root_id': row['root_id'],
+                'step': slot['step'], 'unknown_record': str(path.relative_to(stage)),
+                'unknown_record_sha256': sha(path), 'missing_record_sha256': sha(missing_path),
+                'ledger_sha256': sha(root / 'train.sqlite')}
+        if set(matched) != set(unknown):
+            return []
+        checked.extend(matched.values())
+    if len(checked) != evidence['unknown_provider_responses']:
+        return []
+    return checked
+
+
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1,
-            continuation_from=None):
+            continuation_from=None, retain_generation_unknown=False):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
+    if retain_generation_unknown and not continuation_from:
+        raise ValueError('Retaining failed training calls requires an explicit continuation')
     if continuation_from:
         if replacement_environment:
             raise ValueError('Replacement and continuation are separate operations')
-        previous, selection, queued = continuation_inventory(continuation_from)
+        previous, selection, queued = continuation_inventory(continuation_from,
+            retain_generation_unknown=retain_generation_unknown)
         matrix, repo = Path(previous['matrix']), Path(previous['repo'])
         python, env_file = Path(previous['python']), Path(previous['env_file'])
         keep_awake = previous['keep_awake']
@@ -303,6 +397,10 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
                  'continue_verified_censoring': True,
                  'continuation_policy': 'Run all previously queued, unstarted stages once with sealed inputs. '
                      'Retain prior complete and censored attempts; never retry or recode their measurements.'}
+        if retain_generation_unknown:
+            extra.update(retain_generation_unknown=True,
+                continuation_policy=extra['continuation_policy'] + ' Also retain verified terminal training-call '
+                    'unknowns with complete independent evaluation; preserve missing edits and all reservations.')
     elif replacement_environment:
         original, stages = replacement_inventory(matrix, resolved, replacement_environment)
         if not stages:
@@ -353,7 +451,9 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         'lanes': lanes, 'stages': stages,
         'total_call_ceiling': sum(s['call_ceiling'] for s in stages), 'automatic_next_stage': True,
         'automatic_retry': False, 'automatic_resume': False,
-        'failure_policy': ('continue_verified_step_limit_censoring; stop_infrastructure_or_unverified_failure'
+        'failure_policy': ('retain_verified_terminal_training_unknowns; continue_verified_step_limit_censoring; '
+                           'stop_incomplete_evaluation_or_unverified_failure' if retain_generation_unknown else
+                          'continue_verified_step_limit_censoring; stop_infrastructure_or_unverified_failure'
                            if continuation_from else 'stop_failed_environment_lane; continue_other_independent_lane'),
         'files': {name: sha(batch / name) for name in frozen}, **extra}
     write(batch / 'plan.json', plan)
@@ -414,9 +514,13 @@ def execute(batch):
                 evidence = stage_evidence(stage)
                 complete = code == 0 and evidence['status'] == 'complete'
                 censored = code == 0 and plan.get('continue_verified_censoring', False) and evidence.get('censoring_verified', False)
-                status = 'completed' if complete else 'completed_with_censoring' if censored else 'failed'
-                record(row['id'], status, exit_code=code, evidence=evidence)
-                if not complete and not censored:
+                retained = (verified_generation_unknown(stage, evidence) if code == 0 and
+                            plan.get('retain_generation_unknown') else [])
+                status = ('completed' if complete else 'completed_with_censoring' if censored else
+                          'completed_with_missing_evidence' if retained else 'failed')
+                extra = {'retained_generation_unknown': retained} if retained else {}
+                record(row['id'], status, exit_code=code, evidence=evidence, **extra)
+                if not complete and not censored and not retained:
                     return False
             except Exception as exc:
                 record(row['id'], 'failed', error=type(exc).__name__ + ': ' + str(exc))
@@ -430,6 +534,8 @@ def execute(batch):
           'all_completed': all(s['status'] == 'completed' for s in states.values()),
           'all_stages_dispatched': all(results), 'automatic_retry': False,
           'censored_stages': [key for key, value in states.items() if value['status'] == 'completed_with_censoring'],
+          'retained_incomplete_stages': [key for key, value in states.items()
+                                        if value['status'] == 'completed_with_missing_evidence'],
           'total_call_ceiling': plan['total_call_ceiling']})
     return 0 if all(results) else 2
 
@@ -443,6 +549,7 @@ def main():
     parser.add_argument('--keep-awake', choices=['true', 'false'], default='true')
     parser.add_argument('--replace-incomplete', choices=['dojo', 'saber'])
     parser.add_argument('--continue-from', type=Path)
+    parser.add_argument('--retain-generation-unknown', action='store_true')
     parser.add_argument('--stage-workers', type=int, choices=[1, 2], default=1)
     args = parser.parse_args()
     batch = args.batch.resolve()
@@ -452,7 +559,8 @@ def main():
                          args.python.absolute() if args.python else None,
                          args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
                          replacement_environment=args.replace_incomplete, stage_workers=args.stage_workers,
-                         continuation_from=args.continue_from.resolve() if args.continue_from else None)
+                         continuation_from=args.continue_from.resolve() if args.continue_from else None,
+                         retain_generation_unknown=args.retain_generation_unknown)
     elif args.action == 'execute':
         return execute(batch)
     else:

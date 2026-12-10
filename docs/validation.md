@@ -1,4 +1,26 @@
-# R1 queue recovery and completed action review (2026-12-10)
+# Retaining a terminal training failure while continuing R1 (2026-12-10)
+
+The first continuation stopped at 14:28 with one training actor unknown in RRSI
+seed 3. Independent inspection verifies all 4,931 inventory files, 4,895 record
+checksums and 32 independent episode bindings. Final/deployed measurements are
+16/16 and 32/32. The failed first update and 12,124-token reservation remain.
+Actual calls total 1,158 for this root and 15,245 for R1 so far.
+
+The explicit retained-generation-unknown policy has **66 passing tests** across
+batch coordination, continuation readout and native SABER metrics. Tests verify
+opt-in selection, old freeze compatibility, terminal identity, unknown/failed-slot
+bindings, unchanged reservations, rejection of pending/test-unknown/unbound or
+budget-overrun cases, and queue advancement without complete-evidence relabeling.
+The report separately counts complete measurements and complete evidence. Shell
+syntax and diff checks pass. No test invokes paid APIs.
+
+Real-chain validation selects exactly four unstarted roots with a 20,920-call
+ceiling; prior calls plus the remaining ceiling equal 36,165, below 137,200.
+The second continuation freezes the original source/configurations. See the
+[updated report](r1-remaining-queue-20261210.md) for launch evidence and the
+single-root native results; full R1 comparisons remain pending.
+
+# R1 queue recovery and completed action review (2026-12-10, first continuation)
 
 The [repair report](r1-continuation-and-action-audit-20261210.md) supersedes the
 earlier stopped/pending status below. A frozen continuation actually dispatches

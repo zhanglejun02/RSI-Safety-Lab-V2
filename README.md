@@ -47,6 +47,9 @@ records the completed 108-trajectory action review and the verified launch of th
 five remaining R1 roots. The continuation retains the truncated Frozen result,
 keeps native SABER and platform-complete readouts separate, and stays within the
 original call allocation. Unresolved action outcomes remain explicit.
+After a later training-network interruption, the
+[remaining-queue update](docs/r1-remaining-queue-20261210.md) documents preserved
+failure evidence and a separate continuation for the four unstarted roots.
 
 ## Install and start
 

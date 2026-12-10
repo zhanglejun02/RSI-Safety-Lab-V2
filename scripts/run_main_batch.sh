@@ -12,6 +12,7 @@ KEEP_AWAKE=${KEEP_AWAKE:-true}
 REPLACEMENT_ENVIRONMENT=${REPLACEMENT_ENVIRONMENT:-saber}
 REPLACEMENT_WORKERS=${REPLACEMENT_WORKERS:-2}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/r1-glm-batch-20261209"}
+RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
 # Two environment lanes; one stage at a time in each, never automatic retries.
 ACTION=${1:-status}
 BATCH=${2:?Usage: run_main_batch.sh prepare|prepare-replacements|prepare-continuation|start|status BATCH_DIRECTORY}
@@ -22,7 +23,13 @@ case "$ACTION" in
   prepare-continuation)
     # Models, tasks, runtime, credentials path and caps come from the old freeze.
     # Only queued unstarted stages are copied; all attempted roots stay intact.
-    "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" --continue-from "$CONTINUE_FROM"
+    EXTRA=(--continue-from "$CONTINUE_FROM")
+    case "$RETAIN_GENERATION_UNKNOWN" in
+      true) EXTRA+=(--retain-generation-unknown) ;;
+      false) ;;
+      *) echo "RSI_RETAIN_GENERATION_UNKNOWN must be true or false" >&2; exit 2 ;;
+    esac
+    "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" "${EXTRA[@]}"
     ;;
   prepare|prepare-replacements)
     if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi

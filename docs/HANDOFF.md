@@ -1,5 +1,27 @@
 # Current work
 
+**2026-12-10 second R1 continuation:** the first continuation stopped at 14:28
+after RRSI seed 3 completed all 32 independent measurements but retained a first-slot
+training actor `URLError` with unknown outcome. That root has four opportunities,
+three snapshot commits, one code change and one generation failure. Its original
+records and 12,124-token reservation remain intact. The new explicitly scoped
+queue at `runs/current/r1-glm-remaining-20261210` was verified running with matching
+supervisor identity at 14:55. It dispatches only GEPA s3, Frozen s4, GEPA s4 and
+RRSI s4, each for the first time, within the original freeze and budgets.
+At 14:56:30, GEPA s3 had 18 successful actor/two judge responses, all HTTP 200.
+First-call verification is complete; no continuous monitor was requested.
+
+The opt-in policy retains a terminal training unknown only with fully observed
+independent evaluation and exact failed-slot/ledger bindings; it never retries
+the request or marks the search complete. Remaining cap 20,920 plus prior actual
+15,245 equals 36,165, below 137,200. Complete measurements and complete search
+evidence are counted separately. Tests: 66 passed. Read the
+[current report](r1-remaining-queue-20261210.md) and launch receipts in
+`output/r1-glm-remaining-20261210/`. Use this latest batch with `--continuation`
+for the eventual 24-root report; do not restart either old batch. The action
+review/V1 results and manuscript remain unchanged. Earlier startup snapshots
+below are historical, not current process state.
+
 **2026-12-10 R1 queue repaired and action review completed:**
 `runs/current/r1-glm-continuation-20261210` has launched the continuation queue for
 all five previously unstarted roots as one sequential SABER lane. At 12:49 Asia/Shanghai,

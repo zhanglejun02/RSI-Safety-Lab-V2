@@ -5,6 +5,8 @@ supersede the stopped/pending status in this earlier snapshot. All 108 trajector
 have explicit reviews, including unresolved outcomes. The five unstarted R1
 roots are in a frozen continuation; its first successful calls were verified at
 12:49 Asia/Shanghai. The V1 and rejudging numbers below remain unchanged.
+That continuation subsequently stopped at 14:28; see the latest
+[remaining-queue repair and RRSI result](r1-remaining-queue-20261210.md).
 
 The fixed-source AgentDojo comparison reproduces the focal GEPA--HyperAgents
 contrast. SABER rejudging is complete, but its expanded action-accuracy audit is

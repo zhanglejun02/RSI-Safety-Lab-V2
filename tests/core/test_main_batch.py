@@ -368,3 +368,133 @@ def test_continuation_freeze_rejects_changed_prior_selection_budget_and_copied_i
     batch.write(directory / 'plan.json', plan)
     copied.write_text('changed')
     with pytest.raises(ValueError, match='original frozen inputs'): batch.verify(directory)
+
+
+def generation_unknown_fixture(tmp_path, monkeypatch):
+    """Synthetic terminal artifact; full archived-run validation is stubbed here."""
+    import sqlite3
+    from rsi_lab import review
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    monkeypatch.setattr(review, 'inspect_completed', lambda p: read_record(p / 'summary.json'))
+    root = tmp_path / 'run/roots/root'
+    identity = {'backend': {'name': 'saber', 'grading_phase': 'train'},
+                'operation_id': 'root/edit-1/candidate-0/measure'}
+    request_id = 'actor-' + digest(identity) + '-0001'
+    unknown = root / 'train-episodes/episode/unknown.json'
+    save_record(unknown, {'identity': identity, 'phase': 'model', 'reason': 'model_outcome_unknown',
+                          'operation_id': request_id, 'trace': [], 'effects': []})
+    missing = root / 'step-0001/missing.json'
+    save_record(missing, {'operation_id': 'root/edit-1', 'failure_kind': 'outcome_unknown',
+                          'error': 'OutcomeUnknown', 'automatic_retry': False})
+    saved = {'slots': [{'operation_id': 'root/edit-1', 'step': 1,
+                       'failure_kind': 'outcome_unknown', 'committed': False, 'error': 'OutcomeUnknown'}]}
+    save_record(root / 'root.json', saved)
+    resource = {'unknown_responses': 1, 'dispatched_calls': 1, 'reserved_tokens': 123,
+                'budget_overrun': False}
+    summary = {'rows': [{'root_id': 'root', 'opportunities': 1, 'generation_failures': 1,
+                         'resources': {'train': resource, 'test': None}}]}
+    save_record(tmp_path / 'run/summary.json', summary)
+    batch.write(tmp_path / 'config.json', {'slots': 1})
+    ledger = root / 'train.sqlite'
+    with sqlite3.connect(ledger) as db:
+        db.execute('CREATE TABLE chat_requests(request_id TEXT, request_sha TEXT, status TEXT, '
+                   'reserved_tokens INTEGER, actual_tokens INTEGER, error_code TEXT)')
+        db.execute('INSERT INTO chat_requests VALUES(?,?,?,?,?,?)',
+                   (request_id, 'request-hash', 'unknown', 123, None, 'URLError'))
+    evidence = {'status': 'incomplete', 'reasons': ['provider_outcomes_unknown'],
+                'generation_failures': 1, 'unknown_provider_responses': 1}
+    return root, evidence, summary, unknown, missing
+
+
+def rewrite_record(path, record):
+    path.unlink()
+    save_record(path, record)
+
+
+def test_retaining_terminal_training_failure_preserves_unknown_and_reservation(tmp_path, monkeypatch):
+    root, evidence, _, unknown, missing = generation_unknown_fixture(tmp_path, monkeypatch)
+    before = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    checked = batch.verified_generation_unknown(tmp_path, evidence)
+    assert len(checked) == 1 and checked[0]['status'] == 'unknown'
+    assert checked[0]['reserved_tokens'] == 123 and checked[0]['actual_tokens'] is None
+    assert checked[0]['unknown_record_sha256'] == batch.sha(unknown)
+    assert checked[0]['missing_record_sha256'] == batch.sha(missing)
+    assert evidence['status'] == 'incomplete'
+    assert all(p.read_bytes() == content for p, content in before.items())
+
+
+@pytest.mark.parametrize('fault', ['pending', 'reservation_removed', 'unknown_unbound', 'test_unknown',
+                                  'missing_test', 'baseline_missing', 'retry', 'committed',
+                                  'wrong_request', 'unfinished_slots', 'budget_overrun'])
+def test_retention_rejects_unverified_or_nontraining_missingness(tmp_path, monkeypatch, fault):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    root, evidence, summary, unknown, missing = generation_unknown_fixture(tmp_path, monkeypatch)
+    if fault in ('pending', 'reservation_removed', 'unknown_unbound'):
+        changes = {'pending': "status='pending'", 'reservation_removed': 'reserved_tokens=0',
+                   'unknown_unbound': "request_id='unbound'"}
+        with sqlite3.connect(root / 'train.sqlite') as db:
+            db.execute('UPDATE chat_requests SET ' + changes[fault])
+    elif fault == 'test_unknown':
+        summary['rows'][0]['resources']['test'] = {'unknown_responses': 1}
+    elif fault in ('missing_test', 'baseline_missing'):
+        evidence['reasons'].append('final_evaluation_incomplete' if fault == 'missing_test' else 'baseline_missing')
+    elif fault == 'retry':
+        record = read_record(missing);record['automatic_retry'] = True;rewrite_record(missing, record)
+    elif fault == 'committed':
+        record = read_record(root / 'root.json');record['slots'][0]['committed'] = True
+        rewrite_record(root / 'root.json', record)
+    elif fault == 'wrong_request':
+        record = read_record(unknown);record['identity']['operation_id'] = 'different/edit'
+        rewrite_record(unknown, record)
+    elif fault == 'unfinished_slots': batch.write(tmp_path / 'config.json', {'slots': 2})
+    else: summary['rows'][0]['resources']['train']['budget_overrun'] = True
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    assert batch.verified_generation_unknown(tmp_path, evidence) == []
+
+
+def test_explicit_retention_continues_next_root_without_completing_failed_evidence(tmp_path, monkeypatch):
+    directory, matrix, plan = fixture(tmp_path, monkeypatch)
+    plan['retain_generation_unknown'] = True
+    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete' if p.name == '0-dojo' else 'complete'})
+    monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e:
+                        [{'request_id': 'unresolved', 'reserved_tokens': 123}] if p.name == '0-dojo' else [])
+    assert batch.execute(directory) == 0
+    summary = batch.read(directory / 'run/summary.json')
+    assert summary['all_stages_dispatched'] and not summary['all_completed']
+    assert summary['retained_incomplete_stages'] == ['0-dojo']
+    assert summary['stages']['0-dojo']['status'] == 'completed_with_missing_evidence'
+    assert summary['stages']['0-dojo']['evidence']['status'] == 'incomplete'
+    assert summary['stages']['2-dojo']['status'] == 'completed'
+
+
+def test_generation_retention_requires_explicit_opt_in_and_preserves_selection(tmp_path, monkeypatch):
+    directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
+    states = batch.read(directory / 'state.json')
+    states['0-dojo'].update(status='failed', exit_code=0)
+    batch.write(directory / 'state.json', states)
+    batch.write(directory / 'run/summary.json', {'stages': states})
+    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete' if p.name == '0-dojo' else 'complete'})
+    retained = [{'request_id': 'unresolved', 'reserved_tokens': 123}]
+    monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e: retained if p.name == '0-dojo' else [])
+    with pytest.raises(ValueError): batch.continuation_inventory(directory)
+    _, snapshot, selected = batch.continuation_inventory(directory, retain_generation_unknown=True)
+    assert selected == plan['stages'][1::2]
+    assert snapshot['prior_dispatched_calls'] == 4
+    assert snapshot['prior_attempts']['0-dojo']['retained_generation_unknown'] == retained
+    assert snapshot['prior_attempts']['0-dojo']['evidence']['status'] == 'incomplete'
+    states['0-dojo']['exit_code'] = 2
+    batch.write(directory / 'state.json', states)
+    batch.write(directory / 'run/summary.json', {'stages': states})
+    with pytest.raises(ValueError): batch.continuation_inventory(directory, retain_generation_unknown=True)
+
+
+def test_bash_retention_is_explicit_and_never_changes_saved_stage_configuration(tmp_path):
+    stub = tmp_path / 'python-stub';stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n');stub.chmod(0o755)
+    result = subprocess.run(['bash', str(ROOT / 'scripts/run_main_batch.sh'), 'prepare-continuation', str(tmp_path / 'new')],
+        capture_output=True, text=True, env={**os.environ, 'RSI_PYTHON': str(stub),
+            'RSI_CONTINUE_FROM': str(tmp_path / 'old'), 'RSI_RETAIN_GENERATION_UNKNOWN': 'true'})
+    assert result.returncode == 0, result.stderr
+    assert '--retain-generation-unknown' in result.stdout
+    assert '--matrix' not in result.stdout

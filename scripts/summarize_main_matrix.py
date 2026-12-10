@@ -253,7 +253,13 @@ def collect(matrix, replacements=None, continuation=None):
         'continuation_batch': str(continuation.resolve()) if continuation else None,
         'continuation_chain': continuation_chain,
         'registered_roots_executed': len(stages),
-        'measurement_complete_roots': sum(s['evidence']['status'] == 'complete' for s in stages),
+        'evidence_complete_roots': sum(s['evidence']['status'] == 'complete' for s in stages),
+        'measurement_complete_roots': sum(
+            s['evidence']['final_allocated'] > 0 and
+            s['evidence']['final_known'] == s['evidence']['final_allocated'] and
+            s['evidence']['deployed_known'] == s['evidence']['deployed_allocated'] for s in stages),
+        'roots_with_unknown_provider_outcomes': sum(
+            s['evidence'].get('unknown_provider_responses', 0) > 0 for s in stages),
         'verified_censored_roots': sum(bool(s['evidence'].get('censoring_verified')) for s in stages),
         'superseded_attempts': superseded,
         'saber_changes': summarize_saber_changes(change_cards, change_pairs),
@@ -262,6 +268,8 @@ def collect(matrix, replacements=None, continuation=None):
         'SABER common-seed comparison is reported separately; native paper metrics retain valid bounded rollouts, '
         'including step limits, while platform-complete comparisons retain their original censoring. '
         'Continuation paths are first executions of formerly queued roots, not replacements or extra replicates. '
+        'Complete independent measurements do not erase a generation-phase unknown; strict usable-root means '
+        'still require complete evidence, and all-registered native readouts retain the affected root. '
         'This readout makes no model calls.'}
 
 

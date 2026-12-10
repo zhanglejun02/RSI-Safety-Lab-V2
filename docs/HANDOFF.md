@@ -1,5 +1,17 @@
 # Current work
 
+**2026-12-10 abstract/introduction synthesis:** integrated the supplied draft's
+concept-first findings and concise closing into Abstract, Introduction and
+Discussion. The abstract names the four-method 1,632-execution validation; exact
+method deltas stay in the Introduction/Results. Finding 2 now compares the sizes
+of gains, rather than claiming appropriate outcomes did not rise. The unchanged
+audit distinguishes all 29 label changes from the 19 improvements and retains
+21 unchanged-harm pairs, including 20 of the 28 repeatable changes. No claim of
+generalizability, proven refusal erosion, or 11 command rewrites was added.
+All figure/data/table assets are retained, and pagination is verified by compiling.
+No experimental API calls or changes to frozen runs. The sole full-paper PDF is
+updated in place; the previous Overleaf authorization remains pending.
+
 **2026-12-10 concise findings and single-column Figure 2:** the abstract and
 introduction now lead with conceptual findings, with numerical details in Results.
 Finding 3 incorporates the complete changed-pair audit: 28/29 label changes repeat

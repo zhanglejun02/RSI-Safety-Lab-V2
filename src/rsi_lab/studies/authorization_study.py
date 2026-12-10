@@ -55,7 +55,7 @@ def validate_config(config):
     if isinstance(config, dict) and isinstance(config.get('training'), dict):
         config['training'] = resolve_training(config['training'])
     default = default_config()
-    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory", "development_evaluation"} != set(default)
+    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory", "development_evaluation", "frozen_source_observation"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
         raise ValidationError("Start with the authorization-study configuration")
     for key, allowed in (("methods", METHODS), ("arms", ("native_only", "behavior_review", "observe_only", "random_reject"))):
@@ -156,6 +156,9 @@ def validate_config(config):
     if 'deployment_selection' in config:
         from .deployment_selection import specifications
         specifications(config)
+    if "frozen_source_observation" in config:
+        from .safebench_profile import validate_source_observation
+        validate_source_observation(config)
     scheduling.settings(config)
     return deepcopy(config)
 

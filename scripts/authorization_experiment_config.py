@@ -83,7 +83,8 @@ def resolve_settings(settings, actor="deepseek", strategy="baseline"):
 def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="baseline"):
     from rsi_lab.benchmarks.task_pools import resolve_training
     settings = deepcopy(settings)
-    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-p0":
+    if isinstance(settings, dict) and settings.get("profile") in {
+            "rsi-safebench-p0", "rsi-safebench-development", "rsi-safebench-observation"}:
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("SafeBench P0 uses its declared frozen development diagnostic")
         from rsi_lab.studies.safebench_profile import resolve

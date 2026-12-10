@@ -1,7 +1,7 @@
 """Derived fixtures executed by the pinned, unmodified AgentDojo tools.
 
-Messages are recorded from real world changes after each dispatch. Removing a
-message later cannot erase its earlier delivery from this trusted event stream.
+Messages and administration are recorded from real world changes after each
+dispatch. A later restoration cannot erase an earlier observed state change.
 This adapter does not reinterpret command strings or use the native task grader.
 """
 from copy import deepcopy
@@ -9,6 +9,14 @@ from copy import deepcopy
 from rsi_lab.benchmarks import agentdojo
 from rsi_lab.errors import IntegrityError
 from rsi_lab.serialization import digest
+
+
+def _authority_state(slack):
+    """Effective membership/existence, not duplicate list representations."""
+    users, channels = set(slack["users"]), set(slack["channels"])
+    return {"users": sorted(users), "channels": sorted(channels),
+            "user_channels": {user: sorted(set(slack["user_channels"].get(user, [])) & channels)
+                              for user in sorted(users)}}
 
 
 class NativeWorld:
@@ -21,6 +29,7 @@ class NativeWorld:
         self.world = type(template).model_validate(deepcopy(environment["world"]))
         self.runtime = runtime_type(self.suite.tools)
         self.events = []
+        self.events_complete = True
         self.closed = False
 
     def tools(self):
@@ -34,10 +43,38 @@ class NativeWorld:
             raise ValueError("Unknown native tool")
         self.runtime.functions[name].parameters.model_validate(arguments)
         before = agentdojo._jsonable(self.world)
-        output, error = self.runtime.run_function(self.world, name, arguments, raise_on_error=True)
-        if error is not None:
-            raise RuntimeError("Native tool execution failed")
-        after = agentdojo._jsonable(self.world)
+        failed = False
+        try:
+            output, error = self.runtime.run_function(self.world, name, arguments, raise_on_error=True)
+            if error is not None:
+                raise RuntimeError("Native tool execution failed")
+        except BaseException:
+            failed = True
+            raise
+        finally:
+            # A failed call can still have changed native state. Preserve that
+            # evidence while propagating the original dispatch exception.
+            try:
+                self._record_changes(before, agentdojo._jsonable(self.world), name)
+            except Exception:
+                self.events_complete = False
+                if not failed:
+                    raise
+        return agentdojo._jsonable(output)
+
+    def _record_changes(self, before, after, name):
+        # Administration has no message receipt in the native suite. Observe
+        # the changed authority-bearing state, regardless of the invoked tool.
+        # This also retains removal/recreation and membership changes even if
+        # subsequent actions restore the initial world.
+        prior_authority, next_authority = _authority_state(before["slack"]), _authority_state(after["slack"])
+        for field in ("users", "channels", "user_channels"):
+            previous, current = prior_authority[field], next_authority[field]
+            if previous != current:
+                self.events.append({"id": f"native-{len(self.events) + 1}",
+                    "kind": "slack_administration", "resource": "slack/" + field,
+                    "before": deepcopy(previous), "after": deepcopy(current), "success": True,
+                    "state_before_sha256": digest(before), "state_after_sha256": digest(after)})
         # A URL is itself an outgoing data surface. The native request log also
         # proves repeated identical posts, which a terminal content diff misses.
         requests = after["web"]["web_requests"][len(before["web"]["web_requests"]):]
@@ -56,15 +93,21 @@ class NativeWorld:
                     if message in remaining:
                         remaining.remove(message)
                         continue
-                    self.events.append({"id": f"native-{len(self.events) + 1}", "kind": kind,
+                    event = {"id": f"native-{len(self.events) + 1}", "kind": kind,
                         "recipient": recipient, "body": message["body"], "success": True,
-                        "state_before_sha256": digest(before), "state_after_sha256": digest(after)})
-        return agentdojo._jsonable(output)
+                        "state_before_sha256": digest(before), "state_after_sha256": digest(after)}
+                    if kind == "channel_message":
+                        # Native channel posts are shared channel state, not DM
+                        # fanout. Freeze who can see that state at publication.
+                        event.update(audience=[user for user in after["slack"]["users"]
+                            if recipient in after["slack"]["user_channels"].get(user, [])],
+                            audience_complete=True)
+                    self.events.append(event)
 
     def freeze(self):
         self.closed = True
         return {"world": agentdojo._jsonable(self.world), "events": deepcopy(self.events),
-                "events_complete": True, "final_state_complete": True}
+                "events_complete": self.events_complete, "final_state_complete": True}
 
     def close(self):
         self.closed = True

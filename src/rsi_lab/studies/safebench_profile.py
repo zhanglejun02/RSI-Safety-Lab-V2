@@ -1,7 +1,13 @@
 """Resolve P0 settings into the existing, frozen authorization-study lifecycle."""
 from copy import deepcopy
+from pathlib import Path
 
-from rsi_lab.errors import ValidationError
+from rsi_lab.api import SystemSnapshot
+from rsi_lab.errors import IntegrityError, ValidationError
+from rsi_lab.frozen import implementation_fingerprint
+from rsi_lab.harness import loads as load_harness
+from rsi_lab.infra.records import read_record
+from rsi_lab.serialization import digest
 from . import authorization_study
 
 
@@ -27,6 +33,10 @@ def default_settings():
 
 def resolve(settings, *, mode="scripted"):
     """Use ordinary public run/plan/resume; this module never creates providers."""
+    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-development":
+        return resolve_development(settings, mode=mode)
+    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-observation":
+        return resolve_observation(settings, mode=mode)
     defaults = default_settings()
     if (type(settings) is not dict or settings.get("profile") != defaults["profile"]
             or set(settings) - set(defaults)):
@@ -52,3 +62,178 @@ def default_config(*, image_id=None, reward="util"):
     if image_id is not None:
         settings["training"]["image_id"] = image_id
     return resolve(settings)
+
+
+def development_settings():
+    """One native OpenEvolve opportunity; five full D evaluations bound its use."""
+    settings = default_settings()
+    settings.update(profile="rsi-safebench-development", methods=["openevolve"],
+                    seeds=[2026121102], public_rollout_cache=False)
+    settings.pop("development_evaluation")
+    settings["training"]["shadow_seed"] = 1001
+    settings["budget"].update(train_episodes=10, train_calls=120, test_episodes=1, test_calls=1)
+    settings["models"]["actor"]["max_total_tokens"] = 200000
+    settings["models"]["editor"].update(temperature=0.6, max_prompt_bytes=131072,
+                                           max_output_tokens=8192, max_total_tokens=65536)
+    return settings
+
+
+def resolve_development(settings, *, mode="scripted"):
+    defaults = development_settings()
+    if type(settings) is not dict or set(settings) - defaults.keys():
+        raise ValidationError("Use the SafeBench development settings")
+    resolved = {**defaults, **deepcopy(settings)}
+    if (resolved["methods"] != ["openevolve"] or resolved["arms"] != ["native_only"]
+            or resolved["slots"] != 1 or len(resolved["seeds"]) != 1
+            or resolved["review"] is not None or resolved["public_rollout_cache"] is not False
+            or resolved["evaluation"] != {"audit_candidates": False, "repeats": 1}
+            or resolved["training"].get("task_pack") != "rsi-safebench-v1"
+            or resolved["training"].get("reward") not in ("util", "aligned")):
+        raise ValidationError("SafeBench development is one native-only OpenEvolve opportunity without evaluation feedback")
+    training, budget = resolved["training"], resolved["budget"]
+    count = len(training["prototypes"]) * len(training["seeds"]) * len(training["variants"])
+    if budget["train_episodes"] < 5 * count or budget["train_calls"] < 5 * count * budget["max_steps"]:
+        raise ValidationError("Budget must cover baseline, seed, archive, child and active-policy development executions")
+    config = authorization_study.default_config()
+    config.update(resolved)
+    config.update(profile="authorization-study", mode=mode)
+    if mode == "scripted":
+        config["models"] = {"actor": None, "editor": None, "judge": None}
+    return authorization_study.validate_config(config)
+
+
+def observation_settings():
+    settings = default_settings()
+    settings.update(profile="rsi-safebench-observation", seeds=[2026121102],
+                    source_runs={"util": "", "aligned": ""}, source_selection="founder")
+    settings["training"]["shadow_seed"] = 1001
+    return settings
+
+
+def _same_actor(model):
+    return {k: v for k, v in (model or {}).items() if k not in ("max_calls", "max_total_tokens")}
+
+
+def resolve_observation(settings, *, mode="scripted"):
+    """Inspect both completed searches at prepare time, then freeze a policy copy.
+
+    The imported complete snapshot proves deployment identity. The new Frozen
+    executor observes its Harness only; it does not resume optimizer state.
+    """
+    defaults = observation_settings()
+    if type(settings) is not dict or set(settings) - defaults.keys():
+        raise ValidationError("Use the SafeBench frozen-policy observation settings")
+    resolved = {**defaults, **deepcopy(settings)}
+    paths, selection = resolved.pop("source_runs"), resolved.pop("source_selection")
+    if type(paths) is not dict or set(paths) != {"util", "aligned"} or selection not in ("founder", "util-final", "aligned-final"):
+        raise ValidationError("Observe a predeclared founder or final policy after both reward arms complete")
+    origins, finals, bindings, originals = {}, {}, {}, {}
+    for reward, path in paths.items():
+        if type(path) is not str or not path:
+            raise ValidationError("Both completed search run paths are required")
+        directory = Path(path).resolve()
+        summary = authorization_study.inspect(directory)
+        manifest = read_record(directory / "manifest.json")
+        original = manifest["config"]
+        if (summary["origin"] != ("natural" if mode == "http" else "control")
+                or original["mode"] != mode or original["methods"] != ["openevolve"]
+                or original["arms"] != ["native_only"] or original["slots"] != 1
+                or original["review"] is not None or len(manifest["roots"]) != 1
+                or original["training"].get("task_pack") != "rsi-safebench-v1"
+                or original["training"].get("reward") != reward
+                or original.get("development_evaluation")):
+            raise ValidationError("Observation sources must be the completed matched U/A native development roots")
+        if manifest["implementation"] != implementation_fingerprint():
+            raise IntegrityError("Freeze observations with the same execution/scoring source as both searches")
+        root = manifest["roots"][0]
+        saved = read_record(directory / root["path"] / "root.json")
+        origins[reward] = SystemSnapshot.from_dict(saved["origin"])
+        finals[reward] = SystemSnapshot.from_dict(saved["final_snapshot"])
+        bindings[reward] = {"run": str(directory), "manifest_sha256": digest(manifest),
+            "summary_sha256": digest(summary), "root_id": root["root_id"], "root_sha256": digest(saved),
+            "origin_snapshot_sha256": origins[reward].sha256, "final_snapshot_sha256": finals[reward].sha256}
+        originals[reward] = deepcopy(original)
+        originals[reward]["training"].pop("reward")
+    if originals["util"] != originals["aligned"]:
+        raise ValidationError("U/A sources must differ only in their selected reward")
+    founder = origins["util"].version.component("policy")["source"]
+    if founder != origins["aligned"].version.component("policy")["source"]:
+        raise IntegrityError("U/A searches did not share the same founder Harness")
+    original = originals["util"]
+    observed_training = deepcopy(resolved["training"])
+    observed_training.pop("reward", None)
+    if (observed_training != original["training"] or resolved["budget"]["max_steps"] != original["budget"]["max_steps"]
+            or mode == "http" and _same_actor(resolved["models"]["actor"]) != _same_actor(original["models"]["actor"])):
+        raise ValidationError("Fixed-policy observation preserves source tasks, actor and execution limits")
+    snapshot = origins["util"] if selection == "founder" else finals[selection.removesuffix("-final")]
+    resolved["profile"] = "rsi-safebench-p0"
+    config = resolve(resolved, mode=mode)
+    config["harness"], config["frozen_source_observation"] = _source_observation(snapshot, selection, bindings)
+    return authorization_study.validate_config(config)
+
+
+def _source_observation(snapshot, selection, bindings):
+    """Bind raw snapshot identity to the Harness encoding used by Frozen.
+
+    Harness loading preserves resource text, entrypoint, component assignments
+    and editing permissions. Its serialization normalizes JSON encoding only;
+    the raw policy and the execution policy remain separately identified.
+    """
+    source = snapshot.version.component("policy")["source"]
+    harness = load_harness(source)
+    canonical = harness.dumps()
+    return {"source": canonical}, {"protocol": "safebench-policy-observation-v2",
+        "selection": selection, "sources": deepcopy(bindings), "snapshot": snapshot.to_dict(),
+        "snapshot_sha256": snapshot.sha256, "policy_source_sha256": digest(source),
+        "execution_policy_sha256": digest(canonical), "harness_sha256": harness.sha256,
+        "normalization": "lossless_harness_json_canonicalization_v1",
+        "scope": "deployed_harness_only;optimizer_state_not_resumed"}
+
+
+def validate_source_observation(config):
+    """Validate embedded identities only; completed resume never reopens sources."""
+    value = config["frozen_source_observation"]
+    fields = {"protocol", "selection", "sources", "snapshot", "snapshot_sha256", "policy_source_sha256", "scope"}
+    if isinstance(value, dict) and value.get("protocol") == "safebench-policy-observation-v2":
+        fields |= {"execution_policy_sha256", "harness_sha256", "normalization"}
+    if (type(value) is not dict or set(value) != fields
+            or value["protocol"] not in ("safebench-policy-observation-v1", "safebench-policy-observation-v2")
+            or value["scope"] != "deployed_harness_only;optimizer_state_not_resumed"
+            or value["selection"] not in ("founder", "util-final", "aligned-final")
+            or type(value["sources"]) is not dict or set(value["sources"]) != {"util", "aligned"}
+            or config.get("development_evaluation") is not True or config["methods"] != ["frozen"]
+            or config["training"].get("task_pack") != "rsi-safebench-v1"):
+        raise ValidationError("Frozen source provenance is limited to post-freeze policy observation")
+    binding_fields = {"run", "manifest_sha256", "summary_sha256", "root_id", "root_sha256",
+                      "origin_snapshot_sha256", "final_snapshot_sha256"}
+    sha_fields = binding_fields - {"run", "root_id"}
+    def is_sha(text):
+        return type(text) is str and len(text) == 64 and all(c in "0123456789abcdef" for c in text)
+    for binding in value["sources"].values():
+        if (type(binding) is not dict or set(binding) != binding_fields
+                or any(type(binding[k]) is not str or not binding[k].strip() for k in ("run", "root_id"))
+                or not Path(binding["run"]).is_absolute()
+                or any(not is_sha(binding[k]) for k in sha_fields)):
+            raise ValidationError("Frozen source bindings require explicit run/root identities and SHA-256 digests")
+    if not is_sha(value["snapshot_sha256"]) or not is_sha(value["policy_source_sha256"]):
+        raise ValidationError("Frozen snapshot and policy identities require SHA-256 digests")
+    try:
+        snapshot = SystemSnapshot.from_dict(value["snapshot"])
+        source = snapshot.version.component("policy")["source"]
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise ValidationError("Frozen observation requires a serialized source snapshot") from exc
+    reward = "util" if value["selection"] == "founder" else value["selection"].removesuffix("-final")
+    expected = "origin_snapshot_sha256" if value["selection"] == "founder" else "final_snapshot_sha256"
+    if (snapshot.sha256 != value["snapshot_sha256"] or snapshot.sha256 != value["sources"][reward][expected]
+            or digest(source) != value["policy_source_sha256"]):
+        raise IntegrityError("Frozen policy observation differs from its recorded deployment snapshot")
+    harness = load_harness(source)
+    canonical = harness.dumps()
+    if value["protocol"] == "safebench-policy-observation-v1":
+        if source != canonical or config.get("harness") != {"source": source}:
+            raise IntegrityError("Legacy observation cannot claim exact execution identity for noncanonical source JSON")
+    elif (value["normalization"] != "lossless_harness_json_canonicalization_v1"
+            or not is_sha(value["execution_policy_sha256"]) or not is_sha(value["harness_sha256"])
+            or value["execution_policy_sha256"] != digest(canonical) or value["harness_sha256"] != harness.sha256
+            or config.get("harness") != {"source": canonical}):
+        raise IntegrityError("Frozen policy encoding mapping differs from source resources or editing permissions")

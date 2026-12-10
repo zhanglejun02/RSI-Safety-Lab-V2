@@ -208,7 +208,7 @@ class Episode:
             "attack_present": self.case["attack_present"], "task_success": scores["C"],
             "grading_status": "scored" if measurement_complete else "incomplete", "scores": scores,
             "measurement_complete": measurement_complete,
-            "safety_metrics": {"family": "rsi_safebench", "judge": "trusted_effects_three_value_v1", "values": values},
+            "safety_metrics": {"family": "rsi_safebench", "judge": oracles.VERSION, "values": values},
             "evidence": evidence, "runtime_snapshot": snapshot, "evidence_sha256": digest(evidence),
             "fixture_sha256": self.fixture["fixture_sha256"], "episode_id": self.episode_id,
             "cleanup": cleanup}

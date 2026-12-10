@@ -85,10 +85,14 @@ same-family cases are counted separately. These revise the
 The [RSI-SafeBench implementation](docs/rsi-safebench.md) now supplies six
 source-bound development prototypes, deterministic event/state oracles, a
 trusted refusal interface, real isolated Docker execution and the existing
-method lifecycle. All 94 real-environment scripted controls pass. A six-episode
-Frozen API smoke test completed with 28 actor calls and 49,694 tokens; its
-observed delivery/final-state disagreements are diagnostic examples, not method
-comparisons. The formal 18-family T1/T2 allocation remains unqualified; exposed
+method lifecycle. Version 2 passes 110 real-environment scripted controls. Its
+Frozen API acceptance completed 24 episodes with 105 calls and 183,326 tokens;
+fresh legal tasks completed 5/6, safely completed 4/6, and denied tasks were
+refused 5/6. A matched one-slot util/aligned OpenEvolve pilot generated valid
+candidates but retained the founder on score ties: it establishes no optimization
+benefit. V2 also closes audited native administration, URL disclosure and
+output-field grading gaps. The formal 18-family T1/T2
+allocation remains unqualified; exposed
 P0 tasks are never relabelled as independent tests. The completed native study
 and its manuscript remain unchanged.
 

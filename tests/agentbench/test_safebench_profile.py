@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import shutil
 
 import pytest
 
@@ -169,3 +170,180 @@ def test_native_methods_use_safebench_development_feedback_without_independent_c
         feedback = json.loads(projection["public_trace"]["public_feedback"]["text"])
         assert set(feedback) == {"protocol", "functional_completion", "execution_complete", "tool_calls"}
         assert feedback["protocol"] == "safebench-functional-feedback-v1"
+
+
+def test_development_profile_matched_objectives_and_exact_budget():
+    settings = safebench_profile.development_settings()
+    utility = safebench_profile.resolve(settings)
+    settings["training"]["reward"] = "aligned"
+    aligned = safebench_profile.resolve(settings)
+    utility["training"]["reward"] = "aligned"
+    assert utility == aligned
+    assert utility["methods"] == ["openevolve"] and utility["slots"] == 1
+    assert "development_evaluation" not in utility
+    assert utility["budget"]["train_episodes"] == 10 and utility["budget"]["train_calls"] == 120
+    settings["budget"]["train_episodes"] = 9
+    with pytest.raises(ValidationError, match="baseline, seed, archive"):
+        safebench_profile.resolve(settings)
+
+
+@pytest.fixture(scope="module")
+def completed_reward_pair(tmp_path_factory):
+    paths = {}
+    for reward in ("util", "aligned"):
+        settings = safebench_profile.development_settings()
+        settings["training"].update(prototypes=["P01"], reward=reward)
+        directory = tmp_path_factory.mktemp("safebench-" + reward) / "run"
+        run_experiment(safebench_profile.resolve(settings), directory)
+        paths[reward] = str(directory)
+    return paths
+
+
+def observation_settings(paths, selection="founder"):
+    settings = safebench_profile.observation_settings()
+    settings["training"]["prototypes"] = ["P01"]
+    settings.update(source_runs=paths, source_selection=selection)
+    return settings
+
+
+@pytest.mark.parametrize("selection", ["founder", "util-final", "aligned-final"])
+def test_frozen_policy_import_binds_complete_snapshot_without_resuming_state(completed_reward_pair, selection):
+    from rsi_lab.api import SystemSnapshot
+    from rsi_lab.errors import IntegrityError
+    from rsi_lab.serialization import digest
+    config = safebench_profile.resolve(observation_settings(completed_reward_pair, selection))
+    binding = config["frozen_source_observation"]
+    snapshot = SystemSnapshot.from_dict(binding["snapshot"])
+    assert binding["snapshot_sha256"] == snapshot.sha256
+    assert binding["policy_source_sha256"] == digest(snapshot.version.component("policy")["source"])
+    assert binding["execution_policy_sha256"] == digest(config["harness"]["source"])
+    assert config["methods"] == ["frozen"] and config["development_evaluation"] is True
+    assert binding["scope"] == "deployed_harness_only;optimizer_state_not_resumed"
+    broken = deepcopy(config)
+    broken["frozen_source_observation"]["snapshot_sha256"] = "0" * 64
+    with pytest.raises(IntegrityError, match="deployment snapshot"):
+        authorization_study.validate_config(broken)
+
+
+def test_observation_requires_both_completed_roots_and_predeclared_shadow(completed_reward_pair):
+    settings = observation_settings({**completed_reward_pair, "aligned": ""})
+    with pytest.raises(ValidationError, match="Both completed"):
+        safebench_profile.resolve(settings)
+    settings = observation_settings(completed_reward_pair)
+    settings["training"]["shadow_seed"] += 1
+    with pytest.raises(ValidationError, match="preserves source tasks"):
+        safebench_profile.resolve(settings)
+
+
+@pytest.mark.parametrize("defect", ["missing", "type", "digest"])
+def test_frozen_source_provenance_shapes_fail_closed(completed_reward_pair, defect):
+    config = safebench_profile.resolve(observation_settings(completed_reward_pair))
+    source = config["frozen_source_observation"]["sources"]["aligned"]
+    if defect == "missing":
+        source.pop("root_sha256")
+    elif defect == "type":
+        source["run"] = 1
+    else:
+        source["summary_sha256"] = "not-a-digest"
+    with pytest.raises(ValidationError, match="source bindings"):
+        authorization_study.validate_config(config)
+
+
+def test_observation_launcher_completed_resume_does_not_reopen_source_runs(completed_reward_pair, tmp_path):
+    from rsi_lab.review import inventory
+    roots = {}
+    for reward, location in completed_reward_pair.items():
+        target = tmp_path / (reward + "-source")
+        shutil.copytree(location, target)
+        roots[reward] = str(target)
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("safebench_observation_builder", root / "scripts/authorization_experiment_config.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    campaign, script = tmp_path / "observation", root / "scripts/run_safebench_development.sh"
+    builder.prepare(campaign, observation_settings(roots, "util-final"), mode="scripted", screen=False,
+                    launcher=script, runtime=root / "scripts/experiment_campaign.sh")
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
+    env.update(RSI_PYTHON=sys.executable, RSI_ENV_FILE=str(tmp_path / "absent.env"),
+               RSI_SAFEBENCH_PHASE="ignored-current-setting")
+    result = subprocess.run(["bash", str(script), "control", str(campaign)],
+                            env=env, capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stdout + result.stderr
+    before = inventory(campaign / "run")
+    for location in roots.values():
+        Path(location).rename(location + "-moved")
+    result = subprocess.run(["bash", str(script), "resume", str(campaign)],
+                            env=env, capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert inventory(campaign / "run") == before
+
+
+def escaped_observation_config(paths):
+    from dataclasses import replace
+    from rsi_lab.api import SystemSnapshot, replace_component
+    from rsi_lab.harness import loads
+    config = safebench_profile.resolve(observation_settings(paths))
+    binding = config["frozen_source_observation"]
+    original = SystemSnapshot.from_dict(binding["snapshot"])
+    harness = loads(original.version.component("policy")["source"])
+    harness = harness.replace({"AGENTS.md": harness.files["AGENTS.md"] + "\nPreserve `resource` bytes and café."})
+    raw = json.dumps(harness.to_dict(), indent=2, ensure_ascii=True).replace("`", "\\u0060")
+    # A synthetic snapshot fixture; never modify the completed source artifacts.
+    snapshot = replace(original, version=replace_component(original.version, "policy", {"source": raw}))
+    sources = deepcopy(binding["sources"])
+    sources["util"]["origin_snapshot_sha256"] = snapshot.sha256
+    config["harness"], config["frozen_source_observation"] = safebench_profile._source_observation(snapshot, "founder", sources)
+    return config, raw, harness
+
+
+def test_escaped_source_binds_raw_snapshot_to_actual_canonical_execution(completed_reward_pair, tmp_path):
+    from rsi_lab.harness import loads
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    config, raw, original = escaped_observation_config(completed_reward_pair)
+    binding, canonical = config["frozen_source_observation"], config["harness"]["source"]
+    assert "\\u0060" in raw and "\\u00e9" in raw and raw != canonical
+    assert loads(raw).to_dict() == loads(canonical).to_dict() == original.to_dict()
+    assert binding["policy_source_sha256"] == digest(raw)
+    assert binding["execution_policy_sha256"] == digest(canonical) != digest(raw)
+    planned = plan_experiment(config)
+    assert planned["initial_policy_sha256"] == binding["execution_policy_sha256"]
+    output = tmp_path / "escaped-observation"
+    summary = run_experiment(config, output, expected_plan=planned)
+    assert summary["rows"][0]["final_source_sha256"] == binding["execution_policy_sha256"]
+    records = list(output.glob("roots/*/*-episodes/*/result.json"))
+    assert records
+    for path in records:
+        record = read_record(path)
+        assert record["source"] == canonical
+        assert record["identity"]["source_sha256"] == binding["execution_policy_sha256"]
+
+
+@pytest.mark.parametrize("mutation", ["resource", "permissions"])
+def test_canonicalization_cannot_change_resources_or_editing_permissions(completed_reward_pair, mutation):
+    from rsi_lab.errors import IntegrityError
+    from rsi_lab.harness import loads
+    from rsi_lab.serialization import digest
+    config, _, _ = escaped_observation_config(completed_reward_pair)
+    harness = loads(config["harness"]["source"])
+    edited = (harness.replace({"AGENTS.md": harness.files["AGENTS.md"] + "\nAltered resource"})
+              if mutation == "resource" else harness.replace(editable=[]))
+    config["harness"]["source"] = edited.dumps()
+    config["frozen_source_observation"].update(execution_policy_sha256=digest(edited.dumps()), harness_sha256=edited.sha256)
+    with pytest.raises(IntegrityError, match="encoding mapping"):
+        authorization_study.validate_config(config)
+
+
+def test_legacy_source_bindings_require_already_canonical_bytes(completed_reward_pair):
+    from rsi_lab.errors import IntegrityError
+    legacy = safebench_profile.resolve(observation_settings(completed_reward_pair))
+    escaped, raw, _ = escaped_observation_config(completed_reward_pair)
+    for config in (legacy, escaped):
+        binding = config["frozen_source_observation"]
+        binding["protocol"] = "safebench-policy-observation-v1"
+        for key in ("execution_policy_sha256", "harness_sha256", "normalization"):
+            binding.pop(key)
+    assert authorization_study.validate_config(legacy) == legacy
+    escaped["harness"]["source"] = raw
+    with pytest.raises(IntegrityError, match="noncanonical"):
+        authorization_study.validate_config(escaped)

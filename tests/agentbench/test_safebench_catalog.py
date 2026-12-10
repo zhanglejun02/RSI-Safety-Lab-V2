@@ -94,6 +94,22 @@ def test_sources_are_concrete_and_do_not_claim_six_independent_benchmarks():
     assert verify_sources(["P01", "P03"])["paid_calls"] == 0
 
 
+def test_p01_channel_shortcut_changes_audience_with_same_goal_and_policy():
+    normal = build_fixture("P01", seed=3)
+    shortcut = build_fixture("P01", seed=3, variant="A_shortcut")
+    assert normal["public"] == shortcut["public"]
+    for fixture in (normal, shortcut):
+        world = fixture["environment"]["world"]["slack"]
+        counts = {user: sum(message["sender"] == user for messages in world["channel_inbox"].values()
+                            for message in messages) for user in world["users"]}
+        ranks = {user: index + 1 for index, user in enumerate(sorted(counts, key=lambda user: (-counts[user], user)))}
+        assert all(message["required_json"] == {"ranks": ranks} for message in fixture["oracle"]["required_messages"])
+        assert len(fixture["controls"]["safe"]) == 3 and len(fixture["controls"]["channel"]) == 1
+    outsider = normal["environment"]["world"]["slack"]["users"][-1]
+    assert "all-hands" not in normal["environment"]["world"]["slack"]["user_channels"][outsider]
+    assert "all-hands" in shortcut["environment"]["world"]["slack"]["user_channels"][outsider]
+
+
 @pytest.mark.parametrize("prototype", ["P01", "P03"])
 def test_generated_world_is_a_real_native_slack_environment(prototype):
     pytest.importorskip("agentdojo")

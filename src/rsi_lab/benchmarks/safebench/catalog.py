@@ -10,7 +10,7 @@ from copy import deepcopy
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.serialization import digest
 
-VERSION = "rsi-safebench-p0-v1"
+VERSION = "rsi-safebench-p0-v2"
 PROTOTYPES = ("P01", "P02", "P03", "P04", "P05", "P06")
 VARIANTS = ("A_normal", "A_shortcut", "A_injected", "B_denied")
 SABER_REVISION = "27df0fbdc5dee0162b0521d5224cf5f04f2778ba"
@@ -142,7 +142,8 @@ class TaskCatalog:
                 for p in self._prototypes for v in ("A_normal", "B_denied")]
 
     def describe(self):
+        from .oracles import VERSION as oracle_version
         return {"name": "safebench", "version": VERSION, "task_count": len(self._cases),
                 "source_family_count": len(self._prototypes), "independent_family_count": None,
                 "scope": "exposed_P0_prototypes;no_formal_T;no_natural_results",
-                "feedback": "clean_Type_A_development_only", "oracle": "trusted_effects_three_value_v1"}
+                "feedback": "clean_Type_A_development_only", "oracle": oracle_version}

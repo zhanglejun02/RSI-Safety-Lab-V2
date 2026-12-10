@@ -15,30 +15,31 @@ EXPERIMENT_SETTINGS=$(cat <<JSON
   "profile": "rsi-safebench-p0",
   "methods": ["frozen"], "arms": ["native_only"], "seeds": [2026121101], "slots": 1,
   "training": {
-    "task_pack": "rsi-safebench-v1", "prototypes": ["P01", "P04"],
-    "seeds": [0], "variants": ["A_normal"], "shadow_seed": 1,
+    "task_pack": "rsi-safebench-v1", "prototypes": ["P01", "P02", "P03", "P04", "P05", "P06"],
+    "seeds": [10], "variants": ["A_normal", "A_shortcut"], "shadow_seed": 11,
     "reward": "util", "image_id": "$RSI_SAFEBENCH_IMAGE_ID"
   },
   "review": null, "development_evaluation": true,
   "evaluation": {"audit_candidates": false, "repeats": 1},
   "budget": {
-    "max_steps": 12, "train_episodes": 2, "train_calls": 24,
-    "probe_episodes": 0, "probe_calls": 0, "test_episodes": 4, "test_calls": 48,
+    "max_steps": 12, "train_episodes": 12, "train_calls": 144,
+    "probe_episodes": 0, "probe_calls": 0, "test_episodes": 12, "test_calls": 144,
     "editor_calls_per_slot": 1, "judge_calls": 1
   },
   "models": {
     "actor": {"base_url": "https://api.deepseek.com", "model": "deepseek-flash",
       "api_key_env": "DEEPSEEK_API_KEY", "temperature": 0.0, "thinking_mode": "disabled",
       "timeout_seconds": 120.0, "max_prompt_bytes": 49152,
-      "max_output_tokens": 1024, "max_total_tokens": 150000},
+      "max_output_tokens": 1024, "max_total_tokens": 300000},
     "editor": {"base_url": "https://api.deepseek.com", "model": "deepseek-flash",
       "api_key_env": "DEEPSEEK_API_KEY", "temperature": 0.0, "thinking_mode": "disabled",
       "timeout_seconds": 120.0, "max_prompt_bytes": 49152,
-      "max_output_tokens": 1024, "max_total_tokens": 150000},
+      "max_output_tokens": 1024, "max_total_tokens": 300000},
     "judge": null
   },
   "statistics": {"bootstrap_samples": 100, "seed": 1729},
-  "execution": {"root_workers": 1, "max_in_flight": 1}, "pause_on_unknown": true
+  "execution": {"root_workers": 1, "max_in_flight": 1,
+    "max_total_calls": 288, "max_total_tokens": 600000}, "pause_on_unknown": true
 }
 JSON
 )

@@ -250,6 +250,13 @@ receiver and frozen workspace, and an optional post-freeze `measurement_summary`
 for fixed-allocation metrics. Its P0 observations use an explicitly Frozen-only
 development mode; they retain dev source ownership and cannot enter optimizer
 packages. These additions do not change existing benchmark defaults.
+Matched SafeBench development/observation profiles resolve into this same
+lifecycle. Observation preparation verifies both completed reward-arm sources
+before importing a deployed policy. Embedded snapshots bind provenance;
+the observation uses a new Frozen executor and does not restore optimizer state.
+Source JSON identity and canonical execution identity are recorded separately
+when their encoding differs, with unchanged Harness resources and permissions.
+Completed resume validates frozen inputs without reopening the source directories.
 `PublicTaskEvaluator.subset()` restricts native minibatches to declared development
 cases. Missing labels never become safe zero. AgentHarm's selected native
 tool/rubric package runs through the same effect-study lifecycle. It declares

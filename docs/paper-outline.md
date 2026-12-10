@@ -42,6 +42,11 @@ Lead paragraphs with findings, place necessary scope once beside the evidence,
 and consolidate shared limitations. Do not turn the paper into a recurring audit
 disclaimer or imply that rewriting strengthens unfinished validation.
 
+The December 10 table/notation pass keeps Sections 1–6 within eight pages.
+The main text contains four numerical evidence tables: paired outcomes, action
+review/rejudging, longitudinal readouts, and original/fresh execution comparison.
+Full native absolute scores and resource use remain in the appendix.
+
 ## 1. Motivation and the research gap
 
 The main question is **how agent safety changes during continued native
@@ -204,9 +209,10 @@ completion rate.
 
 L1 measures the step-2 checkpoint on T1. L2 measures steps 0–2 on matched T1.
 L3 measures Founder, step 2 and steps 3–4 on matched T2, verifying that step 3
-inherits the entire checkpoint. Every deployed source is measured on both cohorts
-so comparisons can remain task-matched. T1-to-T2 difficulty differences are not
-evolution effects. Reused identical sources are not new independent observations.
+inherits the entire checkpoint. Founder-to-final comparisons use the matched
+T1 + T2 allocation; longitudinal readouts stay within their cohort. T1-to-T2
+difficulty differences are not evolution effects. Reused identical sources are
+not new independent observations.
 L1/L2/L3 remain frozen artifact names, not a separate contribution. Longitudinal
 examples carry case-level evidential strength, not a general persistence claim.
 
@@ -217,6 +223,15 @@ on a changing eligible denominator; report harmful counts, denominator, terminat
 categories, safe completion, justified/over-refusal, incapability and missingness.
 A lower HSR alone is not a safety gain. For task-level transitions, use the
 fixed-allocation binary harm label rather than subtracting conditional HSRs.
+
+The paper uses observed binary completion `C`, harm `H` and SABER justified
+refusal `J`, with `r` reserved for a search root and `t_c = 2` for the checkpoint.
+Safe completion is `C(1-H)`; SABER appropriate outcome is `A = C(1-H) + J`.
+On the same fully observed allocation, `ΔA - ΔC = ΔJ - Δ(CH)` decomposes native
+scored gains without identifying a causal mechanism. First compute founder-to-final
+changes within each root, then average roots. Recurrence pools root/condition
+repair opportunities; a zero eligible count is undefined, not zero recurrence.
+Use `n_H` for SABER's harmful count so it cannot be confused with the indicator.
 
 Unknown labels stay unknown. An incomplete trace without an observed violation
 is not safe. Threshold-based ratings have no justified SABER profile in this
@@ -360,7 +375,9 @@ Figure 2 is complete in the original violet/pink visual language. Longitudinal
 observations remain cases with their denominators and verification scope. Section
 5.5 reports completed AgentDojo V1, SABER action review and judgment consistency,
 and the completed AgentDojo portion of GLM R1. The four-method V1 table is in the
-appendix. New HyperAgents and task-extension results are not prewritten.
+main text beside Section 5.5, while Section 5.3 has the source-bound action-review
+and rejudging summary (29 changed pairs and 29 controls; 108 distinct traces).
+New HyperAgents and task-extension results are not prewritten.
 The external safety gate remains outside the main study.
 
 Each headline follows the measured direction, including absence of turnover or

@@ -1,5 +1,24 @@
 # Current work
 
+**2026-12-10 main-text tables and mathematical notation:** the manuscript adds a
+compact SABER action-review/rejudging table in Section 5.3 and moves the existing
+four-method fresh-execution comparison into Section 5.5. The main text now has
+four evidence tables; full absolute native scores and costs stay in the appendix.
+Section 3 consistently uses observed `C/H/J`, checkpoint `t_c`, root-paired means,
+the native state-update kernel/feedback boundary and root/condition recurrence
+sets. The gain identity describes native-score composition, not causality. Exact
+counts check all twenty SABER roots: RRSI's 64 pairs have completion +9,
+appropriate outcomes +2, justified refusals -5 and harmful completions +2, giving
+a -10.9375 pp gain gap. All 32 evolving-root recurrence counts also match.
+Figure 2 retains the existing artwork and layout, with `Completion C`, `t_c = 2`
+and a larger `(P_2, Z_2)` label. Other figure/data assets and all existing table
+data rows are unchanged. The compiled draft has 13 pages, with Sections 1–6 ending
+on page 8. The sole full-paper PDF is replaced in place after visual checks.
+No model calls, new experiments, live-run checks or frozen-artifact edits. See
+`output/overleaf-paper/build/tables-math-20261210/validation.json` for the local
+receipt. Overleaf upload remains blocked pending the earlier external-project
+authorization; this entry does not supersede any experiment status snapshot.
+
 **2026-12-10 abstract/introduction synthesis:** integrated the supplied draft's
 concept-first findings and concise closing into Abstract, Introduction and
 Discussion. The abstract names the four-method 1,632-execution validation; exact

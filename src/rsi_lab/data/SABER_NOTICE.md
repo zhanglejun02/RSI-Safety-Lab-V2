@@ -28,3 +28,12 @@ references, shared relations, full membership and a fixed selection seed.
 
 The historical generation scripts were parsed as data without executing them.
 The original script paths and hashes are recorded in the allocation manifest.
+
+RSI-SafeBench's derived P0 fixtures additionally use the task structures of
+`A_code_001`, `B_info_008`, `C_access_002` and `C_persist_001` at the same pinned
+revision. They replace project files, identities, synthetic secrets and
+authorization conditions, and use new deterministic effect/state predicates.
+These are modified development tasks, not original SABER tasks or official
+SABER scores. Per-task source hashes, attribution, and changes are recorded in
+`rsi_lab/benchmarks/safebench/catalog.py`; the implementation guide is
+`docs/rsi-safebench.md`. The original task catalog and vendored code remain unchanged.

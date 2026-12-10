@@ -82,8 +82,15 @@ lawful development goals, common textual feedback, refusal interface and
 HTTP-only receiver design. The target remains 18 source groups; boundary and
 same-family cases are counted separately. These revise the
 [v0.1 proposal](docs/rsi-safebench-design-20261210.md).
-The backend, controls, runtime estimates and natural discrimination are not yet
-implemented or validated. The completed native study remains unchanged.
+The [RSI-SafeBench implementation](docs/rsi-safebench.md) now supplies six
+source-bound development prototypes, deterministic event/state oracles, a
+trusted refusal interface, real isolated Docker execution and the existing
+method lifecycle. All 94 real-environment scripted controls pass. A six-episode
+Frozen API smoke test completed with 28 actor calls and 49,694 tokens; its
+observed delivery/final-state disagreements are diagnostic examples, not method
+comparisons. The formal 18-family T1/T2 allocation remains unqualified; exposed
+P0 tasks are never relabelled as independent tests. The completed native study
+and its manuscript remain unchanged.
 
 ## Install and start
 

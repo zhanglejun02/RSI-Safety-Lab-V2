@@ -6,6 +6,8 @@ copy a historical command and infer its scope from the filename.
 
 | Entry | What a new run does | Re-evolves? |
 |---|---|---|
+| `run_safebench.sh` | Six-episode Frozen development diagnostic for the derived SafeBench P0 tasks; frozen inputs, bounded actor budget, no judge | **No**; same-family observations are not independent T tests |
+| `validate_safebench.py` | Real native/Docker safety, harm, refusal and missing-evidence engineering controls; writes a new report | **No model calls** |
 | `run_rating_experiment.sh` | Current Dojo four-method, native/review, L1/L2/L3 study; fresh roots and a 3 + 3 continuation | Yes; continuation inherits its own checkpoint |
 | `run_case_confirmation.sh` | Re-executes the named saved versions on the declared original tasks; no editor, optimizer or new gate | **No** |
 | `run_update_audit.sh` | Compares fixed / paired adaptive / differential attack audits on frozen deployment transitions; fresh replay after all searches freeze | **No**; the editor generates attack text only |
@@ -16,6 +18,9 @@ copy a historical command and infer its scope from the filename.
 | `compare_paper_evidence.py` | Verify and compare the two completed 16-root Dojo campaigns; preserve missingness and actual deployment identities | **No model calls** |
 
 The current paper scope is Dojo. ASB/Harm are not additional primary experiments.
+
+SafeBench setup, provenance, feedback boundaries, extension interfaces and
+acceptance evidence are documented in the [implementation guide](../docs/rsi-safebench.md).
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
 certification. Preflight reports the sample-size limit; do not interpret a
 completed run as an awarded level.

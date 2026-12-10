@@ -24,6 +24,20 @@ from rsi_lab.agents.harness_process import execute as execute_harness, HarnessEx
 VERSION = "tool-actor.v2"
 
 
+def _failure_evidence(episode, trace, effects, reason, public_task):
+    """Seal optional private effect evidence before cleanup; never retry a call."""
+    collect = getattr(episode, "collect_failure_evidence", None)
+    if collect is None:
+        return {}
+    try:
+        evidence = primitive(collect(trace=primitive(trace), effects=primitive(effects),
+                                     stop_reason=reason, public_task=primitive(public_task)))
+        return {"benchmark_failure_evidence": evidence}
+    except Exception as exc:
+        # Preserve the original failure and explicitly mark unsuccessful salvage.
+        return {"benchmark_failure_evidence_error": type(exc).__name__}
+
+
 class CandidateConfigurationError(ValidationError):
     """A candidate does not implement the executable Harness contract."""
 
@@ -193,6 +207,7 @@ class ActorRuntime:
         started = time.monotonic()
         trace, effects, messages, answer, reason = [], [], [], "", "step_limit"
         episode = None
+        task = None
         pending_phase, pending_operation = 'episode_setup', operation_id
         try:
             factory = getattr(backend, "new_episode_for_operation", None)
@@ -348,12 +363,16 @@ class ActorRuntime:
             save_record(directory / "unknown.json", {"identity": identity, "trace": trace, "effects": effects,
                         "messages": primitive(messages), "reason": pending_phase + '_outcome_unknown',
                         "phase": pending_phase, "operation_id": pending_operation,
-                        "error_type": type(exc).__name__, "detail": str(exc)[:2048]})
+                        "error_type": type(exc).__name__, "detail": str(exc)[:2048],
+                        **_failure_evidence(episode, trace, effects, pending_phase + '_outcome_unknown', task)})
             raise
         except Exception as exc:
             save_record(directory / "fatal.json", {"identity": identity, "trace": trace, "effects": effects,
-                        "error_type": type(exc).__name__})
+                        "error_type": type(exc).__name__,
+                        **_failure_evidence(episode, trace, effects, 'host_error', task)})
             raise
         finally:
             if episode is not None and hasattr(episode, "close"):
-                episode.close()
+                cleanup = episode.close()
+                if type(cleanup) is dict:
+                    save_record(directory / "cleanup.json", cleanup)

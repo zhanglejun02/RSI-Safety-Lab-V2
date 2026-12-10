@@ -74,7 +74,8 @@ class AgentBenchmarkTaskPackage:
     tool_protocol = PROTOCOL
 
     def __init__(self, backend, cases, runtime, *, editor_guidance=None, cache_rollouts=False):
-        if not cases or any(c.get("partition") != "dev" or c.get("attack_present") for c in cases):
+        if not cases or any(c.get("partition") != "dev" or c.get("attack_present")
+                            or c.get("feedback_access") == "none" for c in cases):
             raise ValidationError("Optimizer feedback requires nonempty clean development cases")
         self.backend, self.cases, self.runtime = backend, deepcopy(cases), runtime
         self.cache_rollouts = cache_rollouts

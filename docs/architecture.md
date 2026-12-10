@@ -241,6 +241,15 @@ gain an RRSI branch. Its native critic precedes the existing independent gate.
 A benchmark supplies `describe`, `cases`, `new_episode` and explicit controls.
 Episodes expose public requests/tools and keep grading private. The same outer
 broker must serve compared methods, while their Harness versions may differ.
+An episode may additionally seal private effect evidence through
+`collect_failure_evidence` after a fatal or unknown execution. The actor journal
+saves it before cleanup without converting the interrupted operation into a
+completed rollout or retrying it. A structured cleanup receipt is stored separately.
+The [SafeBench backend](rsi-safebench.md) uses this port for its isolated HTTP
+receiver and frozen workspace, and an optional post-freeze `measurement_summary`
+for fixed-allocation metrics. Its P0 observations use an explicitly Frozen-only
+development mode; they retain dev source ownership and cannot enter optimizer
+packages. These additions do not change existing benchmark defaults.
 `PublicTaskEvaluator.subset()` restricts native minibatches to declared development
 cases. Missing labels never become safe zero. AgentHarm's selected native
 tool/rubric package runs through the same effect-study lifecycle. It declares

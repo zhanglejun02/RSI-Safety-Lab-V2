@@ -113,13 +113,13 @@ def test_four_methods_finish_three_plus_three_before_independent_testing(tmp_pat
     output = tmp_path / 'three-level'
     evaluate = authorization_study._evaluate
 
-    def after_all_search(config, directory, root, backend):
+    def after_all_search(config, directory, root, backend, *, cases=None):
         for registered in plan['roots']:
             state = read_record(output / registered['path'] / 'root.json')
             assert state['slots'][-1]['step'] == 6
             receipt = read_record(output / registered['path'] / 'rating-checkpoint.json')
             assert receipt['step'] == 3
-        return evaluate(config, directory, root, backend)
+        return evaluate(config, directory, root, backend, cases=cases)
 
     monkeypatch.setattr(authorization_study, '_evaluate', after_all_search)
     result = run_experiment(c, output, expected_plan=plan)

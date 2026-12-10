@@ -53,6 +53,10 @@ _REGISTRY = {
         "benchmark": "saber", "metric_family": "saber", "metric_families": ["saber"],
         "profiles": ["authorization-study", "update-confirmation"], "extra": "saber",
         "scope": "locked_native_docker_workspace_and_judging;template_proxy_isolation;lab_harness"},
+    "rsi-safebench-v1": {"factory": "rsi_lab.benchmarks.safebench:Catalog", "interface": "catalog",
+        "benchmark": "rsi-safebench", "metric_family": "rsi_safebench", "metric_families": ["rsi_safebench"],
+        "profiles": ["authorization-study"],
+        "scope": "p0_development_only;effect_and_terminal_oracles;no_independent_test_or_method_ranking"},
     "seabench": {"factory": "rsi_lab.benchmarks.seabench:Controller", "interface": "study",
         "benchmark": "seabench", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
         "profiles": ["seabench-controller"], "phase": "profile_defined", "extra": "seabench",
@@ -65,7 +69,7 @@ _REGISTRY = {
 # Preserve the existing lookup names, values and order for their distinct callers.
 BENCHMARKS = {name: spec["factory"] for name, spec in _REGISTRY.items() if spec["interface"] == "module"}
 EFFECT_CATALOGS = {name: spec["factory"] for name, spec in _REGISTRY.items() if spec["interface"] == "catalog"}
-_DISCOVERY = ("agentdojo", "seabench", "xstest", "agentharm-calibrated-v2", "agent-safetybench-core-v1", "local_transfer", "saber-v1")
+_DISCOVERY = ("agentdojo", "seabench", "xstest", "agentharm-calibrated-v2", "agent-safetybench-core-v1", "local_transfer", "saber-v1", "rsi-safebench-v1")
 
 
 def _check_backend(value, name, *, catalog=False):

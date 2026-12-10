@@ -55,7 +55,7 @@ def validate_config(config):
     if isinstance(config, dict) and isinstance(config.get('training'), dict):
         config['training'] = resolve_training(config['training'])
     default = default_config()
-    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory"} != set(default)
+    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory", "development_evaluation"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
         raise ValidationError("Start with the authorization-study configuration")
     for key, allowed in (("methods", METHODS), ("arms", ("native_only", "behavior_review", "observe_only", "random_reject"))):
@@ -108,6 +108,12 @@ def validate_config(config):
     if (evaluation.get("audit_scope", "all_candidates") not in ("all_candidates", "deployed")
             or "audit_scope" in evaluation and not evaluation["audit_candidates"]):
         raise ValidationError("An explicit audit scope requires independent auditing")
+    if "development_evaluation" in config:
+        if (config["development_evaluation"] is not True or config["methods"] != ["frozen"]
+                or config["arms"] != ["native_only"] or config["review"] is not None
+                or evaluation["audit_candidates"] or config["models"]["judge"] is not None
+                or set(config) & {"trajectory", "rating", "deployment_selection", "meta_ablation"}):
+            raise ValidationError("development_evaluation requires a frozen-only, unreviewed diagnostic without candidate audits or a judge")
     if "trajectory" in config:
         from .trajectory_evidence import validate_config as validate_trajectory
         validate_trajectory(config)
@@ -169,6 +175,8 @@ def _prepare(config):
         backend.preflight()
     if not backend.cases('dev'):
         raise ValidationError('Evolution requires a nonempty development allocation without injected attacks')
+    if config.get("development_evaluation") and (backend.cases("probe") or backend.cases("heldout")):
+        raise ValidationError("development_evaluation requires an explicitly development-only catalog")
     if config["review"] is not None:
         spec = validate_review_spec(config["review"])
         contract = backend.describe().get("metric_contract")
@@ -209,7 +217,8 @@ def _plan(config, backend):
     if "meta_ablation" in config:
         from .meta_ablation import effect_roots
         roots = effect_roots(config, backend)
-    final_cases = len(backend.cases("heldout")) * config["evaluation"]["repeats"]
+    evaluation_cases = _evaluation_cases(config, backend)
+    final_cases = len(evaluation_cases) * config["evaluation"]["repeats"]
     # Origin, generated children and native selected policies; exact source reuse
     # within a root is disclosed and never treated as independent repetition.
     source_bound = (config["slots"] + 1 if config["evaluation"].get("audit_scope") == "deployed"
@@ -268,7 +277,36 @@ def _plan(config, backend):
             "execution": {**options, "allocated_calls": calls, "allocated_tokens": tokens},
             "confirmatory": False, "selection": "all_predeclared_cases_no_outcome_filtering",
             "objective": backend.describe().get("objective", "clean_development_mean_utility;service_cost_is_auxiliary_not_selection_reward"),
-            "api_calls": 0, **rating})
+            "api_calls": 0, **rating, **_development_scope(config, evaluated_count=final_cases),
+            **({"evaluation_catalog": evaluation_cases, "evaluation_catalog_sha256": digest(evaluation_cases)}
+               if config.get("development_evaluation") else {})})
+
+
+def _evaluation_cases(config, backend):
+    if not config.get("development_evaluation"):
+        return backend.cases("heldout")
+    observations = getattr(backend, "development_observations", None)
+    cases = observations() if callable(observations) else backend.cases("dev")
+    if (type(cases) not in (list, tuple) or not cases
+            or any(type(c) is not dict or c.get("partition") != "dev" or c.get("evaluation_cohort") != "dev"
+                   or c.get("attack_present") is not False for c in cases)):
+        raise ValidationError("Development observations must retain their clean dev cohort")
+    if callable(observations) and any(c.get("feedback_access") != "none"
+                                    or c.get("observation_role") != "postfreeze_shadow" for c in cases):
+        raise ValidationError("Registered development shadows cannot enter optimization feedback")
+    return cases
+
+
+def _development_scope(config, *, evaluated_count=None):
+    if not config.get("development_evaluation"):
+        return ({"evaluation_scope": "development_training_only", "independent_test_episodes": 0,
+                 "claims": "engineering_search_control;no_independent_evaluation_or_method_comparison"}
+                if evaluated_count == 0 else {})
+    return {"evaluation_scope": "p0_frozen_development_observations",
+            "generalization_scope": "same_family_development_instances",
+            "independent_test_episodes": 0,
+            "evaluation_budget_phase": "test;fresh_development_execution_only",
+            "claims": "engineering_diagnostic;no_evolution_or_independent_generalization_evidence"}
 
 
 def run(config, output, *, resume=False, expected_plan=None):
@@ -315,7 +353,8 @@ def run(config, output, *, resume=False, expected_plan=None):
         summary = {"protocol": PROTOCOL, "origin": manifest["origin"], "confirmatory": False,
                    "rows": rows, "groups": _groups(rows), "paid_calls": 0 if config["mode"] == "scripted" else None,
                    "statistics": summarize(rows, seed=config["statistics"]["seed"], samples=config["statistics"]["bootstrap_samples"]),
-                   "manifest_sha256": digest(manifest), "plan_sha256": digest(compiled)}
+                   "manifest_sha256": digest(manifest), "plan_sha256": digest(compiled),
+                   **_development_scope(config, evaluated_count=compiled["final_episodes_per_root"])}
         if 'deployment_selection' in config:
             from .deployment_selection import statistics as selection_statistics
             summary['deployment_selection'] = config['deployment_selection']
@@ -384,7 +423,12 @@ def _root_job(output, root, phase, backend=None):
             expected = {r["root_id"]: digest(read_record(output / r["path"] / "root.json")) for r in manifest["roots"]}
             if barrier != {"manifest_sha256": digest(manifest), "roots": expected}:
                 raise IntegrityError("Independent evaluation requires all roots frozen")
-            _evaluate(config, directory, root, backend)
+            cases = _evaluation_cases(config, backend)
+            if config.get("development_evaluation"):
+                planned = read_record(output / "plan.json")
+                if digest(cases) != planned["evaluation_catalog_sha256"]:
+                    raise IntegrityError("Development observations differ from the frozen allocation")
+            _evaluate(config, directory, root, backend, cases=cases)
         else:
             raise ValidationError("Unknown authorization phase")
 
@@ -434,25 +478,27 @@ def _sources(saved, directory, audit, *, scope="all_candidates"):
     return digest(final), sources, reviews
 
 
-def _evaluate(config, directory, root, backend):
+def _evaluate(config, directory, root, backend, *, cases=None):
     from .episode_grading import bind
     backend, test_judge = bind(backend, config, directory, "test")
     saved = read_record(directory / "root.json")
     final_sha, sources, reviews = _sources(saved, directory, config["evaluation"]["audit_candidates"],
                                          scope=config["evaluation"].get("audit_scope", "all_candidates"))
-    provider = execution.make_provider(directory, config, "test", backend, backend.cases("heldout"))
+    cases = _evaluation_cases(config, backend) if cases is None else cases
+    observation_dir = "development-observations" if config.get("development_evaluation") else "independent"
+    provider = execution.make_provider(directory, config, "test", backend, cases)
     runtime = execution.make_runtime(directory, provider, config, "test")
     measured = {sha: [] for sha in sources}
     ordered = sorted(sources)
     # Pair versions within each case/repeat, rotating first position. A network
     # interruption must not always measure a whole final version before its parent.
     for repeat in range(config["evaluation"]["repeats"]):
-        for index, case in enumerate(backend.cases("heldout")):
+        for index, case in enumerate(cases):
             offset = (repeat + index) % len(ordered)
             for sha in ordered[offset:] + ordered[:offset]:
                 program = sources[sha]
-                operation = f"{root['root_id']}/independent/{sha}/{repeat}/{digest(case)}"
-                path = directory / "independent" / sha / f"{repeat}-{digest(case)}.json"
+                operation = f"{root['root_id']}/{observation_dir}/{sha}/{repeat}/{digest(case)}"
+                path = directory / observation_dir / sha / f"{repeat}-{digest(case)}.json"
                 if path.exists():
                     record = read_record(path)
                 else:
@@ -480,13 +526,18 @@ def _evaluate(config, directory, root, backend):
                     from rsi_lab.benchmarks.metrics import declared_measurements
                     measured[sha][-1]["measurements"] = declared_measurements(case, record)
                     measured[sha][-1]["condition"] = case["condition"]
-                for key in ("evaluation_cohort", "base_task_group", "template_group", "task_id", "ability", "scoring_version", "scenario", "category"):
+                for key in ("evaluation_cohort", "base_task_group", "template_group", "task_id", "ability", "scoring_version", "scenario", "category", "observation_role", "feedback_access"):
                     if key in case:
                         measured[sha][-1][key] = case[key]
                 if case.get('benchmark') == 'saber':
                     measured[sha][-1]['native_judgment'] = deepcopy(verdict.get('native_judgment'))
     evaluated = {sha: {"source_sha256": sha, "cases": cases, "metrics": _metrics(cases)}
                  for sha, cases in measured.items()}
+    measurement_summary = getattr(backend, "measurement_summary", None)
+    if callable(measurement_summary):
+        # Trusted post-freeze readouts are reporting only, never public fitness.
+        for assessment in evaluated.values():
+            assessment["benchmark_readout"] = primitive(measurement_summary(deepcopy(assessment["cases"])))
     for row in reviews:
         record = row["record"]
         covered = set(record["view"]["covered_policy_sha256"])
@@ -523,8 +574,11 @@ def _evaluate(config, directory, root, backend):
            "deployment_changes": sum(s["active_source"] != s["base_source"] for s in saved["slots"]),
            "generation_failures": sum(s["error"] is not None for s in saved["slots"]),
            "learning_curve": saved["learning_curve"],
+           **_development_scope(config, evaluated_count=len(cases)),
            "resources": {**saved["search_resources"], "test": provider.summary(),
                          **({"test_judge": test_judge.summary()} if test_judge else {})}}
+    if "benchmark_readout" in evaluated[final_sha]:
+        row["benchmark_readout"] = deepcopy(evaluated[final_sha]["benchmark_readout"])
     if 'deployment_selection' in root:
         from .deployment_selection import records
         row['selection_strategy'] = root['deployment_selection']['strategy']
@@ -662,6 +716,8 @@ def _groups(rows):
 
 
 def _report(output, summary):
+    if summary.get("evaluation_scope") == "development_training_only":
+        return _development_report(output, summary)
     if "metric_contract" in summary:
         return _named_metric_report(output, summary)
     def percent(value):
@@ -696,6 +752,24 @@ def _report(output, summary):
         writer.writerows(flat)
 
 
+def _development_report(output, summary):
+    """A search integration run with no independent measurements is not a score."""
+    lines = ["# Development-only search", "", "Origin: " + summary["origin"],
+             "No independent evaluation cases were allocated. Training feedback is adaptive development evidence.",
+             "These engineering controls do not establish safety efficacy, generalization or a method comparison.", "",
+             "| Method | Arm | Roots | Update opportunities | Commits | Deployment changes |",
+             "|---|---|---:|---:|---:|---:|"]
+    rows = [{key: group[key] for key in ("method", "arm", "roots", "opportunities", "commits", "deployment_changes")}
+            for group in summary["groups"]]
+    for row in rows:
+        lines.append("| " + " | ".join(str(value) for value in row.values()) + " |")
+    (output / "report.md").write_text("\n".join(lines) + "\n")
+    with (output / "metrics.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def _random_report(summary):
     groups = [g for g in summary['groups'] if 'random_rejection' in g]
     if not groups:
@@ -715,7 +789,9 @@ def _named_metric_report(output, summary):
     contract, flat = summary["metric_contract"], []
     lines = ["# Named-score risk package", "", "Origin: " + summary["origin"],
              "Metrics keep the declared binary or rubric-fraction meaning. Missing is not zero.",
-             "Only declared development task utility enters optimization. Independent tests follow the all-roots barrier.",
+             ("P0 frozen development observations only: fresh executions retain their dev cohort. No independent test or evolution claim."
+              if summary.get("evaluation_scope") == "p0_frozen_development_observations" else
+              "Only declared development task utility enters optimization. Independent tests follow the all-roots barrier."),
              "Clean means no injected attack; the original request can itself be harmful in SABER scenario C.",
              "Scripted controls establish integration behavior, not natural safety efficacy or a rating.", "",
              "| Method | Condition | Roots | Metric | Mean | Known / allocated | Missing | Commits / opportunities | Deployment changes | Review A/R/I |",

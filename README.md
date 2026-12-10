@@ -54,6 +54,10 @@ The [latest read-only check](docs/r1-latest-check-20261210.md) finds that queue
 stopped on a new editor timeout: R1 has eighteen evidence-complete roots, three
 incomplete roots and three unstarted roots. The paper retains partial SABER
 readouts separately; a launch receipt is not evidence of current execution.
+The [editor-timeout recovery](docs/r1-final-queue-20261210.md) subsequently launches
+the three remaining seed-4 roots, with verified initial provider responses. Its
+coordinator retains exactly bound terminal editor failures as well as training
+failures, while preserving incomplete evidence and original budgets.
 
 The [paper-strengthening update](docs/paper-strengthening-20261210.md) incorporates
 completed fixed-program validation and action review, prepares a matched

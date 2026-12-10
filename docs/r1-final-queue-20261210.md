@@ -3,7 +3,11 @@
 The user explicitly requested completion of the remaining R1 experiments after
 the latest queue stopped. The three remaining first executions are SABER Frozen,
 GEPA and RRSI at seed 2026120814. The continuation is prepared at
-`runs/current/r1-glm-final-queue-20261210`; launch status is recorded separately.
+`runs/current/r1-glm-final-queue-20261210` and is now launched. The supervisor's
+process identity matches, keep-awake is enabled, and Frozen seed 4 has successful
+natural actor/judge HTTP-200 responses. GEPA and RRSI seed 4 follow automatically.
+The timestamped startup receipt is
+`output/r1-glm-final-queue-20261210/startup-check.json`; it is not completion.
 All existing roots, summaries, source archives and provider journals stay intact.
 
 ## Why the queue stopped again

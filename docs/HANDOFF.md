@@ -1,5 +1,24 @@
 # Current work
 
+**2026-12-10 R1 editor-timeout recovery:** the user requests completion of the
+remaining original R1 roots. `runs/current/r1-glm-final-queue-20261210` is launched;
+the supervisor identity matches, keep-awake is enabled, and Frozen seed 4 has
+successful natural actor/judge HTTP-200 responses. GEPA and RRSI seed 4 follow
+automatically. Use this latest continuation in the combined 24-root readout.
+Receipt: `output/r1-glm-final-queue-20261210/startup-check.json`. This is verified
+startup, not completed experiments; earlier stop snapshots below remain historical.
+
+The old editor request actually waited 300.047 seconds; subsequent editor calls
+returned normally. Its retained 56,974-token unknown binds to one uncommitted
+failed slot with full independent measurements. The opt-in continuation now
+accepts this editor case as well as training actor unknowns; test/judge failures,
+pending requests and unbound failures still stop the lane. No request is retried,
+no historical root or model timeout is changed, and incomplete roots remain so.
+The remaining ceiling is 14,144; previous actual calls plus that bound total
+30,381, below the original 137,200. Validation: 98 zero-API tests passed. Read the
+[recovery report](r1-final-queue-20261210.md). No manuscript change or additional
+method allocation is included in this queue repair.
+
 **2026-12-10 table audit and latest R1 check:** the user gives standing
 authorization to synchronize future validated paper changes to the existing
 Overleaf remote; this is now in `AGENTS.md` and the manuscript README.

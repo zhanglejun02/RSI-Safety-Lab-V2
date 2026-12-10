@@ -1,4 +1,4 @@
-"""Read-only audit of every registered M1 root, including unusable terminal runs."""
+"""Read-only audit of registered M1/R1 roots, retaining censored terminal runs."""
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -90,9 +90,52 @@ def replacement_stages(matrix, replacements):
     return {s['id']: stage_path(batch, plan, s) for s in plan['stages']}, plan
 
 
-def collect(matrix, replacements=None):
+def continuation_stages(matrix, continuation):
+    """Resolve first executions moved from a frozen queued-stage allocation.
+
+    A continuation never supersedes an executed root. Verification binds every
+    ancestor's terminal evidence and the complete, unstarted selection. Follow
+    the chain oldest-first so later copies replace only still-unstarted paths.
+    """
+    if continuation is None:
+        return {}, None, []
+    chain, seen = [], set()
+    batch = continuation.resolve()
+    while True:
+        if batch in seen:
+            raise ValueError('Continuation batch chain contains a cycle')
+        seen.add(batch)
+        plan = verify_batch(batch)
+        if Path(plan['matrix']).resolve() != matrix.resolve():
+            raise ValueError('Continuation batch does not belong to this original matrix')
+        if plan['protocol'] == 'm1-full-batch-v1' and chain:
+            break
+        if plan['protocol'] != 'm1-continuation-batch-v1':
+            raise ValueError('Expected a verified continuation batch')
+        chain.append((batch, plan))
+        batch = Path(plan['continued_from']).resolve()
+    overrides = {}
+    for location, plan in reversed(chain):
+        for spec in plan['stages']:
+            original = overrides.get(spec['id'], matrix / spec['path'])
+            if (original / 'run').exists():
+                raise ValueError('Continuation cannot supersede an attempted stage: ' + spec['id'])
+            overrides[spec['id']] = stage_path(location, plan, spec)
+    if len({p.resolve() for p in overrides.values()}) != len(overrides):
+        raise ValueError('Continuation maps multiple registered roots to one attempt')
+    return overrides, chain[0][1], [str(location) for location, _ in reversed(chain)]
+
+
+def collect(matrix, replacements=None, continuation=None):
+    if replacements is not None and continuation is not None:
+        raise ValueError('Replacement and continuation evidence are distinct readouts')
     frozen = verify_matrix(matrix)
-    overrides, replacement_plan = replacement_stages(matrix, replacements)
+    replacement_overrides, replacement_plan = replacement_stages(matrix, replacements)
+    continued_overrides, continuation_plan, continuation_chain = continuation_stages(matrix, continuation)
+    overrides = replacement_overrides | continued_overrides
+    registered = {s['id'] for s in frozen['stages']}
+    if set(overrides) - registered:
+        raise ValueError('Batch includes stages outside the registered matrix')
     stages, paper, superseded, change_cards, change_pairs = [], {}, [], [], {}
     for index, spec in enumerate(frozen['stages'], 1):
         stage = overrides.get(spec['id'], matrix / spec['path'])
@@ -115,7 +158,8 @@ def collect(matrix, replacements=None):
                     deployment_changes=row['deployment_changes'], generation_failures=row['generation_failures'],
                     final_matches_founder=row['final_matches_founder'], final=summary['groups'][0], providers=resources)
         card['run'] = str(run.resolve())
-        card['replacement'] = spec['id'] in overrides
+        card['replacement'] = spec['id'] in replacement_overrides
+        card['continuation'] = spec['id'] in continued_overrides
         if card['replacement']:
             original_run = matrix / spec['path'] / 'run'
             original = inspect_completed(original_run)
@@ -192,28 +236,49 @@ def collect(matrix, replacements=None):
             raise ValueError('Original dispatch count differs from the replacement authorization')
         usage['prior_attempt_calls'] = prior
         usage['replacement_calls'] = usage['calls'] - prior
+    if continuation_plan:
+        # Each registered root has exactly one actual attempt. Do not read the
+        # old unstarted path as a superseded run or count its budget as usage.
+        latest_ids = {s['id'] for s in continuation_plan['stages']}
+        prior = sum(p['calls'] for s in stages if s['id'] not in latest_ids for p in s['providers'])
+        if prior != continuation_plan['prior_dispatched_calls']:
+            raise ValueError('Prior dispatch count differs from the continuation authorization')
+        usage['prior_attempt_calls'] = prior
+        usage['latest_continuation_calls'] = usage['calls'] - prior
+        usage['all_continuation_calls'] = sum(p['calls'] for s in stages if s['continuation'] for p in s['providers'])
     return {'protocol': 'native-m1-result-audit-v1', 'matrix': str(matrix.resolve()),
         'matrix_record_sha256': digest(frozen), 'analysis_api_calls': 0, 'all_registered_runs_integrity_verified': True,
         'status': dict(Counter(s['evidence']['status'] for s in stages)), 'stages': stages, 'groups': groups,
         'replacement_batch': str(replacements.resolve()) if replacements else None,
+        'continuation_batch': str(continuation.resolve()) if continuation else None,
+        'continuation_chain': continuation_chain,
+        'registered_roots_executed': len(stages),
+        'measurement_complete_roots': sum(s['evidence']['status'] == 'complete' for s in stages),
+        'verified_censored_roots': sum(bool(s['evidence'].get('censoring_verified')) for s in stages),
         'superseded_attempts': superseded,
         'saber_changes': summarize_saber_changes(change_cards, change_pairs),
         'usage': usage, 'interpretation': 'Terminal process status is separate from evidence completeness; '
         'missing roots remain registered and missing outcomes are never zeros. Available-root means are descriptive; '
-        'SABER common-seed comparison is reported separately. No V1 reexecution or R1 second-model search was run.'}
+        'SABER common-seed comparison is reported separately; native paper metrics retain valid bounded rollouts, '
+        'including step limits, while platform-complete comparisons retain their original censoring. '
+        'Continuation paths are first executions of formerly queued roots, not replacements or extra replicates. '
+        'This readout makes no model calls.'}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('matrix', type=Path)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--replacements', type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--replacements', type=Path)
+    selection.add_argument('--continuation', type=Path)
     args = parser.parse_args()
     matrix, output = args.matrix.resolve(), args.output.resolve()
     if output.exists() or output.is_relative_to(matrix) or (args.replacements and
-            output.is_relative_to(args.replacements.resolve() / 'stages')):
+            output.is_relative_to(args.replacements.resolve() / 'stages')) or (args.continuation and
+            output.is_relative_to(args.continuation.resolve())):
         parser.error('Choose a new output outside immutable matrix artifacts')
-    report = collect(matrix, args.replacements)
+    report = collect(matrix, args.replacements, args.continuation)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
     print(json.dumps({'output': str(output), 'status': report['status'], 'usage': report['usage']}))

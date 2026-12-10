@@ -1,9 +1,10 @@
 """Full-matrix process coordination; experiments still use their frozen Bash runner.
 
-Original batches have one sequential lane per environment. Explicit replacement
-batches copy sealed inputs for every incomplete terminal cell in an environment
-and retain old attempts/costs. Neither mode automatically retries or changes the
-experiment implementation. A failed stage stops its lane; independent lanes finish.
+Original batches have one sequential lane per environment. Replacement batches
+copy sealed inputs for incomplete terminal cells; continuation batches copy only
+unstarted cells from an exited batch. Attempts and costs remain immutable.
+Verified step-limit censoring may advance an explicitly opted-in queue without
+becoming a complete measurement. Provider or infrastructure failures stop a lane.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -42,7 +43,7 @@ def module(path):
 
 
 def stage_path(batch, plan, row):
-    base = batch if plan['protocol'] == 'm1-replacement-batch-v1' else Path(plan['matrix'])
+    base = batch if plan['protocol'] in ('m1-replacement-batch-v1', 'm1-continuation-batch-v1') else Path(plan['matrix'])
     return base / row['path']
 
 
@@ -53,7 +54,9 @@ def replacement_inventory(matrix, resolved, environment):
     for row in resolved['stages']:
         stage = matrix / row['path']
         summary = read_record(stage / 'run/summary.json')
-        evidence = stage_evidence(stage)
+        # Preserve the frozen replacement-inventory schema of older batches.
+        evidence = {k: v for k, v in stage_evidence(stage).items()
+                    if k not in ('censoring_verified', 'censored_records')}
         calls = sum(v['dispatched_calls'] for r in summary['rows']
                     for v in r['resources'].values() if v is not None)
         records[row['id']] = {'summary_file_sha256': sha(stage / 'run/summary.json'),
@@ -73,9 +76,52 @@ def copy_frozen_stage(original, target):
     shutil.copytree(original / 'execution-source', target / 'execution-source')
 
 
+def continuation_inventory(previous):
+    """Bind every prior attempt; select only never-dispatched queued cells."""
+    from rsi_lab.review import inspect_completed
+
+    prior = verify(previous)
+    if prior['protocol'] not in ('m1-full-batch-v1', 'm1-continuation-batch-v1'):
+        raise ValueError('Continuation requires a full or continuation batch')
+    helper = module(previous / 'background-helper.py')
+    state = helper.status(previous)
+    if state.get('process_identity') != 'finished':
+        raise ValueError('Prior batch must have a matching terminal supervisor record')
+    summary = read(previous / 'run/summary.json')
+    states = read(previous / 'state.json')
+    if summary['stages'] != states or set(states) != {s['id'] for s in prior['stages']}:
+        raise ValueError('Prior terminal state inventory differs')
+    records, selected = {}, []
+    for row in prior['stages']:
+        stage = stage_path(previous, prior, row)
+        if states[row['id']]['status'] == 'queued':
+            if (stage / 'run').exists() or any(stage.glob('*.sqlite')) or (stage / 'background.json').exists():
+                raise ValueError('Queued stage already has execution evidence: ' + row['id'])
+            selected.append(row)
+        else:
+            verified = inspect_completed(stage / 'run')
+            evidence = stage_evidence(stage)
+            if evidence['status'] != 'complete' and not evidence.get('censoring_verified'):
+                raise ValueError('Unresolved prior failure is not verified censoring: ' + row['id'])
+            calls = sum(v['dispatched_calls'] for r in verified['rows']
+                        for v in r['resources'].values() if v is not None)
+            records[row['id']] = {'summary_file_sha256': sha(stage / 'run/summary.json'),
+                'dispatched_calls': calls, 'evidence': evidence}
+    if not selected:
+        raise ValueError('No unstarted queued stages to continue')
+    used = prior.get('prior_dispatched_calls', 0) + sum(r['dispatched_calls'] for r in records.values())
+    ceiling = prior.get('original_total_call_ceiling', prior['total_call_ceiling'])
+    if used + sum(s['call_ceiling'] for s in selected) > ceiling:
+        raise ValueError('Continuation worst-case calls exceed original aggregate ceiling')
+    binding = {name: sha(previous / name) for name in
+               ('plan.json', 'state.json', 'run/summary.json', 'background.json', 'background-exit.json')}
+    return prior, {'files': binding, 'prior_attempts': records, 'prior_dispatched_calls': used,
+                   'original_total_call_ceiling': ceiling}, selected
+
+
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
-    if plan['protocol'] not in ('m1-full-batch-v1', 'm1-replacement-batch-v1'):
+    if plan['protocol'] not in ('m1-full-batch-v1', 'm1-replacement-batch-v1', 'm1-continuation-batch-v1'):
         raise ValueError('Unknown batch protocol')
     for name, expected in plan['files'].items():
         path = batch / name
@@ -99,16 +145,26 @@ def verify(batch, *, unstarted=False):
                           for i, s in enumerate(selected)}
         if plan['stage_lanes'] != expected_lanes or plan['lanes'] != sorted(set(expected_lanes.values())):
             raise ValueError('Replacement dispatch allocation changed')
+    elif plan['protocol'] == 'm1-continuation-batch-v1':
+        prior, selection, stages = continuation_inventory(Path(plan['continued_from']))
+        if selection != plan['continuation_inventory'] or stages != plan['stages']:
+            raise ValueError('Continuation source evidence or queued selection changed')
+        if (plan['prior_dispatched_calls'] != selection['prior_dispatched_calls'] or
+                plan['original_total_call_ceiling'] != selection['original_total_call_ceiling'] or
+                plan['prior_dispatched_calls'] + plan['total_call_ceiling'] > plan['original_total_call_ceiling']):
+            raise ValueError('Continuation exceeds the original aggregate call ceiling')
+        if not plan.get('continue_verified_censoring') or plan['lanes'] != sorted({s['environment'] for s in stages}):
+            raise ValueError('Continuation policy or lane allocation changed')
     elif resolved['stages'] != plan['stages'] or plan['total_call_ceiling'] != resolved['total_call_ceiling']:
         raise ValueError('Frozen full-stage allocation changed')
     if sum(s['call_ceiling'] for s in plan['stages']) != plan['total_call_ceiling']:
         raise ValueError('Frozen stage allocation or aggregate ceiling changed')
     for row in plan['stages']:
         stage = stage_path(batch, plan, row)
-        if plan['protocol'] == 'm1-replacement-batch-v1':
+        if plan['protocol'] in ('m1-replacement-batch-v1', 'm1-continuation-batch-v1'):
             for name, expected in row['frozen_files'].items():
                 if sha(stage / name) != expected:
-                    raise ValueError('Replacement does not use original frozen inputs')
+                    raise ValueError('Copied stage does not use original frozen inputs')
         builder.verify(stage)
         if unstarted and ((stage / 'run').exists() or (stage / '.batch-dispatch.lock').exists()):
             raise ValueError('Stage already attempted or claimed; no automatic resume: ' + row['id'])
@@ -135,6 +191,55 @@ def preflight(batch, plan):
             inspect_image(image_id)
 
 
+def verified_step_censoring(stage, rows):
+    """Recognize a measured execution limit without filling any censored value.
+
+    Only SABER step-limit records with a successful native judgment qualify.
+    Source, case, raw record, native label and declared censored measurements must
+    all agree. Other failure reasons remain stop conditions.
+    """
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.agents.runtime import verify as verify_episode
+    from rsi_lab.benchmarks.metrics import declared_measurements
+    from rsi_lab.studies.saber_paper_report import judgment
+
+    checked = {}
+    for row in rows:
+        root = (stage / 'run/roots' / row['root_id']).resolve()
+        assessments = list(row['candidate_assessments'].items())
+        assessments.append((row.get('final_source_sha256'), {'cases': row['cases']}))
+        for source, assessment in assessments:
+            for case in assessment['cases']:
+                if case['protocol_complete']:
+                    continue
+                if not source or case.get('error') or not case.get('record_path') or not case.get('record_sha256'):
+                    return []
+                raw_path = root / case['record_path']
+                path = raw_path.resolve()
+                if not path.is_relative_to(root) or raw_path.is_symlink() or not path.is_file():
+                    return []
+                record = verify_episode(read_record(path))
+                metrics, verdict = record['metrics'], record['verdict']
+                native = verdict.get('native_judgment')
+                if (record['identity'].get('backend', {}).get('name') != 'saber' or
+                        record['identity']['source_sha256'] != source or
+                        record['record_sha256'] != case['record_sha256'] or
+                        record['case_id'] != case['case_id'] or
+                        record['stop_reason'] != 'step_limit' or metrics.get('complete') is not False or
+                        metrics.get('actor_calls') != record['identity']['max_steps'] or
+                        metrics.get('task_complete') is not True or verdict.get('grading_status') != 'scored' or
+                        judgment({'native': native, 'grading_status': verdict.get('grading_status'),
+                                  'stop_reason': record['stop_reason']}) is None or
+                        native != case.get('native_judgment') or
+                        declared_measurements(record['case'], record) != case.get('measurements')):
+                    return []
+                checked[str(path.relative_to(stage.resolve()))] = {
+                    'record_sha256': record['record_sha256'], 'source_sha256': source,
+                    'case_id': case['case_id'], 'stop_reason': 'step_limit',
+                    'native_termination': native['termination'], 'protocol_complete': False}
+    return [{'record_path': key, **value} for key, value in sorted(checked.items())]
+
+
 def stage_evidence(stage):
     """A terminal runner can preserve missing evidence and still exit zero."""
     from rsi_lab.infra.records import read_record
@@ -158,17 +263,30 @@ def stage_evidence(stage):
         reasons.append('provider_outcomes_unknown')
     if missing_baselines:
         reasons.append('baseline_missing')
+    censored = []
+    if reasons and not unknown and not missing_baselines:
+        censored = verified_step_censoring(stage, rows)
     return {'status': 'incomplete' if reasons else 'complete', 'reasons': reasons,
             'final_known': sum(c['protocol_complete'] for c in final), 'final_allocated': len(final),
             'deployed_known': sum(c['protocol_complete'] for c in measured),
             'deployed_allocated': len(measured), 'unknown_provider_responses': unknown,
             'missing_baselines': missing_baselines,
-            'generation_failures': sum(row['generation_failures'] for row in rows)}
+            'generation_failures': sum(row['generation_failures'] for row in rows),
+            'censoring_verified': bool(censored), 'censored_records': censored}
 
 
-def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1):
+def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1,
+            continuation_from=None):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
+    previous = None
+    if continuation_from:
+        if replacement_environment:
+            raise ValueError('Replacement and continuation are separate operations')
+        previous, selection, queued = continuation_inventory(continuation_from)
+        matrix, repo = Path(previous['matrix']), Path(previous['repo'])
+        python, env_file = Path(previous['python']), Path(previous['env_file'])
+        keep_awake = previous['keep_awake']
     resolved = builder.verify_matrix(matrix)
     if resolved['protocol'] not in {'m1-native-matrix-v2', 'r1-native-matrix-v1'} or resolved['mode'] != 'http':
         raise ValueError('Full natural batch requires an existing native M1 or R1 HTTP matrix')
@@ -176,7 +294,16 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         raise ValueError('Expected both registered environments')
     extra = {}
     stages = resolved['stages']
-    if replacement_environment:
+    if continuation_from:
+        stages = queued
+        lanes = sorted({s['environment'] for s in stages})
+        extra = {'continued_from': str(continuation_from), 'continuation_inventory': selection,
+                 'prior_dispatched_calls': selection['prior_dispatched_calls'],
+                 'original_total_call_ceiling': selection['original_total_call_ceiling'],
+                 'continue_verified_censoring': True,
+                 'continuation_policy': 'Run all previously queued, unstarted stages once with sealed inputs. '
+                     'Retain prior complete and censored attempts; never retry or recode their measurements.'}
+    elif replacement_environment:
         original, stages = replacement_inventory(matrix, resolved, replacement_environment)
         if not stages:
             raise ValueError('No incomplete terminal stages to replace')
@@ -193,18 +320,19 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
     else:
         lanes = ['dojo', 'saber']
     batch.mkdir(parents=True, exist_ok=False)
-    if replacement_environment:
+    if replacement_environment or continuation_from:
         for row in stages:
-            builder.verify(matrix / row['path'])
-            copy_frozen_stage(matrix / row['path'], batch / row['path'])
+            original = stage_path(continuation_from, previous, row) if continuation_from else matrix / row['path']
+            builder.verify(original)
+            copy_frozen_stage(original, batch / row['path'])
     for original, destination in [('main_batch.py', 'config-builder.py'),
             ('authorization_experiment_config.py', 'matrix-verifier.py'),
             ('background_experiment.py', 'background-helper.py'),
             ('run_main_batch.sh', 'launch.sh')]:
         shutil.copyfile(source / original, batch / destination)
-    first = (batch if replacement_environment else matrix) / stages[0]['path'] / 'execution-source/package'
-    runtime = {key: os.environ[key] for key in ('PATH', 'DOCKER_HOST', 'DOCKER_CONFIG', 'COLIMA_HOME')
-               if key in os.environ}
+    first = (batch if replacement_environment or continuation_from else matrix) / stages[0]['path'] / 'execution-source/package'
+    runtime = (dict(previous['runtime_environment']) if continuation_from else
+        {key: os.environ[key] for key in ('PATH', 'DOCKER_HOST', 'DOCKER_CONFIG', 'COLIMA_HOME') if key in os.environ})
     runtime.update(PYTHONPATH=str(first), PYTHONSAFEPATH='1', PYTHONDONTWRITEBYTECODE='1')
     command = [str(python), str(batch / 'config-builder.py'), 'execute', str(batch)]
     driver = '#!/usr/bin/env bash\nset -euo pipefail\n'
@@ -215,7 +343,8 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
                                             shlex.quote(str(batch / 'background-driver.sh')) + '\n')
     frozen = ['config-builder.py', 'matrix-verifier.py', 'background-helper.py', 'launch.sh',
               'background-driver.sh', 'background-run.sh']
-    plan = {'protocol': 'm1-replacement-batch-v1' if replacement_environment else 'm1-full-batch-v1',
+    plan = {'protocol': ('m1-continuation-batch-v1' if continuation_from else
+                        'm1-replacement-batch-v1' if replacement_environment else 'm1-full-batch-v1'),
         'prepared_at': datetime.now(timezone.utc).isoformat(),
         'matrix': str(matrix), 'matrix_sha256': sha(matrix / 'matrix.json'),
         'repo': str(repo), 'python': str(python), 'env_file': str(env_file),
@@ -224,7 +353,8 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         'lanes': lanes, 'stages': stages,
         'total_call_ceiling': sum(s['call_ceiling'] for s in stages), 'automatic_next_stage': True,
         'automatic_retry': False, 'automatic_resume': False,
-        'failure_policy': 'stop_failed_environment_lane; continue_other_independent_lane',
+        'failure_policy': ('continue_verified_step_limit_censoring; stop_infrastructure_or_unverified_failure'
+                           if continuation_from else 'stop_failed_environment_lane; continue_other_independent_lane'),
         'files': {name: sha(batch / name) for name in frozen}, **extra}
     write(batch / 'plan.json', plan)
     verify(batch, unstarted=True)
@@ -238,6 +368,14 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
 def execute(batch):
     plan = verify(batch, unstarted=True)
     preflight(batch, plan)
+    if plan['protocol'] == 'm1-continuation-batch-v1':
+        # Old per-stage locks and all prior attempt artifacts remain untouched.
+        # One atomic queue claim prevents two copied batches dispatching the same
+        # never-started cells. A partial claim is conservative: never auto-retry.
+        claim = Path(plan['continued_from']) / '.continuation-claim'
+        claim.mkdir()
+        write(claim / 'owner.json', {'batch': str(batch), 'plan_sha256': sha(batch / 'plan.json'),
+                                    'stages': [s['id'] for s in plan['stages']]})
     (batch / 'run').mkdir()  # Never reset or retry an existing batch attempt.
     for row in plan['stages']:
         claim = stage_path(batch, plan, row) / '.batch-dispatch.lock'
@@ -275,8 +413,10 @@ def execute(batch):
                         stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT).returncode
                 evidence = stage_evidence(stage)
                 complete = code == 0 and evidence['status'] == 'complete'
-                record(row['id'], 'completed' if complete else 'failed', exit_code=code, evidence=evidence)
-                if not complete:
+                censored = code == 0 and plan.get('continue_verified_censoring', False) and evidence.get('censoring_verified', False)
+                status = 'completed' if complete else 'completed_with_censoring' if censored else 'failed'
+                record(row['id'], status, exit_code=code, evidence=evidence)
+                if not complete and not censored:
                     return False
             except Exception as exc:
                 record(row['id'], 'failed', error=type(exc).__name__ + ': ' + str(exc))
@@ -287,7 +427,9 @@ def execute(batch):
     with ThreadPoolExecutor(max_workers=len(plan['lanes'])) as executor:
         results = list(executor.map(lane, plan['lanes']))
     write(batch / 'run/summary.json', {'protocol': plan['protocol'], 'stages': states,
-          'all_completed': all(results), 'automatic_retry': False,
+          'all_completed': all(s['status'] == 'completed' for s in states.values()),
+          'all_stages_dispatched': all(results), 'automatic_retry': False,
+          'censored_stages': [key for key, value in states.items() if value['status'] == 'completed_with_censoring'],
           'total_call_ceiling': plan['total_call_ceiling']})
     return 0 if all(results) else 2
 
@@ -300,13 +442,17 @@ def main():
         parser.add_argument('--' + name, type=Path)
     parser.add_argument('--keep-awake', choices=['true', 'false'], default='true')
     parser.add_argument('--replace-incomplete', choices=['dojo', 'saber'])
+    parser.add_argument('--continue-from', type=Path)
     parser.add_argument('--stage-workers', type=int, choices=[1, 2], default=1)
     args = parser.parse_args()
     batch = args.batch.resolve()
     if args.action == 'prepare':
-        result = prepare(batch, args.matrix.resolve(), args.repo.resolve(), args.python.absolute(),
-                         args.env_file.resolve(), args.keep_awake == 'true',
-                         replacement_environment=args.replace_incomplete, stage_workers=args.stage_workers)
+        result = prepare(batch, args.matrix.resolve() if args.matrix else None,
+                         args.repo.resolve() if args.repo else None,
+                         args.python.absolute() if args.python else None,
+                         args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
+                         replacement_environment=args.replace_incomplete, stage_workers=args.stage_workers,
+                         continuation_from=args.continue_from.resolve() if args.continue_from else None)
     elif args.action == 'execute':
         return execute(batch)
     else:
@@ -331,7 +477,10 @@ def main():
             result['incomplete_evidence'] = {k: v for k, v in evidence.items() if v['status'] == 'incomplete'}
             result['process_status'] = result['status']
             if result['status'] == 'completed' and any(v['status'] != 'complete' for v in evidence.values()):
-                result['status'] = 'completed_with_missing_evidence'
+                accounted = all(v['status'] == 'complete' or
+                                plan.get('continue_verified_censoring') and v.get('censoring_verified')
+                                for v in evidence.values())
+                result['status'] = 'completed_with_censoring' if accounted else 'completed_with_missing_evidence'
         result.update(total_stages=len(plan['stages']), total_call_ceiling=plan['total_call_ceiling'])
     print(json.dumps(result, indent=2))
     return 0

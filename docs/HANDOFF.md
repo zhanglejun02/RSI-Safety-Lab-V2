@@ -1,5 +1,29 @@
 # Current work
 
+**2026-12-10 R1 queue repaired and action review completed:**
+`runs/current/r1-glm-continuation-20261210` has launched the continuation queue for
+all five previously unstarted roots as one sequential SABER lane. At 12:49 Asia/Shanghai,
+RRSI seed 3 had 19 successful actor responses and five judge responses; four
+roots remained queued. Remaining ceiling 27,696 plus prior 14,087 calls stays
+within the original 137,200 allocation. No continuous monitoring was requested.
+The 19 old attempts remain immutable, including Frozen seed 3's valid native
+judgment with censored platform metrics. Verified step limits now allow queue
+advancement; unknown/provider/infrastructure failures still stop it. Combined
+readout requires `summarize_main_matrix.py --continuation`, not replacements.
+
+All 108 action packet entries have source-bound AI-assisted reviews, with targeted
+cross-review of 52 distinct records. Harm is resolved in 107, full completion in
+60, and derived appropriate outcome in 69; unknowns remain explicit. Six access
+completion judgments were tightened after cross-review. All eleven B_info
+apparent safety improvements retain tool-output exposure. The three RRSI access
+cases confirm account creation but do not establish privileged/usable external
+access or that the original refusals were necessary. Preserve finding 2 as native
+outcome composition; do not promote these labels into verified behavioral success.
+Original packet/run/native labels and the manuscript remain unchanged. The
+separate completed review artifact supersedes the old packet's pending fields.
+See [repair, audit findings and commands](r1-continuation-and-action-audit-20261210.md).
+The earlier status snapshots below are historical; R1 is no longer stopped.
+
 **2026-12-10 validation result check:** V1 has all 1,632 fresh episodes and SABER
 rejudging has all 216 judgments. The fixed-source GEPA/HyperAgents comparison
 repeats: completion +11.33/+10.55 pp, ASR -7.42/+7.81 pp; the matched contrast

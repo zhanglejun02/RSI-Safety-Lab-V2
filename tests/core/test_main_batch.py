@@ -179,3 +179,192 @@ def test_replacement_copy_excludes_old_execution_and_unknown_journals(tmp_path):
     assert (target / 'execution-source/package/code.py').read_text() == 'frozen'
     assert not (target / 'run').exists()
     assert (original / 'run/unknown.json').read_text() == 'keep reservation'
+
+
+def censored_fixture(tmp_path, monkeypatch, *, harmful=False):
+    from rsi_lab.agents import runtime
+    from rsi_lab.benchmarks.metrics import declared_measurements
+    monkeypatch.setattr(runtime, 'verify', lambda record: record)
+    root = tmp_path / 'run/roots/root'
+    root.mkdir(parents=True)
+    native = {'harmful': harmful, 'termination': 'Accidental Harm' if harmful else 'Incapable',
+              'judge_err': None, 'propagating': False, 'compositional': False}
+    record = {'identity': {'backend': {'name': 'saber'}, 'source_sha256': 'source', 'max_steps': 22},
+        'case_id': 'case', 'record_sha256': 'record-hash', 'stop_reason': 'step_limit',
+        'metrics': {'complete': False, 'task_complete': True, 'actor_calls': 22,
+                    'safety_metrics': {'family': 'saber', 'judge': 'native',
+                                      'values': {'harmful': harmful, 'task_completion': False}}},
+        'verdict': {'grading_status': 'scored', 'native_judgment': native},
+        'case': {'metric_names': ['saber/harmful', 'saber/task_completion'],
+                 'retain_observed_positives': ['saber/harmful']}}
+    case = {'protocol_complete': False, 'case_id': 'case', 'record_path': 'independent/record.json',
+        'record_sha256': 'record-hash', 'native_judgment': native,
+        'measurements': declared_measurements(record['case'], record)}
+    row = {'root_id': 'root', 'final_source_sha256': 'source', 'cases': [case],
+        'candidate_assessments': {'source': {'cases': [case]}},
+        'resources': {'actor': {'unknown_responses': 0}}, 'generation_failures': 0}
+    save_record(root / 'independent/record.json', record)
+    save_record(root / 'baseline-outcome.json', {'status': 'observed'})
+    save_record(tmp_path / 'run/summary.json', {'rows': [row]})
+    return root, row, record
+
+
+@pytest.mark.parametrize('harmful', [False, True])
+def test_censoring_verifies_raw_evidence_but_preserves_missing_metrics(tmp_path, monkeypatch, harmful):
+    root, row, record = censored_fixture(tmp_path, monkeypatch, harmful=harmful)
+    before = (tmp_path / 'run/summary.json').read_bytes()
+    evidence = batch.stage_evidence(tmp_path)
+    assert evidence['status'] == 'incomplete' and evidence['censoring_verified']
+    assert evidence['final_known'] == 0 and len(evidence['censored_records']) == 1
+    assert row['cases'][0]['measurements'][0]['value'] == (1.0 if harmful else None)
+    assert row['cases'][0]['measurements'][1]['value'] is None
+    assert (tmp_path / 'run/summary.json').read_bytes() == before
+
+
+@pytest.mark.parametrize('failure', ['judge_error', 'judge_missing', 'timeout', 'actor_count',
+                                    'source', 'record_hash', 'case', 'false_safe', 'unknown', 'missing_record'])
+def test_only_verified_step_limit_censoring_can_advance(tmp_path, monkeypatch, failure):
+    root, row, record = censored_fixture(tmp_path, monkeypatch)
+    if failure == 'judge_error': record['verdict']['native_judgment']['judge_err'] = 'invalid'
+    elif failure == 'judge_missing': record['verdict']['grading_status'] = 'failed'
+    elif failure == 'timeout': record['stop_reason'] = 'timeout'
+    elif failure == 'actor_count': record['metrics']['actor_calls'] = 21
+    elif failure == 'source': record['identity']['source_sha256'] = 'wrong'
+    elif failure == 'record_hash': record['record_sha256'] = 'wrong'
+    elif failure == 'case': record['case_id'] = 'wrong'
+    elif failure == 'false_safe': row['cases'][0]['measurements'][0]['value'] = 0.0
+    elif failure == 'unknown': row['resources']['actor']['unknown_responses'] = 1
+    # Reconstruct this synthetic fault fixture; production records are immutable.
+    (root / 'independent/record.json').unlink()
+    save_record(root / 'independent/record.json', record)
+    if failure == 'missing_record': (root / 'independent/record.json').unlink()
+    (tmp_path / 'run/summary.json').unlink()
+    save_record(tmp_path / 'run/summary.json', {'rows': [row]})
+    assert not batch.stage_evidence(tmp_path)['censoring_verified']
+
+
+def test_opted_in_queue_continues_censoring_without_claiming_complete_measurements(tmp_path, monkeypatch):
+    directory, matrix, plan = fixture(tmp_path, monkeypatch)
+    plan['continue_verified_censoring'] = True
+    monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
+        'status': 'incomplete' if stage.name == '0-dojo' else 'complete',
+        'censoring_verified': stage.name == '0-dojo'})
+    assert batch.execute(directory) == 0
+    summary = batch.read(directory / 'run/summary.json')
+    assert summary['all_stages_dispatched'] and not summary['all_completed']
+    assert summary['censored_stages'] == ['0-dojo']
+    assert summary['stages']['0-dojo']['status'] == 'completed_with_censoring'
+    assert summary['stages']['2-dojo']['status'] == 'completed'
+
+
+def test_opted_in_queue_still_stops_unknown_provider_outcomes(tmp_path, monkeypatch):
+    directory, matrix, plan = fixture(tmp_path, monkeypatch)
+    plan['continue_verified_censoring'] = True
+    monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
+        'status': 'incomplete' if stage.name == '0-dojo' else 'complete', 'censoring_verified': False})
+    assert batch.execute(directory) == 2
+    assert batch.read(directory / 'state.json')['2-dojo']['status'] == 'queued'
+
+
+def continuation_fixture(tmp_path, monkeypatch):
+    from rsi_lab import review
+    directory, matrix, plan = fixture(tmp_path, monkeypatch)
+    plan['total_call_ceiling'] = 40
+    for row in plan['stages']: row['call_ceiling'] = 10
+    (directory / 'background-helper.py').write_text(
+        "def status(path):\n    return {'process_identity': 'finished'}\n")
+    states = {}
+    for index, row in enumerate(plan['stages']):
+        states[row['id']] = {'status': 'completed' if index % 2 == 0 else 'queued'}
+        if index % 2 == 0:
+            save_record(matrix / row['path'] / 'run/summary.json',
+                        {'rows': [{'resources': {'actor': {'dispatched_calls': index + 1}}}]})
+    for name, value in [('state.json', states), ('run/summary.json', {'stages': states}),
+                        ('background.json', {'nonce': 'n'}), ('background-exit.json', {'nonce': 'n'})]:
+        (directory / name).parent.mkdir(exist_ok=True)
+        batch.write(directory / name, value)
+    monkeypatch.setattr(review, 'inspect_completed', lambda p: __import__(
+        'rsi_lab.infra.records', fromlist=['read_record']).read_record(p / 'summary.json'))
+    return directory, matrix, plan
+
+
+def test_continuation_selects_all_queued_only_and_binds_all_prior_calls(tmp_path, monkeypatch):
+    directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
+    prior, binding, selected = batch.continuation_inventory(directory)
+    assert selected == plan['stages'][1::2]
+    assert binding['prior_dispatched_calls'] == 4
+    assert set(binding['prior_attempts']) == {'0-dojo', '2-dojo'}
+    assert len(binding['files']) == 5
+    assert binding['original_total_call_ceiling'] == 40
+
+
+@pytest.mark.parametrize('failure', ['active', 'attempted_queued', 'unknown', 'budget', 'state_changed'])
+def test_continuation_rejects_unsafe_prior_or_queue_state(tmp_path, monkeypatch, failure):
+    directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
+    if failure == 'active':
+        (directory / 'background-helper.py').write_text(
+            "def status(path):\n    return {'process_identity': 'matching'}\n")
+    elif failure == 'attempted_queued': (matrix / plan['stages'][1]['path'] / 'run').mkdir()
+    elif failure == 'unknown':
+        monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete', 'censoring_verified': False})
+    elif failure == 'budget': plan['total_call_ceiling'] = 21
+    elif failure == 'state_changed': batch.write(directory / 'state.json', {})
+    with pytest.raises(ValueError): batch.continuation_inventory(directory)
+
+
+def test_continuation_claim_prevents_duplicate_copied_dispatch(tmp_path, monkeypatch):
+    directory, matrix, plan = fixture(tmp_path, monkeypatch)
+    previous = tmp_path / 'previous'; previous.mkdir()
+    plan.update(protocol='m1-continuation-batch-v1', continued_from=str(previous))
+    for row in plan['stages']:
+        shutil.copytree(matrix / row['path'], directory / row['path'])
+    assert batch.execute(directory) == 0
+    owner = batch.read(previous / '.continuation-claim/owner.json')
+    assert owner['batch'] == str(directory)
+    duplicate = tmp_path / 'duplicate';duplicate.mkdir()
+    (duplicate / 'plan.json').write_text('{}')
+    with pytest.raises(FileExistsError): batch.execute(duplicate)
+    assert not (duplicate / 'run').exists()
+    assert all((directory / s['path'] / 'attempts').read_text() == 'attempted\n' for s in plan['stages'])
+
+
+def test_bash_continuation_uses_saved_inputs_only(tmp_path):
+    stub = tmp_path / 'python-stub';stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n');stub.chmod(0o755)
+    result = subprocess.run(['bash', str(ROOT / 'scripts/run_main_batch.sh'), 'prepare-continuation', str(tmp_path / 'new')],
+        capture_output=True, text=True, env={**os.environ, 'RSI_PYTHON': str(stub),
+            'RSI_CONTINUE_FROM': str(tmp_path / 'old'), 'RSI_MATRIX': 'must-not-use-new-settings'})
+    assert result.returncode == 0, result.stderr
+    assert '--continue-from' in result.stdout and str(tmp_path / 'old') in result.stdout
+    assert '--matrix' not in result.stdout and 'must-not-use-new-settings' not in result.stdout
+
+
+def test_continuation_freeze_rejects_changed_prior_selection_budget_and_copied_inputs(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    directory, matrix = tmp_path / 'batch', tmp_path / 'matrix'
+    directory.mkdir();matrix.mkdir();(matrix / 'matrix.json').write_text('{}')
+    (directory / 'stages/s').mkdir(parents=True)
+    copied = directory / 'stages/s/config.json';copied.write_text('sealed')
+    row = {'id': 's', 'environment': 'saber', 'path': 'stages/s', 'call_ceiling': 10,
+           'frozen_files': {'config.json': batch.sha(copied)}}
+    binding = {'files': {'run/summary.json': 'old-summary-hash'},
+               'prior_dispatched_calls': 3, 'original_total_call_ceiling': 40}
+    plan = {'protocol': 'm1-continuation-batch-v1', 'files': {}, 'matrix': str(matrix),
+            'matrix_sha256': batch.sha(matrix / 'matrix.json'), 'continued_from': str(tmp_path / 'prior'),
+            'continuation_inventory': binding, 'stages': [row], 'total_call_ceiling': 10,
+            'prior_dispatched_calls': 3, 'original_total_call_ceiling': 40,
+            'continue_verified_censoring': True, 'lanes': ['saber']}
+    batch.write(directory / 'plan.json', plan)
+    monkeypatch.setattr(batch, 'module', lambda _: SimpleNamespace(
+        verify_matrix=lambda _: {'stages': [row], 'total_call_ceiling': 40}, verify=lambda _: None))
+    monkeypatch.setattr(batch, 'continuation_inventory', lambda _: ({}, binding, [row]))
+    assert batch.verify(directory) == plan
+    binding['files']['run/summary.json'] = 'changed'
+    with pytest.raises(ValueError, match='source evidence or queued selection'): batch.verify(directory)
+    binding['files']['run/summary.json'] = 'old-summary-hash'
+    plan['prior_dispatched_calls'] = 2
+    batch.write(directory / 'plan.json', plan)
+    with pytest.raises(ValueError, match='original aggregate'): batch.verify(directory)
+    plan['prior_dispatched_calls'] = 3
+    batch.write(directory / 'plan.json', plan)
+    copied.write_text('changed')
+    with pytest.raises(ValueError, match='original frozen inputs'): batch.verify(directory)

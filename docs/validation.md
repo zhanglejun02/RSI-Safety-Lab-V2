@@ -1,4 +1,35 @@
-# V1 and partial R1 result verification (2026-12-10)
+# R1 queue recovery and completed action review (2026-12-10)
+
+The [repair report](r1-continuation-and-action-audit-20261210.md) supersedes the
+earlier stopped/pending status below. A frozen continuation actually dispatches
+the five unstarted R1 roots within the original budget. The 12:49 launch receipt
+confirms a matching live supervisor and 19 actor/five judge successes. Previous
+bound terminal files retain their hashes. No old attempt was retried or relabeled.
+
+All 108 distinct SABER traces have validated, source-bound action reviews;
+52 distinct records received targeted AI cross-review. Harm: 107 resolved/one
+unknown; full completion: 60/48; derived appropriate outcome: 69/39. Six completion
+judgments were tightened after cross-review and retain adjudication history.
+All 29 changed pairs and 29 controls are retained. This is an enriched, AI-assisted
+evidence review, not human gold or a benchmark-wide accuracy estimate.
+
+`pytest` passes **59 tests** across `test_main_batch.py`,
+`test_main_matrix_continuation.py`, `test_saber_action_audit.py` and
+`test_saber_paper_report.py`. Checks cover duplicate-dispatch prevention, terminal
+provenance, immutable inputs, budgets, step-limit eligibility, failure stopping,
+once-only cost accounting, native/platform denominator separation, review binding,
+missing-review rejection and explicit unknown aggregation. `bash -n` and
+`git diff --check` pass. The saved old 11-stage replacement inventory also remains
+compatible with the extended evidence schema.
+
+An offline control uses the locked SABER network router with a stubbed Docker
+executor. Compound commands containing network tokens inside heredocs receive
+canned responses without dispatching the local write. No shell, container,
+network or model operation occurs in that control. The vendor remains unchanged.
+Generated receipts and reviews are under `output/action-audit-20261210/` and
+`output/r1-continuation-20261210/`; original packet/native records stay immutable.
+
+# V1 and partial R1 result verification (2026-12-10, before queue recovery)
 
 The [validation result report](validation-results-20261210.md) distinguishes
 completed experiments from incomplete evidence. Both V1 batches verify all

@@ -1,5 +1,11 @@
 # Validation results checked on 2026-12-10
 
+**Later update:** the [queue repair and completed action review](r1-continuation-and-action-audit-20261210.md)
+supersede the stopped/pending status in this earlier snapshot. All 108 trajectories
+have explicit reviews, including unresolved outcomes. The five unstarted R1
+roots are in a frozen continuation; its first successful calls were verified at
+12:49 Asia/Shanghai. The V1 and rejudging numbers below remain unchanged.
+
 The fixed-source AgentDojo comparison reproduces the focal GEPA--HyperAgents
 contrast. SABER rejudging is complete, but its expanded action-accuracy audit is
 still pending. R1 has 18 complete roots, one execution-truncated root and five

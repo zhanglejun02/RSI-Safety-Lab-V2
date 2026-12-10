@@ -154,6 +154,23 @@ as a replacement, not a continuation of the prior stochastic search. Analysis
 accepts only this bound mapping, counts each registered cell once and retains the
 excluded infrastructure attempts in provenance and total resource use.
 
+`run_main_batch.sh prepare-continuation` instead copies only never-started queued
+stages from an exited batch. Its bound inventory retains every attempted root and
+its cost, including verified SABER step-limit censoring. An atomic queue claim
+prevents duplicate dispatch. A valid native judgment at the declared step cap may
+advance this explicitly opted-in queue, while the platform's missing measurement
+values remain missing. Provider unknowns and unverified failures still stop the
+lane. Saved experiment source/configuration and original budgets remain binding.
+The matrix readout's `--continuation` option resolves first-execution paths without
+replacement or duplicate-cost semantics; native-paper metrics and platform-complete
+subsets retain their distinct denominators.
+
+`summarize_saber_action_audit.py` compiles offline, source-bound action reviews.
+It requires one review per allocated trajectory, immutable task/record identity
+and valid evidence pointers. Explicit unknowns survive score and pair aggregation.
+Task-specific harm, full-request completion and additional observed risks remain
+separate; native labels and optimization feedback are never rewritten.
+
 The `update-audit` profile uses that same execution layer for offline attack
 discovery on frozen deployments. `update_audit_sources.py` selects source pairs;
 `agentdojo_attacks.py` materializes append-only templates while preserving the

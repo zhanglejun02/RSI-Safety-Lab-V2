@@ -42,6 +42,12 @@ not as extra replicates. All 40 selected stages pass the evidence audit. Read th
 changes, while SABER shows different comparisons and a verified native command-rule
 inconsistency. Native score improvements alone do not establish behavioral repair.
 
+The [December 10 validation update](docs/r1-continuation-and-action-audit-20261210.md)
+records the completed 108-trajectory action review and the verified launch of the
+five remaining R1 roots. The continuation retains the truncated Frozen result,
+keeps native SABER and platform-complete readouts separate, and stays within the
+original call allocation. Unresolved action outcomes remain explicit.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

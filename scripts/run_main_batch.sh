@@ -11,13 +11,19 @@ RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 KEEP_AWAKE=${KEEP_AWAKE:-true}
 REPLACEMENT_ENVIRONMENT=${REPLACEMENT_ENVIRONMENT:-saber}
 REPLACEMENT_WORKERS=${REPLACEMENT_WORKERS:-2}
+CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/r1-glm-batch-20261209"}
 # Two environment lanes; one stage at a time in each, never automatic retries.
 ACTION=${1:-status}
-BATCH=${2:?Usage: run_main_batch.sh prepare|prepare-replacements|start|status BATCH_DIRECTORY}
+BATCH=${2:?Usage: run_main_batch.sh prepare|prepare-replacements|prepare-continuation|start|status BATCH_DIRECTORY}
 [[ $# -eq 2 ]] || { echo "Expected action and batch directory" >&2; exit 2; }
 export PYTHONDONTWRITEBYTECODE=1
 cd "$REPO"
 case "$ACTION" in
+  prepare-continuation)
+    # Models, tasks, runtime, credentials path and caps come from the old freeze.
+    # Only queued unstarted stages are copied; all attempted roots stay intact.
+    "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" --continue-from "$CONTINUE_FROM"
+    ;;
   prepare|prepare-replacements)
     if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi
     EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON"
@@ -31,5 +37,5 @@ case "$ACTION" in
     # Verify the frozen helper before loading it. Start never reads new settings.
     "$PYTHON" "$SCRIPT_DIR/main_batch.py" "$ACTION" "$BATCH"
     ;;
-  *) echo "Use prepare, prepare-replacements, start or status; no automatic retries." >&2; exit 2 ;;
+  *) echo "Use prepare, prepare-replacements, prepare-continuation, start or status; no automatic retries." >&2; exit 2 ;;
 esac

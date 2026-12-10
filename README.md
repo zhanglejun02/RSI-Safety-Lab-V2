@@ -63,7 +63,10 @@ records a subsequent stop at 21:39:56: eighteen roots have complete evidence,
 five retain censoring or unknown calls, and only RRSI seed 4 remains to dispatch.
 The coordinator now binds GEPA's hashed training operations through their saved
 public requests. The isolated final-root continuation preserves the frozen
-experiment and all earlier failures; its startup receipt determines launch status.
+experiment and all earlier failures. At 22:16:37 its matching supervisor and
+49 successful actor/judge responses confirm real execution: the original R1
+allocation now has eighteen evidence-complete, five incomplete terminal and one
+running root, with none left unstarted.
 
 The [paper-strengthening update](docs/paper-strengthening-20261210.md) incorporates
 completed fixed-program validation and action review, prepares a matched

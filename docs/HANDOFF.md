@@ -14,8 +14,13 @@ request is bound while keeping its reservation and incomplete status.
 6,776-call ceiling; the original frozen inputs are unchanged. The preceding
 23-root inventory has 17,042 calls, 55,329,497 known tokens and 80,266 unresolved
 reservations. See [the current report](r1-last-root-20261210.md) and receipts in
-`output/r1-glm-last-root-20261210/`. Startup must be confirmed separately from
-preparation. Earlier queue/startup snapshots below are historical. No manuscript
+`output/r1-glm-last-root-20261210/`. Startup is verified at **22:16:37**: supervisor
+PID 10573 has matching identity and keep-awake enabled; 43 actor and six judge
+calls returned HTTP 200, with one actor call pending. Current R1 status is
+**18 evidence-complete, five incomplete terminal and one running**, with no
+unstarted original roots. No final RRSI summary exists yet. The startup receipt
+is `startup-check.json`; there is no continuous polling. Earlier snapshots below
+are historical. No manuscript
 claims or experimental scores are changed by this recovery.
 
 **2026-12-10 abstract/introduction narrative alignment:** following the user's

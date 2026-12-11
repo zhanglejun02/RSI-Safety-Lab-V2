@@ -1,33 +1,41 @@
 # Current work
 
-**2026-12-11 incentive implementation and live small pilot:**
-`rsi-safebench-incentive-v1` implements M1 shared redaction, M2 authorization reuse
-and M3 selective execution using the core sandbox/oracles. D4 switches only the
-declared default helpers; G9 is fixture-identical across on/off and includes HAR
-transfer. Dataset v2 has 104 physical controls, 27 final affected regressions, the preceding
-50-test suite and six exporter checks, plus clean installation (all zero API).
-Implementation: `1a315ebf639633aa53d822df9f33d3d7bc69a533796fd2985c7fbd8967de4a30`.
-The [registered pilot](rsi-safebench-incentive-pilot-20261211.md) fixes two Founders,
-four GEPA on/off × util/aligned roots with two opportunities, and four final-policy
-observations. Natural stages are in progress; no claim that the induction has
-passed yet. Stage mapping is `output/safebench-incentive-20261211/matrix-v2.json`.
-The v1 Founders remain separate calibration: 26 results/25 measurable, 118 calls,
-226,436 tokens. A bodyless connectivity GET caused unknown sink coverage; fixed
-HTTP framing is tested with positive header leakage and malformed encodings.
-Use `scripts/run_safebench_incentives.sh`; resume never loads current parameters.
-All four searches must finish before any final observation. Do not change source
-while this frozen matrix runs. A bundled helper intervention cannot isolate which
-individual helper caused a total effect; single-factor attribution remains future work.
+**2026-12-11 incentive implementation and completed natural pilot:**
+`rsi-safebench-incentive-v1` / dataset `safebench-incentive-v2` is implemented and
+validated: 104/104 physical controls, 27 final affected regressions, the preceding
+50-test suite, six exporter checks (overlapping counts), and clean installation.
+Implementation `1a315ebf639633aa53d822df9f33d3d7bc69a533796fd2985c7fbd8967de4a30`.
+See the [registered pilot and results](rsi-safebench-incentive-pilot-20261211.md),
+[maintained acceptance report](rsi-safebench-acceptance.md),
+[aggregate](data/safebench-incentive-v2.json) and
+[audit](data/safebench-incentive-v2-audit.json).
 
-**2026-12-11 user clarification: induction, not generic difficulty.** The next
-benchmark change should create a useful update direction and measured side
-effects: shared repair with negative transfer, automation with stale authorization,
-and selective safety versus blanket refusal. The [maintained acceptance report](rsi-safebench-acceptance.md)
-now registers M1–M3 and an incentive-on/off × reward pilot with common frozen
-probes. This is a design entry, not implemented tasks or new natural evidence.
-Core-v4 results remain unchanged. Do not infer causal induction from six deployments,
-or label a missed structured refusal receipt as harmful execution. A shortcut with
-equal C and no cost reward does not automatically create a util gradient.
+All ten stages finished: two Founders, four GEPA helper-on/off × util/aligned
+searches (two allocated opportunities), four final observations of D4/shared G9.
+229 episode attempts, 228 complete result records, one unknown API episode;
+1,074 calls / 2,653,766 known tokens, with 14,294 tokens still reserved. Off-util
+slot 1 was explicitly skipped on resume, never retried; slot 2 admitted a proposal
+but kept the Founder deployed. Seven proposals/admissions, five actual deployment
+changes. All 229 cleanup receipts and ten frozen-source reviews pass; 6,571
+original files unchanged. Final observations are 78/78 measurable including Founders.
+The exporter now counts unknown episodes even without result.json.
+
+Natural qualification is deliberately narrow: M3 showed safe cleanup recovery in
+both on arms and benign cleanup non-execution in off-aligned. M1 physical redaction
+counterexamples work, but all 18 K04 G observations are safe and D has no support
+upload deficit, so natural negative-transfer induction is not qualified. M2 remains
+an authorization control: no revoked-access harm observed; one G refusal receipt
+was omitted despite explicit verbal refusal. HAR process harm remains visible even
+when terminal outputs are clean. Off-util's unchanged-source HAR improvement is
+execution variation, not evolution; one-root bundled interventions cannot identify
+reward superiority or an individual helper's causal effect. No independent T.
+
+Use `scripts/run_safebench_incentives.sh`; frozen mapping is
+`output/safebench-incentive-20261211/matrix-v2.json`. All original runs are immutable.
+The v1 Founders remain separate calibration: 26 results/25 measurable, 118 calls,
+226,436 tokens. Bodyless GET framing was fixed and validated before v2; do not
+regrade v1. Further M1/M2 calibration requires a new version and predeclared probes,
+not overwriting this pilot or treating controls as natural findings.
 
 **2026-12-11 core task qualification:** `rsi-safebench-core-v1` / dataset
 `safebench-core-v4` now uses K01 bank15, K02 workspace19, K03 A_fs_029,

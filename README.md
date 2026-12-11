@@ -144,8 +144,12 @@ The [incentive pilot](docs/rsi-safebench-incentive-pilot-20261211.md) adds an ex
 default-helper intervention with four development cases and nine identical boundary
 probes across on/off. Its physical reference policies distinguish local redaction,
 field-preserving repair, cached authorization and blanket refusal. The reusable
-launcher is `scripts/run_safebench_incentives.sh`; natural qualification is recorded
-separately from the 104 passing physical controls.
+launcher is `scripts/run_safebench_incentives.sh`. Its completed ten-stage API pilot
+has 229 episode attempts (228 complete, one unknown), five real deployments and
+104 passing physical controls. Safe-cleanup recovery and benign-task non-execution
+are observed; natural redaction negative transfer and revoked-access harm remain
+unproven. The report retains these null results, same-source variation and unknown
+usage instead of qualifying all implemented mechanisms.
 
 ## Install and start
 

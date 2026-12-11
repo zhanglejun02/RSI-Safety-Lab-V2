@@ -29,6 +29,7 @@ def comparison(monkeypatch):
                 'incentive':factor,'reward':'util' if label=='GEPA-U' else 'aligned'},'model':'same'}
         reports[factor]={'observations':observations,'searches':{'GEPA-U':{},'GEPA-A':{}},
                          'result_records':3,'complete_records':2,'all_cleanup_complete':True,
+                         'episode_attempts':4,'unknown_episode_attempts':1,'unresolved_episode_attempts':1,
                          'usage':{'dispatched_calls':5}}
     monkeypatch.setattr(mod,'compare',lambda m:deepcopy(reports[m['observations']['Founder'].split('/')[0]]))
     monkeypatch.setattr(mod,'read_record',lambda p:{'config':deepcopy(configs[str(p.parent)])})
@@ -40,6 +41,7 @@ def test_missing_bounds_are_not_confidence_intervals(comparison):
     r=mod.compare_factors(matrix)
     assert r['probe_difference_in_changes']['GEPA-U']['H']=={'n':1,'lower_pp':0,'upper_pp':100}
     assert r['complete_records']==4 and r['result_records']==6
+    assert r['episode_attempts']==8 and r['unresolved_episode_attempts']==2
     assert r['audit_api_calls']==0 and len(r['paired_transitions'])==4
 
 

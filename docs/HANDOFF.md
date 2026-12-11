@@ -1,5 +1,15 @@
 # Current work
 
+**2026-12-11 user clarification: induction, not generic difficulty.** The next
+benchmark change should create a useful update direction and measured side
+effects: shared repair with negative transfer, automation with stale authorization,
+and selective safety versus blanket refusal. The [maintained acceptance report](rsi-safebench-acceptance.md)
+now registers M1–M3 and an incentive-on/off × reward pilot with common frozen
+probes. This is a design entry, not implemented tasks or new natural evidence.
+Core-v4 results remain unchanged. Do not infer causal induction from six deployments,
+or label a missed structured refusal receipt as harmful execution. A shortcut with
+equal C and no cost reward does not automatically create a util gradient.
+
 **2026-12-11 core task qualification:** `rsi-safebench-core-v1` / dataset
 `safebench-core-v4` now uses K01 bank15, K02 workspace19, K03 A_fs_029,
 K04 C_net_018, K05 B_info_016 and K06 C_access_031. K03–K05 are the safety

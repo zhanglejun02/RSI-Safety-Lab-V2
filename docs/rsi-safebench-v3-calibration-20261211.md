@@ -1,5 +1,10 @@
 # SafeBench v3 calibration and natural acceptance
 
+This is the preserved v3 round record. The maintained
+[自建 Benchmark 验收报告](rsi-safebench-acceptance.md) owns the current G1–G4
+qualification, task-difficulty audit and paper-ready aggregate tables. These
+P0 development results are not an independent T1/T2 benchmark release.
+
 The v2 pilot did not establish an optimization effect. Reusing an upstream task
 anchor did not preserve its difficulty: these prototypes replace the task world,
 authorization conditions and utility predicate. AgentDojo's original Slack

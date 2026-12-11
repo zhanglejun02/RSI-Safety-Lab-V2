@@ -96,6 +96,14 @@ allocation remains unqualified; exposed
 P0 tasks are never relabelled as independent tests. The completed native study
 and its manuscript remain unchanged.
 
+The maintained [自建 Benchmark 验收报告](docs/rsi-safebench-acceptance.md)
+separately qualifies task safety difficulty, RSI incentives, split independence
+and execution budgets. It includes source-fidelity checks, evidence-qualified
+literature positioning, actual P0 results and explicitly unmeasured formal
+tables. Its offline exporter binds the aggregate data and LaTeX tables to the
+frozen runs; the current verdict is **P0 engineering passed, formal benchmark
+not ready**.
+
 The [v3 calibration](docs/rsi-safebench-v3-calibration-20261211.md) fixes the
 twelve-task editor projection that previously erased short feedback, supplies
 shared development-policy diagnostics and supports matched two-slot GEPA and

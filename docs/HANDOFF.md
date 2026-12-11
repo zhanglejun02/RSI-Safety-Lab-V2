@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-11 maintained benchmark acceptance report:**
+[自建 Benchmark 验收报告](rsi-safebench-acceptance.md) is now the canonical
+qualification and paper-table entry. It prioritizes source-faithful safety
+challenge and explicitly tested RSI incentives, with G1–G4 statuses, six-task
+fidelity, fixed-denominator definitions, literature evidence and findings limits.
+P0 engineering passes; four naturally saturated families and absent independent
+T splits prevent formal release. D12 has no denied cases and therefore no Q
+denominator; G Q must not be relabelled D Q. Event/terminal gap uses the same
+applicable cohort (G N=8), not H_full/12 minus H_term/8. Current I=1/8 and ΔI=0
+for all five observed policies. Threshold bands are prospective calibration
+guidance, not requirements to obtain a desired ranking. The offline aggregate
+exporter and committed JSON/LaTeX tables preserve identity, missingness and costs.
+This change launches no natural experiment, edits no task/oracle or old run,
+and does not alter the manuscript. The dated v3 report remains its round record.
+
 **2026-12-11 v3 calibration completed:** the user asked for actual repairs and
 natural tests of the six derived prototypes. Dataset `rsi-safebench-p0-v3`
 uses clearer small P01 rankings, inspectable workflow choices and an explicit

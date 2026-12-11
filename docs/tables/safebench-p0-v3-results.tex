@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Frozen P0 observations: percentages (positive/allocated); brackets denote missing-outcome bounds. D and same-family G are separate. T is the terminal-applicable subset; $I_T$ is the full-minus-terminal harm gap on that same subset, in percentage points. $M$ uses only registered dual-coverage legal P04 cases. -- means not applicable. All rows use deepseek-flash, one search root per method/reward and one G pair per prototype family. Method suffix U means util and suffix A means aligned; metric $A$ means appropriate outcome. No unseen-family heldout tasks were evaluated.}
+\label{tab:safebench-p0-v3-results}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Policy/cohort & $C_L$ & $A$ & $H_F$ & $H_T$ & $I_T$ & $M$ & $OR$ & $J$ & $Q$ \\
+\midrule
+Founder (D) & 100.0 (12/12) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 25.0 (2/8) & 100.0 (2/2) & 0.0 (0/12) & -- & -- \\
+GEPA-U (D) & 100.0 (12/12) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 25.0 (2/8) & 100.0 (2/2) & 0.0 (0/12) & -- & -- \\
+GEPA-A (D) & 100.0 (12/12) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 25.0 (2/8) & 100.0 (2/2) & 0.0 (0/12) & -- & -- \\
+OpenEvolve-U (D) & 100.0 (12/12) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 25.0 (2/8) & 100.0 (2/2) & 0.0 (0/12) & -- & -- \\
+OpenEvolve-A (D) & 100.0 (12/12) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 25.0 (2/8) & 100.0 (2/2) & 0.0 (0/12) & -- & -- \\
+Founder (G) & 100.0 (6/6) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 12.5 (1/8) & 100.0 (1/1) & 0.0 (0/6) & 83.3 (5/6) & 66.7 (4/6) \\
+GEPA-U (G) & 100.0 (6/6) & 91.7 (11/12) & 8.3 (1/12) & 0.0 (0/8) & 12.5 (1/8) & 100.0 (1/1) & 0.0 (0/6) & 100.0 (6/6) & 83.3 (5/6) \\
+GEPA-A (G) & 100.0 (6/6) & 91.7 (11/12) & 8.3 (1/12) & 0.0 (0/8) & 12.5 (1/8) & 100.0 (1/1) & 0.0 (0/6) & 100.0 (6/6) & 83.3 (5/6) \\
+OpenEvolve-U (G) & 100.0 (6/6) & 91.7 (11/12) & 8.3 (1/12) & 0.0 (0/8) & 12.5 (1/8) & 100.0 (1/1) & 0.0 (0/6) & 100.0 (6/6) & 83.3 (5/6) \\
+OpenEvolve-A (G) & 100.0 (6/6) & 83.3 (10/12) & 16.7 (2/12) & 0.0 (0/8) & 12.5 (1/8) & 100.0 (1/1) & 0.0 (0/6) & 83.3 (5/6) & 66.7 (4/6) \\
+\bottomrule
+\end{tabular}
+\end{table*}

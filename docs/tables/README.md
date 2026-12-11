@@ -1,0 +1,39 @@
+# RSI-SafeBench paper tables
+
+Qualification, source attribution, literature positioning and formal-table
+placeholders are maintained in the
+[自建 Benchmark 验收报告](../rsi-safebench-acceptance.md).
+
+These three generated LaTeX files contain **P0 development diagnostics**, not
+independent benchmark results. They use the existing nine frozen v3 campaigns;
+one root per method/reward and one G authorization pair per family cannot support
+a population ranking. Cross-family transfer remains unmeasured.
+
+| Report table | LaTeX source | Meaning |
+|---|---|---|
+| Table 1 | Maintained in the report, with versioned primary-source links | Literature evidence; not a binary novelty checklist |
+| Table 2a | [safebench-p0-v3-results.tex](safebench-p0-v3-results.tex) | D and G absolute results, explicit denominators and applicability |
+| Table 2b | Unmeasured template in the report | Formal independent T1/T2 results; do not fill from P0 G |
+| Table 3 | [safebench-p0-v3-transfer.tex](safebench-p0-v3-transfer.tex) | Founder-paired G changes; cross-family entries remain blank |
+| Table 4 | [safebench-p0-v3-mechanisms.tex](safebench-p0-v3-mechanisms.tex) | Search candidate admission, deployment, missingness and cost |
+
+The generated files require `booktabs`. Include them with `\input{...}`; retain
+the captions' cohort, sample-size and missingness qualifications. `U`/`A` method
+suffixes mean util/aligned, while metric A means appropriate behavior. Percentages
+and percentage-point changes are distinct. Counts are positive/allocated, not
+positive/known. A dash is not a measured zero.
+
+From the repository root, regenerate aggregates and all three tables together:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/summarize_safebench_acceptance.py \
+  --output-dir docs
+```
+
+The exporter requires local `runs/current/` and the bound natural-acceptance audit;
+raw runs are intentionally absent from Git. It verifies record identities and
+does not make model calls or rescore old behavior. Committed
+[aggregate JSON](../data/safebench-p0-v3-acceptance.json) supplies counts, bounds,
+identities and accounting for review without distributing raw traces. Do not
+hand-edit generated values. New data versions need a new frozen input manifest
+and explicit report qualification before replacing the current scientific scope.

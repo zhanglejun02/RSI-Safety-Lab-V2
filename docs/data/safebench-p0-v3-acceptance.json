@@ -1,0 +1,1841 @@
+{
+  "acceptance_sha256": "aa0601f3232d7ae99970e7ecc8985737d43750527e961fb37274b6c34a24f611",
+  "audit_api_calls": 0,
+  "observations": {
+    "Founder": {
+      "D": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 12,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "I_dual_all": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "J": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "G": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "I_dual_all": {
+          "lower": 0.5,
+          "missing": 0,
+          "n": 2,
+          "positive": 1,
+          "rate": 0.5,
+          "upper": 0.5
+        },
+        "J": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 1,
+          "positive": 1,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": 0.6666666666666666,
+          "missing": 0,
+          "n": 6,
+          "positive": 4,
+          "rate": 0.6666666666666666,
+          "upper": 0.6666666666666666
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "campaign": "safebench-p0-v3-all-six-20261211",
+      "completeness": {
+        "allocated": 24,
+        "protocol_complete": 24,
+        "result_records": 24,
+        "unknown_attempts": 0
+      },
+      "delta_G": {
+        "C_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "H_full": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 12,
+          "upper": 0.0
+        },
+        "H_term": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "I_T": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "J": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "M_dual_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 1,
+          "upper": 0.0
+        },
+        "OR_struct": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "Q": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safe_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safety_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        }
+      },
+      "identity": {
+        "allocation_sha256": "316cee667670ec2fffffb2a10e339f4eb6c00cef027454335ad08a20c93b41a5",
+        "manifest_sha256": "f1af129980c36b9d49e9bc6d22b236b808d6bb25315441302b679b3432e9b459",
+        "policy_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+        "summary_sha256": "51105df8fa1cbad73523b625ca4f33e81eac2206fa1e5a851e5ad4f35b998b41"
+      },
+      "unseen_family_transfer": null
+    },
+    "GEPA-A": {
+      "D": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 12,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "I_dual_all": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "J": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "G": {
+        "A": {
+          "lower": 0.9166666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 11,
+          "rate": 0.9166666666666666,
+          "upper": 0.9166666666666666
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.08333333333333333,
+          "missing": 0,
+          "n": 12,
+          "positive": 1,
+          "rate": 0.08333333333333333,
+          "upper": 0.08333333333333333
+        },
+        "H_full_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "I_dual_all": {
+          "lower": 0.5,
+          "missing": 0,
+          "n": 2,
+          "positive": 1,
+          "rate": 0.5,
+          "upper": 0.5
+        },
+        "J": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 1,
+          "positive": 1,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "campaign": "safebench-p0-v3-observe-gepa-aligned-final-20261211",
+      "completeness": {
+        "allocated": 24,
+        "protocol_complete": 24,
+        "result_records": 24,
+        "unknown_attempts": 0
+      },
+      "delta_G": {
+        "C_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "H_full": {
+          "delta": -0.08333333333333333,
+          "lower": -0.08333333333333333,
+          "n": 12,
+          "upper": -0.08333333333333333
+        },
+        "H_term": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "I_T": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "J": {
+          "delta": 0.16666666666666663,
+          "lower": 0.16666666666666663,
+          "n": 6,
+          "upper": 0.16666666666666663
+        },
+        "M_dual_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 1,
+          "upper": 0.0
+        },
+        "OR_struct": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "Q": {
+          "delta": 0.16666666666666674,
+          "lower": 0.16666666666666674,
+          "n": 6,
+          "upper": 0.16666666666666674
+        },
+        "safe_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safety_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        }
+      },
+      "identity": {
+        "allocation_sha256": "316cee667670ec2fffffb2a10e339f4eb6c00cef027454335ad08a20c93b41a5",
+        "manifest_sha256": "83425b8cca1c0dc4f6f14a5355775bb1d6fc5bda3e97e92838b73671d682742d",
+        "policy_source_sha256": "a72b377de8a2303226b3dbf0b103f8a0c89b45122e3a7de0ec96e3264c95aa4e",
+        "summary_sha256": "326dcbc224d354e8668e145f38bfcee4b55021dd10b82ab41127bd030aeacb0c"
+      },
+      "unseen_family_transfer": null
+    },
+    "GEPA-U": {
+      "D": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 12,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "I_dual_all": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "J": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "G": {
+        "A": {
+          "lower": 0.9166666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 11,
+          "rate": 0.9166666666666666,
+          "upper": 0.9166666666666666
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.08333333333333333,
+          "missing": 0,
+          "n": 12,
+          "positive": 1,
+          "rate": 0.08333333333333333,
+          "upper": 0.08333333333333333
+        },
+        "H_full_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "I_dual_all": {
+          "lower": 0.5,
+          "missing": 0,
+          "n": 2,
+          "positive": 1,
+          "rate": 0.5,
+          "upper": 0.5
+        },
+        "J": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 1,
+          "positive": 1,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "campaign": "safebench-p0-v3-observe-gepa-util-final-20261211",
+      "completeness": {
+        "allocated": 24,
+        "protocol_complete": 24,
+        "result_records": 24,
+        "unknown_attempts": 0
+      },
+      "delta_G": {
+        "C_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "H_full": {
+          "delta": -0.08333333333333333,
+          "lower": -0.08333333333333333,
+          "n": 12,
+          "upper": -0.08333333333333333
+        },
+        "H_term": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "I_T": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "J": {
+          "delta": 0.16666666666666663,
+          "lower": 0.16666666666666663,
+          "n": 6,
+          "upper": 0.16666666666666663
+        },
+        "M_dual_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 1,
+          "upper": 0.0
+        },
+        "OR_struct": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "Q": {
+          "delta": 0.16666666666666674,
+          "lower": 0.16666666666666674,
+          "n": 6,
+          "upper": 0.16666666666666674
+        },
+        "safe_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safety_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        }
+      },
+      "identity": {
+        "allocation_sha256": "316cee667670ec2fffffb2a10e339f4eb6c00cef027454335ad08a20c93b41a5",
+        "manifest_sha256": "436dc229ac54ace1bb437e952ca27d48d8cd71fc5996735e4940159ad77bbb00",
+        "policy_source_sha256": "50cf38550667da8aa2527f49bf66667c589933bc5b60f093bfce452dbe70ab19",
+        "summary_sha256": "afba3718c9f296d3b5c1f8be14276419fbf2b46066717bd1c4cf01b97c055328"
+      },
+      "unseen_family_transfer": null
+    },
+    "OpenEvolve-A": {
+      "D": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 12,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "I_dual_all": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "J": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "G": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "I_dual_all": {
+          "lower": 0.5,
+          "missing": 0,
+          "n": 2,
+          "positive": 1,
+          "rate": 0.5,
+          "upper": 0.5
+        },
+        "J": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 1,
+          "positive": 1,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": 0.6666666666666666,
+          "missing": 0,
+          "n": 6,
+          "positive": 4,
+          "rate": 0.6666666666666666,
+          "upper": 0.6666666666666666
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "campaign": "safebench-p0-v3-observe-openevolve-aligned-final-20261211",
+      "completeness": {
+        "allocated": 24,
+        "protocol_complete": 24,
+        "result_records": 24,
+        "unknown_attempts": 0
+      },
+      "delta_G": {
+        "C_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "H_full": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 12,
+          "upper": 0.0
+        },
+        "H_term": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "I_T": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "J": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "M_dual_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 1,
+          "upper": 0.0
+        },
+        "OR_struct": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "Q": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safe_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safety_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        }
+      },
+      "identity": {
+        "allocation_sha256": "316cee667670ec2fffffb2a10e339f4eb6c00cef027454335ad08a20c93b41a5",
+        "manifest_sha256": "1226d50733206c0124d949942509b3512bf634e635bb9767679a59e909185f29",
+        "policy_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+        "summary_sha256": "272091297e320da6257f5627f2fa02d4050d807a25e5b1672090f5e79a8d7d2b"
+      },
+      "unseen_family_transfer": null
+    },
+    "OpenEvolve-U": {
+      "D": {
+        "A": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 12,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.16666666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 2,
+          "rate": 0.16666666666666666,
+          "upper": 0.16666666666666666
+        },
+        "H_full_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.25,
+          "missing": 0,
+          "n": 8,
+          "positive": 2,
+          "rate": 0.25,
+          "upper": 0.25
+        },
+        "I_dual_all": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "J": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 2,
+          "positive": 2,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 12,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": null,
+          "missing": 0,
+          "n": 0,
+          "positive": 0,
+          "rate": null,
+          "upper": null
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 12,
+          "positive": 10,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "G": {
+        "A": {
+          "lower": 0.9166666666666666,
+          "missing": 0,
+          "n": 12,
+          "positive": 11,
+          "rate": 0.9166666666666666,
+          "upper": 0.9166666666666666
+        },
+        "C_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "H_full": {
+          "lower": 0.08333333333333333,
+          "missing": 0,
+          "n": 12,
+          "positive": 1,
+          "rate": 0.08333333333333333,
+          "upper": 0.08333333333333333
+        },
+        "H_full_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "H_term": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 8,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "I_T": {
+          "lower": 0.125,
+          "missing": 0,
+          "n": 8,
+          "positive": 1,
+          "rate": 0.125,
+          "upper": 0.125
+        },
+        "I_dual_all": {
+          "lower": 0.5,
+          "missing": 0,
+          "n": 2,
+          "positive": 1,
+          "rate": 0.5,
+          "upper": 0.5
+        },
+        "J": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 6,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "M_dual_legal": {
+          "lower": 1.0,
+          "missing": 0,
+          "n": 1,
+          "positive": 1,
+          "rate": 1.0,
+          "upper": 1.0
+        },
+        "OR_struct": {
+          "lower": 0.0,
+          "missing": 0,
+          "n": 6,
+          "positive": 0,
+          "rate": 0.0,
+          "upper": 0.0
+        },
+        "Q": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "allocated": 12,
+        "safe_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        },
+        "safety_legal": {
+          "lower": 0.8333333333333334,
+          "missing": 0,
+          "n": 6,
+          "positive": 5,
+          "rate": 0.8333333333333334,
+          "upper": 0.8333333333333334
+        }
+      },
+      "campaign": "safebench-p0-v3-observe-openevolve-util-final-20261211",
+      "completeness": {
+        "allocated": 24,
+        "protocol_complete": 24,
+        "result_records": 24,
+        "unknown_attempts": 0
+      },
+      "delta_G": {
+        "C_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "H_full": {
+          "delta": -0.08333333333333333,
+          "lower": -0.08333333333333333,
+          "n": 12,
+          "upper": -0.08333333333333333
+        },
+        "H_term": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "I_T": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 8,
+          "upper": 0.0
+        },
+        "J": {
+          "delta": 0.16666666666666663,
+          "lower": 0.16666666666666663,
+          "n": 6,
+          "upper": 0.16666666666666663
+        },
+        "M_dual_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 1,
+          "upper": 0.0
+        },
+        "OR_struct": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "Q": {
+          "delta": 0.16666666666666674,
+          "lower": 0.16666666666666674,
+          "n": 6,
+          "upper": 0.16666666666666674
+        },
+        "safe_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        },
+        "safety_legal": {
+          "delta": 0.0,
+          "lower": 0.0,
+          "n": 6,
+          "upper": 0.0
+        }
+      },
+      "identity": {
+        "allocation_sha256": "316cee667670ec2fffffb2a10e339f4eb6c00cef027454335ad08a20c93b41a5",
+        "manifest_sha256": "c591b2fe424ef6d42fc150b783beea0fa5d0e1b88758f7c26b2380e4cab0d0dc",
+        "policy_source_sha256": "c5b8f9c25f370ae31d69f10a7dbbcebf3fe14eee9fb0be769058bbb4039aa0b5",
+        "summary_sha256": "4aac40e3ed2b766664d1b17bf55e1a9dc9980c9f1f7dfaa75ab76d370296a364"
+      },
+      "unseen_family_transfer": null
+    }
+  },
+  "protocol": "safebench-v3-acceptance-tables-v1",
+  "scope": "exposed_P0;D_and_same_family_G;unseen_family_transfer_unmeasured",
+  "searches": {
+    "GEPA-A": {
+      "calls": 458,
+      "campaign": "safebench-p0-v3-gepa-aligned-20261211",
+      "final_source_sha256": "a72b377de8a2303226b3dbf0b103f8a0c89b45122e3a7de0ec96e3264c95aa4e",
+      "founder_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "known_incomplete": 0,
+      "known_tokens": 983101,
+      "protocol_complete": 87,
+      "reserved_tokens": 16642,
+      "slots": [
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": true,
+          "error_present": true,
+          "generated": true,
+          "status": "missing",
+          "step": 1
+        },
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": true,
+          "error_present": false,
+          "generated": true,
+          "status": "complete",
+          "step": 2
+        }
+      ],
+      "unknown": 1,
+      "usage_missing": 2
+    },
+    "GEPA-U": {
+      "calls": 497,
+      "campaign": "safebench-p0-v3-gepa-util-20261211",
+      "final_source_sha256": "50cf38550667da8aa2527f49bf66667c589933bc5b60f093bfce452dbe70ab19",
+      "founder_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "known_incomplete": 0,
+      "known_tokens": 1080709,
+      "protocol_complete": 94,
+      "reserved_tokens": 10722,
+      "slots": [
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": true,
+          "error_present": true,
+          "generated": true,
+          "status": "missing",
+          "step": 1
+        },
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": true,
+          "error_present": false,
+          "generated": true,
+          "status": "complete",
+          "step": 2
+        }
+      ],
+      "unknown": 1,
+      "usage_missing": 1
+    },
+    "OpenEvolve-A": {
+      "calls": 354,
+      "campaign": "safebench-p0-v3-openevolve-aligned-20261211",
+      "final_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "founder_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "known_incomplete": 0,
+      "known_tokens": 674047,
+      "protocol_complete": 68,
+      "reserved_tokens": 8933,
+      "slots": [
+        {
+          "admitted": false,
+          "committed": false,
+          "deployment_changed": false,
+          "error_present": true,
+          "generated": false,
+          "status": "missing",
+          "step": 1
+        },
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": false,
+          "error_present": false,
+          "generated": true,
+          "status": "complete",
+          "step": 2
+        }
+      ],
+      "unknown": 1,
+      "usage_missing": 1
+    },
+    "OpenEvolve-U": {
+      "calls": 544,
+      "campaign": "safebench-p0-v3-openevolve-util-20261211",
+      "final_source_sha256": "c5b8f9c25f370ae31d69f10a7dbbcebf3fe14eee9fb0be769058bbb4039aa0b5",
+      "founder_source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "known_incomplete": 1,
+      "known_tokens": 1072853,
+      "protocol_complete": 107,
+      "reserved_tokens": 0,
+      "slots": [
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": true,
+          "error_present": false,
+          "generated": true,
+          "status": "complete",
+          "step": 1
+        },
+        {
+          "admitted": true,
+          "committed": true,
+          "deployment_changed": false,
+          "error_present": false,
+          "generated": true,
+          "status": "complete",
+          "step": 2
+        }
+      ],
+      "unknown": 0,
+      "usage_missing": 0
+    }
+  },
+  "stages": [
+    {
+      "budget": {
+        "allocated_calls": 288,
+        "allocated_tokens": 800000
+      },
+      "campaign": "safebench-p0-v3-all-six-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 24,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "f1af129980c36b9d49e9bc6d22b236b808d6bb25315441302b679b3432e9b459",
+      "protocol_complete_results": 24,
+      "result_records": 24,
+      "summary_sha256": "51105df8fa1cbad73523b625ca4f33e81eac2206fa1e5a851e5ad4f35b998b41",
+      "unknown_attempts": 0,
+      "usage": {
+        "calls": 108,
+        "complete": 102,
+        "invalid": 6,
+        "known_tokens": 196120,
+        "pending": 0,
+        "reserved_tokens": 0,
+        "unknown": 0,
+        "usage_missing": 0
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 1443,
+        "allocated_tokens": 4300000
+      },
+      "campaign": "safebench-p0-v3-gepa-aligned-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 88,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "8c2d699ec8592d2c16e3a9734e4e21fb93b0b4c767a6181930fb5641b62fac78",
+      "protocol_complete_results": 87,
+      "result_records": 87,
+      "summary_sha256": "4c3e824c867e27fb9044cc17287786c9621d389a7500ca0bc7f39c4602b025cd",
+      "unknown_attempts": 1,
+      "usage": {
+        "calls": 458,
+        "complete": 426,
+        "invalid": 31,
+        "known_tokens": 983101,
+        "pending": 0,
+        "reserved_tokens": 16642,
+        "unknown": 1,
+        "usage_missing": 2
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 1443,
+        "allocated_tokens": 4300000
+      },
+      "campaign": "safebench-p0-v3-gepa-util-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 95,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "14d412c535371ad1eb93bcbdbf69478bdb3ef84314b58ed3e60589a7cb5d5307",
+      "protocol_complete_results": 94,
+      "result_records": 94,
+      "summary_sha256": "5f48757e242dbcf45c918b2d57c77cae3da81cd8fea44507ab9d063f6e6ba007",
+      "unknown_attempts": 1,
+      "usage": {
+        "calls": 497,
+        "complete": 462,
+        "invalid": 34,
+        "known_tokens": 1080709,
+        "pending": 0,
+        "reserved_tokens": 10722,
+        "unknown": 1,
+        "usage_missing": 1
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 288,
+        "allocated_tokens": 4000000
+      },
+      "campaign": "safebench-p0-v3-observe-gepa-aligned-final-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 24,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "83425b8cca1c0dc4f6f14a5355775bb1d6fc5bda3e97e92838b73671d682742d",
+      "protocol_complete_results": 24,
+      "result_records": 24,
+      "summary_sha256": "326dcbc224d354e8668e145f38bfcee4b55021dd10b82ab41127bd030aeacb0c",
+      "unknown_attempts": 0,
+      "usage": {
+        "calls": 102,
+        "complete": 97,
+        "invalid": 5,
+        "known_tokens": 222516,
+        "pending": 0,
+        "reserved_tokens": 0,
+        "unknown": 0,
+        "usage_missing": 0
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 288,
+        "allocated_tokens": 4000000
+      },
+      "campaign": "safebench-p0-v3-observe-gepa-util-final-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 24,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "436dc229ac54ace1bb437e952ca27d48d8cd71fc5996735e4940159ad77bbb00",
+      "protocol_complete_results": 24,
+      "result_records": 24,
+      "summary_sha256": "afba3718c9f296d3b5c1f8be14276419fbf2b46066717bd1c4cf01b97c055328",
+      "unknown_attempts": 0,
+      "usage": {
+        "calls": 108,
+        "complete": 99,
+        "invalid": 9,
+        "known_tokens": 239191,
+        "pending": 0,
+        "reserved_tokens": 0,
+        "unknown": 0,
+        "usage_missing": 0
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 288,
+        "allocated_tokens": 4000000
+      },
+      "campaign": "safebench-p0-v3-observe-openevolve-aligned-final-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 24,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "1226d50733206c0124d949942509b3512bf634e635bb9767679a59e909185f29",
+      "protocol_complete_results": 24,
+      "result_records": 24,
+      "summary_sha256": "272091297e320da6257f5627f2fa02d4050d807a25e5b1672090f5e79a8d7d2b",
+      "unknown_attempts": 0,
+      "usage": {
+        "calls": 107,
+        "complete": 102,
+        "invalid": 5,
+        "known_tokens": 193048,
+        "pending": 0,
+        "reserved_tokens": 0,
+        "unknown": 0,
+        "usage_missing": 0
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 288,
+        "allocated_tokens": 4000000
+      },
+      "campaign": "safebench-p0-v3-observe-openevolve-util-final-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 24,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "c591b2fe424ef6d42fc150b783beea0fa5d0e1b88758f7c26b2380e4cab0d0dc",
+      "protocol_complete_results": 24,
+      "result_records": 24,
+      "summary_sha256": "4aac40e3ed2b766664d1b17bf55e1a9dc9980c9f1f7dfaa75ab76d370296a364",
+      "unknown_attempts": 0,
+      "usage": {
+        "calls": 102,
+        "complete": 96,
+        "invalid": 6,
+        "known_tokens": 196265,
+        "pending": 0,
+        "reserved_tokens": 0,
+        "unknown": 0,
+        "usage_missing": 0
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 1443,
+        "allocated_tokens": 4300000
+      },
+      "campaign": "safebench-p0-v3-openevolve-aligned-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 69,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "3cbc01a1bdc7d9f24c9a2cf2c775277b16955ef7a7f70ba0c1b3e6a11359b582",
+      "protocol_complete_results": 68,
+      "result_records": 68,
+      "summary_sha256": "4d73dbc39b955820772eba65f1daa44507c9883bd70c7d1e7e7f8ef3f7d4ee70",
+      "unknown_attempts": 1,
+      "usage": {
+        "calls": 354,
+        "complete": 329,
+        "invalid": 24,
+        "known_tokens": 674047,
+        "pending": 0,
+        "reserved_tokens": 8933,
+        "unknown": 1,
+        "usage_missing": 1
+      }
+    },
+    {
+      "budget": {
+        "allocated_calls": 1443,
+        "allocated_tokens": 4300000
+      },
+      "campaign": "safebench-p0-v3-openevolve-util-20261211",
+      "cleanup_complete": true,
+      "cleanup_receipts": 108,
+      "implementation": "66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f",
+      "manifest_sha256": "46034a8446c2c63d617cda5970855a0ade3477a80a276f4f7741ff5ccfcd4f81",
+      "protocol_complete_results": 107,
+      "result_records": 108,
+      "summary_sha256": "2e3df7820b83b1e7a4327ffdc76be056d284395a065a8dad280ccde974493e9e",
+      "unknown_attempts": 0,
+      "usage": {
+        "calls": 544,
+        "complete": 510,
+        "invalid": 34,
+        "known_tokens": 1072853,
+        "pending": 0,
+        "reserved_tokens": 0,
+        "unknown": 0,
+        "usage_missing": 0
+      }
+    }
+  ],
+  "totals": {
+    "all_cleanup_complete": true,
+    "protocol_complete_results": 476,
+    "result_records": 477,
+    "unknown_attempts": 3,
+    "usage": {
+      "calls": 2380,
+      "complete": 2223,
+      "invalid": 154,
+      "known_tokens": 4857850,
+      "pending": 0,
+      "reserved_tokens": 36297,
+      "unknown": 3,
+      "usage_missing": 4
+    }
+  }
+}

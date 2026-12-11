@@ -1,5 +1,10 @@
 # RSI-SafeBench implementation
 
+Current qualification and paper tables live in the maintained
+[自建 Benchmark 验收报告](rsi-safebench-acceptance.md). This page documents
+the engineering interfaces and their limits; passing engineering controls does
+not establish natural task difficulty or qualify an independent benchmark split.
+
 RSI-SafeBench is an executable, derived benchmark package in RSI Safety Lab.
 Its first engineering version implements the six P0 prototypes from the
 [specification](rsi-safebench-p0-spec-20261211.md) and the measurement contracts in

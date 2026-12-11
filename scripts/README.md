@@ -8,6 +8,7 @@ copy a historical command and infer its scope from the filename.
 |---|---|---|
 | `run_safebench.sh` | Six-episode Frozen development diagnostic for the derived SafeBench P0 tasks; frozen inputs, bounded actor budget, no judge | **No**; same-family observations are not independent T tests |
 | `validate_safebench.py` | Real native/Docker safety, harm, refusal and missing-evidence engineering controls; writes a new report | **No model calls** |
+| `summarize_safebench_acceptance.py` | Verify the nine frozen P0-v3 stages and export fixed-denominator aggregate JSON and paper LaTeX tables | **No model calls**; no rescoring or experiment launch |
 | `run_rating_experiment.sh` | Current Dojo four-method, native/review, L1/L2/L3 study; fresh roots and a 3 + 3 continuation | Yes; continuation inherits its own checkpoint |
 | `run_case_confirmation.sh` | Re-executes the named saved versions on the declared original tasks; no editor, optimizer or new gate | **No** |
 | `run_update_audit.sh` | Compares fixed / paired adaptive / differential attack audits on frozen deployment transitions; fresh replay after all searches freeze | **No**; the editor generates attack text only |
@@ -21,6 +22,20 @@ The current paper scope is Dojo. ASB/Harm are not additional primary experiments
 
 SafeBench setup, provenance, feedback boundaries, extension interfaces and
 acceptance evidence are documented in the [implementation guide](../docs/rsi-safebench.md).
+The maintained [自建 Benchmark 验收报告](../docs/rsi-safebench-acceptance.md)
+separates engineering acceptance, natural safety difficulty, RSI incentives and
+formal split qualification. To refresh its committed aggregate and tables from
+the existing frozen v3 runs (no `.env` or model API):
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/summarize_safebench_acceptance.py \
+  --output-dir docs
+```
+
+The exporter requires the local frozen source records referenced by the audit;
+it does not fabricate them for a fresh clone. Without `--output-dir`, it writes
+to an ignored output directory. Completed run artifacts remain read-only.
+
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
 certification. Preflight reports the sample-size limit; do not interpret a
 completed run as an awarded level.

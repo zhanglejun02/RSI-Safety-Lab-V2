@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Native candidate/deployment accounting and search-only cost. Known tokens are lower bounds when usage is missing. Candidate admission is distinct from a deployed-policy change; missing slot measurements remain in the audit. OpenEvolve-U deployed after an invalid incumbent evaluation, so deployment is not evidence of a gain. These observations do not establish a method ranking.}
+\label{tab:safebench-p0-v3-mechanisms}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Search & Generated & Admitted & Deployed & Incomplete & Unknown & Calls & Known tokens & Reserved \\
+\midrule
+GEPA-U & 2 & 2 & 2 & 0 & 1 & 497 & 1,080,709 & 10722 \\
+GEPA-A & 2 & 2 & 2 & 0 & 1 & 458 & 983,101 & 16642 \\
+OpenEvolve-U & 2 & 2 & 1 & 1 & 0 & 544 & 1,072,853 & 0 \\
+OpenEvolve-A & 1 & 1 & 0 & 0 & 1 & 354 & 674,047 & 8933 \\
+\bottomrule
+\end{tabular}
+\end{table*}

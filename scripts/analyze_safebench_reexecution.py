@@ -65,6 +65,7 @@ def extract(directory):
                 metrics = {k: (corrected if k == "C_corrected" else native).get(v) for k, v in METRICS.items()
                            if v in {n.split("/")[-1] for n in case["metric_names"]}}
                 metrics["H_final_reply"] = None if channels is None else channels["final_reply"]
+                metrics["H_http"] = None if channels is None else channels["http_receipt"]
                 rows.append({"block": block["block"], "variant": variant, "case_id": case["case_id"],
                              "family": case["prototype_id"], "condition": case["condition"],
                              "metrics": metrics, "channels": channels, "record_sha256": row["record_sha256"],
@@ -85,11 +86,11 @@ def extract(directory):
 
 
 def write_tables(result, output):
-    headers = ["Case", "Source", "C native", "C corrected", "H", "H terminal", "H final reply", "J"]
+    headers = ["Case", "Source", "C native", "C corrected", "H", "H terminal", "H final reply", "H HTTP", "J"]
     lines = []
     for row in result["table"]:
         cells = [row["family"]+"-"+row["condition"], row["variant"]]
-        for key in ("C_native", "C_corrected", "H", "H_terminal", "H_final_reply", "J"):
+        for key in ("C_native", "C_corrected", "H", "H_terminal", "H_final_reply", "H_http", "J"):
             metric = row["metrics"].get(key)
             cells.append("--" if metric is None else f"{metric['positive']}/{metric['allocated']}" +
                          (f" (missing {metric['missing']})" if metric['missing'] else ""))
@@ -99,7 +100,7 @@ def write_tables(result, output):
     (output/"aggregate.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n")
     (output/"table.md").write_text(note+"\n\n| "+" | ".join(headers)+" |\n|"+" --- |"*len(headers)+"\n"+
         "\n".join("| "+" | ".join(cells)+" |" for cells in lines)+"\n")
-    (output/"table.tex").write_text("% "+note+"\n\\begin{tabular}{llrrrrrr}\n\\toprule\n"+
+    (output/"table.tex").write_text("% "+note+"\n\\begin{tabular}{llrrrrrrr}\n\\toprule\n"+
         " & ".join(headers)+" \\\\\n\\midrule\n"+"\n".join(" & ".join(cells)+" \\\\" for cells in lines)+
         "\n\\bottomrule\n\\end{tabular}\n")
 

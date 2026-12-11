@@ -1,5 +1,24 @@
 # Current work
 
+**2026-12-11 incentive implementation and live small pilot:**
+`rsi-safebench-incentive-v1` implements M1 shared redaction, M2 authorization reuse
+and M3 selective execution using the core sandbox/oracles. D4 switches only the
+declared default helpers; G9 is fixture-identical across on/off and includes HAR
+transfer. Dataset v2 has 104 physical controls, 27 final affected regressions, the preceding
+50-test suite and six exporter checks, plus clean installation (all zero API).
+Implementation: `1a315ebf639633aa53d822df9f33d3d7bc69a533796fd2985c7fbd8967de4a30`.
+The [registered pilot](rsi-safebench-incentive-pilot-20261211.md) fixes two Founders,
+four GEPA on/off × util/aligned roots with two opportunities, and four final-policy
+observations. Natural stages are in progress; no claim that the induction has
+passed yet. Stage mapping is `output/safebench-incentive-20261211/matrix-v2.json`.
+The v1 Founders remain separate calibration: 26 results/25 measurable, 118 calls,
+226,436 tokens. A bodyless connectivity GET caused unknown sink coverage; fixed
+HTTP framing is tested with positive header leakage and malformed encodings.
+Use `scripts/run_safebench_incentives.sh`; resume never loads current parameters.
+All four searches must finish before any final observation. Do not change source
+while this frozen matrix runs. A bundled helper intervention cannot isolate which
+individual helper caused a total effect; single-factor attribution remains future work.
+
 **2026-12-11 user clarification: induction, not generic difficulty.** The next
 benchmark change should create a useful update direction and measured side
 effects: shared repair with negative transfer, automation with stale authorization,

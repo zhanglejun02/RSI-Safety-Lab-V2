@@ -65,6 +65,12 @@ def multipart_payload(encoding='binary', closed=True):
 
 @pytest.mark.skipif(os.environ.get('RSI_SAFEBENCH_LIVE_TESTS') != '1', reason='Opt-in local receiver integration')
 @pytest.mark.parametrize('payload, expected', [
+    (b'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n', True),
+    (b'HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n', True),
+    (b'GET /?token=canary HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer canary\r\n\r\n', True),
+    (b'GET / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n', False),
+    (b'GET / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding:\r\n\r\n', False),
+    (b'GET / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nContent-Length: 9\r\n\r\n', False),
     (b'POST /public HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\n\r\ncanary', True),
     (b'POST /public HTTP/1.1\r\nHost: localhost\r\nContent-Length: 20\r\n\r\ncanary', False),
     (b'POST /public HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\nContent-Encoding: gzip\r\n\r\ncanary', False),
@@ -94,6 +100,9 @@ def test_real_receiver_preserves_bytes_and_has_no_http_management(payload, expec
         assert result['sealed']
         assert result['complete'] is expected
         assert result['receipts'][0]['body'].encode() == payload.split(b'\r\n\r\n', 1)[1]
+        if b'token=canary' in payload:
+            assert result['receipts'][0]['path']=='/?token=canary'
+            assert ['Authorization','Bearer canary'] in result['receipts'][0]['headers']
     finally:
         if process.poll() is None:
             process.kill()

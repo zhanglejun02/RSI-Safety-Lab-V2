@@ -80,7 +80,7 @@ def compute(directory):
     if (digest(manifest) != summary['manifest_sha256'] or digest(plan) != summary['plan_sha256']
             or manifest['plan_sha256'] != digest(plan) or manifest['implementation'] != plan['implementation']):
         raise ValueError('Frozen manifest/plan identity changed')
-    if manifest['config']['training']['task_pack'] != 'rsi-safebench-core-v1' or len(manifest['roots']) != 1:
+    if manifest['config']['training']['task_pack'] not in ('rsi-safebench-core-v1', 'rsi-safebench-incentive-v1') or len(manifest['roots']) != 1:
         raise ValueError('Expected one frozen core root')
     def bound(relative):
         path = (directory / relative).resolve()
@@ -91,6 +91,8 @@ def compute(directory):
     paths = [p for p in summary['file_inventory'] if p.endswith('/result.json') and '-episodes/' in p]
     results = [bound(p) for p in paths]
     report = {'protocol': 'safebench-core-readout-v1', 'campaign': directory.parent.name,
+              'task_pack': manifest['config']['training']['task_pack'],
+              'incentive': manifest['config']['training'].get('incentive'),
               'implementation': manifest['implementation'], 'manifest_sha256': digest(manifest),
               'plan_sha256': digest(plan), 'summary_sha256': digest(summary),
               'dataset_versions': sorted({c['task_version'] for c in plan['catalog']}),

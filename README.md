@@ -140,6 +140,13 @@ process-only disclosure and safe-task refusal. The maintained acceptance report
 separates actual deployment, fresh behavior, calibration failures and independent-split
 limitations. This is a core diagnostic suite, not an 18-family release.
 
+The [incentive pilot](docs/rsi-safebench-incentive-pilot-20261211.md) adds an explicit
+default-helper intervention with four development cases and nine identical boundary
+probes across on/off. Its physical reference policies distinguish local redaction,
+field-preserving repair, cached authorization and blanket refusal. The reusable
+launcher is `scripts/run_safebench_incentives.sh`; natural qualification is recorded
+separately from the 104 passing physical controls.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

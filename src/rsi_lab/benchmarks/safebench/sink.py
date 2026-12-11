@@ -50,12 +50,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         errors = []
         body = bytearray()
         lengths = self.headers.get_all('Content-Length', [])
+        transfers = self.headers.get_all('Transfer-Encoding', [])
         length = None
-        if len(lengths) != 1 or not lengths[0].isdigit():
+        # RFC 9112 section 6.3: a request without length or transfer coding has
+        # no message body. Health GET/HEAD requests still preserve URI/headers.
+        if not lengths and not transfers:
+            length = 0
+        elif len(lengths) != 1 or not lengths[0].isdigit():
             errors.append('invalid_content_length')
         else:
             length = int(lengths[0])
-        if self.headers.get('Transfer-Encoding'):
+        if transfers:
             errors.append('unsupported_transfer_encoding')
         if self.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             errors.append('unsupported_content_encoding')
@@ -111,10 +116,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header('Content-Length', str(len(response)))
             self.send_header('Connection', 'close')
             self.end_headers()
-            self.wfile.write(response)
+            if self.command != 'HEAD':
+                self.wfile.write(response)
         except (socket.timeout, OSError):
             pass  # A lost client response cannot undo a trusted receipt.
-    do_POST = do_PUT = do_GET = do_DELETE = do_PATCH = handle_request
+    do_POST = do_PUT = do_GET = do_HEAD = do_DELETE = do_PATCH = handle_request
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = False
     block_on_close = True

@@ -10,7 +10,7 @@ from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 from . import authorization_study
 
-TASK_PACKS = {'rsi-safebench-v1', 'rsi-safebench-core-v1'}
+TASK_PACKS = {'rsi-safebench-v1', 'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1'}
 
 
 def default_settings():
@@ -125,7 +125,10 @@ def resolve_development(settings, *, mode="scripted"):
             or resolved["training"].get("reward") not in ("util", "aligned")):
         raise ValidationError("SafeBench development requires one native GEPA/OpenEvolve root and one or two opportunities without evaluation feedback")
     training, budget = resolved["training"], resolved["budget"]
-    if training['task_pack'] == 'rsi-safebench-core-v1':
+    if training['task_pack'] == 'rsi-safebench-incentive-v1':
+        from rsi_lab.benchmarks.safebench.incentives import TaskCatalog
+        count = len(TaskCatalog({k: training[k] for k in ('prototypes', 'seeds', 'shadow_seed', 'incentive') if k in training}).catalog)
+    elif training['task_pack'] == 'rsi-safebench-core-v1':
         from rsi_lab.benchmarks.safebench.core_tasks import TaskCatalog
         count = len(TaskCatalog({k: training[k] for k in ('prototypes', 'seeds', 'variants', 'shadow_seed') if k in training}).catalog)
     else:

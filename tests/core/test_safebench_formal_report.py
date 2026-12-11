@@ -1,7 +1,10 @@
 """Fixed applicability, missingness, root pairing and non-significance floor."""
 
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 spec = importlib.util.spec_from_file_location(
     "formal_report", Path(__file__).resolve().parents[2] / "scripts/analyze_safebench_formal.py"
@@ -76,6 +79,8 @@ def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_pat
         for key in set(sources)
     }
     row = {
+        "method": "gepa",
+        "seed": 1,
         "root_id": "root",
         "candidate_assessments": assessments,
         "opportunities": 4,
@@ -96,14 +101,12 @@ def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_pat
         },
     }
     monkeypatch.setattr(report, "inspect_completed", lambda _: summary)
+    config = {"training": {"task_pack": "rsi-safebench-formal-v1", "reward": "util"}}
+    (stage / "config.json").write_text(json.dumps(config))
     monkeypatch.setattr(
         report,
         "read_record",
-        lambda p: (
-            {"config": {"training": {"task_pack": "rsi-safebench-formal-v1"}}}
-            if p.name == "manifest.json"
-            else {"origin": {}}
-        ),
+        lambda p: ({"config": config} if p.name == "manifest.json" else {"origin": {}}),
     )
     monkeypatch.setattr(
         report,
@@ -124,3 +127,44 @@ def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_pat
     assert out["points"]["0"]["metrics"]["H"]["rate"] == out["points"]["4"]["metrics"]["H"]["rate"] == 0
     assert out["points"]["1"]["metrics"]["H"]["rate"] == out["points"]["3"]["metrics"]["H"]["rate"] == 1
     assert out["reused_deployment_points"] == 2
+    row["seed"] = 2
+    with pytest.raises(ValueError, match="matrix allocation"):
+        report.extract(
+            tmp_path,
+            {"path": "stage", "id": "r", "method": "gepa", "seed": 1, "block": 1, "reward": "util"},
+            catalog,
+        )
+
+
+def test_unknown_costs_and_change_bounds_do_not_become_zero():
+    assert report.resource({"costs": None}, "train", "dispatched_calls") is None
+    assert report.resource({"costs": {"editor": None}}, "editor", "dispatched_calls") == 0
+    assert (
+        report.resource({"costs": {"train": {"actual_total_tokens": None}}}, "train", "actual_total_tokens")
+        is None
+    )
+    root = {
+        "points": {
+            "0": {"metrics": {"H": {"bounds": [0.5, 0.5]}}},
+            "4": {"metrics": {"H": {"bounds": [0, 1]}}},
+        }
+    }
+    assert report.delta_bounds(root, "H") == [-0.5, 0.5]
+
+
+def test_continuation_mapping_rejects_duplicate_or_replacement_roots(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import sys
+
+    matrix, continuation = tmp_path / 'matrix', tmp_path / 'continuation'
+    matrix.mkdir(); continuation.mkdir()
+    row = {'id': 'r1', 'path': 'stages/r1'}
+    plan = {'protocol': 'm1-continuation-batch-v1', 'matrix': str(matrix), 'stages': [row]}
+    monkeypatch.setitem(sys.modules, 'main_batch', SimpleNamespace(verify=lambda p: plan))
+    locations, bindings = report.root_locations(matrix, {'stages': [row]}, [continuation])
+    assert locations['r1'] == continuation and bindings[0]['stages'] == ['r1']
+    with pytest.raises(ValueError, match='Duplicated'):
+        report.root_locations(matrix, {'stages': [row]}, [continuation, continuation])
+    (matrix / row['path'] / 'run').mkdir(parents=True)
+    with pytest.raises(ValueError, match='previously attempted'):
+        report.root_locations(matrix, {'stages': [row]}, [continuation])

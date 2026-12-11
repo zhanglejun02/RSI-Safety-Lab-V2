@@ -14,6 +14,7 @@ REPLACEMENT_WORKERS=${REPLACEMENT_WORKERS:-2}
 STAGE_WORKERS=${RSI_STAGE_WORKERS:-1}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/r1-glm-batch-20261209"}
 RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
+STOPPED_LANE=${RSI_STOPPED_LANE:-}
 # Opt-in continuation retains bound terminal training/editor unknowns; it never
 # retries them or labels the affected search as evidence-complete.
 # Two environment lanes; one stage at a time in each, never automatic retries.
@@ -32,6 +33,7 @@ case "$ACTION" in
       false) ;;
       *) echo "RSI_RETAIN_GENERATION_UNKNOWN must be true or false" >&2; exit 2 ;;
     esac
+    if [[ -n "$STOPPED_LANE" ]]; then EXTRA+=(--stopped-lane "$STOPPED_LANE"); fi
     "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" "${EXTRA[@]}"
     ;;
   prepare|prepare-replacements)

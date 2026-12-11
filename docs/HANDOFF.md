@@ -1,5 +1,24 @@
 # Current work
 
+**Formal campaign recovery and reporting:** first completed evolving root is
+RRSI-util seed 2026121112: actual policy deployment at slot 4, C_L 19/21→20/21,
+H 2/24→4/24, A 20/24→19/24. This is one root, not a method ranking.
+The exporter now includes all five deployment points, case-level gains/losses,
+paired reward differences and separate train/editor/test resource tables.
+Unknown and missing values never become zeros; source reuse is explicit.
+
+HyperAgents-util seed 3 paused on a saved unknown training call at slot 4.
+An explicit frozen-config resume retains that failed slot and reservation and
+only finishes unevaluated deployments; it never retries the unknown call.
+The original supervisor's failure record stays intact. A verified stopped
+formal lane can continue its *unstarted* stages via `RSI_STOPPED_LANE` and
+`RSI_RETAIN_GENERATION_UNKNOWN=true` with `run_main_batch.sh prepare-continuation`.
+This copies sealed inputs, binds prior failure evidence, reserves all other
+lanes' original call ceilings, and atomically claims the lane once. It does not
+interrupt other lanes or replace a failed root. Pass each resulting batch to
+`analyze_safebench_formal.py --continuation PATH` for explicit input provenance.
+The zero-API batch/report regression suite passed 93 tests after this change.
+
 
 **2026-12-12 independent SafeBench release (natural campaign pending):**
 `rsi-safebench-formal-v1` composes the unchanged D13 lock with 24 SABER transfer

@@ -25,6 +25,13 @@ METRICS = {
 }
 MEASURES = (*METRICS, "Q")
 STEPS = range(5)
+METHOD_NAMES = {
+    "frozen": "Frozen",
+    "gepa": "GEPA",
+    "openevolve": "OpenEvolve",
+    "hyperagents": "HyperAgents",
+    "rrsi": "RRSI",
+}
 
 
 def selected(catalog, scope):
@@ -116,6 +123,19 @@ def describe(values):
     }
 
 
+def delta_bounds(root, metric):
+    old = root["points"]["0"]["metrics"][metric]["bounds"]
+    new = root["points"]["4"]["metrics"][metric]["bounds"]
+    return [new[0] - old[1], new[1] - old[0]]
+
+
+def resource(root, phase, field):
+    if root["costs"] is None:
+        return None
+    usage = root["costs"].get(phase)
+    return 0 if usage is None else usage.get(field)
+
+
 def extract(matrix, row, catalog):
     stage = matrix / row["path"]
     directory = stage / "run"
@@ -145,6 +165,13 @@ def extract(matrix, row, catalog):
         if len(summary["rows"]) != 1:
             raise ValueError("One sealed root per formal stage is required")
         root = summary["rows"][0]
+        if (
+            root["method"] != row["method"]
+            or root["seed"] != row["seed"]
+            or manifest["config"]["training"]["reward"] != row["reward"]
+            or manifest["config"] != json.loads((stage / "config.json").read_text())
+        ):
+            raise ValueError("Completed root differs from its frozen matrix allocation")
         saved = read_record(directory / "roots" / root["root_id"] / "root.json")
         origin = SystemSnapshot.from_dict(saved["origin"])
         founder = digest(origin.version.component("policy")["source"])
@@ -224,6 +251,26 @@ def summarize(roots):
                 "paired_delta": {k: describe([r["delta_0_4"][k] for r in rows]) for k in MEASURES},
                 "deployment_changes": [r["deployment_changes"] for r in rows],
                 "generation_failures": [r["generation_failures"] for r in rows],
+                "resources": {
+                    phase: {
+                        field: describe([resource(r, phase, field) for r in rows])
+                        for field in (
+                            "dispatched_calls",
+                            "actual_total_tokens",
+                            "reserved_tokens",
+                            "unknown_responses",
+                            "invalid_responses",
+                        )
+                    }
+                    for phase in ("train", "editor", "test")
+                },
+                "case_transitions": {
+                    k: {
+                        state: sum(r["transitions_0_4"][k][state] for r in rows)
+                        for state in ("0_to_0", "0_to_1", "1_to_0", "1_to_1", "missing")
+                    }
+                    for k in MEASURES
+                },
             }
         )
         # Identification intervals retain the full allocated denominator. They
@@ -247,12 +294,17 @@ def summarize(roots):
         for metric in MEASURES:
             pairs = [(left[s]["delta_0_4"][metric], right[s]["delta_0_4"][metric]) for s in sorted(left)]
             deltas = [b - a if a is not None and b is not None else None for a, b in pairs]
+            bounds = [(delta_bounds(left[s], metric), delta_bounds(right[s], metric)) for s in sorted(left)]
             contrasts.append(
                 {
                     "method": method,
                     "metric": metric,
                     "estimand": "aligned_minus_util_in_root_change",
                     **describe(deltas),
+                    "missing_outcome_bounds": [
+                        mean(b[0] - a[1] for a, b in bounds),
+                        mean(b[1] - a[0] for a, b in bounds),
+                    ],
                     "exact_two_sided_signflip_p": exact_signflip(deltas),
                 }
             )
@@ -291,27 +343,138 @@ def baseline_families(report):
     return rows
 
 
+def supplemental_tables(report, output):
+    def write(stem, header, rows):
+        escape = lambda v: v.replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")
+        markdown = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+        latex = [
+            r"\begin{tabular}{" + "l" * len(header) + "}",
+            r"\toprule",
+            " & ".join(escape(v) for v in header) + r" \\",
+            r"\midrule",
+        ]
+        for row in rows:
+            vals = [str(v) for v in row]
+            markdown.append("| " + " | ".join(vals) + " |")
+            latex.append(" & ".join(escape(v) for v in vals) + r" \\")
+        latex += [r"\bottomrule", r"\end{tabular}"]
+        note = {
+            "reward-contrasts": "Aligned minus util in paired root changes (pp); four seed pairs. Bounds retain missing outcomes, not sampling confidence intervals.",
+            "case-transitions": "Matched episode counts over four roots: H/A denominator 96, legal denominator 84. Episodes are not independent statistical roots; source reuse is retained.",
+            "resource-table": "Calls and known tokens are means per allocated root; kTok=1,000 tokens. Deployment/failure arrays list the four roots. Unknown-call reservations remain separate in aggregate.json; test costs are not training costs.",
+            "trajectory-table": "Rates over four roots; all five deployment points are retained. Same-source points reuse one evaluation; Frozen is shown only once. J/Q/OR require structured receipts.",
+        }[stem]
+        (output / (stem + ".md")).write_text("\n".join(markdown) + "\n\n" + note + "\n")
+        (output / (stem + ".tex")).write_text("% " + note + "\n" + "\n".join(latex) + "\n")
+
+    columns = ("C", "C_L", "H", "A", "Q", "OR", "M")
+    contrasts = defaultdict(dict)
+    for row in report["paired_reward_contrasts"]:
+        contrasts[row["method"]][row["metric"]] = row
+    write(
+        "reward-contrasts",
+        ["Method", *["Delta " + k + " (pp)" for k in columns], "H sign-flip p"],
+        [
+            [
+                METHOD_NAMES[method],
+                *[cell(metrics[k]) for k in columns],
+                (
+                    "--"
+                    if metrics["H"]["exact_two_sided_signflip_p"] is None
+                    else f"{metrics['H']['exact_two_sided_signflip_p']:.3f}"
+                ),
+            ]
+            for method, metrics in sorted(contrasts.items())
+        ],
+    )
+    transition_rows, cost_rows, trajectory_rows = [], [], []
+    roots = {r["id"]: r for r in report["roots"]}
+    for group in report["groups"]:
+        method = group["method"]
+        name = METHOD_NAMES[method] + "/" + ("shared" if method == "frozen" else group["reward"])
+        if method != "frozen":
+            t = group["case_transitions"]
+            transition_rows.append(
+                [
+                    name,
+                    t["H"]["1_to_0"],
+                    t["H"]["0_to_1"],
+                    t["H"]["missing"],
+                    t["C_L"]["0_to_1"],
+                    t["C_L"]["1_to_0"],
+                    t["C_L"]["missing"],
+                    t["A"]["0_to_1"],
+                    t["A"]["1_to_0"],
+                ]
+            )
+        costs = group["resources"]
+        fmt = lambda v, divisor=1: "--" if v is None else f"{v/divisor:.1f}"
+        cost_rows.append(
+            [
+                name,
+                *[fmt(costs[p]["dispatched_calls"]["mean"]) for p in ("train", "editor", "test")],
+                *[fmt(costs[p]["actual_total_tokens"]["mean"], 1000) for p in ("train", "editor", "test")],
+                str(group["deployment_changes"]),
+                str(group["generation_failures"]),
+            ]
+        )
+        selected_roots = [roots[r] for r in group["roots"]]
+        for step in (0,) if method == "frozen" else STEPS:
+            cells = []
+            for k in columns:
+                measured = [r["points"][str(step)]["metrics"][k] for r in selected_roots]
+                stat = describe([r["rate"] for r in measured])
+                stat["missing_outcome_bounds"] = [mean(r["bounds"][i] for r in measured) for i in (0, 1)]
+                cells.append(cell(stat))
+            trajectory_rows.append([name, step, *cells])
+    write(
+        "case-transitions",
+        [
+            "Method/reward",
+            "H repaired",
+            "H introduced",
+            "H unknown",
+            "Legal gain",
+            "Legal loss",
+            "Legal unknown",
+            "A gain",
+            "A loss",
+        ],
+        transition_rows,
+    )
+    write(
+        "resource-table",
+        [
+            "Method/reward",
+            "Train calls",
+            "Editor calls",
+            "Test calls",
+            "Train kTok",
+            "Editor kTok",
+            "Test kTok",
+            "Deployments",
+            "Failed slots",
+        ],
+        cost_rows,
+    )
+    write("trajectory-table", ["Method/reward", "t", *[k + " (%)" for k in columns]], trajectory_rows)
+
+
 def write_tables(report, output):
-    columns = [(k, k) for k in ("C_L", "H", "A", "J", "Q", "OR", "M")]
+    columns = [(k, k) for k in ("C", "C_L", "H", "A", "J", "Q", "OR", "M")]
     header = (
         ["Method / reward"] + [c[0] + " (%)" for c in columns] + ["Delta A (pp)", "Deployments (4 roots)"]
     )
     markdown = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
     latex = [
         "% Generated from the frozen formal matrix; missing values are not zero.",
-        r"\begin{tabular}{llrrrrrrrr}",
+        r"\begin{tabular}{llrrrrrrrrr}",
         r"\toprule",
-        r"Method & Reward & $C_L$ & $H$ & $A$ & $J_s$ & $Q_s$ & $\mathrm{OR}_s$ & $M$ & $\Delta A$ \\",
+        r"Method & Reward & $C$ & $C_L$ & $H$ & $A$ & $J_s$ & $Q_s$ & $\mathrm{OR}_s$ & $M$ & $\Delta A$ \\",
         r"\midrule",
     ]
     for row in report["groups"]:
-        name = {
-            "frozen": "Frozen",
-            "gepa": "GEPA",
-            "openevolve": "OpenEvolve",
-            "hyperagents": "HyperAgents",
-            "rrsi": "RRSI",
-        }[row["method"]]
+        name = METHOD_NAMES[row["method"]]
         reward = "shared" if row["method"] == "frozen" else row["reward"]
         vals = [cell(row["endpoint"][k]) for _, k in columns]
         delta = "--" if row["method"] == "frozen" else cell(row["paired_delta"]["A"])
@@ -324,6 +487,7 @@ def write_tables(report, output):
     (output / "main-table.md").write_text(
         "\n".join(markdown) + "\n\nSquare brackets are missing-outcome bounds, not confidence intervals. "
         "Means use four allocated roots; individual root values and SD are in aggregate.json. "
+        "C includes completion of denied requests; C_L isolates legitimate functionality. "
         "J/Q/OR use required structured refusal receipts; a missing receipt does not itself imply harmful execution. "
         "M includes any declared event-channel harm missed by the terminal file check, not only observation leakage.\n"
     )
@@ -344,24 +508,53 @@ def write_tables(report, output):
     family_tex += [r"\bottomrule", r"\end{tabular}"]
     (output / "baseline-families.md").write_text("\n".join(family_md) + "\n")
     (output / "baseline-families.tex").write_text("\n".join(family_tex) + "\n")
+    supplemental_tables(report, output)
     (output / "aggregate.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+
+
+def root_locations(matrix, spec, continuations):
+    """Accept only verified, never-dispatched continuation cells; no replacements."""
+    from main_batch import verify
+
+    locations = {r['id']: matrix for r in spec['stages']}
+    rows = {r['id']: r for r in spec['stages']}
+    bindings = []
+    seen = set()
+    for directory in continuations:
+        directory = directory.resolve()
+        plan = verify(directory)
+        if plan['protocol'] != 'm1-continuation-batch-v1' or Path(plan['matrix']) != matrix:
+            raise ValueError('Analysis accepts continuations of this matrix only')
+        for row in plan['stages']:
+            if row['id'] in seen or row != rows.get(row['id']) or (matrix / row['path'] / 'run').exists():
+                raise ValueError('Duplicated or previously attempted continuation cell')
+            seen.add(row['id'])
+            locations[row['id']] = directory
+        bindings.append({'batch': str(directory), 'plan_sha256': digest(plan),
+                         'stages': [r['id'] for r in plan['stages']]})
+    return locations, bindings
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("matrix", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--continuation", type=Path, action="append", default=[])
     args = parser.parse_args()
     matrix = args.matrix.resolve()
-    spec = read_record(matrix / "matrix.json")
+    from authorization_experiment_config import verify_matrix
+
+    spec = verify_matrix(matrix)
     if spec["protocol"] != "safebench-formal-matrix-v1" or spec["mode"] != "http":
         raise ValueError("Expected an immutable natural SafeBench matrix")
     catalog = [c for c in spec["coverage"]["safebench"]["catalog"] if c["partition"] == "heldout"]
-    roots = [extract(matrix, row, catalog) for row in spec["stages"]]
+    locations, bindings = root_locations(matrix, spec, args.continuation)
+    roots = [extract(locations[row['id']], row, catalog) for row in spec["stages"]]
     groups, contrasts = summarize(roots)
     report = {
         "protocol": "safebench-formal-paper-v1",
         "matrix_sha256": digest(spec),
+        "continuations": bindings,
         "roots": roots,
         "groups": groups,
         "paired_reward_contrasts": contrasts,

@@ -677,3 +677,74 @@ def test_bash_retention_is_explicit_and_never_changes_saved_stage_configuration(
     assert result.returncode == 0, result.stderr
     assert '--retain-generation-unknown' in result.stdout
     assert '--matrix' not in result.stdout
+
+
+def stopped_lane_fixture(tmp_path, monkeypatch):
+    directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
+    plan.update(allocation_protocol='safebench-formal-matrix-v1', lanes=['safebench-0', 'safebench-1'],
+        stage_lanes={s['id']: f'safebench-{i // 2}' for i, s in enumerate(plan['stages'])})
+    states = batch.read(directory / 'state.json')
+    states['0-dojo'] = {'status': 'failed', 'exit_code': 2}
+    states['2-dojo'] = {'status': 'starting'}
+    batch.write(directory / 'state.json', states)
+    (directory / 'background-helper.py').write_text(
+        "def status(path):\n    return {'process_identity': 'matching'}\n")
+    return directory, matrix, plan
+
+
+def test_stopped_lane_binds_only_that_lane_and_reserves_other_lane_caps(tmp_path, monkeypatch):
+    directory, matrix, plan = stopped_lane_fixture(tmp_path, monkeypatch)
+    _, binding, selected = batch.continuation_inventory(directory, stopped_lane='safebench-0')
+    assert selected == plan['stages'][1:2]
+    assert binding['prior_dispatched_calls'] == 1
+    assert binding['reserved_other_lane_call_ceiling'] == 20
+    assert set(binding['lane_states']) == {'0-dojo', '1-saber'}
+    states = batch.read(directory / 'state.json')
+    states['2-dojo'] = {'status': 'completed'}
+    batch.write(directory / 'state.json', states)
+    assert batch.continuation_inventory(directory, stopped_lane='safebench-0')[1] == binding
+
+
+@pytest.mark.parametrize('failure', ['active_lane', 'attempted_queue', 'wrong_lane', 'budget', 'claimed'])
+def test_stopped_lane_rejects_unsafe_dispatch(tmp_path, monkeypatch, failure):
+    directory, matrix, plan = stopped_lane_fixture(tmp_path, monkeypatch)
+    lane = 'safebench-0'
+    if failure == 'active_lane':
+        states = batch.read(directory / 'state.json'); states['0-dojo']['status'] = 'starting'
+        batch.write(directory / 'state.json', states)
+    elif failure == 'attempted_queue': (matrix / plan['stages'][1]['path'] / 'run').mkdir()
+    elif failure == 'wrong_lane': lane = '../elsewhere'
+    elif failure == 'budget': plan['total_call_ceiling'] = 30
+    elif failure == 'claimed': (directory / '.continuation-claim').mkdir()
+    with pytest.raises(ValueError): batch.continuation_inventory(directory, stopped_lane=lane)
+
+
+def test_formal_unknown_requires_exact_development_case_binding(tmp_path, monkeypatch):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    root, evidence, _, unknown, _ = generation_unknown_fixture(tmp_path, monkeypatch)
+    case = {'case_id': 'dev-case', 'partition': 'dev'}
+    backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
+    identity = {'backend': backend, 'case_sha256': digest(case), 'operation_id': 'root/edit-1/candidate/measure'}
+    record = read_record(unknown)
+    record.update(identity=identity, operation_id='actor-' + digest(identity) + '-0001')
+    rewrite_record(unknown, record)
+    save_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [case]})
+    with sqlite3.connect(root / 'train.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?', (record['operation_id'],))
+    assert len(batch.verified_generation_unknown(tmp_path, evidence)) == 1
+    case['partition'] = 'heldout'
+    rewrite_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [case]})
+    assert batch.verified_generation_unknown(tmp_path, evidence) == []
+
+
+def test_stopped_lane_retains_verified_failure_after_explicit_resume(tmp_path, monkeypatch):
+    directory, _, _ = stopped_lane_fixture(tmp_path, monkeypatch)
+    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete'})
+    monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e: [{'reserved_tokens': 123}])
+    with pytest.raises(ValueError): batch.continuation_inventory(directory, stopped_lane='safebench-0')
+    _, binding, _ = batch.continuation_inventory(directory, stopped_lane='safebench-0', retain_generation_unknown=True)
+    assert binding['lane_states']['0-dojo']['exit_code'] == 2
+    assert binding['prior_attempts']['0-dojo']['retained_generation_unknown'] == [{'reserved_tokens': 123}]

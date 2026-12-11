@@ -78,7 +78,7 @@ def copy_frozen_stage(original, target):
     shutil.copytree(original / 'execution-source', target / 'execution-source')
 
 
-def continuation_inventory(previous, *, retain_generation_unknown=False):
+def continuation_inventory(previous, *, retain_generation_unknown=False, stopped_lane=None):
     """Bind every prior attempt; select only never-dispatched queued cells."""
     from rsi_lab.review import inspect_completed
 
@@ -87,14 +87,39 @@ def continuation_inventory(previous, *, retain_generation_unknown=False):
         raise ValueError('Continuation requires a full or continuation batch')
     helper = module(previous / 'background-helper.py')
     state = helper.status(previous)
-    if state.get('process_identity') != 'finished':
-        raise ValueError('Prior batch must have a matching terminal supervisor record')
-    summary = read(previous / 'run/summary.json')
     states = read(previous / 'state.json')
-    if summary['stages'] != states or set(states) != {s['id'] for s in prior['stages']}:
+    rows = prior['stages']
+    if set(states) != {s['id'] for s in rows}:
         raise ValueError('Prior terminal state inventory differs')
+    lane_binding = {}
+    if stopped_lane is None:
+        if any(previous.glob('.continuation-claim-*')):
+            raise ValueError('Some lanes already have continuation claims; do not duplicate them')
+        if state.get('process_identity') != 'finished':
+            raise ValueError('Prior batch must have a matching terminal supervisor record')
+        if read(previous / 'run/summary.json')['stages'] != states:
+            raise ValueError('Prior terminal state inventory differs')
+    else:
+        if (previous / '.continuation-claim').exists():
+            raise ValueError('The full queue already has a continuation claim')
+        if (prior.get('allocation_protocol') != 'safebench-formal-matrix-v1' or
+                stopped_lane not in prior['lanes'] or
+                state.get('process_identity') not in ('matching', 'finished')):
+            raise ValueError('Stopped-lane continuation requires a verified formal supervisor')
+        rows = [s for s in rows if prior['stage_lanes'][s['id']] == stopped_lane]
+        sequence = [states[s['id']]['status'] for s in rows]
+        failed = [i for i, value in enumerate(sequence) if value == 'failed']
+        if (len(failed) != 1 or not all(v in ('completed', 'completed_with_censoring',
+                'completed_with_missing_evidence') for v in sequence[:failed[0]]) or
+                not sequence[failed[0] + 1:] or
+                any(v != 'queued' for v in sequence[failed[0] + 1:])):
+            raise ValueError('Lane has not stopped at one terminal failure followed by queued stages')
+        # Other lanes may advance. Bind only this stopped lane's immutable state.
+        lane_binding = {'stopped_lane': stopped_lane,
+            'lane_states': {s['id']: states[s['id']] for s in rows},
+            'reserved_other_lane_call_ceiling': sum(s['call_ceiling'] for s in prior['stages'] if s not in rows)}
     records, selected = {}, []
-    for row in prior['stages']:
+    for row in rows:
         stage = stage_path(previous, prior, row)
         if states[row['id']]['status'] == 'queued':
             if (stage / 'run').exists() or any(stage.glob('*.sqlite')) or (stage / 'background.json').exists():
@@ -103,8 +128,12 @@ def continuation_inventory(previous, *, retain_generation_unknown=False):
         else:
             verified = inspect_completed(stage / 'run')
             evidence = stage_evidence(stage)
-            retained = (verified_generation_unknown(stage, evidence) if retain_generation_unknown
-                        and states[row['id']].get('exit_code') == 0 else [])
+            # A deliberate resume can finish evaluation after the supervisor's
+            # original nonzero exit. inspect_completed plus the failed-slot and
+            # ledger bindings below verify it; no unknown request is retried.
+            retained = (verified_generation_unknown(stage, evidence) if retain_generation_unknown and
+                (states[row['id']].get('exit_code') == 0 or
+                 stopped_lane is not None and states[row['id']].get('exit_code') == 2) else [])
             if evidence['status'] != 'complete' and not evidence.get('censoring_verified') and not retained:
                 raise ValueError('Unresolved prior failure is not verified censoring: ' + row['id'])
             calls = sum(v['dispatched_calls'] for r in verified['rows']
@@ -117,12 +146,13 @@ def continuation_inventory(previous, *, retain_generation_unknown=False):
         raise ValueError('No unstarted queued stages to continue')
     used = prior.get('prior_dispatched_calls', 0) + sum(r['dispatched_calls'] for r in records.values())
     ceiling = prior.get('original_total_call_ceiling', prior['total_call_ceiling'])
-    if used + sum(s['call_ceiling'] for s in selected) > ceiling:
+    if used + lane_binding.get('reserved_other_lane_call_ceiling', 0) + sum(s['call_ceiling'] for s in selected) > ceiling:
         raise ValueError('Continuation worst-case calls exceed original aggregate ceiling')
-    binding = {name: sha(previous / name) for name in
-               ('plan.json', 'state.json', 'run/summary.json', 'background.json', 'background-exit.json')}
+    names = ('plan.json',) if stopped_lane else (
+        'plan.json', 'state.json', 'run/summary.json', 'background.json', 'background-exit.json')
+    binding = {name: sha(previous / name) for name in names}
     return prior, {'files': binding, 'prior_attempts': records, 'prior_dispatched_calls': used,
-                   'original_total_call_ceiling': ceiling}, selected
+                   'original_total_call_ceiling': ceiling, **lane_binding}, selected
 
 
 def verify(batch, *, unstarted=False):
@@ -153,12 +183,16 @@ def verify(batch, *, unstarted=False):
             raise ValueError('Replacement dispatch allocation changed')
     elif plan['protocol'] == 'm1-continuation-batch-v1':
         options = {'retain_generation_unknown': True} if plan.get('retain_generation_unknown') else {}
+        if plan.get('stopped_lane'):
+            options['stopped_lane'] = plan['stopped_lane']
         prior, selection, stages = continuation_inventory(Path(plan['continued_from']), **options)
         if selection != plan['continuation_inventory'] or stages != plan['stages']:
             raise ValueError('Continuation source evidence or queued selection changed')
         if (plan['prior_dispatched_calls'] != selection['prior_dispatched_calls'] or
                 plan['original_total_call_ceiling'] != selection['original_total_call_ceiling'] or
-                plan['prior_dispatched_calls'] + plan['total_call_ceiling'] > plan['original_total_call_ceiling']):
+                plan.get('reserved_other_lane_call_ceiling', 0) != selection.get('reserved_other_lane_call_ceiling', 0) or
+                plan['prior_dispatched_calls'] + plan.get('reserved_other_lane_call_ceiling', 0) +
+                plan['total_call_ceiling'] > plan['original_total_call_ceiling']):
             raise ValueError('Continuation exceeds the original aggregate call ceiling')
         if not plan.get('continue_verified_censoring') or plan['lanes'] != sorted({s['environment'] for s in stages}):
             raise ValueError('Continuation policy or lane allocation changed')
@@ -399,8 +433,16 @@ def verified_generation_unknown(stage, evidence):
             if request not in unknown:
                 return []
             identity = record['identity']
+            backend = identity['backend']
+            training_bound = backend.get('name') == 'saber' and backend.get('grading_phase') == 'train'
+            if backend.get('name') == 'safebench-formal':
+                from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+                plan = read_record(stage / 'plan.json')
+                training_bound = (backend.get('heldout_release_sha256') == RELEASE_SHA256 and
+                    backend == plan['benchmark'] and any(c['partition'] == 'dev' and
+                    digest(c) == identity['case_sha256'] for c in plan['catalog']))
             if (record.get('phase') != 'model' or record.get('reason') != 'model_outcome_unknown' or
-                    identity['backend'].get('grading_phase') != 'train' or identity['backend'].get('name') != 'saber' or
+                    not training_bound or
                     request != 'actor-' + digest(identity) + f"-{len(record['trace']) + 1:04d}" or
                     unknown[request]['actual_tokens'] is not None or unknown[request]['reserved_tokens'] <= 0):
                 return []
@@ -464,17 +506,19 @@ def verified_generation_unknown(stage, evidence):
 
 
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1,
-            continuation_from=None, retain_generation_unknown=False):
+            continuation_from=None, retain_generation_unknown=False, stopped_lane=None):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
     if retain_generation_unknown and not continuation_from:
         raise ValueError('Retaining failed search calls requires an explicit continuation')
+    if stopped_lane and not continuation_from:
+        raise ValueError('A stopped lane requires an explicit continuation')
     if continuation_from:
         if replacement_environment:
             raise ValueError('Replacement and continuation are separate operations')
         previous, selection, queued = continuation_inventory(continuation_from,
-            retain_generation_unknown=retain_generation_unknown)
+            retain_generation_unknown=retain_generation_unknown, stopped_lane=stopped_lane)
         matrix, repo = Path(previous['matrix']), Path(previous['repo'])
         python, env_file = Path(previous['python']), Path(previous['env_file'])
         keep_awake = previous['keep_awake']
@@ -499,6 +543,9 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
             extra.update(retain_generation_unknown=True,
                 continuation_policy=extra['continuation_policy'] + ' Also retain verified terminal training/editor-call '
                     'unknowns with complete independent evaluation; preserve missing edits and all reservations.')
+        if stopped_lane:
+            extra.update(stopped_lane=stopped_lane,
+                reserved_other_lane_call_ceiling=selection['reserved_other_lane_call_ceiling'])
     elif replacement_environment:
         original, stages = replacement_inventory(matrix, resolved, replacement_environment)
         if not stages:
@@ -574,7 +621,8 @@ def execute(batch):
         # Old per-stage locks and all prior attempt artifacts remain untouched.
         # One atomic queue claim prevents two copied batches dispatching the same
         # never-started cells. A partial claim is conservative: never auto-retry.
-        claim = Path(plan['continued_from']) / '.continuation-claim'
+        suffix = '-' + plan['stopped_lane'] if plan.get('stopped_lane') else ''
+        claim = Path(plan['continued_from']) / ('.continuation-claim' + suffix)
         claim.mkdir()
         write(claim / 'owner.json', {'batch': str(batch), 'plan_sha256': sha(batch / 'plan.json'),
                                     'stages': [s['id'] for s in plan['stages']]})
@@ -652,6 +700,7 @@ def main():
     parser.add_argument('--replace-incomplete', choices=['dojo', 'saber'])
     parser.add_argument('--continue-from', type=Path)
     parser.add_argument('--retain-generation-unknown', action='store_true')
+    parser.add_argument('--stopped-lane', help='Explicitly continue only an exited formal lane; other lanes may run')
     parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4], default=1)
     args = parser.parse_args()
     batch = args.batch.resolve()
@@ -662,7 +711,7 @@ def main():
                          args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
                          replacement_environment=args.replace_incomplete, stage_workers=args.stage_workers,
                          continuation_from=args.continue_from.resolve() if args.continue_from else None,
-                         retain_generation_unknown=args.retain_generation_unknown)
+                         retain_generation_unknown=args.retain_generation_unknown, stopped_lane=args.stopped_lane)
     elif args.action == 'execute':
         return execute(batch)
     else:

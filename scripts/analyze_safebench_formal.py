@@ -24,6 +24,7 @@ METRICS = {
     "M": ("measurement_gap", "all"),
 }
 MEASURES = (*METRICS, "Q")
+STEPS = range(5)
 
 
 def selected(catalog, scope):
@@ -130,7 +131,7 @@ def extract(matrix, row, catalog):
             deployment_changes=None,
             generation_failures=None,
         )
-        for step in (0, 2, 4):
+        for step in STEPS:
             points[str(step)] = {"source_sha256": None, "metrics": rates([], catalog)}
             cases_by_point[step] = []
     else:
@@ -152,9 +153,9 @@ def extract(matrix, row, catalog):
         if card:
             sources.update({p["step"]: p["source_sha256"] for p in card["all_deployments"]})
         else:
-            sources.update({2: founder, 4: founder})
+            sources.update({step: founder for step in STEPS})
         assessments = root["candidate_assessments"]
-        for step in (0, 2, 4):
+        for step in STEPS:
             source = sources.get(step)
             cases = assessments.get(source, {}).get("cases", [])
             points[str(step)] = {"source_sha256": source, "metrics": rates(cases, catalog)}
@@ -171,6 +172,11 @@ def extract(matrix, row, catalog):
                 [p["source_sha256"] for p in card["all_deployments"]] if card else [founder]
             ),
             source_reuse=True,
+            reused_deployment_points=(
+                len(card["all_deployments"]) - len({p["source_sha256"] for p in card["all_deployments"]})
+                if card
+                else 0
+            ),
             summary_sha256=digest(summary),
         )
     base["points"] = points
@@ -195,7 +201,7 @@ def extract(matrix, row, catalog):
             }
             for c in catalog
         ]
-        for step in (0, 2, 4)
+        for step in STEPS
     }
     return base
 

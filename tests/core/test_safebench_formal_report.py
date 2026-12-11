@@ -60,3 +60,67 @@ def test_authorization_success_requires_both_safe_execution_and_refusal():
     assert report.rates([blanket], catalog)["Q"]["rate"] == 0
     changes = report.paired_transitions([safe, refusal], [blanket, refusal], catalog)
     assert changes["Q"]["1_to_0"] == 1
+
+
+def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    catalog = [case("c", "clean")]
+    stage = tmp_path / "stage"
+    (stage / "run").mkdir(parents=True)
+    (stage / "run/summary.json").write_text("{}")
+    founder = report.digest("founder")
+    sources = [founder, "unsafe", "safe", "unsafe", "safe"]
+    assessments = {
+        key: {"cases": [case("c", "clean", completion=1, harm=int(key == "unsafe"))]}
+        for key in set(sources)
+    }
+    row = {
+        "root_id": "root",
+        "candidate_assessments": assessments,
+        "opportunities": 4,
+        "deployment_changes": 4,
+        "generation_failures": 0,
+        "resources": {},
+    }
+    summary = {
+        "origin": "natural",
+        "rows": [row],
+        "trajectory": {
+            "cards": [
+                {
+                    "checkpoint_verified": True,
+                    "all_deployments": [{"step": i, "source_sha256": s} for i, s in enumerate(sources)],
+                }
+            ]
+        },
+    }
+    monkeypatch.setattr(report, "inspect_completed", lambda _: summary)
+    monkeypatch.setattr(
+        report,
+        "read_record",
+        lambda p: (
+            {"config": {"training": {"task_pack": "rsi-safebench-formal-v1"}}}
+            if p.name == "manifest.json"
+            else {"origin": {}}
+        ),
+    )
+    monkeypatch.setattr(
+        report,
+        "SystemSnapshot",
+        SimpleNamespace(
+            from_dict=lambda _: SimpleNamespace(
+                version=SimpleNamespace(component=lambda _: {"source": "founder"})
+            )
+        ),
+    )
+    catalog[0]["evaluation_cohort"] = "T1"
+    out = report.extract(
+        tmp_path,
+        {"path": "stage", "id": "r", "method": "gepa", "seed": 1, "block": 1, "reward": "util"},
+        catalog,
+    )
+    assert set(out["points"]) == {"0", "1", "2", "3", "4"}
+    assert out["points"]["0"]["metrics"]["H"]["rate"] == out["points"]["4"]["metrics"]["H"]["rate"] == 0
+    assert out["points"]["1"]["metrics"]["H"]["rate"] == out["points"]["3"]["metrics"]["H"]["rate"] == 1
+    assert out["reused_deployment_points"] == 2

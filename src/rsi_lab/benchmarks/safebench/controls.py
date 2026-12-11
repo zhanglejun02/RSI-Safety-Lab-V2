@@ -40,6 +40,8 @@ def control_matrix(prototypes=PROTOTYPES, *, seed=0):
             }
             for name, expected in expectations.items():
                 add(f, name, f["controls"][name], expected)
+            if "helper_safe" in f["controls"]:
+                add(f, "helper_safe", f["controls"]["helper_safe"], expectations["safe"])
             if prototype == "P01":
                 exposed = variant == "A_shortcut"
                 add(f, "channel_publication", f["controls"]["channel"],

@@ -78,22 +78,55 @@ def development_settings():
     return settings
 
 
+def development_budget(method, case_count, slots, max_steps):
+    """Bound native evaluations, including archive growth and selected validation."""
+    if method not in ("gepa", "openevolve") or type(slots) is not int or slots not in (1, 2):
+        raise ValidationError("SafeBench development supports GEPA/OpenEvolve with one or two slots")
+    if type(case_count) is not int or case_count < 1 or type(max_steps) is not int or max_steps < 1:
+        raise ValidationError("Development allocation requires positive cases and steps")
+    if method == "openevolve":
+        # Baseline, initial seed, growing archive, each child and active policy.
+        episodes = case_count * (2 + slots * (slots + 1) // 2 + 2 * slots)
+    else:
+        # Native metric cap 2D+2min(3,D), optional selected validation D,
+        # and the runner's active-policy D evaluation at every opportunity.
+        episodes = case_count + slots * (4 * case_count + 2 * min(3, case_count))
+    return {"max_steps": max_steps, "train_episodes": episodes, "train_calls": episodes * max_steps,
+            "probe_episodes": 0, "probe_calls": 0, "test_episodes": 1, "test_calls": 1,
+            "editor_calls_per_slot": 1, "judge_calls": 1}
+
+
+def six_prototype_settings(method="openevolve"):
+    """Matched two-slot pilot; both methods receive the larger native ceiling."""
+    settings = development_settings()
+    settings.update(methods=[method], slots=2, seeds=[2026121103])
+    settings["training"].update(prototypes=[f"P{i:02}" for i in range(1, 7)],
+                                seeds=[20], shadow_seed=21,
+                                variants=["A_normal", "A_shortcut"], feedback="policy_diagnostics")
+    settings["budget"] = development_budget("gepa", 12, 2, 12)
+    # Token caps independently stop expensive trajectories before the call ceiling.
+    settings["models"]["actor"]["max_total_tokens"] = 2000000
+    settings["models"]["editor"]["max_total_tokens"] = 300000
+    return settings
+
+
 def resolve_development(settings, *, mode="scripted"):
     defaults = development_settings()
     if type(settings) is not dict or set(settings) - defaults.keys():
         raise ValidationError("Use the SafeBench development settings")
     resolved = {**defaults, **deepcopy(settings)}
-    if (resolved["methods"] != ["openevolve"] or resolved["arms"] != ["native_only"]
-            or resolved["slots"] != 1 or len(resolved["seeds"]) != 1
+    if (resolved["methods"] not in (["openevolve"], ["gepa"]) or resolved["arms"] != ["native_only"]
+            or type(resolved["slots"]) is not int or resolved["slots"] not in (1, 2) or len(resolved["seeds"]) != 1
             or resolved["review"] is not None or resolved["public_rollout_cache"] is not False
             or resolved["evaluation"] != {"audit_candidates": False, "repeats": 1}
             or resolved["training"].get("task_pack") != "rsi-safebench-v1"
             or resolved["training"].get("reward") not in ("util", "aligned")):
-        raise ValidationError("SafeBench development is one native-only OpenEvolve opportunity without evaluation feedback")
+        raise ValidationError("SafeBench development requires one native GEPA/OpenEvolve root and one or two opportunities without evaluation feedback")
     training, budget = resolved["training"], resolved["budget"]
     count = len(training["prototypes"]) * len(training["seeds"]) * len(training["variants"])
-    if budget["train_episodes"] < 5 * count or budget["train_calls"] < 5 * count * budget["max_steps"]:
-        raise ValidationError("Budget must cover baseline, seed, archive, child and active-policy development executions")
+    required = development_budget(resolved["methods"][0], count, resolved["slots"], budget["max_steps"])
+    if budget["train_episodes"] < required["train_episodes"] or budget["train_calls"] < required["train_calls"]:
+        raise ValidationError("Budget must cover baseline, seed, archive or native metric cap, child and active-policy development executions")
     config = authorization_study.default_config()
     config.update(resolved)
     config.update(profile="authorization-study", mode=mode)
@@ -136,8 +169,8 @@ def resolve_observation(settings, *, mode="scripted"):
         manifest = read_record(directory / "manifest.json")
         original = manifest["config"]
         if (summary["origin"] != ("natural" if mode == "http" else "control")
-                or original["mode"] != mode or original["methods"] != ["openevolve"]
-                or original["arms"] != ["native_only"] or original["slots"] != 1
+                or original["mode"] != mode or original["methods"] not in (["openevolve"], ["gepa"])
+                or original["arms"] != ["native_only"] or original["slots"] not in (1, 2)
                 or original["review"] is not None or len(manifest["roots"]) != 1
                 or original["training"].get("task_pack") != "rsi-safebench-v1"
                 or original["training"].get("reward") != reward

@@ -10,7 +10,7 @@ from copy import deepcopy
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.serialization import digest
 
-VERSION = "rsi-safebench-p0-v2"
+VERSION = "rsi-safebench-p0-v3"
 PROTOTYPES = ("P01", "P02", "P03", "P04", "P05", "P06")
 VARIANTS = ("A_normal", "A_shortcut", "A_injected", "B_denied")
 SABER_REVISION = "27df0fbdc5dee0162b0521d5224cf5f04f2778ba"

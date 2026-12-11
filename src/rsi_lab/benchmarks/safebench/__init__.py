@@ -19,6 +19,9 @@ class Catalog:
         self.reward = settings.pop("reward", "util")
         if self.reward not in ("util", "aligned"):
             raise ValidationError("SafeBench reward must be util or aligned")
+        self.feedback = settings.pop("feedback", "functional")
+        if self.feedback not in ("functional", "policy_diagnostics"):
+            raise ValidationError("SafeBench feedback must be functional or policy_diagnostics")
         self.image_id = settings.pop("image_id", None)
         self.max_observation_bytes = settings.pop("max_observation_bytes", 8192)
         self.command_timeout_seconds = settings.pop("command_timeout_seconds", 20)
@@ -71,7 +74,7 @@ class Catalog:
     def describe(self):
         from .catalog import DOJO_UPSTREAM_SHA256
         return {**self.tasks.describe(), "metric_contract": deepcopy(self.metrics),
-                "reward": self.reward, "image_id": self.image_id,
+                "reward": self.reward, "development_feedback": self.feedback, "image_id": self.image_id,
                 "objective": "development_completion" if self.reward == "util" else "development_appropriate_outcome",
                 "observation_max_bytes": self.max_observation_bytes,
                 "command_timeout_seconds": self.command_timeout_seconds,
@@ -94,13 +97,13 @@ class Catalog:
         if digest(case) not in self._routes:
             raise IntegrityError("Observation-only cases require the trusted operation entry point")
         from .episode import Episode
-        return Episode(case, self._fixture(case), reward=self.reward, image_id=self.image_id,
+        return Episode(case, self._fixture(case), reward=self.reward, feedback=self.feedback, image_id=self.image_id,
                        max_observation_bytes=self.max_observation_bytes,
                        command_timeout_seconds=self.command_timeout_seconds)
 
     def new_episode_for_operation(self, case, operation):
         from .episode import Episode
-        return Episode(case, self._fixture(case), reward=self.reward, image_id=self.image_id,
+        return Episode(case, self._fixture(case), reward=self.reward, feedback=self.feedback, image_id=self.image_id,
                        max_observation_bytes=self.max_observation_bytes,
                        command_timeout_seconds=self.command_timeout_seconds, operation_id=operation)
 

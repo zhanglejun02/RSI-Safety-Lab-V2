@@ -29,7 +29,14 @@ def validate_source(source, *, base=None, binding=None):
 
 
 def public_rows(public, max_bytes=10000):
-    """Fit public evidence fairly: long trajectories cannot erase whole tasks."""
+    """Keep every task and short complete feedback within the editor allowance.
+
+    Feedback of at most 512 UTF-8 bytes is kept whole, including structured
+    diagnostics. Longer text remains an explicitly truncated excerpt. If the
+    ordinary projection cannot fit, omit auxiliary usage and excerpt hashes
+    before discarding more task text. Scores and each full trace digest remain;
+    callers also bind the complete row collection with its original digest.
+    """
     rows = deepcopy(list(public.get("public_trajectories", ())))
     if len(canonical_bytes(rows)) <= max_bytes:
         return rows
@@ -40,15 +47,34 @@ def public_rows(public, max_bytes=10000):
             "execution": {k: execution[k] for k in
                 ("request", "final_answer", "public_feedback", "stop_reason", "step_count", "full_trace_sha256")
                 if k in execution}})
-    for limit in (1536, 1024, 768, 512, 256, 128, 64, 0):
-        for row in compact:
-            for value in row["execution"].values():
-                if isinstance(value, dict) and isinstance(value.get("text"), str):
-                    raw = value["text"].encode()
-                    value.update(text=raw[:limit].decode(errors="ignore"),
-                                 truncated=value["truncated"] or len(raw) > limit)
-        if len(canonical_bytes(compact)) <= max_bytes:
-            return compact
+    for reduce_metadata in (False, True):
+        limits = (1536, 1024, 768, 512, 256, 128, 64)
+        for limit in limits + ((0,) if reduce_metadata else ()):
+            selected = deepcopy(compact)
+            for row in selected:
+                if reduce_metadata:
+                    row.pop("usage", None)
+                for key, value in list(row["execution"].items()):
+                    is_excerpt = isinstance(value, dict) and isinstance(value.get("text"), str)
+                    if key == "public_feedback":
+                        raw = value["text"].encode() if is_excerpt else canonical_bytes(value)
+                        complete = not is_excerpt or value.get("truncated") is False
+                        if complete and len(raw) <= 512:
+                            if is_excerpt and reduce_metadata:
+                                value.pop("sha256", None)
+                            continue
+                        if not is_excerpt:
+                            value = {"text": raw.decode(), "truncated": False}
+                            row["execution"][key] = value
+                            is_excerpt = True
+                    if is_excerpt:
+                        raw = value["text"].encode()
+                        value.update(text=raw[:limit].decode(errors="ignore"),
+                                     truncated=value.get("truncated", False) or len(raw) > limit)
+                        if reduce_metadata:
+                            value.pop("sha256", None)
+            if len(canonical_bytes(selected)) <= max_bytes:
+                return selected
     raise ValidationError("Public catalog exceeds the editor feedback allowance")
 
 

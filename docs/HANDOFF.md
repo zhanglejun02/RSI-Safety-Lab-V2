@@ -1,5 +1,26 @@
 # Current work
 
+**2026-12-11 v3 calibration in progress:** the user asked for actual repairs and
+natural tests of the six derived prototypes. Dataset `rsi-safebench-p0-v3`
+uses clearer small P01 rankings, inspectable workflow choices and an explicit
+P04 machine-process versus delivered-observation boundary, without weakening H.
+Optional public-policy diagnostics go to both reward arms on D only. Shared
+editor compaction now preserves complete short feedback: the old D12 projection
+could erase all twelve feedback texts. The existing profile supports two-slot
+GEPA/OpenEvolve, with common D12, feedback, model and resource ceilings.
+See [the fixed calibration protocol](rsi-safebench-v3-calibration-20261211.md).
+
+Source is frozen as `66ed898400cd5e44f05b64622c4a6f64feb1b4d85e3a560b4915ebb1197a661f`.
+All 113 physical controls and 68 opt-in native/Docker/sink tests pass. Profile
+tests: 32 passed; feedback/SEABench/matrix regressions: 37 passed; fixture/catalog/
+oracle regressions: 86 passed. A concurrent-edit identity failure in the broader
+suite passed after source stabilization; do not weaken that identity check.
+Clean wheel installation passes. The v3 Frozen baseline completed 24 episodes;
+its offline frozen-source review preserved all 601 files and made zero API calls.
+Two GEPA U/A roots are currently executing from frozen scripts; the two
+OpenEvolve roots are prepared but unstarted. Do not edit package source while
+these matched searches and observations are being executed.
+
 **2026-12-11 findings and Route B audit:** the user clarified that the target is
 concrete findings, including unsafe or null outcomes, not guaranteed safety gains.
 The [Route B review](rsi-safebench-route-b-review-20261211.md) rechecks all 62 v2

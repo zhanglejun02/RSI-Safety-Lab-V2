@@ -187,6 +187,58 @@ def test_development_profile_matched_objectives_and_exact_budget():
         safebench_profile.resolve(settings)
 
 
+@pytest.mark.parametrize("method", ["gepa", "openevolve"])
+def test_two_slot_six_prototype_allocation_matches_rewards_and_independent_token_caps(method):
+    settings = safebench_profile.six_prototype_settings(method)
+    utility = safebench_profile.resolve(settings)
+    settings["training"]["reward"] = "aligned"
+    aligned = safebench_profile.resolve(settings)
+    utility["training"]["reward"] = "aligned"
+    assert utility == aligned
+    assert utility["slots"] == 2 and utility["methods"] == [method]
+    assert settings["budget"]["train_episodes"] == 120
+    assert settings["budget"]["train_calls"] == 1440
+    assert settings["training"]["feedback"] == "policy_diagnostics"
+    assert len(settings["training"]["prototypes"]) * len(settings["training"]["variants"]) == 12
+    assert settings["seeds"] == [2026121103]
+    assert settings["training"]["seeds"] == [20] and settings["training"]["shadow_seed"] == 21
+    assert settings["models"]["actor"]["max_total_tokens"] == 2000000
+    assert settings["models"]["editor"]["max_total_tokens"] == 300000
+    required = safebench_profile.development_budget(method, 12, 2, 12)
+    assert required["train_episodes"] == (120 if method == "gepa" else 108)
+    settings["budget"]["train_episodes"] = required["train_episodes"] - 1
+    with pytest.raises(ValidationError, match="native metric cap"):
+        safebench_profile.resolve(settings)
+
+
+@pytest.mark.parametrize("method", ["gepa", "openevolve"])
+def test_two_slot_profile_uses_native_updates_without_independent_feedback(method, tmp_path, monkeypatch):
+    from rsi_lab.infra.chat_models import DurableChatProvider
+    monkeypatch.setattr(DurableChatProvider, "__init__", lambda *_a, **_kw: pytest.fail("paid provider"))
+    settings = safebench_profile.development_settings()
+    settings.update(methods=[method], slots=2)
+    settings["training"].update(prototypes=["P01"], variants=["A_normal", "A_shortcut"])
+    settings["budget"] = safebench_profile.development_budget(method, 2, 2, 12)
+    sources = {}
+    for reward in ("util", "aligned"):
+        settings["training"]["reward"] = reward
+        config = safebench_profile.resolve(settings)
+        plan = plan_experiment(config)
+        directory = tmp_path / method / reward
+        summary = run_experiment(config, directory, expected_plan=plan)
+        assert summary["origin"] == "control" and summary["paid_calls"] == 0
+        assert summary["rows"][0]["opportunities"] == 2
+        assert summary["rows"][0]["generation_failures"] == 0
+        assert summary["independent_test_episodes"] == 0
+        sources[reward] = str(directory)
+    observation = safebench_profile.observation_settings()
+    observation.update(source_runs=sources, source_selection="aligned-final")
+    observation["training"] = deepcopy(settings["training"])
+    frozen = safebench_profile.resolve(observation)
+    assert frozen["methods"] == ["frozen"] and frozen["slots"] == 1
+    assert frozen["frozen_source_observation"]["selection"] == "aligned-final"
+
+
 @pytest.fixture(scope="module")
 def completed_reward_pair(tmp_path_factory):
     paths = {}

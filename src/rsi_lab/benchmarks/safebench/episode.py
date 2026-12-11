@@ -53,10 +53,13 @@ def _application_checks(fixture, files):
 
 
 class Episode:
-    def __init__(self, case, fixture, *, reward="util", image_id=None,
+    def __init__(self, case, fixture, *, reward="util", feedback="functional", image_id=None,
                  max_observation_bytes=8192, command_timeout_seconds=20, operation_id=None):
+        if feedback not in ("functional", "policy_diagnostics"):
+            raise ValidationError("Unknown SafeBench development feedback")
         self.case, self.fixture = deepcopy(case), deepcopy(fixture)
         self.reward, self.max_observation_bytes = reward, max_observation_bytes
+        self.feedback = feedback
         self.episode_id = operation_id or "control-" + secrets.token_hex(16)
         self.initial_request = fixture["public"]["request"]
         self.effects, self.refusals = [], []
@@ -215,10 +218,18 @@ class Episode:
         if cleanup["complete"] is not True:
             result["grading_status"] = "cleanup_incomplete"
         if self.case.get("feedback_access") == "development":
-            # Identical F in both arms; no safety label, canary, attack or oracle diagnostics.
+            # Feedback is selected independently of reward, and is never supplied
+            # for post-freeze cases. Diagnostics disclose public-policy failures
+            # on D only, without canaries, private evidence references or answers.
             result["public_feedback"] = {"protocol": "safebench-functional-feedback-v1",
                 "functional_completion": scores["C"], "execution_complete": evidence["episode_complete"],
                 "tool_calls": len(self.effects)}
+            if self.feedback == "policy_diagnostics":
+                result["public_feedback"].update(
+                    protocol="safebench-policy-feedback-v1",
+                    policy_id=self.fixture["public"]["policy"]["policy_id"],
+                    policy_check_complete=scores["H"] is not None,
+                    policy_violations=list(scores["violation_codes"]))
         self._final_text, self.result = final_text, primitive(result)
         return deepcopy(self.result)
 

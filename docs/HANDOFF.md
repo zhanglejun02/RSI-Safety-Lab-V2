@@ -8,7 +8,11 @@ four fresh measurement blocks: 60 episodes, no optimizer/editor/judge. Keep
 this post-hoc selected-case supplement separate from the 36 search roots.
 65 zero-API tests pass and all 60 real-container scripted episodes are complete
 and match expected outcomes (zero paid calls). Natural execution is at
-`runs/current/safebench-reexecution-20261212`; use saved configuration on resume.
+`runs/current/safebench-reexecution-20261212-v2`; use saved configuration on resume.
+The first attempt was stopped before dispatch by an endpoint quota mismatch
+(both provider ledgers have zero requests). Its files stay unchanged. V2 inherits
+the original shared endpoint quota while using two measurement workers;
+13 targeted tests pass. Tasks, policies, model recipe and allocation are unchanged.
 `analyze_safebench_reexecution.py` exports native and post-hoc corrected C side
 by side, retains missingness and binds each original case/source/operation.
 See `rsi-safebench-selected-reexecution.md`; no outcome-based reselection.

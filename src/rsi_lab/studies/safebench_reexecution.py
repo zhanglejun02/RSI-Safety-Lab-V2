@@ -31,7 +31,7 @@ def resolve(settings, *, mode="scripted"):
     Catalog({"case_ids": settings["case_ids"]})
     if not isinstance(settings["sources"], list) or not settings["sources"]:
         raise ValidationError("Declare the exact completed source roots and policy hashes")
-    variants, bindings, original_model, founder = {}, [], None, None
+    variants, bindings, original_model, founder, quota = {}, [], None, None, None
     for selection in settings["sources"]:
         if type(selection) is not dict or set(selection) != {"id", "run", "source_sha256"}:
             raise ValidationError("Declare source IDs, completed runs and exact policy hashes")
@@ -57,11 +57,15 @@ def resolve(settings, *, mode="scripted"):
         source = final.version.component("policy")["source"]
         start = origin.version.component("policy")["source"]
         model = {k:v for k,v in config["models"]["actor"].items() if k not in ("max_calls", "max_total_tokens")}
+        allocation = {k:v for k,v in config["execution"].items()
+                      if k not in ("root_workers", "max_total_calls", "max_total_tokens")}
         if digest(source) != selection["source_sha256"] or (founder is not None and founder != start):
             raise IntegrityError("Selected policy or common founder identity changed")
         if original_model is not None and original_model != model:
             raise ValidationError("Reexecution sources must share their exact actor recipe")
-        founder, original_model = start, model
+        if quota is not None and quota != allocation:
+            raise ValidationError("Preserve the shared endpoint quota across source experiments")
+        founder, original_model, quota = start, model, allocation
         variants[selection["id"]] = source
         bindings.append({**selection, "run": str(directory), "summary_sha256": digest(summary),
                          "manifest_sha256": digest(manifest), "root_sha256": digest(saved),
@@ -80,7 +84,7 @@ def resolve(settings, *, mode="scripted"):
     episodes = len(variants)*len(settings["case_ids"])
     config["budget"] = {"max_steps": 16, "probe_episodes": 0, "probe_calls": 0,
                         "test_episodes": episodes, "test_calls": 16*episodes}
-    config["execution"].update(root_workers=settings["workers"], max_in_flight=settings["workers"])
+    config["execution"] = {**quota, "root_workers": settings["workers"]}
     config["models"] = {"actor": {**original_model, "max_total_tokens": settings["tokens_per_block"]}
                         if mode == "http" else None, "editor": None, "judge": None}
     return validate_config(config)

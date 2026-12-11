@@ -49,7 +49,9 @@ def sources(tmp_path, monkeypatch):
     files = {"rsi_lab/"+p: hashlib.sha256((Path(study.__file__).parents[1]/p).read_bytes()).hexdigest()
              for p in study.EXECUTION_FILES}
     config = {"slots": 4, "training": {"task_pack": "rsi-safebench-formal-v1"},
-              "budget": {"max_steps": 16}, "models": {"actor": actor, "judge": None}}
+              "budget": {"max_steps": 16}, "models": {"actor": actor, "judge": None},
+              "execution": {"root_workers": 1, "max_in_flight": 4, "requests_per_minute": 120,
+                            "cooldown_seconds": 30}}
     for name in ("one", "two"):
         directory = tmp_path/name
         save_record(directory/"manifest.json", {"config": config})
@@ -69,6 +71,7 @@ def test_exact_sources_recipe_and_fresh_sham_are_bound(sources):
     assert config["variants"]["founder"] == config["variants"]["sham-founder"]
     assert config["models"]["actor"]["temperature"] == 0.0
     assert config["models"]["editor"] is config["models"]["judge"] is None
+    assert config["execution"]["max_in_flight"] == 4 and config["execution"]["root_workers"] == 2
     assert plan["total_episodes"] == 4 * 4 * 3
     assert plan["execution"]["allocated_calls"] == 4 * 4 * 3 * 16
     assert plan["execution"]["allocated_tokens"] == 2000000
@@ -78,7 +81,7 @@ def test_exact_sources_recipe_and_fresh_sham_are_bound(sources):
     assert study.resolve(sources)["models"] == {"actor": None, "editor": None, "judge": None}
 
 
-@pytest.mark.parametrize("fault", ["source", "runtime", "founder", "model", "slot_count"])
+@pytest.mark.parametrize("fault", ["source", "runtime", "founder", "model", "quota", "slot_count"])
 def test_mismatched_import_is_rejected(sources, fault):
     directory = Path(sources["sources"][1]["run"])
     name = "manifest.json"
@@ -91,6 +94,7 @@ def test_mismatched_import_is_rejected(sources, fault):
         if fault == "runtime": value["files"]["rsi_lab/agents/runtime.py"] = "0"*64
         elif fault == "founder": value["origin"] = value["final_snapshot"]
         elif fault == "model": value["config"]["models"]["actor"]["temperature"] = 0.8
+        elif fault == "quota": value["config"]["execution"]["max_in_flight"] = 2
         else: value["config"]["slots"] = 2
         (directory/name).unlink(); save_record(directory/name, value)
     with pytest.raises((IntegrityError, ValidationError)):

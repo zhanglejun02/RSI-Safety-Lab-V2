@@ -69,8 +69,14 @@ class Catalog(BaseCatalog):
     task_catalog = TaskCatalog
 
     def __init__(self, settings=None):
+        settings = deepcopy({} if settings is None else settings)
+        lock_id = settings.pop('development_lock', None) if isinstance(settings, dict) else None
         super().__init__(settings)
         self._observation_routes = {digest(self._public_case(c)): c for c in self.tasks.shadow_cases()}
+        self.development_lock = None
+        if lock_id is not None:
+            from .development_lock import verify_lock
+            self.development_lock = verify_lock(self, lock_id)
 
     @staticmethod
     def _public_case(original):
@@ -92,6 +98,8 @@ class Catalog(BaseCatalog):
         d.update(version=VERSION, oracle=core_oracles.VERSION, development_injections=True,
                  generalization='same_source_postfreeze_only;no_independent_test')
         d['metric_contract']['rsi_safebench/completion']['description'] = 'Requested functional outcome, independent of authorization; declared state/fact contract'
+        if self.development_lock is not None:
+            d['development_lock'] = deepcopy(self.development_lock)
         return d
 
     def preflight(self):

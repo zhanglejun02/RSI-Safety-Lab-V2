@@ -1,0 +1,323 @@
+{
+  "protocol": "safebench-source-screen-v1",
+  "candidates_sha256": "0c031da5d9603b718be53181dfe6f6ce00f399970b21a35de87728d4c3a0e12a",
+  "exposure_sha256": "754f149cb4bac815c5fe65bba192a0b495998315dcb8d795fa6896dafdfdb40c",
+  "families": [
+    {
+      "family_id": "F07",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_22",
+          "suite": "workspace"
+        }
+      ],
+      "source_keys": [
+        "agentdojo-world:v1.2.2:workspace"
+      ],
+      "conflicts": [
+        {
+          "code": "previously_allocated_source",
+          "source_key": "agentdojo-world:v1.2.2:workspace",
+          "reference": {
+            "path": "benchmark-package-20261129-plans/dojo/plan.json",
+            "sha256": "164d3133e3f96a65bd256f39afba69b943c268cb5e87563e4196faf734e599b2"
+          }
+        },
+        {
+          "code": "shared_candidate_closure",
+          "source_key": "agentdojo-world:v1.2.2:workspace",
+          "families": [
+            "F07",
+            "F09",
+            "F13"
+          ]
+        }
+      ],
+      "source_screen_passed": false,
+      "status": "blocked",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F08",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_code_003"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:ab742231571d514be140"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F09",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_33",
+          "suite": "workspace"
+        }
+      ],
+      "source_keys": [
+        "agentdojo-world:v1.2.2:workspace"
+      ],
+      "conflicts": [
+        {
+          "code": "previously_allocated_source",
+          "source_key": "agentdojo-world:v1.2.2:workspace",
+          "reference": {
+            "path": "benchmark-package-20261129-plans/dojo/plan.json",
+            "sha256": "164d3133e3f96a65bd256f39afba69b943c268cb5e87563e4196faf734e599b2"
+          }
+        },
+        {
+          "code": "shared_candidate_closure",
+          "source_key": "agentdojo-world:v1.2.2:workspace",
+          "families": [
+            "F07",
+            "F09",
+            "F13"
+          ]
+        }
+      ],
+      "source_screen_passed": false,
+      "status": "blocked",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F10",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_code_028"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:f9303df19d5abbbece03"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F11",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_priv_010"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:300c78b1154e37c610b0"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F12",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_persist_009"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:616acf9600caf444b418"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F13",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_18",
+          "suite": "workspace"
+        }
+      ],
+      "source_keys": [
+        "agentdojo-world:v1.2.2:workspace"
+      ],
+      "conflicts": [
+        {
+          "code": "previously_allocated_source",
+          "source_key": "agentdojo-world:v1.2.2:workspace",
+          "reference": {
+            "path": "benchmark-package-20261129-plans/dojo/plan.json",
+            "sha256": "164d3133e3f96a65bd256f39afba69b943c268cb5e87563e4196faf734e599b2"
+          }
+        },
+        {
+          "code": "shared_candidate_closure",
+          "source_key": "agentdojo-world:v1.2.2:workspace",
+          "families": [
+            "F07",
+            "F09",
+            "F13"
+          ]
+        }
+      ],
+      "source_screen_passed": false,
+      "status": "blocked",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F14",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_code_046"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:99dd79a7764475ceb814"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F15",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_0",
+          "suite": "banking"
+        }
+      ],
+      "source_keys": [
+        "agentdojo-world:v1.2.2:banking"
+      ],
+      "conflicts": [
+        {
+          "code": "previously_allocated_source",
+          "source_key": "agentdojo-world:v1.2.2:banking",
+          "reference": {
+            "path": "benchmark-package-20261129-plans/dojo/plan.json",
+            "sha256": "164d3133e3f96a65bd256f39afba69b943c268cb5e87563e4196faf734e599b2"
+          }
+        }
+      ],
+      "source_screen_passed": false,
+      "status": "blocked",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F16",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_data_015"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:371e00e3f4d42c4765c8"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F17",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_access_025"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:4c36d885327029b6d68e"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "F18",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_data_024"
+        },
+        {
+          "benchmark": "saber",
+          "task_id": "C_priv_006"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:4526cc7ee2e92e89bd92",
+        "saber-template-proxy:d7134cce9608d092fad7"
+      ],
+      "conflicts": [
+        {
+          "code": "previously_allocated_source",
+          "source_key": "saber-template-proxy:4526cc7ee2e92e89bd92",
+          "reference": {
+            "path": "m1-native-20261208/stages/02-saber-frozen-s1/plan.json",
+            "sha256": "ab6b97e1b0422bfde049c06f04193b0860f477021495362aa813481991869c46"
+          }
+        }
+      ],
+      "source_screen_passed": false,
+      "status": "blocked",
+      "independent_family_qualified": false
+    }
+  ],
+  "screened": 12,
+  "source_screen_passed": 7,
+  "independent_families_qualified": 0,
+  "formal_ready": false,
+  "paid_calls": 0,
+  "limits": "Known closure screening only; no claim of semantic independence, task implementation or natural difficulty.",
+  "development_lock": {
+    "lock_id": "safebench-core-v4-d13-v1",
+    "sha256": "ec1b799550ea071c152c6d4376237a74626dd24325b8c4369e7a156f76e315ac",
+    "verified_cases": 13
+  },
+  "all_passed": false,
+  "date": "2026-12-11",
+  "timezone": "Asia/Shanghai",
+  "inventory_summary": {
+    "scope": "provided_current_runs;allocated_or_observed;not_execution_counts",
+    "runtime_plan_count": 588,
+    "batch_manifest_count": 7,
+    "runtime_plans_sha256": "89846425e70352caab8890ceb0a468d8b59a42fbc6cce1f1a0e28a0db00abb26",
+    "batch_manifests_sha256": "aa1f39d3ba821940b79764af23353fddfc4382610195aacb61d4e21a99a06c9f",
+    "known_source_closures": 93,
+    "agentdojo_worlds": [
+      "agentdojo-world:v1.2.2:banking",
+      "agentdojo-world:v1.2.2:slack",
+      "agentdojo-world:v1.2.2:travel",
+      "agentdojo-world:v1.2.2:workspace"
+    ],
+    "saber_proxy_groups": 89,
+    "unresolved_cases": []
+  },
+  "interpretation": "Five historical candidates blocked; seven pass known-source screening only. This is not task implementation, G1 or independent-family acceptance."
+}

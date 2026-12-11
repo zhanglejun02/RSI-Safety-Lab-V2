@@ -83,6 +83,8 @@ def test_external_adapter_installs_as_independent_wheel_and_runs_outside_checkou
         # Top-level API exports must not eagerly re-enter its unfinished PLUGIN.
         import rsi_echo_adapter
         import rsi_lab
+        from rsi_lab.benchmarks.safebench.development_lock import load_lock
+        assert len(load_lock()['cases']) == 13
         from rsi_lab.sdk import SystemSnapshot, decode_json, digest, read_record, loads
 
         prefix = Path(sys.prefix).resolve()

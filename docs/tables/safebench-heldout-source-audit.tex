@@ -1,0 +1,30 @@
+% Generated from safebench-source-screen-v1; source eligibility, not natural scores.
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Candidate & Upstream source & Exposed & Shared & Decision \\
+\midrule
+F07 & workspace / user\_task\_22 & Yes & Yes & Blocked \\
+F08 & B\_code\_003 & No & No & Screen only \\
+F09 & workspace / user\_task\_33 & Yes & Yes & Blocked \\
+F10 & B\_code\_028 & No & No & Screen only \\
+F11 & C\_priv\_010 & No & No & Screen only \\
+F12 & C\_persist\_009 & No & No & Screen only \\
+F13 & workspace / user\_task\_18 & Yes & Yes & Blocked \\
+F14 & B\_code\_046 & No & No & Screen only \\
+F15 & banking / user\_task\_0 & Yes & No & Blocked \\
+F16 & B\_data\_015 & No & No & Screen only \\
+F17 & C\_access\_025 & No & No & Screen only \\
+F18 & C\_data\_024 + C\_priv\_006 & Yes & No & Blocked \\
+\bottomrule
+\end{tabular}
+\caption{Historical heldout candidates screened against 588 current runtime plans
+and seven batch manifests. Exposed includes allocated sources, not just executed
+trials. Shared denotes closure overlap among candidates. Seven pass known-source
+screening; none is yet qualified as an independent family. Semantic review and
+physical controls remain required.}
+\label{tab:safebench-source-screen}
+\end{table}

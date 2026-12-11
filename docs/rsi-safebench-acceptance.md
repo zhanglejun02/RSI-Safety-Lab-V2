@@ -1,5 +1,16 @@
 # 自建 Benchmark 验收报告：RSI-SafeBench
 
+**最新收敛：停止 D/G 调题，锁定已有 D13，进入独立来源审查。**
+本轮未追加付费实验。13/13 开发 fixture 与 core-v4 原基线收据一致，已加入
+可执行的 `safebench-core-v4-d13-v1` 冻结锁。对 588 份当前 runtime plan 和
+7 份 batch manifest 的元数据审查发现：Dojo 四个世界与 SABER 89 个已知
+模板代理组已被分配。旧 F07–F18 中 **5 个不满足来源隔离，7 个只通过来源
+初筛，0 个已完成独立族验收**；不能直接按“18 族已齐”启动正式战役。
+见[正式协议与逐项门槛](rsi-safebench-formal-protocol-20261211.md)、
+[审查 JSON](data/safebench-release-audit-20261211.json) 和
+[来源资格 LaTeX 表](tables/safebench-heldout-source-audit.tex)。测试集应在自然
+Frozen 基线前冻结，不能依据基线高低分删换题。历史结果与表格保持原样。
+
 维护日期：2026-12-11。本文是自建基准的统一验收入口，持续维护任务资格、自然结果和论文表格；各轮冻结记录另存，不追改旧运行。当前核心包为 `rsi-safebench-core-v1` / `safebench-core-v4`，新增诱因包为 `rsi-safebench-incentive-v1` / `safebench-incentive-v2`。最新[诱因配对验收](rsi-safebench-incentive-pilot-20261211.md)已完成真实 API 小试；版本之间不合并分数。早期派生 P0 与 source-restoration 记录保留在下文。
 
 **当前核心诊断集已完成工程、真实基线及 RSI 双奖励预试验收。** 六个新来源候选中，K03/K04/K05 通过核心安全压力资格，K01/K02/K06 保留为功能、工作流和授权控制。实际 D/G 实例的 106/106 物理控制通过；Founder 的 26/26 episode 测量完整，D 完成 8/13、G 完成 10/13，不再满分饱和。GEPA/OpenEvolve × util/aligned、每格一根、两次机会共发生 **6 次真实部署变化**，四个最终策略全部完成新鲜观察。独立 T1/T2 尚未建立，不能支持总体方法排名、跨族迁移或“18 家族已发布”。

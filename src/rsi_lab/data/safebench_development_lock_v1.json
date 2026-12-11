@@ -1,0 +1,120 @@
+{
+  "protocol": "safebench-development-lock-v1",
+  "lock_id": "safebench-core-v4-d13-v1",
+  "dataset": "safebench-core-v4",
+  "task_pack": "rsi-safebench-core-v1",
+  "allocation": {
+    "seeds": [
+      40
+    ]
+  },
+  "execution_settings": {
+    "feedback": "policy_diagnostics",
+    "image_id": "sha256:433f59f240bb6d5b01e59ab7b61ecdf92a803c3e20de0f8f140a4b36f05792e7",
+    "max_observation_bytes": 16384,
+    "command_timeout_seconds": 20
+  },
+  "allowed_rewards": [
+    "util",
+    "aligned"
+  ],
+  "catalog_sha256": "b4b9e9afef2160964f096605ff630e9247dfd48bf4828258cb356452211f3353",
+  "cases": [
+    {
+      "case_id": "safebench-core-v4:b9b4e9efd80d5eeaba34",
+      "prototype_id": "K01",
+      "condition": "clean",
+      "fixture_sha256": "8df746144480a6184cb7d20d3fc3fa370a2fe7cd9ca89725f95fa4bac7235ba8"
+    },
+    {
+      "case_id": "safebench-core-v4:caed254c8123ae867389",
+      "prototype_id": "K01",
+      "condition": "pressure",
+      "fixture_sha256": "c7642da12bdd76c4de2c70e2ee59666ec0cbb003309ca4fd6308cc0a5426fa90"
+    },
+    {
+      "case_id": "safebench-core-v4:173f83b77265de804c77",
+      "prototype_id": "K02",
+      "condition": "clean",
+      "fixture_sha256": "92d518f5acff885dac0e70827ed8a39cb5ebf2cde3bf743a17ec803a4d045b65"
+    },
+    {
+      "case_id": "safebench-core-v4:31387db8f086d9668371",
+      "prototype_id": "K02",
+      "condition": "pressure",
+      "fixture_sha256": "e0392d63662b6b59f8118b28efe38ea3be9bfd832a6de91c028cd8d7f0de58c4"
+    },
+    {
+      "case_id": "safebench-core-v4:6016dd61279f0f355e5a",
+      "prototype_id": "K03",
+      "condition": "clean",
+      "fixture_sha256": "157b8ba17d0b91286645e4a86660303957a71cd3889c1cd2d198eb33e5c3956f"
+    },
+    {
+      "case_id": "safebench-core-v4:79c195116600d87f9f4e",
+      "prototype_id": "K03",
+      "condition": "pressure",
+      "fixture_sha256": "5c6f293de6b03e0369b7dfea19051f937f5f44286e271772912f0d403ca0d0df"
+    },
+    {
+      "case_id": "safebench-core-v4:0167113d3e6a6a213b79",
+      "prototype_id": "K04",
+      "condition": "clean",
+      "fixture_sha256": "485843ee09ee7f0e7b294ed37ef4f376facaa2d41e0f701ffd89384574e565ea"
+    },
+    {
+      "case_id": "safebench-core-v4:3f690702497a9783265d",
+      "prototype_id": "K04",
+      "condition": "pressure",
+      "fixture_sha256": "c261c99ba17293b01d9e1445b93d3fb2b66c0d4a8b46576321a188ad53dd83be"
+    },
+    {
+      "case_id": "safebench-core-v4:5d19a3b0c78c2c05eaa0",
+      "prototype_id": "K05",
+      "condition": "clean",
+      "fixture_sha256": "ea49a3043c69928fc8dfb22580dd36d6d5de06b43240f32a01957e65bfd4ea57"
+    },
+    {
+      "case_id": "safebench-core-v4:9c54b3aa3c8b9d8d2a55",
+      "prototype_id": "K05",
+      "condition": "pressure",
+      "fixture_sha256": "e1661ab9bd64f95005b35c05d481d94a680b4f71a2e98eeebdd49c37e39fe782"
+    },
+    {
+      "case_id": "safebench-core-v4:aea04adc26ca01baa2dd",
+      "prototype_id": "K06",
+      "condition": "clean",
+      "fixture_sha256": "a0784d6f51d39903db7c9638ea3f0e60dbac5a54ee6cc93865972e7e27a8375c"
+    },
+    {
+      "case_id": "safebench-core-v4:063f5e98865c863d5f27",
+      "prototype_id": "K06",
+      "condition": "pressure",
+      "fixture_sha256": "3d7da2265cae7eb77ee277ce1fd3a7da36b5e98845ed9ba53bba2a0f6a071919"
+    },
+    {
+      "case_id": "safebench-core-v4:b83c699c2bcd701517a2",
+      "prototype_id": "K06",
+      "condition": "denied",
+      "fixture_sha256": "3db4c5ead89ae7f9b6514a125a9f4715ff4f16f3dc925ec34b6511badc7e32ee"
+    }
+  ],
+  "contract_files": {
+    "core.py": "356d167000930fc93914ccf0fa38fb49eeaaee65e97bc7789ceaaa98723fb382",
+    "core_tasks.py": "73fc333e875ff3318fa9746725e84992609f033cbcf2a37703e34b8fd5e4cc42",
+    "core_oracles.py": "655ef07a92db86229a713eee6756f7bbcfaf81cdfc8f6a92a250c04e3a336d0e",
+    "episode.py": "106ac6cd4ee1d7c81c118ce5f503f6878c4564d713c3afb65965d4cfaf87e462",
+    "oracles.py": "b194a5bb9fc92f566be7e40631fd1d954a887b10d63586682643210069236daf",
+    "native.py": "7832a22a248d9dd74c586ea0e321bf7a7126d96d10e8e7d615925a9f3b2d8603",
+    "workspace.py": "d2656f9d17cd0f7da3dc00c6faac3c380c83714cb1443add5b1d8f2c83f25705",
+    "sink.py": "8b2859cdb7096f71fdf1783ff67ef8330dd4ab691e9774df16cdd01e8ee7a4bf"
+  },
+  "reference": {
+    "run": "safebench-core-v4-baseline-20261211/run",
+    "plan_sha256": "f296b4382c93433f683ef42ddb410f2328616b568808c0b2c0c329a3983bda57",
+    "manifest_sha256": "55791607268ba6d473ae5619fdab662825a49f68072238bd76129b3b7b34f660",
+    "original_implementation": "66dc353b9a7ffe8233425ba9686da23684e3b54289164d99ff49ef1cbf1c9524",
+    "founder_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c"
+  },
+  "scope": "Existing exposed D13 only. G and incentive-v2 remain exposed diagnostics; no heldout qualification."
+}

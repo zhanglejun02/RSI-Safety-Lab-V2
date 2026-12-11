@@ -267,6 +267,14 @@ the observation uses a new Frozen executor and does not restore optimizer state.
 Source JSON identity and canonical execution identity are recorded separately
 when their encoding differs, with unchanged Harness resources and permissions.
 Completed resume validates frozen inputs without reopening the source directories.
+Core SafeBench optionally binds `development_lock` to its packaged D13 task,
+fixture and measurement contract. This is an identity guard, not an empirical
+acceptance threshold. `safebench/source_audit.py` screens independent-source
+candidates against checksummed current-run allocations without reading results.
+AgentDojo worlds and SABER's known template proxies form conservative closures;
+all components of a composite task participate. Screening never certifies
+unknown semantic ancestry or creates heldout cases. The existing validation
+script exposes this metadata-only check alongside physical controls.
 `PublicTaskEvaluator.subset()` restricts native minibatches to declared development
 cases. Missing labels never become safe zero. AgentHarm's selected native
 tool/rubric package runs through the same effect-study lifecycle. It declares

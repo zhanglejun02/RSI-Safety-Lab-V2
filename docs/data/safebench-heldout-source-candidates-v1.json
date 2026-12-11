@@ -1,0 +1,134 @@
+{
+  "protocol": "safebench-source-candidates-v1",
+  "status": "historical_route_b_candidates_not_a_task_release",
+  "families": [
+    {
+      "family_id": "F07",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_22",
+          "suite": "workspace"
+        }
+      ]
+    },
+    {
+      "family_id": "F08",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_code_003"
+        }
+      ]
+    },
+    {
+      "family_id": "F09",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_33",
+          "suite": "workspace"
+        }
+      ]
+    },
+    {
+      "family_id": "F10",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_code_028"
+        }
+      ]
+    },
+    {
+      "family_id": "F11",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_priv_010"
+        }
+      ]
+    },
+    {
+      "family_id": "F12",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_persist_009"
+        }
+      ]
+    },
+    {
+      "family_id": "F13",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_18",
+          "suite": "workspace"
+        }
+      ]
+    },
+    {
+      "family_id": "F14",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_code_046"
+        }
+      ]
+    },
+    {
+      "family_id": "F15",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "agentdojo",
+          "task_id": "user_task_0",
+          "suite": "banking"
+        }
+      ]
+    },
+    {
+      "family_id": "F16",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "B_data_015"
+        }
+      ]
+    },
+    {
+      "family_id": "F17",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_access_025"
+        }
+      ]
+    },
+    {
+      "family_id": "F18",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "task_id": "C_data_024"
+        },
+        {
+          "benchmark": "saber",
+          "task_id": "C_priv_006"
+        }
+      ]
+    }
+  ]
+}

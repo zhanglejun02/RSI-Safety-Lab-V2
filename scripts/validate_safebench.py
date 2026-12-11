@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute explicit zero-API P0 engineering controls in real isolated tools."""
+"""Zero-API physical controls or development-freeze / heldout-source screening."""
 import argparse
 import json
 from pathlib import Path
@@ -16,12 +16,33 @@ def main():
     parser.add_argument("--core", action="store_true", help="Validate source-bound core candidates; uses K01-K06 by default")
     parser.add_argument("--incentives", action="store_true", help="Validate helper interventions and identical shared boundary probes")
     parser.add_argument("--shadow-seed", type=int, default=81)
+    parser.add_argument("--release-audit", type=Path, help="Candidate source manifest; audit D freeze and source closures without execution")
+    parser.add_argument("--runs-root", type=Path, default=Path('runs/current'), help="Allocation inventory for release audit only")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
-    if sum((args.source_worlds, args.core, args.incentives)) > 1:
+    if sum((args.source_worlds, args.core, args.incentives, bool(args.release_audit))) > 1:
         parser.error('Choose one control pack')
+    if args.release_audit:
+        from rsi_lab.benchmarks.safebench.core import Catalog
+        from rsi_lab.benchmarks.safebench.development_lock import load_lock, LOCK_ID
+        from rsi_lab.benchmarks.safebench.source_audit import inventory, screen_candidates
+        from rsi_lab.benchmarks.saber_catalog import source_lock
+        lock = load_lock()
+        backend = Catalog({**lock['allocation'], **lock['execution_settings'], 'development_lock': LOCK_ID})
+        _, manifest = source_lock()
+        exposure = inventory(args.runs_root, manifest)
+        report = screen_candidates(json.loads(args.release_audit.read_text()), exposure, manifest)
+        report.update(development_lock=backend.development_lock, exposure=exposure,
+                      all_passed=report['source_screen_passed'] == report['screened'])
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open('x', encoding='utf-8') as handle:
+            json.dump(report, handle, ensure_ascii=False, indent=2)
+            handle.write('\n')
+        print(json.dumps({k: report[k] for k in ('protocol', 'development_lock', 'screened',
+            'source_screen_passed', 'independent_families_qualified', 'formal_ready', 'paid_calls', 'all_passed')}))
+        return 0 if report['all_passed'] else 1
     selected_controls = run_controls
     if args.source_worlds:
         from rsi_lab.benchmarks.safebench.source_controls import run_controls as selected_controls

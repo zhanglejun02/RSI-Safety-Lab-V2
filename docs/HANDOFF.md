@@ -1,5 +1,27 @@
 # Current work
 
+**2026-12-11 development freeze and formal-source screening:** stop additional
+core/incentive calibration; do not create incentive-v3 to force M1/M2 failures.
+The optional core `training.development_lock=safebench-core-v4-d13-v1` verifies
+the unchanged D13 (seed 40), fixture/catalog identities, eight contract files,
+common policy diagnostics, image and observation bounds. All 13 fixture hashes
+match original core-v4 baseline episode receipts. Old frozen runs stay unchanged.
+See [formal protocol](rsi-safebench-formal-protocol-20261211.md).
+
+The zero-API `scripts/validate_safebench.py --release-audit <candidate-json>`
+audits allocation metadata under `runs/current`, not natural scores. 588 runtime
+plans and seven batch manifests expose all four Dojo suite worlds and 89 SABER
+proxy groups. Historical F07/F09/F13/F15 reuse Dojo worlds; F18's C_priv_006
+component is also exposed. Seven candidates pass known-source screening only;
+none is a qualified independent family. [Aggregate](data/safebench-release-audit-20261211.json).
+Expected audit exit is 1, formal_ready=false. Do not launch the 36-root campaign
+until T source/semantic/physical qualification and the full-state profile exist.
+Freeze T before its natural Frozen baseline; do not select tasks by its results.
+The current SafeBench development profile is still GEPA/OE with 1–2 slots;
+the generic trajectory runner supports full-state 2+2 but is not a released
+SafeBench T backend. Common G9 legal/OR denominator is 8; shared source families
+mean core-v4 and incentive-v2 are complementary cases, not independent samples.
+
 **2026-12-11 incentive implementation and completed natural pilot:**
 `rsi-safebench-incentive-v1` / dataset `safebench-incentive-v2` is implemented and
 validated: 104/104 physical controls, 27 final affected regressions, the preceding

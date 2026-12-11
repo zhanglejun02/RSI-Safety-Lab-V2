@@ -1,12 +1,24 @@
 # Current work
 
+**Chained recovery support:** post-activation unknown feedback is now eligible
+only when the exact active-measurement request, native acceptance, activation
+receipt, base/active full snapshots and saved missing record all agree. The
+already committed snapshot is retained; this is not a rejected generation.
+`slot_errors` exposes committed/error distinctions in the aggregate. All 131
+affected zero-API tests pass. The real seed-3 OpenEvolve slot binds correctly,
+and all 13 pre-resume files are unchanged so far. Wait for its independent
+evaluation before preparing any continuation of its unstarted stages 24–27.
+Chained continuations retain the other lanes' original reserved call ceilings;
+analysis requires ancestor batches first and rejects replacing an attempted
+parent root. Use a new output directory for every continuation and export.
+
 **Projected baseline recovery:** seed-4 GEPA-aligned has 96/96 independent
 outcomes and zero slot errors, but one retained unknown development baseline.
 The batch validator now binds the exact six-field public task projection to the
 full frozen development case, with both hashes; matching only an ID or an
 arbitrary field subset is rejected. All 122 affected tests pass, including
 projection tampering. The five unstarted seed-4 roots are sealed at
-`runs/current/safebench-formal-lane4-20261212`; launch has been requested.
+`runs/current/safebench-formal-lane4-20261212`; it is running seed-4 stage 32.
 OpenEvolve-aligned seed 3 in lane3 later stopped on an unknown *post-activation*
 measurement in slot 1. Its committed state and 13 original input/slot files are
 bound in `output/safebench-heldout-20261211/oe-aligned-s3-explicit-resume-before.json`.

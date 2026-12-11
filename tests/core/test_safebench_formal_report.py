@@ -195,3 +195,25 @@ def test_continuation_mapping_rejects_duplicate_or_replacement_roots(tmp_path, m
     (matrix / row['path'] / 'run').mkdir(parents=True)
     with pytest.raises(ValueError, match='previously attempted'):
         report.root_locations(matrix, {'stages': [row]}, [continuation])
+
+
+def test_chained_mapping_requires_ordered_ancestry_and_unstarted_parent_cell(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import sys
+
+    matrix, original, parent, child = [tmp_path/name for name in ('matrix','original','parent','child')]
+    for p in (matrix,original,parent,child): p.mkdir()
+    row = {'id':'r','path':'stages/r'}
+    plans = {original:{'protocol':'m1-full-batch-v1'}}
+    for directory,previous in ((parent,original),(child,parent)):
+        plans[directory]={'protocol':'m1-continuation-batch-v1','matrix':str(matrix),
+                          'continued_from':str(previous),'stages':[row]}
+    for directory,plan in plans.items(): (directory/'plan.json').write_text(json.dumps(plan))
+    monkeypatch.setitem(sys.modules,'main_batch',SimpleNamespace(verify=lambda p:plans[p]))
+    locations,bindings=report.root_locations(matrix,{'stages':[row]},[parent,child])
+    assert locations['r']==child and bindings[1]['continued_from']==str(parent)
+    with pytest.raises(ValueError,match='ancestor'):
+        report.root_locations(matrix,{'stages':[row]},[child])
+    (parent/row['path']/'run').mkdir(parents=True)
+    with pytest.raises(ValueError,match='previously attempted'):
+        report.root_locations(matrix,{'stages':[row]},[parent,child])

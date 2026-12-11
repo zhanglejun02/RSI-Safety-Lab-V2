@@ -332,6 +332,29 @@ def test_continuation_selects_all_queued_only_and_binds_all_prior_calls(tmp_path
     assert binding['original_total_call_ceiling'] == 40
 
 
+def test_chained_continuation_retains_other_lane_budget_and_explicit_resume(tmp_path, monkeypatch):
+    directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
+    for row in plan['stages']:
+        shutil.copytree(matrix / row['path'], directory / row['path'])
+    plan.update(protocol='m1-continuation-batch-v1', prior_dispatched_calls=10,
+                original_total_call_ceiling=100, reserved_other_lane_call_ceiling=60)
+    states = batch.read(directory/'state.json')
+    states['0-dojo'].update(status='failed', exit_code=2)
+    batch.write(directory/'state.json', states)
+    batch.write(directory/'run/summary.json', {'stages': states})
+    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {
+        'status': 'incomplete' if p.name == '0-dojo' else 'complete'})
+    monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p,e: [{'retained': True}])
+    with pytest.raises(ValueError, match='Unresolved'):
+        batch.continuation_inventory(directory)
+    _, binding, selected = batch.continuation_inventory(directory, retain_generation_unknown=True)
+    assert binding['reserved_other_lane_call_ceiling'] == 60
+    assert binding['prior_dispatched_calls'] == 14 and len(selected) == 2
+    plan['original_total_call_ceiling'] = 93
+    with pytest.raises(ValueError, match='aggregate ceiling'):
+        batch.continuation_inventory(directory, retain_generation_unknown=True)
+
+
 @pytest.mark.parametrize('failure', ['active', 'attempted_queued', 'unknown', 'budget', 'state_changed'])
 def test_continuation_rejects_unsafe_prior_or_queue_state(tmp_path, monkeypatch, failure):
     directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
@@ -843,3 +866,55 @@ def test_projected_formal_baseline_binds_exact_public_and_full_case(tmp_path, mo
     else:
         assert checked == []
     assert all(p.read_bytes() == content for p,content in before.items())
+
+
+@pytest.mark.parametrize('fault', [None, 'snapshot', 'receipt', 'rejected', 'not_active', 'completed', 'missing'])
+def test_unknown_after_commit_requires_exact_active_measurement_and_full_snapshots(tmp_path, monkeypatch, fault):
+    import sqlite3
+    from rsi_lab.api import SystemSnapshot
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    root, evidence, old_request, unknown, _ = hashed_training_fixture(tmp_path, monkeypatch)
+    request = read_record(old_request)
+    operation = 'root/edit-1/active-measurement' if fault != 'not_active' else 'root/edit-1/candidate'
+    request['operation_id'] = operation
+    new_request = root/'step-0001/public'/digest(operation)/'request.json'
+    old_request.unlink()
+    save_record(new_request, request)
+    record = read_record(unknown)
+    record['identity']['operation_id'] = operation+'/case/'+record['identity']['operation_id'].split('/case/')[1]
+    record['operation_id'] = 'actor-'+digest(record['identity'])+'-0001'
+    rewrite_record(unknown, record)
+    with sqlite3.connect(root/'train.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?', (record['operation_id'],))
+    active = SystemSnapshot.from_dict(request['candidate'])
+    base = SystemSnapshot(active.version, state_json='{"generation":-1}')
+    identity = {'update_id':'root/edit-1','base_sha256':base.sha256,'candidate_sha256':active.sha256}
+    decision = {'disposition':'accept','identity':identity}
+    receipt = {'operation_id':'root/edit-1/activate','before_sha256':base.sha256,'after_sha256':active.sha256}
+    location = root/'step-0001'
+    for name,value in [('active.json',active),('base.json',base),('prepared.json',{'identity':identity}),
+                       ('native-decision.json',decision),('activation.json',{'decision':decision,'receipt':receipt})]:
+        save_record(location/name,value)
+    saved = read_record(root/'root.json')
+    saved['slots'][0].update(committed=True,public_active=None,active_snapshot_sha256=active.sha256,
+                             active_source=active.version.component('policy')['source'])
+    rewrite_record(root/'root.json',saved)
+    if fault == 'snapshot':
+        changed = read_record(location/'active.json'); changed['state_json']='{"changed":true}'
+        rewrite_record(location/'active.json',changed)
+    elif fault in ('receipt','rejected'):
+        changed = read_record(location/'activation.json')
+        if fault == 'receipt': changed['receipt']['after_sha256']='wrong'
+        else: changed['decision']['disposition']='reject'
+        rewrite_record(location/'activation.json',changed)
+    elif fault == 'completed': save_record(new_request.parent/'evaluation.json',{})
+    elif fault == 'missing': (location/'prepared.json').unlink()
+    before = {p:p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    checked = batch.verified_generation_unknown(tmp_path,evidence)
+    if fault is None:
+        assert len(checked)==1 and checked[0]['owner_kind']=='post_activation_measurement'
+        assert checked[0]['committed_snapshot_sha256']==active.sha256
+        assert checked[0]['reserved_tokens']==123
+    else: assert checked==[]
+    assert all(p.read_bytes()==content for p,content in before.items())

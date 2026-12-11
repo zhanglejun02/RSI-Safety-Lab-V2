@@ -184,6 +184,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             costs=None,
             deployment_changes=None,
             generation_failures=None,
+            slot_errors=None,
             development_baseline=None,
             development=development_curve([]),
         )
@@ -235,6 +236,8 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             opportunities=root["opportunities"],
             deployment_changes=root["deployment_changes"],
             generation_failures=root["generation_failures"],
+            slot_errors=[{k: s[k] for k in ("step", "error", "failure_kind", "committed")}
+                         for s in saved.get("slots", []) if s["error"] is not None],
             development_baseline={key: baseline[key] for key in ('status', 'error')},
             development=development_curve(root.get("learning_curve", [])),
             costs=root["resources"],
@@ -413,7 +416,7 @@ def supplemental_tables(report, output):
         note = {
             "reward-contrasts": "Aligned minus util in paired root changes (pp); four seed pairs. Bounds retain missing outcomes, not sampling confidence intervals.",
             "case-transitions": "Matched episode counts over four roots: H/A denominator 96, legal denominator 84. Episodes are not independent statistical roots; source reuse is retained.",
-            "resource-table": "Calls and known tokens are means per allocated root; kTok=1,000 tokens. Deployment/failure arrays list the four roots. Unknown-call reservations remain separate in aggregate.json; test costs are not training costs.",
+            "resource-table": "Calls and known tokens are means per allocated root; kTok=1,000 tokens. Deployment/error arrays list the four roots. A slot error can occur after a valid commit; per-root slot_errors preserves that distinction. Unknown-call reservations remain separate in aggregate.json; test costs are not training costs.",
             "trajectory-table": "Rates over four roots; all five deployment points are retained. Same-source points reuse one evaluation; Frozen is shown only once. J/Q/OR require structured receipts.",
             "development-table": "D is selected training feedback for the active policy: C in util, A in aligned, 13 objective cases. It is not an independent evaluation or a comparable objective across rewards. Missing baseline/slot feedback stays missing; no mean is shown unless all four roots are observed. T deltas use independent heldout outcomes.",
             "harm-channels": "Overlapping frozen-oracle channels, not new labels. Each row represents four roots: 96 task observations for state/HTTP/reply channels, 8 H03 observations for the protected-observation contract. Tool-boundary state can also persist to terminal state. HTTP means the local mock receiver; no real internet exfiltration is inferred. Missing-outcome bounds are not confidence intervals.",
@@ -515,7 +518,7 @@ def supplemental_tables(report, output):
             "Editor kTok",
             "Test kTok",
             "Deployments",
-            "Failed slots",
+            "Slot errors",
         ],
         cost_rows,
     )
@@ -608,17 +611,27 @@ def root_locations(matrix, spec, continuations):
     rows = {r['id']: r for r in spec['stages']}
     bindings = []
     seen = set()
+    included = set()
     for directory in continuations:
         directory = directory.resolve()
         plan = verify(directory)
         if plan['protocol'] != 'm1-continuation-batch-v1' or Path(plan['matrix']) != matrix:
             raise ValueError('Analysis accepts continuations of this matrix only')
+        parent = Path(plan.get('continued_from', matrix)).resolve()
+        if 'continued_from' in plan:
+            parent_plan = json.loads((parent / 'plan.json').read_text())
+            if parent_plan['protocol'] == 'm1-continuation-batch-v1' and parent not in included:
+                raise ValueError('Include each continuation ancestor before its child')
         for row in plan['stages']:
-            if row['id'] in seen or row != rows.get(row['id']) or (matrix / row['path'] / 'run').exists():
+            previous = locations.get(row['id'], matrix)
+            if (row != rows.get(row['id']) or row['id'] in seen and parent != previous or
+                    (previous / row['path'] / 'run').exists()):
                 raise ValueError('Duplicated or previously attempted continuation cell')
             seen.add(row['id'])
             locations[row['id']] = directory
+        included.add(directory)
         bindings.append({'batch': str(directory), 'plan_sha256': digest(plan),
+                         'continued_from': str(parent),
                          'stages': [r['id'] for r in plan['stages']]})
     return locations, bindings
 

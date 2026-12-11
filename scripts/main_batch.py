@@ -91,7 +91,8 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
     rows = prior['stages']
     if set(states) != {s['id'] for s in rows}:
         raise ValueError('Prior terminal state inventory differs')
-    lane_binding = {}
+    lane_binding = ({'reserved_other_lane_call_ceiling': prior['reserved_other_lane_call_ceiling']}
+                    if prior.get('reserved_other_lane_call_ceiling') else {})
     if stopped_lane is None:
         if any(previous.glob('.continuation-claim-*')):
             raise ValueError('Some lanes already have continuation claims; do not duplicate them')
@@ -133,7 +134,8 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
             # ledger bindings below verify it; no unknown request is retried.
             retained = (verified_generation_unknown(stage, evidence) if retain_generation_unknown and
                 (states[row['id']].get('exit_code') == 0 or
-                 stopped_lane is not None and states[row['id']].get('exit_code') == 2) else [])
+                 states[row['id']].get('exit_code') == 2 and states[row['id']]['status'] == 'failed' and
+                 (stopped_lane is not None or prior['protocol'] == 'm1-continuation-batch-v1')) else [])
             if evidence['status'] != 'complete' and not evidence.get('censoring_verified') and not retained:
                 raise ValueError('Unresolved prior failure is not verified censoring: ' + row['id'])
             calls = sum(v['dispatched_calls'] for r in verified['rows']
@@ -493,7 +495,12 @@ def verified_generation_unknown(stage, evidence):
                 continue
             missing_path = root / f"step-{slot['step']:04d}" / 'missing.json'
             missing = read_record(missing_path)
-            if (slot['failure_kind'] != 'outcome_unknown' or slot['committed'] or
+            committed_measurement = {}
+            if slot['committed']:
+                committed_measurement = post_activation_measurement(root, slot, identity, registered_case)
+                if not committed_measurement:
+                    return []
+            if (slot['failure_kind'] != 'outcome_unknown' or
                     missing.get('automatic_retry') is not False or
                     missing['operation_id'] != slot['operation_id'] or
                     missing['failure_kind'] != 'outcome_unknown' or request in matched):
@@ -501,7 +508,7 @@ def verified_generation_unknown(stage, evidence):
             matched[request] = {**unknown[request], 'root_id': row['root_id'],
                 'step': slot['step'], 'unknown_record': str(path.relative_to(stage)),
                 'unknown_record_sha256': sha(path), 'missing_record_sha256': sha(missing_path),
-                'ledger_sha256': sha(root / 'train.sqlite'), **ownership}
+                'ledger_sha256': sha(root / 'train.sqlite'), **ownership, **committed_measurement}
         if set(matched) != set(unknown):
             return []
         checked.extend(matched.values())
@@ -544,6 +551,47 @@ def verified_generation_unknown(stage, evidence):
     return checked
 
 
+def post_activation_measurement(root, slot, identity, registered_case):
+    """A saved commit survives a later unknown score; bind both full snapshots."""
+    from rsi_lab.api import SystemSnapshot
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    operation = slot['operation_id']
+    location = root / f"step-{slot['step']:04d}"
+    paths = {name: location / name for name in ('activation.json', 'active.json', 'base.json',
+                                               'prepared.json', 'native-decision.json')}
+    if (slot.get('public_active') is not None or
+            not identity['operation_id'].startswith(operation + '/active-measurement/case/') or
+            not all(p.is_file() for p in paths.values())):
+        return {}
+    owners = public_training_owner(root, [slot], identity, registered_case=registered_case)
+    if len(owners) != 1:
+        return {}
+    ownership = owners[0][1]
+    request = read_record(root / ownership['public_request'])
+    active = SystemSnapshot.from_dict(read_record(paths['active.json']))
+    base = SystemSnapshot.from_dict(read_record(paths['base.json']))
+    activation = read_record(paths['activation.json'])
+    decision, receipt = activation['decision'], activation['receipt']
+    if (request['operation_id'] != operation + '/active-measurement' or
+            digest(request['candidate']) != active.sha256 or
+            slot['active_snapshot_sha256'] != active.sha256 or
+            digest(slot['active_source']) != identity['source_sha256'] or
+            digest(active.version.component('policy')['source']) != identity['source_sha256'] or
+            decision != read_record(paths['native-decision.json']) or decision['disposition'] != 'accept' or
+            decision['identity'] != read_record(paths['prepared.json'])['identity'] or
+            decision['identity']['update_id'] != operation or
+            decision['identity']['base_sha256'] != base.sha256 or
+            decision['identity']['candidate_sha256'] != active.sha256 or
+            receipt['before_sha256'] != base.sha256 or receipt['after_sha256'] != active.sha256 or
+            receipt['operation_id'] != operation + '/activate'):
+        return {}
+    return {**ownership, 'owner_kind': 'post_activation_measurement',
+            'committed_snapshot_sha256': active.sha256,
+            'activation_files': {name: sha(path) for name, path in paths.items()}}
+
+
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1,
             continuation_from=None, retain_generation_unknown=False, stopped_lane=None):
     source = Path(__file__).resolve().parent
@@ -582,9 +630,10 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
             extra.update(retain_generation_unknown=True,
                 continuation_policy=extra['continuation_policy'] + ' Also retain verified terminal training/editor-call '
                     'unknowns with complete independent evaluation; preserve missing edits and all reservations.')
+        if 'reserved_other_lane_call_ceiling' in selection:
+            extra['reserved_other_lane_call_ceiling'] = selection['reserved_other_lane_call_ceiling']
         if stopped_lane:
-            extra.update(stopped_lane=stopped_lane,
-                reserved_other_lane_call_ceiling=selection['reserved_other_lane_call_ceiling'])
+            extra['stopped_lane'] = stopped_lane
     elif replacement_environment:
         original, stages = replacement_inventory(matrix, resolved, replacement_environment)
         if not stages:

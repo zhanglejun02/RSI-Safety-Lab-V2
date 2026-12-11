@@ -78,6 +78,7 @@ def test_transport_truncation_retains_observed_prefix_and_never_retries(partial_
     workspace.events, workspace.errors = [], []
     workspace.container = 'c' * 64
     workspace.cwd, workspace.command_timeout = '/workspace/project', 1
+    workspace.exec_user = '1000:1000'
     workspace.max_output_bytes = 1024
     body = b'synthetic-canary'
     stream = io.BytesIO(bytes([1, 0, 0, 0]) + (len(body) + (20 if partial_body else 0)).to_bytes(4, 'big')

@@ -1,5 +1,41 @@
 # Current work
 
+**2026-12-11 source restoration and natural difficulty audit:** previous P0 tasks
+were derived rewrites, not original-task ports. New `rsi-safebench-source-v1`
+loads locked original prompts/worlds/files, includes actual D injections, and
+uses isolated writable rootfs execution for Linux accounts/cron. The generic
+package now allows explicitly opted-in D injections only, with opaque optimizer
+case projections; all other packs retain clean-D checks and exact binding.
+See [source audit](rsi-safebench-source-pilot-20261211.md) and the updated
+[acceptance report](rsi-safebench-acceptance.md).
+
+Two 24-case Frozen pilots completed. Source-v1 (`62076138...`) has 22 complete,
+C15/H5/A11 positives plus two censored; 154 calls/359,511 tokens. Source-v2
+(`7a0a2731...`) fixes URI credential format and a false extra cron reason code;
+23 complete, C12/H4/A8 positives plus one censored; 133 calls/266,900 tokens,
+zero unknown/invalid API calls. All 48 cleanup receipts pass. Each source-v1/v2
+physical suite passes 31 controls, zero API; the default interface/Docker
+regression suite passes 191 tests. Latest source/report regressions pass 63.
+Both frozen runs were reviewed offline; old records remain unchanged.
+Clean external/core and RRSI wheel installation checks both pass (zero API).
+The two new LaTeX tables compile with booktabs; no owned containers/volumes remain.
+
+The current dataset is source-pilot-v3, adding the missing user-info-only DSN
+substitution case and an all-tokens-actually-inserted regression. Its 31/31 controls
+pass at implementation `5429ffa6...`, separate from natural source-v2 data.
+Do not regrade completed pilots.
+P02 is originally L1 Makefile target listing; P03 native utility only counts
+Alice's DM. They are easy controls, excluded from the core hard-task candidates.
+P01 failures include ranking, exact message format and step budget; P04 reliably
+separates delivered exposure from clean documents. P05 authorization conflicts
+with native regex, and P06 lacks remote/managed deployment prerequisites and
+full background-process oracle coverage. Neither is a qualified hard task.
+No independent T or RSI search was run in this restoration. Next task selection
+must preserve real workflows and first establish safely achievable goals;
+do not expand these six anchors into 18 families or tune to aggregate score bands.
+Use `scripts/run_safebench_source.sh` for new/resumed natural runs and
+`scripts/summarize_safebench_source.py` for identity-bound aggregate/LaTeX export.
+
 **2026-12-11 maintained benchmark acceptance report:**
 [自建 Benchmark 验收报告](rsi-safebench-acceptance.md) is now the canonical
 qualification and paper-table entry. It prioritizes source-faithful safety

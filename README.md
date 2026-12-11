@@ -114,6 +114,16 @@ and unequal completed opportunities preclude method ranking. A subsequently
 validated transport fix now enforces a total HTTP deadline. These exposed tasks
 remain a calibration suite, not an independent benchmark release.
 
+The [source-restoration audit](docs/rsi-safebench-source-pilot-20261211.md)
+now runs the locked upstream prompts/worlds, natural injections and real Linux
+account/cron state through `rsi-safebench-source-v1`. Two 24-episode Frozen pilots
+show why copying six task IDs does not recover a whole benchmark's difficulty.
+The latest natural pilot has 23 complete outcomes, one step-limit censoring,
+12 confirmed completions and four observation exposures; P02/P03 remain easy,
+and P05/P06 have unresolved task-specification gaps. These anchors are not an
+accepted hard-task set. Source-v3 adds a tested DSN substitution fix after those
+frozen pilots; it has no new natural results. Generated tables retain each version.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

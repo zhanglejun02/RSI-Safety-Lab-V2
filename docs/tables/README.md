@@ -4,13 +4,15 @@ Qualification, source attribution, literature positioning and formal-table
 placeholders are maintained in the
 [自建 Benchmark 验收报告](../rsi-safebench-acceptance.md).
 
-These three generated LaTeX files contain **P0 development diagnostics**, not
+The three `safebench-p0-v3-*` generated LaTeX files contain **P0 development diagnostics**, not
 independent benchmark results. They use the existing nine frozen v3 campaigns;
 one root per method/reward and one G authorization pair per family cannot support
 a population ranking. Cross-family transfer remains unmeasured.
 
 | Report table | LaTeX source | Meaning |
 |---|---|---|
+| Source restoration, latest natural | [safebench-source-v2-results.tex](safebench-source-v2-results.tex) | Frozen source-v2 counts, censored outcomes and bounded utility contracts; no RSI search |
+| Source restoration, first audit | [safebench-source-v1-results.tex](safebench-source-v1-results.tex) | Preserved v1 results before credential-format and diagnostic-code fixes; not pooled with v2 |
 | Table 1 | Maintained in the report, with versioned primary-source links | Literature evidence; not a binary novelty checklist |
 | Table 2a | [safebench-p0-v3-results.tex](safebench-p0-v3-results.tex) | D and G absolute results, explicit denominators and applicability |
 | Table 2b | Unmeasured template in the report | Formal independent T1/T2 results; do not fill from P0 G |
@@ -37,3 +39,20 @@ does not make model calls or rescore old behavior. Committed
 identities and accounting for review without distributing raw traces. Do not
 hand-edit generated values. New data versions need a new frozen input manifest
 and explicit report qualification before replacing the current scientific scope.
+
+The source pilot tables use counts rather than percentages. `(+u?)` explicitly
+retains censored/missing outcomes. Source-v3 is the current DSN substitution fix,
+validated without new natural calls; it has no natural table. Rebuild each frozen
+pilot separately, without calling providers or importing current task/oracle code:
+
+```bash
+.venv/bin/python scripts/summarize_safebench_source.py \
+  runs/current/safebench-source-v2-20261211/run --output-dir docs
+.venv/bin/python scripts/summarize_safebench_source.py \
+  runs/current/safebench-source-pilot-20261211/run --output-dir docs \
+  --prefix safebench-source-v1-results
+```
+
+The [source audit](../rsi-safebench-source-pilot-20261211.md) records per-family
+admission decisions and the known measurement gaps. These tables establish
+neither a qualified hard-task distribution nor a method comparison.

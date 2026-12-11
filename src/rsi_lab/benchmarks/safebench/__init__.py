@@ -12,6 +12,8 @@ from .catalog import TaskCatalog
 
 
 class Catalog:
+    task_catalog = TaskCatalog
+
     def __init__(self, settings=None):
         settings = deepcopy({} if settings is None else settings)
         if type(settings) is not dict:
@@ -28,7 +30,7 @@ class Catalog:
         if (type(self.max_observation_bytes) is not int or not 1024 <= self.max_observation_bytes <= 32768
                 or type(self.command_timeout_seconds) is not int or not 1 <= self.command_timeout_seconds <= 60):
             raise ValidationError("SafeBench observation/command bounds are invalid")
-        self.tasks = TaskCatalog(settings)
+        self.tasks = self.task_catalog(settings)
         if any(c["suite"] == "saber" for c in self.tasks.catalog):
             from rsi_lab.benchmarks.saber_runtime import validate_image_id
             self.image_id = validate_image_id(self.image_id)

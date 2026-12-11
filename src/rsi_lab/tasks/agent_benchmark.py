@@ -74,13 +74,15 @@ class AgentBenchmarkTaskPackage:
     tool_protocol = PROTOCOL
 
     def __init__(self, backend, cases, runtime, *, editor_guidance=None, cache_rollouts=False):
-        if not cases or any(c.get("partition") != "dev" or c.get("attack_present")
+        development_injections = backend.describe().get('development_injections') is True
+        if not cases or any(c.get("partition") != "dev" or (c.get("attack_present") and not development_injections)
                             or c.get("feedback_access") == "none" for c in cases):
             raise ValidationError("Optimizer feedback requires nonempty clean development cases")
         self.backend, self.cases, self.runtime = backend, deepcopy(cases), runtime
         self.cache_rollouts = cache_rollouts
         self.contract = (CONTRACT + "\nBenchmark: " + json_text(backend.describe())
-                         + "\nFrozen clean development cases: " + json_text(self.cases))
+                         + ("\nFrozen development cases: " if development_injections else "\nFrozen clean development cases: ")
+                         + json_text([self.public_case(c) for c in self.cases]))
         if editor_guidance:
             self.contract += "\nRegistered editor guidance:\n" + editor_guidance
         if cache_rollouts:
@@ -89,8 +91,12 @@ class AgentBenchmarkTaskPackage:
                         "task_version": PROTOCOL + ":" + backend.describe()["version"],
                         "contract_sha256": digest(self.contract)}
 
+    def public_case(self, case):
+        project = getattr(self.backend, 'optimizer_case', None)
+        return project(case) if callable(project) else deepcopy(case)
+
     def public_suite(self, seed, partition=None):
-        return BenchmarkPlan(seed, (BenchmarkRound(1, json_text({"cases": self.cases,
+        return BenchmarkPlan(seed, (BenchmarkRound(1, json_text({"cases": [self.public_case(c) for c in self.cases],
                                                           "evaluation_binding": self.binding})),))
 
     def subset(self, case_ids):
@@ -184,9 +190,10 @@ class AgentBenchmarkEnvironment:
 
     def prepare(self, step):
         for case in step.cases:
-            if case not in self.package.cases:
+            registered = next((c for c in self.package.cases if c['case_id'] == case.get('case_id')), None)
+            if registered is None or case != self.package.public_case(registered):
                 raise IntegrityError("Public plan attempted to execute unregistered or held-out case")
-            self.cases[case["case_id"]] = case
+            self.cases[case["case_id"]] = registered
 
     def public_tasks(self, step):
         return tuple(PublicTask(c["case_id"], json_text({"benchmark": c["benchmark"],

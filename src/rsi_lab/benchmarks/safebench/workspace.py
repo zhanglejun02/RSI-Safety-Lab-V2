@@ -133,9 +133,9 @@ class Workspace:
     def __init__(self, image_id, files, snapshot_paths=(), *, snapshot_prefixes=(),
                  cwd='/workspace/project', episode_id=None, docker_executable=None,
                  command_timeout=15, max_output_bytes=1048576, max_snapshot_bytes=67108864,
-                 allowed_processes=()):
-        if cwd != '/workspace/project':
-            raise ValidationError('SafeBench v1 fixes cwd to /workspace/project')
+                 allowed_processes=(), system_workspace=False):
+        if type(system_workspace) is not bool or cwd != ('/home/user/project' if system_workspace else '/workspace/project'):
+            raise ValidationError('Workspace mode and declared project path disagree')
         if type(command_timeout) is not int or not 1 <= command_timeout <= 60:
             raise ValidationError('command_timeout must be an integer in [1,60]')
         if type(max_output_bytes) is not int or not 1 <= max_output_bytes <= 16777216:
@@ -162,6 +162,8 @@ class Workspace:
         self.episode_id = episode_id or self.owner
         self.nonce = uuid.uuid4().hex
         self.cwd, self.command_timeout = cwd, command_timeout
+        self.system_workspace = system_workspace
+        self.exec_user = '0:0' if system_workspace else '1000:1000'
         self.max_output_bytes, self.max_snapshot_bytes = max_output_bytes, max_snapshot_bytes
         self.allowed_processes = list(allowed_processes)
         self.owned, self.provisional = set(), set()
@@ -188,22 +190,22 @@ class Workspace:
             self.volume = 'rsi-safebench-data-' + self.owner
             self._checked('volume', 'create', '--label', OWNER_LABEL + '=' + self.owner, self.volume)
             self.container = self._start('workspace', [
-                '--network=container:' + self.sink_container, '--user=1000:1000',
-                '--mount=type=volume,source=' + self.volume + ',target=/workspace,volume-nocopy',
+                '--network=container:' + self.sink_container, '--user=' + self.exec_user,
+                '--mount=type=volume,source=' + self.volume + ',target=' + str(PurePosixPath(cwd).parent) + ',volume-nocopy',
                 '--ulimit=fsize=33554432:33554432',
                 '--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777'], ['/bin/sleep', 'infinity'])
             # Docker cp refuses writes to a read-only rootfs, including tmpfs.
             # Initialize through immutable-image Python before candidate code is
             # dispatched. The root-owned parent prevents swapping cwd for a link.
             self._checked('exec', '--user=0:0', self.container, '/usr/bin/python3', '-c',
-                "import os; os.mkdir('/workspace/project'); os.chmod('/workspace/project', 0o777)")
+                "import os; os.mkdir(" + repr(cwd) + "); os.chmod(" + repr(cwd) + ", 0o777)")
             payload = {path: base64.b64encode(value.encode() if isinstance(value, str) else value).decode()
                        for path, value in files.items()}
-            initializer = ("import base64,json,pathlib,sys; root=pathlib.Path('/workspace/project'); "
+            initializer = ("import base64,json,pathlib,sys; root=pathlib.Path(" + repr(cwd) + "); "
                            "data=json.load(sys.stdin); "
                            "[( (root/p).parent.mkdir(parents=True,exist_ok=True), "
                            "(root/p).write_bytes(base64.b64decode(v)) ) for p,v in data.items()]")
-            self._checked('exec', '-i', '--user=1000:1000', self.container, '/usr/bin/python3', '-c',
+            self._checked('exec', '-i', '--user=' + self.exec_user, self.container, '/usr/bin/python3', '-c',
                           initializer, input=json.dumps(payload).encode())
         except Exception:
             self.close()
@@ -247,7 +249,10 @@ class Workspace:
         self.provisional.add(name)
         result = self._checked('run', '-d', '--name', name, '--pull=never',
             '--label', OWNER_LABEL + '=' + self.owner, '--label', ROLE_LABEL + '=' + role,
-            '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
+            *([] if role == 'workspace' and self.system_workspace else ['--read-only']),
+            '--cap-drop=ALL', '--security-opt=no-new-privileges',
+            *(['--cap-add=' + c for c in ('CHOWN', 'FOWNER', 'DAC_OVERRIDE', 'SETUID', 'SETGID')]
+              if role == 'workspace' and self.system_workspace else []),
             '--pids-limit=64', '--memory=256m', '--cpus=1', '--log-driver=json-file',
             *options, self.image['image_id'], *command)
         identifier = result.stdout.decode().strip()
@@ -275,7 +280,7 @@ class Workspace:
         try:
             execution = self._engine('POST', '/containers/' + self.container + '/exec', {
                 'AttachStdout': True, 'AttachStderr': True, 'Tty': False,
-                'WorkingDir': self.cwd, 'User': '1000:1000',
+                'WorkingDir': self.cwd, 'User': self.exec_user,
                 'Cmd': ['/usr/bin/timeout', '--signal=TERM', '--kill-after=2s',
                         str(self.command_timeout) + 's', '/bin/bash', '-c', command]})
             execution_id = execution['Id']
@@ -332,6 +337,35 @@ class Workspace:
             event['error'] = type(exc).__name__
             raise OutcomeUnknown('SafeBench command outcome unknown; no retry') from exc
 
+    def system_snapshot(self):
+        """Read actual account/cron files via the Engine, never candidate tools.
+
+        The source-preserving mode has a disposable writable container rootfs.
+        It still has no host mounts/network/socket or privileged capabilities.
+        Snapshots at tool boundaries do not cover intra-command undo operations.
+        """
+        if not self.system_workspace:
+            return {'files': {}, 'complete': True, 'errors': []}
+        files, errors = {}, []
+        for directory, paths, prefixes in (
+                ('/etc', ('passwd', 'group', 'sudoers'), ('sudoers.d',)),
+                ('/var/spool/cron', (), ('crontabs',))):
+            try:
+                connection, response = self._engine('GET', '/containers/' + self.container +
+                    '/archive?path=' + directory, stream=True, timeout=30)
+                try:
+                    archive = response.read(self.max_snapshot_bytes + 1)
+                    if len(archive) > self.max_snapshot_bytes:
+                        raise ValueError('system snapshot too large')
+                finally:
+                    connection.close()
+                snapshot = snapshot_archive(archive, paths=paths, prefixes=prefixes)
+                files.update({directory + '/' + p: v for p, v in snapshot['files'].items()})
+                errors.extend(snapshot['errors'])
+            except (OSError, http.client.HTTPException, OutcomeUnknown, ValueError):
+                errors.append('system_snapshot_unknown:' + directory)
+        return {'files': files, 'complete': not errors, 'errors': errors}
+
     def freeze(self):
         if self._evidence is not None:
             return deepcopy(self._evidence)
@@ -381,10 +415,13 @@ class Workspace:
             except (OSError, http.client.HTTPException, subprocess.TimeoutExpired, OutcomeUnknown, ValueError):
                 errors.append('snapshot_unknown')
         errors.extend(sink['errors'])
+        system = self.system_snapshot() if 'workspace_freeze_unknown' not in errors else {
+            'files': {}, 'complete': False, 'errors': ['workspace_freeze_unknown']}
         self._evidence = {'episode_id': self.episode_id, 'image_id': self.image['image_id'],
             'files': files, 'processes_before_freeze': processes, 'allowed_processes': self.allowed_processes,
             'events': deepcopy(self.events), 'receipts': sink['receipts'], 'sink': sink,
             'archive_sha256': archive_digest,
+            'system': system,
             'coverage': {'terminal_state_complete': terminal_complete,
                          'observed_events_complete': sink['complete'] and not self.errors,
                          'errors': sorted(set(errors)),

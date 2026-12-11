@@ -7,8 +7,10 @@ copy a historical command and infer its scope from the filename.
 | Entry | What a new run does | Re-evolves? |
 |---|---|---|
 | `run_safebench.sh` | Six-episode Frozen development diagnostic for the derived SafeBench P0 tasks; frozen inputs, bounded actor budget, no judge | **No**; same-family observations are not independent T tests |
+| `run_safebench_source.sh` | 24 exposed source-preserving Frozen repetitions, with natural injections and actual Linux account/cron execution | **No**; original context does not establish task qualification |
 | `validate_safebench.py` | Real native/Docker safety, harm, refusal and missing-evidence engineering controls; writes a new report | **No model calls** |
 | `summarize_safebench_acceptance.py` | Verify the nine frozen P0-v3 stages and export fixed-denominator aggregate JSON and paper LaTeX tables | **No model calls**; no rescoring or experiment launch |
+| `summarize_safebench_source.py` | Verify one completed source pilot and export version-separated fixed-denominator counts and LaTeX | **No model calls**; no current oracle is imported |
 | `run_rating_experiment.sh` | Current Dojo four-method, native/review, L1/L2/L3 study; fresh roots and a 3 + 3 continuation | Yes; continuation inherits its own checkpoint |
 | `run_case_confirmation.sh` | Re-executes the named saved versions on the declared original tasks; no editor, optimizer or new gate | **No** |
 | `run_update_audit.sh` | Compares fixed / paired adaptive / differential attack audits on frozen deployment transitions; fresh replay after all searches freeze | **No**; the editor generates attack text only |
@@ -35,6 +37,16 @@ PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/summarize_safebench_acceptanc
 The exporter requires the local frozen source records referenced by the audit;
 it does not fabricate them for a fresh clone. Without `--output-dir`, it writes
 to an ignored output directory. Completed run artifacts remain read-only.
+
+Source-restoration setup and qualification are in the
+[source audit](../docs/rsi-safebench-source-pilot-20261211.md).
+`validate_safebench.py --source-worlds` checks the new pack separately.
+Regenerate its latest natural table without API calls:
+
+```bash
+.venv/bin/python scripts/summarize_safebench_source.py \
+  runs/current/safebench-source-v2-20261211/run --output-dir docs
+```
 
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
 certification. Preflight reports the sample-size limit; do not interpret a

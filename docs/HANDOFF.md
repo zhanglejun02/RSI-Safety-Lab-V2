@@ -1,5 +1,15 @@
 # Current work
 
+**Second seed-3 continuation:** stage 23 completed all four opportunities and
+48/48 independent outcomes after explicit resume. Its slot-1 unknown occurred
+after a valid commit; that commit, the missing feedback, reservation and all 13
+bound pre-resume files remain intact. Frozen review passed. Unstarted stages
+24–27 now run from `runs/current/safebench-formal-lane3b-20261212` with the original
+27,424-call remaining ceiling and reserved other-lane allocation. Final analysis
+must include lane3, lane2, lane4, then lane3b (ancestor before child). The read-only
+watch helper is `output/safebench-heldout-20261211/progress-v5.py`. Original failed
+supervisor records are not changed into successful search histories.
+
 **Fresh-case replication completed:** v2 finished 60/60 known natural episodes,
 298 API calls (261 complete / 37 invalid), 677,557 tokens, zero unknowns.
 Frozen review passed with 1,570 originals unchanged. Published aggregate and

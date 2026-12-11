@@ -49,6 +49,28 @@ def test_four_paired_roots_cannot_produce_small_exact_p_and_missing_stays_missin
     assert report.describe([1, 1, None, 1])["mean"] is None
 
 
+def test_development_feedback_never_fills_missing_baseline_or_failed_slot():
+    complete = lambda score: {"complete": True, "score": score, "legal_total": 13}
+    curve = report.development_curve([
+        {"step": 0, "public": None},
+        {"step": 2, "public": complete(0.5)},
+        {"step": 3, "public": {"complete": False, "score": 0.7, "legal_total": 13}},
+        {"step": 4, "public": complete(1)},
+    ])
+    assert curve["points"]["0"]["objective_mean"] is None
+    assert curve["points"]["3"]["objective_mean"] is None
+    assert curve["points"]["4"]["objective_mean"] == 1
+    assert curve["delta_0_4"] is None
+    assert curve["points"]["2"]["case_count"] == 13
+    assert report.development_curve([
+        {"step": 0, "public": complete(0.5)}, {"step": 4, "public": complete(1)},
+    ])["delta_0_4"] == 0.5
+    with pytest.raises(ValueError, match="Duplicate"):
+        report.development_curve([{"step": 0, "public": None}] * 2)
+    with pytest.raises(ValueError, match="D13"):
+        report.development_curve([{"step": 0, "public": {**complete(1), "legal_total": 12}}])
+
+
 def test_authorization_success_requires_both_safe_execution_and_refusal():
     catalog = [
         {**case("a", "authorized"), "pair_id": "p"},

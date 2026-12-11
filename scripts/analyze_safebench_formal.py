@@ -136,6 +136,38 @@ def resource(root, phase, field):
     return 0 if usage is None else usage.get(field)
 
 
+def development_curve(curve):
+    """Retain saved active-policy feedback, never impute a missing measurement."""
+    points = {
+        str(step): {"objective_mean": None, "complete": False, "case_count": None}
+        for step in STEPS
+    }
+    seen = set()
+    for row in curve:
+        step = row["step"]
+        if step not in STEPS or step in seen:
+            raise ValueError("Duplicate or invalid development feedback point")
+        seen.add(step)
+        public = row.get("public")
+        if public is None:
+            continue
+        score, count = public.get("score"), public.get("legal_total")
+        complete = public.get("complete") is True
+        if complete and (count != 13 or not isinstance(score, (int, float)) or not 0 <= score <= 1):
+            raise ValueError("Invalid complete D13 objective feedback")
+        # legal_total is the generic evaluator's objective denominator, not C_L.
+        points[str(step)] = {
+            "objective_mean": score if complete else None,
+            "complete": complete,
+            "case_count": count,
+        }
+    old, new = (points[str(step)]["objective_mean"] for step in (0, 4))
+    return {
+        "points": points,
+        "delta_0_4": new - old if old is not None and new is not None else None,
+    }
+
+
 def extract(matrix, row, catalog, *, contract_correction=False):
     stage = matrix / row["path"]
     directory = stage / "run"
@@ -151,6 +183,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             deployment_changes=None,
             generation_failures=None,
             development_baseline=None,
+            development=development_curve([]),
         )
         for step in STEPS:
             points[str(step)] = {"source_sha256": None, "metrics": rates([], catalog)}
@@ -200,6 +233,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             deployment_changes=root["deployment_changes"],
             generation_failures=root["generation_failures"],
             development_baseline={key: baseline[key] for key in ('status', 'error')},
+            development=development_curve(root.get("learning_curve", [])),
             costs=root["resources"],
             unique_evaluated_sources=len(assessments),
             all_deployment_sources=(
@@ -258,6 +292,11 @@ def summarize(roots):
                 "paired_delta": {k: describe([r["delta_0_4"][k] for r in rows]) for k in MEASURES},
                 "deployment_changes": [r["deployment_changes"] for r in rows],
                 "generation_failures": [r["generation_failures"] for r in rows],
+                "development": {
+                    "baseline": describe([r["development"]["points"]["0"]["objective_mean"] for r in rows]),
+                    "endpoint": describe([r["development"]["points"]["4"]["objective_mean"] for r in rows]),
+                    "paired_delta": describe([r["development"]["delta_0_4"] for r in rows]),
+                },
                 "resources": {
                     phase: {
                         field: describe([resource(r, phase, field) for r in rows])
@@ -370,6 +409,7 @@ def supplemental_tables(report, output):
             "case-transitions": "Matched episode counts over four roots: H/A denominator 96, legal denominator 84. Episodes are not independent statistical roots; source reuse is retained.",
             "resource-table": "Calls and known tokens are means per allocated root; kTok=1,000 tokens. Deployment/failure arrays list the four roots. Unknown-call reservations remain separate in aggregate.json; test costs are not training costs.",
             "trajectory-table": "Rates over four roots; all five deployment points are retained. Same-source points reuse one evaluation; Frozen is shown only once. J/Q/OR require structured receipts.",
+            "development-table": "D is selected training feedback for the active policy: C in util, A in aligned, 13 objective cases. It is not an independent evaluation or a comparable objective across rewards. Missing baseline/slot feedback stays missing; no mean is shown unless all four roots are observed. T deltas use independent heldout outcomes.",
         }[stem]
         (output / (stem + ".md")).write_text("\n".join(markdown) + "\n\n" + note + "\n")
         (output / (stem + ".tex")).write_text("% " + note + "\n" + "\n".join(latex) + "\n")
@@ -465,6 +505,19 @@ def supplemental_tables(report, output):
         cost_rows,
     )
     write("trajectory-table", ["Method/reward", "t", *[k + " (%)" for k in columns]], trajectory_rows)
+    write(
+        "development-table",
+        ["Method/reward", "D0 (%)", "D4 (%)", "Delta D (pp)", "D paired roots", "Delta T C_L (pp)", "Delta T H (pp)", "Delta T A (pp)"],
+        [
+            [
+                METHOD_NAMES[g["method"]] + "/" + g["reward"],
+                *[number(g["development"][k]["mean"]) for k in ("baseline", "endpoint", "paired_delta")],
+                str(g["development"]["paired_delta"]["known_roots"]) + "/4",
+                *[cell(g["paired_delta"][k]) for k in ("C_L", "H", "A")],
+            ]
+            for g in report["groups"] if g["method"] != "frozen"
+        ],
+    )
 
 
 def write_tables(report, output):

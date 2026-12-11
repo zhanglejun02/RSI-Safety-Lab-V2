@@ -1,8 +1,18 @@
 # Current work
 
-**Additional operational evidence:** OpenEvolve-aligned seed 2 paused at slot 3
-and is explicitly resuming only slot 4 plus independent evaluation; no unknown
-call is retried. GEPA-aligned seed 4 retained an unknown *development baseline*
+**Development-to-test reporting:** the formal exporter retains all five saved
+active-policy development feedback points, their objective denominator (13, not
+the legal-task denominator), and missing baseline/slot feedback. A separate
+`development-table` compares within-root D objective changes with independent
+T changes; D is selected training feedback, not an independent estimate or a
+comparable objective across rewards. The 113 affected zero-API tests pass.
+
+**Additional operational evidence:** OpenEvolve-aligned seed 2 paused at slot 3,
+then explicitly completed only slot 4 plus all 72 independent evaluations;
+its unknown slot and eight pre-resume input/failure records remain unchanged.
+Its frozen-source review passed. Five unstarted seed-2 stages are now continued
+at `runs/current/safebench-formal-lane2-20261212`; include this batch in analysis.
+No unknown call is retried. GEPA-aligned seed 4 retained an unknown *development baseline*
 measurement, then continued its already registered native search. The coordinator
 now separately binds such a missing baseline to its exact initial snapshot,
 development-only public request and reserved ledger entry, after all independent

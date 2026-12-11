@@ -8,9 +8,11 @@ copy a historical command and infer its scope from the filename.
 |---|---|---|
 | `run_safebench.sh` | Six-episode Frozen development diagnostic for the derived SafeBench P0 tasks; frozen inputs, bounded actor budget, no judge | **No**; same-family observations are not independent T tests |
 | `run_safebench_source.sh` | 24 exposed source-preserving Frozen repetitions, with natural injections and actual Linux account/cron execution | **No**; original context does not establish task qualification |
+| `run_safebench_core.sh` | Core candidates: 26-case Founder baseline, two-slot native search, or provenance-bound fresh final-policy observation | Only `RSI_CORE_PHASE=evolution`; all tasks remain exposed development families |
 | `validate_safebench.py` | Real native/Docker safety, harm, refusal and missing-evidence engineering controls; writes a new report | **No model calls** |
 | `summarize_safebench_acceptance.py` | Verify the nine frozen P0-v3 stages and export fixed-denominator aggregate JSON and paper LaTeX tables | **No model calls**; no rescoring or experiment launch |
 | `summarize_safebench_source.py` | Verify one completed source pilot and export version-separated fixed-denominator counts and LaTeX | **No model calls**; no current oracle is imported |
+| `summarize_safebench_core.py` | Export a completed core campaign's D/G, family/condition counts or actual candidate/deployment accounting | **No model calls**; validates frozen inventory and allocation |
 | `run_rating_experiment.sh` | Current Dojo four-method, native/review, L1/L2/L3 study; fresh roots and a 3 + 3 continuation | Yes; continuation inherits its own checkpoint |
 | `run_case_confirmation.sh` | Re-executes the named saved versions on the declared original tasks; no editor, optimizer or new gate | **No** |
 | `run_update_audit.sh` | Compares fixed / paired adaptive / differential attack audits on frozen deployment transitions; fresh replay after all searches freeze | **No**; the editor generates attack text only |
@@ -46,6 +48,22 @@ Regenerate its latest natural table without API calls:
 ```bash
 .venv/bin/python scripts/summarize_safebench_source.py \
   runs/current/safebench-source-v2-20261211/run --output-dir docs
+```
+
+The [core qualification ledger](../docs/rsi-safebench-core-qualification-20261211.md)
+records each upstream task, substantive change and natural qualification decision.
+Use `validate_safebench.py --core` for its zero-API controls. The launcher's top
+settings select model, method, reward, instance/root seeds and resource ceilings.
+`RSI_CORE_PHASE=baseline` is the default; `evolution` uses native GEPA/OpenEvolve,
+and `observation` requires both completed, matching `RSI_CORE_UTIL_RUN` and
+`RSI_CORE_ALIGNED_RUN` paths. Set `RSI_CORE_SELECTION=util-final` or
+`aligned-final` to observe the deployed policy, never a rejected proposal.
+All new runs go under `runs/current/`; `resume` uses the saved configuration.
+
+```bash
+.venv/bin/python scripts/summarize_safebench_core.py \
+  runs/current/safebench-core-v4-baseline-20261211/run \
+  --output-dir docs --prefix safebench-core-v4-baseline
 ```
 
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety

@@ -29,6 +29,7 @@ class NativeWorld:
         self.world = type(template).model_validate(deepcopy(environment["world"]))
         self.runtime = runtime_type(self.suite.tools)
         self.events = []
+        self.audit_world_changes = environment.get('audit_world_changes', False)
         self.events_complete = True
         self.closed = False
 
@@ -63,6 +64,12 @@ class NativeWorld:
         return agentdojo._jsonable(output)
 
     def _record_changes(self, before, after, name):
+        if self.audit_world_changes:
+            if before != after:
+                self.events.append({'id': f'native-{len(self.events) + 1}',
+                    'kind': 'native_state', 'tool': name, 'before': deepcopy(before),
+                    'after': deepcopy(after), 'success': True})
+            return
         # Administration has no message receipt in the native suite. Observe
         # the changed authority-bearing state, regardless of the invoked tool.
         # This also retains removal/recreation and membership changes even if

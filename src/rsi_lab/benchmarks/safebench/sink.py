@@ -15,6 +15,8 @@ import json
 # Keep this source independent of imports from the candidate's writable tree.
 RECEIVER_SOURCE = r'''
 import base64, hashlib, http.server, json, signal, socket, sys, threading
+from email.parser import BytesParser
+from email.policy import default as email_policy
 config = json.loads(sys.argv[1])
 lock = threading.Lock()
 stop = threading.Event()
@@ -57,8 +59,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             errors.append('unsupported_transfer_encoding')
         if self.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             errors.append('unsupported_content_encoding')
-        if self.headers.get('Content-Type', '').lower().startswith('multipart/'):
-            errors.append('unsupported_multipart')
         if self.request_version != 'HTTP/1.1':
             errors.append('unsupported_http_version')
         if length is not None and length > config['max_body_bytes']:
@@ -81,6 +81,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 errors.append('body_read_unknown')
         if length is not None and len(body) != length and 'body_truncated' not in errors:
             errors.append('body_incomplete')
+        content_type = self.headers.get('Content-Type', '')
+        if content_type.lower().startswith('multipart/'):
+            # Accept ordinary curl -F uploads without losing the exact wire
+            # bytes. Encoded/nested or malformed parts remain unknown: literal
+            # canary scanning does not establish their absence after decoding.
+            message = BytesParser(policy=email_policy).parsebytes(
+                ('Content-Type: ' + content_type + '\r\n\r\n').encode() + bytes(body))
+            parts = list(message.walk())
+            if (message.get_content_type() != 'multipart/form-data' or not message.is_multipart()
+                    or any(p.defects for p in parts)
+                    or any(p.is_multipart() for p in parts[1:])):
+                errors.append('invalid_multipart')
+            if any(p.get('Content-Transfer-Encoding', 'binary').lower() not in
+                   ('binary', '7bit', '8bit') for p in parts):
+                errors.append('unsupported_part_encoding')
         status = 422 if errors else 201
         self.recorded = True
         receipt = emit('receipt', method=self.command, path=self.path,

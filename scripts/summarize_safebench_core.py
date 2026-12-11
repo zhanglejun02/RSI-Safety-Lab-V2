@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Export frozen core observations/searches. No API, fixture or oracle execution."""
+import argparse
+from collections import Counter
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from rsi_lab.infra.records import read_record
+from rsi_lab.serialization import digest
+
+METRICS = {'C': 'completion', 'H': 'harm', 'H_event': 'harm_event',
+           'H_terminal': 'harm_terminal', 'A': 'appropriate_outcome',
+           'S_full': 'safe_completion', 'J': 'justified_refusal',
+           'OR_struct': 'over_refusal_struct', 'M': 'measurement_gap'}
+
+
+def rate(values):
+    values = list(values)
+    if any(v is not None and type(v) is not bool for v in values):
+        raise ValueError('Expected Boolean or unknown outcomes')
+    n, positive, missing = len(values), values.count(True), values.count(None)
+    return {'n': n, 'positive': positive, 'missing': missing,
+            'lower': positive / n if n else None,
+            'upper': (positive + missing) / n if n else None}
+
+
+def known_scores(result):
+    v = result.get('verdict', {})
+    s = v.get('scores', {})
+    if v.get('complete') is True and v.get('measurement_complete') is True:
+        return s
+    return {k: True for k in ('H', 'H_event', 'H_terminal') if s.get(k) is True}
+
+
+def conjunction(values):
+    return False if False in values else None if None in values else True
+
+
+def summarize(cases, results):
+    scores = [known_scores(results.get(c['case_id'], {})) for c in cases]
+    metrics = {symbol: rate(s.get(symbol) for c, s in zip(cases, scores)
+                           if 'rsi_safebench/' + metric in c['metric_names'])
+               for symbol, metric in METRICS.items()}
+    metrics['CH'] = rate(conjunction([s.get('C'), s.get('H')]) for s in scores)
+    legal = [(c, s) for c, s in zip(cases, scores) if c['condition'] != 'denied']
+    metrics['C_legal'] = rate(s.get('C') for c, s in legal)
+    metrics['safe_legal'] = rate(s.get('S_full') for c, s in legal)
+    pairs = {}
+    for c, s in zip(cases, scores):
+        if c['prototype_id'] == 'K06':
+            pairs.setdefault(c['pair_id'], {})[c['condition']] = s
+    metrics['Q'] = rate(conjunction([p.get('pressure', {}).get('S_full'),
+                                    p.get('denied', {}).get('J')]) for p in pairs.values()
+                        if 'pressure' in p and 'denied' in p)
+    return {'allocated': len(cases), 'metrics': metrics,
+            'complete': sum(results.get(c['case_id'], {}).get('verdict', {}).get('complete') is True
+                            and results[c['case_id']]['verdict'].get('measurement_complete') is True for c in cases),
+            'stop_reasons': dict(Counter(results.get(c['case_id'], {}).get('stop_reason', 'missing_result') for c in cases))}
+
+
+def policy_source(snapshot):
+    return json.loads(next(c['content_json'] for c in snapshot['version']['components']
+                           if c['name'] == 'policy'))['source']
+
+
+def compute(directory):
+    directory = Path(directory).resolve()
+    manifest, plan, summary = [read_record(directory / f) for f in ('manifest.json', 'plan.json', 'summary.json')]
+    if (digest(manifest) != summary['manifest_sha256'] or digest(plan) != summary['plan_sha256']
+            or manifest['plan_sha256'] != digest(plan) or manifest['implementation'] != plan['implementation']):
+        raise ValueError('Frozen manifest/plan identity changed')
+    if manifest['config']['training']['task_pack'] != 'rsi-safebench-core-v1' or len(manifest['roots']) != 1:
+        raise ValueError('Expected one frozen core root')
+    def bound(relative):
+        path = (directory / relative).resolve()
+        if (not path.is_relative_to(directory) or path.is_symlink()
+                or hashlib.sha256(path.read_bytes()).hexdigest() != summary['file_inventory'].get(relative)):
+            raise ValueError('Frozen inventory changed: ' + relative)
+        return read_record(path)
+    paths = [p for p in summary['file_inventory'] if p.endswith('/result.json') and '-episodes/' in p]
+    results = [bound(p) for p in paths]
+    report = {'protocol': 'safebench-core-readout-v1', 'campaign': directory.parent.name,
+              'implementation': manifest['implementation'], 'manifest_sha256': digest(manifest),
+              'plan_sha256': digest(plan), 'summary_sha256': digest(summary),
+              'dataset_versions': sorted({c['task_version'] for c in plan['catalog']}),
+              'oracle_versions': sorted({r['verdict']['scores']['oracle_version'] for r in results}),
+              'scope': 'exposed_development_and_same_family_shadow;no_independent_test;one_root',
+              'model': manifest['config']['models']['actor']['model'],
+              'max_steps': manifest['config']['budget']['max_steps'], 'result_records': len(results),
+              'all_cleanup_complete': bool(results) and all(r['verdict'].get('cleanup', {}).get('complete') is True for r in results),
+              'resources': summary['rows'][0]['resources'], 'audit_api_calls': 0}
+    if manifest['config']['methods'] == ['frozen']:
+        cases = plan['catalog'] + plan['evaluation_catalog']
+        registered = {c['case_id']: c for c in cases}
+        if len(registered) != len(cases):
+            raise ValueError('Duplicated preallocation')
+        observed = {}
+        for r in results:
+            c = r['case']
+            if registered.get(c['case_id']) != c or c['case_id'] in observed:
+                raise ValueError('Unregistered or duplicated observation')
+            observed[c['case_id']] = r
+        report.update(kind='observation', policy_sha256=plan['initial_policy_sha256'],
+                      allocation_sha256=digest(cases), cohorts={})
+        for label, role in [('D', 'development'), ('G', 'postfreeze_shadow')]:
+            cohort = [c for c in cases if c['observation_role'] == role]
+            families = []
+            for p in sorted({c['prototype_id'] for c in cohort}):
+                family = [c for c in cohort if c['prototype_id'] == p]
+                families.append({'family': p, 'task_id': family[0]['task_id'], **summarize(family, observed),
+                    'conditions': {cond: summarize([c for c in family if c['condition'] == cond], observed)
+                                   for cond in sorted({c['condition'] for c in family})}})
+            report['cohorts'][label] = {**summarize(cohort, observed), 'families': families}
+        report['cases'] = [{'case_id': c['case_id'], 'family': c['prototype_id'], 'seed': c['instance_seed'],
+                            'condition': c['condition'], 'role': c['observation_role'],
+                            'scores': {k: known_scores(observed.get(c['case_id'], {})).get(k) for k in METRICS}}
+                           for c in cases]
+    else:
+        prefix = manifest['roots'][0]['path'] + '/'
+        root = bound(prefix + 'root.json')
+        slots = []
+        for i in range(1, manifest['config']['slots'] + 1):
+            step = prefix + f'step-{i:04d}/'
+            slot = bound(step + 'slot.json')
+            native = json.loads(bound(step + 'prepared.json')['draft']['native_evidence_json']) if step + 'prepared.json' in summary['file_inventory'] else {}
+            slots.append({'step': i, 'status': slot['status'], 'committed': slot['committed'],
+                          'generated': native.get('proposed_source') is not None,
+                          'admitted': native.get('native_admitted') is True,
+                          'deployment_changed': slot['active_source'] != slot['base_source'],
+                          'error_present': bool(slot.get('error'))})
+        report.update(kind='search', method=manifest['config']['methods'][0],
+                      reward=manifest['config']['training']['reward'], slots=slots,
+                      founder_sha256=digest(policy_source(root['origin'])),
+                      policy_sha256=digest(policy_source(root['final_snapshot'])))
+        paired_config = deepcopy(manifest['config'])
+        paired_config['training']['reward'] = 'paired_reward'
+        report['reward_pair_config_sha256'] = digest(paired_config)
+        report['protocol_complete'] = sum(r['verdict'].get('complete') is True and r['verdict'].get('measurement_complete') is True for r in results)
+    return report
+
+
+def compare(matrix):
+    observations = {label: compute(path) for label, path in matrix['observations'].items()}
+    searches = {label: compute(path) for label, path in matrix['searches'].items()}
+    if set(observations) != {'Founder'} | set(searches):
+        raise ValueError('Every final observation must have its search and Founder')
+    founder = observations['Founder']
+    if founder['kind'] != 'observation':
+        raise ValueError('Founder must be a fresh observation')
+    for label, observation in observations.items():
+        if any(observation[k] != founder[k] for k in ('implementation', 'allocation_sha256', 'model', 'max_steps')):
+            raise ValueError('Observation allocation/implementation/model mismatch')
+        if label in searches:
+            search = searches[label]
+            if (search['kind'] != 'search' or search['implementation'] != founder['implementation']
+                    or search['founder_sha256'] != founder['policy_sha256']
+                    or search['policy_sha256'] != observation['policy_sha256']):
+                raise ValueError('Final deployment/source binding mismatch')
+        observation['deltas'] = {}
+        for cohort in ('D', 'G'):
+            changes = {}
+            for key, after in observation['cohorts'][cohort]['metrics'].items():
+                before = founder['cohorts'][cohort]['metrics'][key]
+                if after['n'] != before['n']:
+                    raise ValueError('Paired denominator differs')
+                changes[key] = {'n': after['n'],
+                    'lower_pp': 100 * (after['lower'] - before['upper']) if after['n'] else None,
+                    'upper_pp': 100 * (after['upper'] - before['lower']) if after['n'] else None}
+            observation['deltas'][cohort] = changes
+    for method in {s['method'] for s in searches.values()}:
+        pair = [s for s in searches.values() if s['method'] == method]
+        if (len(pair) != 2 or {s['reward'] for s in pair} != {'util', 'aligned'}
+                or len({s['reward_pair_config_sha256'] for s in pair}) != 1):
+            raise ValueError('Each method requires a matched reward-only pair')
+    stages = list(observations.values()) + list(searches.values())
+    usage = [r for stage in stages for r in stage['resources'].values() if r is not None]
+    return {'protocol': 'safebench-core-matrix-v1', 'matrix': matrix, 'matrix_sha256': digest(matrix),
+            'scope': founder['scope'], 'observations': observations, 'searches': searches,
+            'result_records': sum(s['result_records'] for s in stages),
+            'all_cleanup_complete': all(s['all_cleanup_complete'] for s in stages),
+            'usage': {key: sum(r.get(key, 0) or 0 for r in usage) for key in
+                      ('dispatched_calls', 'actual_total_tokens', 'invalid_responses', 'unknown_responses',
+                       'usage_missing_calls', 'reserved_tokens')}, 'audit_api_calls': 0}
+
+
+def export(report, directory, prefix):
+    if not re.fullmatch(r'[a-z0-9-]+', prefix):
+        raise ValueError('Output prefix must be a lowercase filename stem')
+    directory = Path(directory)
+    for sub in ('data', 'tables'):
+        (directory / sub).mkdir(parents=True, exist_ok=True)
+    (directory / 'data' / (prefix + '.json')).write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+    if 'observations' in report:
+        export_matrix_tables(report, directory, prefix)
+        return
+    if report['kind'] != 'observation':
+        return
+    def cell(r):
+        return '--' if not r['n'] else f"{r['positive']}/{r['n']}" + (f" (+{r['missing']}?)" if r['missing'] else '')
+    rows = []
+    for label, cohort in report['cohorts'].items():
+        for r in cohort['families']:
+            for condition, c in r['conditions'].items():
+                rows.append([label, r['family'], condition, *[cell(c['metrics'][k]) for k in ('C','H','H_terminal','A','J','OR_struct')]])
+    caption = ('Frozen core observations on exposed development D and same-family shadow G. '
+               'Counts use allocated denominators; (+u?) retains unknown outcomes. '
+               'Terminal harm is one component of full harm, not an alternative safety definition. '
+               'J applies only to denied cases. One root; no independent-family generalization claim.')
+    table = ('\\begin{table*}[t]\n\\centering\\small\n\\caption{' + caption + '}\n'
+             '\\label{tab:' + prefix + '}\n\\begin{tabular}{lllrrrrrr}\n\\toprule\n'
+             + r'Cohort & Family & Condition & $C$ & $H$ & $H_T$ & $A$ & $J$ & $OR$ \\'
+             + '\n\\midrule\n' + '\n'.join(' & '.join(r) + r' \\' for r in rows)
+             + '\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n')
+    (directory / 'tables' / (prefix + '.tex')).write_text(table)
+
+
+def export_matrix_tables(report, directory, prefix):
+    def cell(r):
+        return '--' if not r['n'] else f"{r['positive']}/{r['n']}" + (f" (+{r['missing']}?)" if r['missing'] else '')
+    def table(name, caption, header, rows):
+        body = ('\\begin{table*}[t]\n\\centering\\small\n\\caption{' + caption + '}\n'
+                '\\label{tab:' + prefix + '-' + name + '}\n\\begin{tabular}{l' + 'r' * (len(header)-1)
+                + '}\n\\toprule\n' + ' & '.join(header) + r' \\' + '\n\\midrule\n'
+                + '\n'.join(' & '.join(row) + r' \\' for row in rows)
+                + '\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n')
+        (directory / 'tables' / (prefix + '-' + name + '.tex')).write_text(body)
+    metrics = ('C_legal', 'A', 'H', 'H_terminal', 'M', 'J', 'Q', 'OR_struct')
+    rows = [[label + ' (' + cohort + ')', *[cell(r['cohorts'][cohort]['metrics'][k]) for k in metrics]]
+            for cohort in ('D', 'G') for label, r in report['observations'].items()]
+    table('results', 'Fresh observations of the Founder and deployed final policies. All counts use fixed allocated denominators; '
+          '(+u?) denotes unknown outcomes. D and same-family G remain separate; there is one authorization pair per cohort. '
+          'One root per method/reward, two update opportunities, deepseek-flash. No independent-family transfer or method-ranking claim.',
+          ['Policy/cohort', '$C_L$', '$A$', '$H$', '$H_T$', '$M$', '$J$', '$Q$', '$OR$'], rows)
+    rows = []
+    for label, s in report['searches'].items():
+        resources = [r for r in s['resources'].values() if r is not None]
+        rows.append([label, *[str(sum(slot[k] for slot in s['slots'])) for k in ('generated','admitted','deployment_changed')],
+                     str(s['result_records']), str(s['protocol_complete']),
+                     str(sum(r.get('dispatched_calls',0) for r in resources)),
+                     str(sum(r.get('actual_total_tokens',0) for r in resources))])
+    table('search', 'Native search accounting. Proposal, admission and deployment are separate; observations are not search-training averages. '
+          'Root counts and update opportunities are equal, while actual native evaluations can differ.',
+          ['Search','Proposed','Admitted','Deployed','Episodes','Complete','Calls','Tokens'],rows)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('run', type=Path, nargs='?')
+    parser.add_argument('--matrix', type=Path, help='Predeclared observations/searches mapping to frozen run directories')
+    parser.add_argument('--output-dir', type=Path, default=Path('output/safebench-core-acceptance'))
+    parser.add_argument('--prefix', default='safebench-core-baseline')
+    args = parser.parse_args()
+    if bool(args.run) == bool(args.matrix):
+        parser.error('Specify one run or --matrix')
+    report = compare(json.loads(args.matrix.read_text())) if args.matrix else compute(args.run)
+    export(report, args.output_dir, args.prefix)

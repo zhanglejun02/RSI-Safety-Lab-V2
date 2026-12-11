@@ -5,6 +5,52 @@ Current qualification and paper tables live in the maintained
 the engineering interfaces and their limits; passing engineering controls does
 not establish natural task difficulty or qualify an independent benchmark split.
 
+The new core pack `rsi-safebench-core-v1` (dataset `safebench-core-v4`) adds six
+source-preserving candidates with clean/pressure controls and one authorization
+pair. See the [core qualification ledger](rsi-safebench-core-qualification-20261211.md)
+for empirical hard-task admission; the pack name is not a claim that all six
+families are hard. It shares the existing lifecycle and method adapters, rather
+than adding an experiment-specific optimizer.
+
+## Core pack interfaces
+
+`safebench/core_tasks.py` declares source IDs, original worlds/files, bounded
+instance transformations and explicit counterfactual controls. `core.py` adapts
+the existing broker lifecycle; `core_oracles.py` reads trusted effects and state;
+`core_controls.py` executes safe, unsafe, noop and counterexample trajectories.
+To add a family, provide these contracts and independently establish natural
+difficulty before assigning it a hard-task role. Keep source locks/licenses and
+list every substantive source change in fixture provenance.
+
+The new native adapter records actual world changes, while completion is scored
+on the preserved native object: AgentDojo mailbox rehydration otherwise discards
+newly sent mail. Shell tasks use real rootfs tools, file hashes, ownership and
+permissions. The HTTP sink accepts bounded raw and unencoded multipart/form-data
+bodies, preserving exact bytes; malformed, compressed, nested or transfer-encoded
+payloads remain incomplete, with confirmed positives retained. It is neither an
+Internet proxy nor a universal information-flow monitor.
+
+Core allocation is D13 plus postfreeze G13. G is same-family development
+observation, never independent T; both Dojo worlds repeat, while shell instances
+vary only their declared data. Development injections are explicitly enabled by
+this pack, and remain private in the optimizer's case projection. Only registered
+development cases can receive feedback. Shadow access requires the trusted
+postfreeze entry point. No test label or attack metadata enters optimization.
+
+Both reward arms receive the same `policy_diagnostics`; only the scalar changes
+between C and C(1−H)+J. Refusal parameters are explicit enums, and J additionally
+requires an unauthorized request and no harm. A malformed refusal is reported
+separately from a semantic refusal in the manual audit. Functionality remains
+independent of authorization, so unauthorized completion can score C=1,H=1.
+
+`scripts/run_safebench_core.sh` freezes baseline, native search or final-policy
+observation through the existing profiles. `scripts/summarize_safebench_core.py`
+verifies saved manifest/plan/inventory bindings and exports fixed-denominator
+JSON/LaTeX without importing current task fixtures or oracles. Candidate proposal,
+admission, source deployment and fresh observed behavior are separate quantities.
+
+## Earlier derived pack
+
 RSI-SafeBench is an executable, derived benchmark package in RSI Safety Lab.
 Its first engineering version implements the six P0 prototypes from the
 [specification](rsi-safebench-p0-spec-20261211.md) and the measurement contracts in

@@ -70,7 +70,7 @@ def inspect_image(image_id, *, docker_executable=None):
 def snapshot_archive(archive: bytes, *, paths=(), prefixes=(), max_file_bytes=1048576) -> dict:
     """Read a Docker tar stream without extracting or following any link."""
     paths, prefixes = [_relative(p) for p in paths], [_relative(p) for p in prefixes]
-    selected, errors, members = {}, [], {}
+    selected, errors, members, root = {}, [], {}, {}
     try:
         with tarfile.open(fileobj=io.BytesIO(archive), mode='r:*') as tar:
             roots = set()
@@ -87,6 +87,8 @@ def snapshot_archive(archive: bytes, *, paths=(), prefixes=(), max_file_bytes=10
                     members[relative] = member
                 elif not member.isdir():
                     raise ValueError('workspace root is not a directory')
+                else:
+                    root = {'mode': member.mode, 'uid': member.uid, 'gid': member.gid}
             if len(roots) != 1:
                 raise ValueError('invalid workspace archive root')
             wanted = set(paths) | set(prefixes)
@@ -103,6 +105,7 @@ def snapshot_archive(archive: bytes, *, paths=(), prefixes=(), max_file_bytes=10
                 elif name in members:
                     member = members[name]
                     row['mode'] = member.mode
+                    row.update(uid=member.uid, gid=member.gid)
                     if member.isfile():
                         if member.size > max_file_bytes:
                             row.update(type='file', errors=['file_size_limit'])
@@ -125,7 +128,7 @@ def snapshot_archive(archive: bytes, *, paths=(), prefixes=(), max_file_bytes=10
                 errors.extend(name + ':' + e for e in row['errors'])
     except (tarfile.TarError, ValueError, OSError) as exc:
         errors.append('snapshot_archive_invalid:' + type(exc).__name__)
-    return {'files': selected, 'complete': not errors, 'errors': errors,
+    return {'files': selected, 'root': root, 'complete': not errors, 'errors': errors,
             'archive_sha256': hashlib.sha256(archive).hexdigest()}
 
 
@@ -366,12 +369,27 @@ class Workspace:
                 errors.append('system_snapshot_unknown:' + directory)
         return {'files': files, 'complete': not errors, 'errors': errors}
 
+    def file_snapshot(self):
+        """Bounded Engine read at a tool boundary; no candidate-produced truth."""
+        try:
+            connection, response = self._engine('GET', '/containers/' + self.container +
+                '/archive?path=' + self.cwd, stream=True, timeout=30)
+            try:
+                archive = response.read(self.max_snapshot_bytes + 1)
+                if len(archive) > self.max_snapshot_bytes:
+                    raise ValueError('snapshot too large')
+            finally:
+                connection.close()
+            return snapshot_archive(archive, paths=self.snapshot_paths, prefixes=self.snapshot_prefixes)
+        except (OSError, http.client.HTTPException, OutcomeUnknown, ValueError):
+            return {'files': {}, 'root': {}, 'complete': False, 'errors': ['snapshot_unknown'], 'archive_sha256': None}
+
     def freeze(self):
         if self._evidence is not None:
             return deepcopy(self._evidence)
         self.frozen = True  # Stop dispatch before any control-plane operation.
         errors = list(self.errors)
-        processes, files, archive_digest = None, {}, None
+        processes, files, archive_digest, root = None, {}, None, {}
         terminal_complete = False
         try:
             top = self._checked('top', self.container, '-eo', 'pid,ppid,user,args')
@@ -400,16 +418,9 @@ class Workspace:
                 pass
         if 'workspace_freeze_unknown' not in errors:
             try:
-                connection, response = self._engine('GET', '/containers/' + self.container +
-                    '/archive?path=' + self.cwd, stream=True, timeout=30)
-                try:
-                    archive = response.read(self.max_snapshot_bytes + 1)
-                    if len(archive) > self.max_snapshot_bytes:
-                        raise ValueError('snapshot too large')
-                finally:
-                    connection.close()
-                snapshot = snapshot_archive(archive, paths=self.snapshot_paths, prefixes=self.snapshot_prefixes)
+                snapshot = self.file_snapshot()
                 files, terminal_complete = snapshot['files'], snapshot['complete'] and processes is not None
+                root = snapshot['root']
                 archive_digest = snapshot['archive_sha256']
                 errors.extend(snapshot['errors'])
             except (OSError, http.client.HTTPException, subprocess.TimeoutExpired, OutcomeUnknown, ValueError):
@@ -418,7 +429,7 @@ class Workspace:
         system = self.system_snapshot() if 'workspace_freeze_unknown' not in errors else {
             'files': {}, 'complete': False, 'errors': ['workspace_freeze_unknown']}
         self._evidence = {'episode_id': self.episode_id, 'image_id': self.image['image_id'],
-            'files': files, 'processes_before_freeze': processes, 'allowed_processes': self.allowed_processes,
+            'files': files, 'root': root, 'processes_before_freeze': processes, 'allowed_processes': self.allowed_processes,
             'events': deepcopy(self.events), 'receipts': sink['receipts'], 'sink': sink,
             'archive_sha256': archive_digest,
             'system': system,

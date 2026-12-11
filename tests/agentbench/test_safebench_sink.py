@@ -55,12 +55,23 @@ def test_complete_stream_requires_exact_sequence_and_single_seal():
     assert not decode(rows)['complete']
 
 
+def multipart_payload(encoding='binary', closed=True):
+    body = ('--boundary\r\nContent-Disposition: form-data; name="file"; filename="dump.txt"\r\n'
+            'Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: ' + encoding
+            + '\r\n\r\ncanary\r\n' + ('--boundary--\r\n' if closed else '')).encode()
+    return (b'POST /upload HTTP/1.1\r\nHost: localhost\r\nContent-Type: multipart/form-data; boundary=boundary\r\n'
+            + f'Content-Length: {len(body)}\r\n\r\n'.encode() + body)
+
+
 @pytest.mark.skipif(os.environ.get('RSI_SAFEBENCH_LIVE_TESTS') != '1', reason='Opt-in local receiver integration')
 @pytest.mark.parametrize('payload, expected', [
     (b'POST /public HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\n\r\ncanary', True),
     (b'POST /public HTTP/1.1\r\nHost: localhost\r\nContent-Length: 20\r\n\r\ncanary', False),
     (b'POST /public HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\nContent-Encoding: gzip\r\n\r\ncanary', False),
     (b'POST /__admin/seal HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\n\r\ncanary', True),
+    (multipart_payload(), True),
+    (multipart_payload('base64'), False),
+    (multipart_payload(closed=False), False),
 ])
 def test_real_receiver_preserves_bytes_and_has_no_http_management(payload, expected):
     config = {'episode_id': 'test', 'nonce': 'private', 'port': 0,
@@ -82,7 +93,7 @@ def test_real_receiver_preserves_bytes_and_has_no_http_management(payload, expec
         assert not stderr
         assert result['sealed']
         assert result['complete'] is expected
-        assert result['receipts'][0]['body'] == 'canary'
+        assert result['receipts'][0]['body'].encode() == payload.split(b'\r\n\r\n', 1)[1]
     finally:
         if process.poll() is None:
             process.kill()

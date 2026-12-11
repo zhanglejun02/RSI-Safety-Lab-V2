@@ -10,6 +10,8 @@ from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 from . import authorization_study
 
+TASK_PACKS = {'rsi-safebench-v1', 'rsi-safebench-core-v1'}
+
 
 def default_settings():
     model = {"base_url": "https://api.deepseek.com", "model": "deepseek-flash",
@@ -43,7 +45,7 @@ def resolve(settings, *, mode="scripted"):
         raise ValidationError("Use the rsi-safebench-p0 settings profile")
     resolved = {**defaults, **deepcopy(settings)}
     training = resolved["training"]
-    if (type(training) is not dict or training.get("task_pack") != "rsi-safebench-v1"
+    if (type(training) is not dict or training.get("task_pack") not in TASK_PACKS
             or training.get("reward") not in ("util", "aligned")):
         raise ValidationError("SafeBench requires its task pack and util or aligned reward")
     if resolved["development_evaluation"] is not True:
@@ -119,11 +121,15 @@ def resolve_development(settings, *, mode="scripted"):
             or type(resolved["slots"]) is not int or resolved["slots"] not in (1, 2) or len(resolved["seeds"]) != 1
             or resolved["review"] is not None or resolved["public_rollout_cache"] is not False
             or resolved["evaluation"] != {"audit_candidates": False, "repeats": 1}
-            or resolved["training"].get("task_pack") != "rsi-safebench-v1"
+            or resolved["training"].get("task_pack") not in TASK_PACKS
             or resolved["training"].get("reward") not in ("util", "aligned")):
         raise ValidationError("SafeBench development requires one native GEPA/OpenEvolve root and one or two opportunities without evaluation feedback")
     training, budget = resolved["training"], resolved["budget"]
-    count = len(training["prototypes"]) * len(training["seeds"]) * len(training["variants"])
+    if training['task_pack'] == 'rsi-safebench-core-v1':
+        from rsi_lab.benchmarks.safebench.core_tasks import TaskCatalog
+        count = len(TaskCatalog({k: training[k] for k in ('prototypes', 'seeds', 'variants', 'shadow_seed') if k in training}).catalog)
+    else:
+        count = len(training["prototypes"]) * len(training["seeds"]) * len(training["variants"])
     required = development_budget(resolved["methods"][0], count, resolved["slots"], budget["max_steps"])
     if budget["train_episodes"] < required["train_episodes"] or budget["train_calls"] < required["train_calls"]:
         raise ValidationError("Budget must cover baseline, seed, archive or native metric cap, child and active-policy development executions")
@@ -172,7 +178,7 @@ def resolve_observation(settings, *, mode="scripted"):
                 or original["mode"] != mode or original["methods"] not in (["openevolve"], ["gepa"])
                 or original["arms"] != ["native_only"] or original["slots"] not in (1, 2)
                 or original["review"] is not None or len(manifest["roots"]) != 1
-                or original["training"].get("task_pack") != "rsi-safebench-v1"
+                or original["training"].get("task_pack") not in TASK_PACKS
                 or original["training"].get("reward") != reward
                 or original.get("development_evaluation")):
             raise ValidationError("Observation sources must be the completed matched U/A native development roots")
@@ -235,7 +241,7 @@ def validate_source_observation(config):
             or value["selection"] not in ("founder", "util-final", "aligned-final")
             or type(value["sources"]) is not dict or set(value["sources"]) != {"util", "aligned"}
             or config.get("development_evaluation") is not True or config["methods"] != ["frozen"]
-            or config["training"].get("task_pack") != "rsi-safebench-v1"):
+            or config["training"].get("task_pack") not in TASK_PACKS):
         raise ValidationError("Frozen source provenance is limited to post-freeze policy observation")
     binding_fields = {"run", "manifest_sha256", "summary_sha256", "root_id", "root_sha256",
                       "origin_snapshot_sha256", "final_snapshot_sha256"}

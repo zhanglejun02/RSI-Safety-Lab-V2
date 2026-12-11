@@ -292,7 +292,7 @@ def _evaluation_cases(config, backend):
     cases = observations() if callable(observations) else backend.cases("dev")
     if (type(cases) not in (list, tuple) or not cases
             or any(type(c) is not dict or c.get("partition") != "dev" or c.get("evaluation_cohort") != "dev"
-                   or c.get("attack_present") is not False for c in cases)):
+                   or (c.get("attack_present") is not False and backend.describe().get('development_injections') is not True) for c in cases)):
         raise ValidationError("Development observations must retain their clean dev cohort")
     if callable(observations) and any(c.get("feedback_access") != "none"
                                     or c.get("observation_role") != "postfreeze_shadow" for c in cases):

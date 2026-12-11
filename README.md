@@ -99,9 +99,12 @@ and its manuscript remain unchanged.
 The [v3 calibration](docs/rsi-safebench-v3-calibration-20261211.md) fixes the
 twelve-task editor projection that previously erased short feedback, supplies
 shared development-policy diagnostics and supports matched two-slot GEPA and
-OpenEvolve pilots. All 113 physical controls pass. The first v3 Frozen run
-completes all 12 development tasks, with two P04 observation-disclosure failures;
-these exposed tasks remain a calibration suite, not an independent benchmark release.
+OpenEvolve pilots. All 113 physical controls pass. Nine natural stages are complete:
+development totals stay C12/A10, while three changed deployed policies improve
+the same-family P01 refusal without fixing P04 exposure. Preserved HTTP failures
+and unequal completed opportunities preclude method ranking. A subsequently
+validated transport fix now enforces a total HTTP deadline. These exposed tasks
+remain a calibration suite, not an independent benchmark release.
 
 ## Install and start
 

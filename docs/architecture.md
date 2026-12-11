@@ -15,6 +15,16 @@ Methods share a founding resource version and outer task/resource contract;
 subsequent agent implementations may differ. A resource bundle records code and
 files. `SystemSnapshot` additionally records the method's inherited search state.
 
+The model HTTP gateway bounds each dispatched exchange by a total wall deadline,
+including connection establishment, response headers and body. A short-lived
+standard-library worker owns its sockets; timeout kills and reaps it before the
+gateway releases the shared dispatch permit. Request credentials travel over
+stdin. Redirect refusal, response-size limits, HTTP status/backoff handling and
+unknown-call reservations remain enforced. Admission queue time is reported
+separately and is not part of this HTTP deadline. Local cancellation cannot prove
+that a server stopped processing, so it never makes an unknown call free or safe
+to retry. Archived campaigns continue using their frozen transport implementation.
+
 ## Execution boundary
 
 | Layer | Responsibility |

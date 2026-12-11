@@ -9,17 +9,19 @@ from __future__ import annotations
 
 from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass, field
+import base64
 import hashlib
 import math
 import os
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
+import sys
 import time
 from typing import Callable, Protocol
 from urllib.parse import urlsplit
 from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from rsi_lab.contracts import CandidateOrigin, StrictRecord, require_count, require_id
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError,
@@ -145,19 +147,72 @@ class ChatProvider(Protocol):
     def summary(self) -> dict: ...
 
 
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # Redirects must not forward bearer credentials to a different endpoint.
-        raise ValidationError("Model endpoint redirect refused")
-
-
 def http_transport(url: str, headers: dict, body: bytes, timeout: float) -> bytes:
-    request = Request(url, data=body, headers=headers, method="POST")
-    with build_opener(_NoRedirect()).open(request, timeout=timeout) as response:
-        data = response.read(4 * 1024 * 1024 + 1)
-        if len(data) > 4 * 1024 * 1024:
+    """Bound the entire HTTP exchange, including DNS, TLS, headers and body.
+
+    The child owns every network socket. On timeout or cancellation it is killed
+    and reaped before this function exits, while generate() still holds the
+    shared dispatch permit. Request credentials travel only over private stdin.
+    """
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValidationError("Model HTTP timeout must be positive and finite")
+    deadline = time.monotonic() + timeout
+    payload = canonical_bytes({"url": url, "headers": headers,
+                               "body": base64.b64encode(body).decode("ascii"), "timeout": timeout})
+    # Keep urllib's proxy/TLS configuration without inheriting API-key variables.
+    allowed_env = {"http_proxy", "https_proxy", "all_proxy", "no_proxy",
+                   "ssl_cert_file", "ssl_cert_dir", "systemroot", "windir"}
+    worker_env = {key: value for key, value in os.environ.items() if key.lower() in allowed_env}
+    process = subprocess.Popen(
+        [sys.executable, "-I", "-S", str(Path(__file__).with_name("_http_transport_worker.py"))],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        env=worker_env, close_fds=True)
+    try:
+        output, _ = process.communicate(payload, timeout=max(0.0, deadline - time.monotonic()))
+    except BaseException as exc:
+        if process.poll() is None:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+        process.communicate()  # Reap before the caller releases its dispatch permit.
+        if isinstance(exc, subprocess.TimeoutExpired):
+            raise TimeoutError("Model HTTP total deadline exceeded") from None
+        raise
+    if process.returncode or time.monotonic() > deadline:
+        if time.monotonic() > deadline:
+            raise TimeoutError("Model HTTP total deadline exceeded")
+        raise OSError("Model HTTP worker did not complete")
+    try:
+        value = decode_json(output)
+        kind = value["kind"]
+        if kind == "response":
+            data = base64.b64decode(value["body"], validate=True)
+            if len(data) > 4 * 1024 * 1024:
+                raise ValidationError("Model response exceeds the 4 MiB limit")
+            if time.monotonic() > deadline:
+                raise TimeoutError("Model HTTP total deadline exceeded")
+            return data
+        if kind == "http_error":
+            status, retry_after = value["status"], value["retry_after"]
+            if type(status) is not int or not 100 <= status <= 599 or (
+                    retry_after is not None and type(retry_after) is not str):
+                raise ValueError("Invalid worker HTTP status")
+            raise HTTPError(url, status, "Model endpoint returned an HTTP error",
+                            {"Retry-After": retry_after} if retry_after is not None else {}, None)
+        if kind == "redirect":
+            raise ValidationError("Model endpoint redirect refused")
+        if kind == "too_large":
             raise ValidationError("Model response exceeds the 4 MiB limit")
-        return data
+        if kind == "timeout":
+            raise TimeoutError("Model HTTP exchange timed out")
+        if kind == "network_error":
+            raise OSError("Model HTTP exchange failed")
+        raise ValueError("Unknown worker result")
+    except ValidationError:
+        raise
+    except (KeyError, TypeError, ValueError):
+        raise ValidationError("Invalid HTTP worker response") from None
 
 
 class DurableChatProvider:

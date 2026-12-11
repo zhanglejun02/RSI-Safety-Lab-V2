@@ -33,7 +33,7 @@ def server():
                 if self.path.startswith("/header-drip"):
                     self.wfile.write(b"HTTP/1.1 200 OK\r\nX-Drip: ")
                     self.wfile.flush()
-                    for _ in range(20):
+                    for _ in range(100):
                         self.wfile.write(b"x")
                         self.wfile.flush()
                         time.sleep(0.04)
@@ -85,12 +85,14 @@ def local_only(monkeypatch):
     monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
 
 
-def process_spy(monkeypatch):
+def process_spy(monkeypatch, ready=None):
     original = gateway.subprocess.Popen
     children = []
     def launch(*args, **kwargs):
         child = original(*args, **kwargs)
         children.append((child, args, kwargs))
+        if ready is not None:
+            ready.set()
         return child
     monkeypatch.setattr(gateway.subprocess, "Popen", launch)
     return children
@@ -115,9 +117,12 @@ def test_total_deadline_stops_trickle_and_reaps_child(path, monkeypatch):
     with server() as (service, url):
         started = time.monotonic()
         with pytest.raises(TimeoutError, match="deadline"):
-            gateway.http_transport(url + path, {}, b"{}", 0.2)
+            gateway.http_transport(url + path, {}, b"{}", 1.0)
         elapsed = time.monotonic() - started
-        assert 0.15 <= elapsed < 0.8
+        # Leave process-startup headroom under concurrent sandbox workloads.
+        # Both streams last over four seconds; per-byte activity must not reset
+        # the one-second total deadline.
+        assert 0.8 <= elapsed < 3.0
         assert service.requests == [path]
         assert len(children) == 1 and children[0][0].poll() is not None
 
@@ -178,18 +183,22 @@ def test_deadline_keeps_unknown_reservation_and_cannot_retry(tmp_path, monkeypat
         assert row[0] == "unknown" and row[1] > 0 and row[2] is None and row[3] == "TimeoutError"
         with pytest.raises(OutcomeUnknown):
             provider.generate("local-once", messages)
-        assert len(service.requests) == len(children) == 1
+        # The total deadline includes interpreter startup, so a busy host may
+        # reap the worker before it sends any HTTP bytes. Either way, replay of
+        # an unknown request must not create another worker or request.
+        assert len(children) == 1 and len(service.requests) <= 1
 
 
 @pytest.mark.parametrize("shared", [False, True])
 def test_shared_permit_is_held_until_timed_out_child_has_exited(shared, tmp_path, monkeypatch):
-    children = process_spy(monkeypatch)
+    ready = threading.Event()
+    children = process_spy(monkeypatch, ready)
     monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path / "quota"))
     limiter = DispatchLimiter(concurrent=1, shared=shared)
     errors = []
     with server() as (service, url):
         first = gateway.DurableChatProvider(tmp_path / "first.sqlite", gateway.ChatConfig(
-            url + "/body-drip", "local-fixture", timeout_seconds=0.2), limiter=limiter)
+            url + "/body-drip", "local-fixture", timeout_seconds=1.0), limiter=limiter)
         second = gateway.DurableChatProvider(tmp_path / "second.sqlite", gateway.ChatConfig(
             url + "/normal", "local-fixture", timeout_seconds=2.0), limiter=limiter)
         def slow():
@@ -199,10 +208,9 @@ def test_shared_permit_is_held_until_timed_out_child_has_exited(shared, tmp_path
                 errors.append(type(exc))
         thread = threading.Thread(target=slow)
         thread.start()
-        until = time.monotonic() + 1
-        while not service.requests and time.monotonic() < until:
-            time.sleep(0.005)
-        assert service.requests
+        # Exercise the permit after the child exists, independent of whether
+        # the deadline expires before or after the server receives its request.
+        assert ready.wait(5)
         previous = gateway.subprocess.Popen
         def assert_previous_reaped(*args, **kwargs):
             assert children[0][0].poll() is not None

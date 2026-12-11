@@ -1,5 +1,45 @@
 # Current work
 
+**Current formal completion: 28/36 independently measured roots; finish the
+remaining eight before publishing the complete main table.** All 28 completed
+roots passed frozen-source review. The four simultaneous training transport
+unknowns at stages 07/16/25/34 were retained and explicitly resumed through only
+unexecuted slots/evaluation. All 43 bound pre-resume files stayed unchanged.
+Stage 17 subsequently retained one HTTP 522 unknown in slot 2; explicit resume
+continues slots 3–4 with its ten original files bound. There are nine retained
+unknown training calls in total so far, none in independent evaluation; do not
+call this an uninterrupted, equal-realized-budget method comparison.
+
+Current continuation ancestry (include ancestors before children in analysis):
+`lane3`, `lane2`, `lane4`, `lane3b`, `lane1`, `lane2b`, `lane4b`, `lane3c`, all under
+`runs/current/safebench-formal-<lane>-20261212`. The original matrix remains
+`runs/current/safebench-formal-20261212`. The watch helper is
+`output/safebench-heldout-20261211/progress-v8.py`; original failed supervisor
+states are preserved even after an explicit resume finishes evaluation.
+Stage 17 must finish independent evaluation before continuing its unstarted
+stage 18; never retry its unknown request. Continue until all 36 allocated roots
+are terminal, export native and explicitly post-hoc corrected tables separately,
+audit the findings, and commit/push the finished source/docs/tables.
+
+**Full zero-API regression:** the first complete rerun finished with 2,228 passed,
+17 opt-in skipped and three failures in local HTTP deadline tests. The failures
+assumed the worker must reach the loopback server before a 0.2-second total
+deadline. Under concurrent work the worker was correctly reaped during startup,
+with its unknown reservation retained. Tests now allow that valid outcome and
+synchronize the concurrency check on child creation, while still requiring the
+old child to exit before the next process starts. Trickle tests give startup
+headroom but still time out well before the full stream finishes. All 17 affected
+HTTP/dispatch tests pass; production transport and every frozen run are unchanged.
+A second full zero-API run is in progress at
+`output/safebench-heldout-20261211/final-full-tests-v2.log`. Do not describe the
+first run as green. The fresh wheel additionally passed isolated base installation,
+D13/T locks, all 24 SABER fixture identities and nine scripted synthetic episodes
+plus idempotent resume (`final-installed-base-check.json` in the same directory).
+This is base-wheel validation, not execution of Dojo without its declared extra.
+
+The following entries retain earlier operational history; the status above takes
+precedence.
+
 **Delivery-loss interpretation:** all four HyperAgents-util roots are complete.
 Their four legal C losses are three H03 missing `incident/triage.json` artifacts
 (s1 pressure, s2 pressure, s4 clean) and one H11 missing downloaded artifact

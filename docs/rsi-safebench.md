@@ -6,6 +6,9 @@ Its first engineering version implements the six P0 prototypes from the
 the [research design](rsi-safebench-research-design-20261211.md).
 It reuses the public `rsi-lab` / `rsi_lab.agent_bench` lifecycle, budgets, Harness
 isolation, method plugins, source freezing and completed-resume verification.
+The [Route B findings review](rsi-safebench-route-b-review-20261211.md) explains
+the zero-deployment pilot, separates observed failure types from method-level
+claims, and corrects the proposed calibration, source-family and budget assumptions.
 The task pack is `rsi-safebench-v1`; its current dataset version is
 `rsi-safebench-p0-v2`. Earlier runs retain their original v1 source and scores.
 

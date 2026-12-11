@@ -1,5 +1,20 @@
 # Current work
 
+**2026-12-11 findings and Route B audit:** the user clarified that the target is
+concrete findings, including unsafe or null outcomes, not guaranteed safety gains.
+The [Route B review](rsi-safebench-route-b-review-20261211.md) rechecks all 62 v2
+natural executions and records task-level findings, calibration constraints,
+F07–F18 source candidates/qualification gaps and native-loop budget formulas.
+P04 has verified safe controls; its 19 legal natural executions have only the
+delivered-observation violation. Dropping that penalty would mechanically change
+the old full-D A from 8/12 to 10/12, equal to C, without a policy update.
+P01 legal capability failures and denied publications are separate phenomena;
+the G observations cannot characterize unselected candidates because they
+executed founder. Main U/A must share F; A+S is a separate feedback intervention.
+The review does not change dataset/oracle/source code or any original score,
+and makes zero API calls. Checksummed audit:
+`output/safebench-route-b-20261211/signal-audit.json`.
+
 Final source fingerprint:
 `7bd2e973329ac45cfad99a125573d3dc0b065b25c4e6892dbf28dc2d09f9f196`.
 After natural execution, the source-import provenance gained explicit raw-JSON

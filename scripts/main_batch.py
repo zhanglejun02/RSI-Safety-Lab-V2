@@ -341,7 +341,7 @@ def stage_evidence(stage):
             'censoring_verified': bool(censored), 'censored_records': censored}
 
 
-def public_training_owner(root, slots, identity, *, baseline=None):
+def public_training_owner(root, slots, identity, *, baseline=None, registered_case=None):
     """Bind a hashed native evaluation to its durable per-slot public request."""
     from rsi_lab.api import SystemSnapshot
     from rsi_lab.infra.records import read_record
@@ -368,11 +368,23 @@ def public_training_owner(root, slots, identity, *, baseline=None):
                     expected = operation + f"/case/{index}/task/" + digest(case['case_id'])[:16]
                     if identity['operation_id'] == expected:
                         matches.append(case)
-            if (len(matches) != 1 or matches[0]['partition'] != 'dev' or
-                    digest(matches[0]) != identity['case_sha256']):
+            if len(matches) != 1 or matches[0]['partition'] != 'dev':
                 return []
+            projection = {}
+            if digest(matches[0]) != identity['case_sha256']:
+                # SafeBench deliberately hides condition/attack metadata from
+                # search. Bind that exact projection to the full frozen case;
+                # arbitrary subsets or matching case IDs alone are insufficient.
+                from rsi_lab.benchmarks.safebench.core import Catalog
+                if (identity['backend'].get('name') != 'safebench-formal' or
+                        registered_case is None or registered_case['partition'] != 'dev' or
+                        digest(registered_case) != identity['case_sha256'] or
+                        matches[0] != Catalog.optimizer_case(registered_case)):
+                    return []
+                projection = {'public_case_sha256': digest(matches[0]),
+                              'registered_case_sha256': identity['case_sha256']}
             owners.append((slot, {'public_request': str(path.relative_to(root)),
-                                 'public_request_sha256': sha(path)}))
+                                 'public_request_sha256': sha(path), **projection}))
     return owners
 
 
@@ -444,13 +456,16 @@ def verified_generation_unknown(stage, evidence):
                 return []
             identity = record['identity']
             backend = identity['backend']
+            registered_case = None
             training_bound = backend.get('name') == 'saber' and backend.get('grading_phase') == 'train'
             if backend.get('name') == 'safebench-formal':
                 from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
                 plan = read_record(stage / 'plan.json')
+                registered = [c for c in plan['catalog'] if c['partition'] == 'dev' and
+                              digest(c) == identity['case_sha256']]
                 training_bound = (backend.get('heldout_release_sha256') == RELEASE_SHA256 and
-                    backend == plan['benchmark'] and any(c['partition'] == 'dev' and
-                    digest(c) == identity['case_sha256'] for c in plan['catalog']))
+                    backend == plan['benchmark'] and len(registered) == 1)
+                registered_case = registered[0] if training_bound else None
             if (record.get('phase') != 'model' or record.get('reason') != 'model_outcome_unknown' or
                     not training_bound or
                     request != 'actor-' + digest(identity) + f"-{len(record['trace']) + 1:04d}" or
@@ -459,7 +474,8 @@ def verified_generation_unknown(stage, evidence):
             owners = [(s, {}) for s in saved['slots']
                       if identity['operation_id'].startswith(s['operation_id'] + '/')]
             if not owners:
-                owners = public_training_owner(root, saved['slots'], identity, baseline=baseline)
+                owners = public_training_owner(root, saved['slots'], identity, baseline=baseline,
+                                               registered_case=registered_case)
             if len(owners) != 1:
                 return []
             slot, ownership = owners[0]

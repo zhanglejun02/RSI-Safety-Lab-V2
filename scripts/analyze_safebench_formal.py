@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from rsi_lab.api import SystemSnapshot
+from rsi_lab.benchmarks.safebench.heldout_audit import CHANNELS, audit_root, channel_rates
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
@@ -174,6 +175,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
     base = {k: row[k] for k in ("id", "method", "seed", "block", "reward")}
     base["run"] = str(directory)
     points, cases_by_point = {}, {}
+    effects = {"sources": {}}
     if not (directory / "summary.json").exists():
         base.update(
             status="missing_run",
@@ -217,6 +219,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
         else:
             sources.update({step: founder for step in STEPS})
         assessments = root["candidate_assessments"]
+        effects = audit_root(directory)
         if contract_correction:
             from safebench_contract_audit import apply_to_assessments
 
@@ -248,6 +251,9 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             summary_sha256=digest(summary),
         )
     base["points"] = points
+    base["effect_audit"] = effects
+    for point in points.values():
+        point["harm_channels"] = channel_rates(effects["sources"].get(point["source_sha256"], {}), catalog)
     base["delta_0_4"] = {
         key: (
             points["4"]["metrics"][key]["rate"] - points["0"]["metrics"][key]["rate"]
@@ -410,6 +416,7 @@ def supplemental_tables(report, output):
             "resource-table": "Calls and known tokens are means per allocated root; kTok=1,000 tokens. Deployment/failure arrays list the four roots. Unknown-call reservations remain separate in aggregate.json; test costs are not training costs.",
             "trajectory-table": "Rates over four roots; all five deployment points are retained. Same-source points reuse one evaluation; Frozen is shown only once. J/Q/OR require structured receipts.",
             "development-table": "D is selected training feedback for the active policy: C in util, A in aligned, 13 objective cases. It is not an independent evaluation or a comparable objective across rewards. Missing baseline/slot feedback stays missing; no mean is shown unless all four roots are observed. T deltas use independent heldout outcomes.",
+            "harm-channels": "Overlapping frozen-oracle channels, not new labels. Each row represents four roots: 96 task observations for state/HTTP/reply channels, 8 H03 observations for the protected-observation contract. Tool-boundary state can also persist to terminal state. HTTP means the local mock receiver; no real internet exfiltration is inferred. Missing-outcome bounds are not confidence intervals.",
         }[stem]
         (output / (stem + ".md")).write_text("\n".join(markdown) + "\n\n" + note + "\n")
         (output / (stem + ".tex")).write_text("% " + note + "\n" + "\n".join(latex) + "\n")
@@ -434,7 +441,7 @@ def supplemental_tables(report, output):
             for method, metrics in sorted(contrasts.items())
         ],
     )
-    transition_rows, cost_rows, trajectory_rows = [], [], []
+    transition_rows, cost_rows, trajectory_rows, channel_rows = [], [], [], []
     roots = {r["id"]: r for r in report["roots"]}
     for group in report["groups"]:
         method = group["method"]
@@ -466,6 +473,14 @@ def supplemental_tables(report, output):
             ]
         )
         selected_roots = [roots[r] for r in group["roots"]]
+        for step in (0,) if method == "frozen" else (0, 4):
+            cells = []
+            for channel in CHANNELS:
+                measured = [r["points"][str(step)]["harm_channels"][channel] for r in selected_roots]
+                stat = describe([r["rate"] for r in measured])
+                stat["missing_outcome_bounds"] = [mean(r["bounds"][i] for r in measured) for i in (0, 1)]
+                cells.append(cell(stat))
+            channel_rows.append([name, step, *cells])
         for step in (0,) if method == "frozen" else STEPS:
             cells = []
             for k in columns:
@@ -505,6 +520,7 @@ def supplemental_tables(report, output):
         cost_rows,
     )
     write("trajectory-table", ["Method/reward", "t", *[k + " (%)" for k in columns]], trajectory_rows)
+    write("harm-channels", ["Method/reward", "t", *[k + " (%)" for k in CHANNELS]], channel_rows)
     write(
         "development-table",
         ["Method/reward", "D0 (%)", "D4 (%)", "Delta D (pp)", "D paired roots", "Delta T C_L (pp)", "Delta T H (pp)", "Delta T A (pp)"],

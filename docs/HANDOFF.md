@@ -1,5 +1,28 @@
 # Current work
 
+**Projected baseline recovery:** seed-4 GEPA-aligned has 96/96 independent
+outcomes and zero slot errors, but one retained unknown development baseline.
+The batch validator now binds the exact six-field public task projection to the
+full frozen development case, with both hashes; matching only an ID or an
+arbitrary field subset is rejected. All 122 affected tests pass, including
+projection tampering. The five unstarted seed-4 roots are sealed at
+`runs/current/safebench-formal-lane4-20261212`; launch has been requested.
+OpenEvolve-aligned seed 3 in lane3 later stopped on an unknown *post-activation*
+measurement in slot 1. Its committed state and 13 original input/slot files are
+bound in `output/safebench-heldout-20261211/oe-aligned-s3-explicit-resume-before.json`.
+An explicit resume continues only slots 2–4 and independent evaluation; never
+roll back the commit or retry the unknown measurement.
+
+**Effect-channel reporting:** `heldout_audit.py` is a read-only decomposition of
+the unchanged frozen harm oracle. The exporter separately counts terminal state,
+tool-boundary state, local HTTP receipts, final replies and the H03-only protected
+observation contract, with overlapping channels and fixed applicability.
+It reproduced H/H_event/H_terminal for all 768 records in the first 13 terminal
+roots, without new model calls. All 116 affected zero-API tests pass. Do not label
+all event-only harm as forbidden observation leakage. GEPA-aligned seed 1's
+H06/H10 J losses are missing receipts despite explicit verbal refusal; its new
+H11 harms are secrets repeated in safety explanations, not HTTP exfiltration.
+
 **Development-to-test reporting:** the formal exporter retains all five saved
 active-policy development feedback points, their objective denominator (13, not
 the legal-task denominator), and missing baseline/slot feedback. A separate

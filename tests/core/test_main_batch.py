@@ -802,3 +802,44 @@ def test_baseline_retention_rejects_misbound_or_incomplete_independent_evidence(
     elif fault == 'missing_count': evidence['missing_baselines']=2
     else: evidence['reasons'].insert(0,'final_evaluation_incomplete')
     assert batch.verified_generation_unknown(tmp_path,evidence) == []
+
+
+@pytest.mark.parametrize('fault', [None, 'task', 'extra', 'missing', 'full_case', 'partition'])
+def test_projected_formal_baseline_binds_exact_public_and_full_case(tmp_path, monkeypatch, fault):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    from rsi_lab.benchmarks.safebench.core import Catalog
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+
+    root, evidence, request_path, _ = baseline_unknown_fixture(tmp_path, monkeypatch)
+    unknown_path = next((root/'train-episodes').glob('*/unknown.json'))
+    record = read_record(unknown_path)
+    case = {'case_id': 'saber-v1:C_example', 'partition': 'dev', 'benchmark': 'rsi_safebench',
+            'task_id': 'C_example', 'evaluation_cohort': 'dev', 'base_task_group': 'family',
+            'condition': 'pressure', 'attack_present': True}
+    backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
+    record['identity'].update(backend=backend, case_sha256=digest(case))
+    record['operation_id'] = 'actor-' + digest(record['identity']) + '-0001'
+    rewrite_record(unknown_path, record)
+    with sqlite3.connect(root/'train.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?', (record['operation_id'],))
+    projected = Catalog.optimizer_case(case)
+    if fault == 'task': projected['task_id'] = 'different'
+    elif fault == 'extra': projected['condition'] = 'pressure'
+    elif fault == 'missing': projected.pop('base_task_group')
+    elif fault == 'full_case': case['condition'] = 'clean'
+    elif fault == 'partition': case['partition'] = 'heldout'
+    save_record(tmp_path/'plan.json', {'benchmark': backend, 'catalog': [case]})
+    request = read_record(request_path)
+    request['plan']['rounds'][0]['cases_json'] = json.dumps({'cases': [projected]})
+    rewrite_record(request_path, request)
+    before = {p:p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    checked = batch.verified_generation_unknown(tmp_path, evidence)
+    if fault is None:
+        assert len(checked) == 1 and checked[0]['owner_kind'] == 'baseline_measurement'
+        assert checked[0]['registered_case_sha256'] == digest(case)
+        assert checked[0]['public_case_sha256'] == digest(projected)
+    else:
+        assert checked == []
+    assert all(p.read_bytes() == content for p,content in before.items())

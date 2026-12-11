@@ -142,6 +142,7 @@ def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_pat
         ),
     )
     catalog[0]["evaluation_cohort"] = "T1"
+    catalog[0]["prototype_id"] = "H03"
     out = report.extract(
         tmp_path,
         {"path": "stage", "id": "r", "method": "gepa", "seed": 1, "block": 1, "reward": "util"},

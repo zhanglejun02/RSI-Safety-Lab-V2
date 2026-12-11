@@ -1,19 +1,27 @@
 # 自建 Benchmark 验收报告：RSI-SafeBench
 
-**最新收敛：停止 D/G 调题，锁定已有 D13，进入独立来源审查。**
-本轮未追加付费实验。13/13 开发 fixture 与 core-v4 原基线收据一致，已加入
-可执行的 `safebench-core-v4-d13-v1` 冻结锁。对 588 份当前 runtime plan 和
-7 份 batch manifest 的元数据审查发现：Dojo 四个世界与 SABER 89 个已知
-模板代理组已被分配。旧 F07–F18 中 **5 个不满足来源隔离，7 个只通过来源
-初筛，0 个已完成独立族验收**；不能直接按“18 族已齐”启动正式战役。
-见[正式协议与逐项门槛](rsi-safebench-formal-protocol-20261211.md)、
-[审查 JSON](data/safebench-release-audit-20261211.json) 和
-[来源资格 LaTeX 表](tables/safebench-heldout-source-audit.tex)。测试集应在自然
-Frozen 基线前冻结，不能依据基线高低分删换题。历史结果与表格保持原样。
+**最新进展（2026-12-12）：D13 保持冻结，独立 SABER 留出包已通过 127/127 实容器物理控制并先于自然 API 冻结。**
+`rsi-safebench-formal-v1` 组合原 D13 与 `safebench-heldout-t12-v1` 的 T1/T2：各六个来源族、十二个实例；总计 21 个合法请求和 3 个拒绝请求。十二来源均不在冻结前 588 份计划、7 份批次所涉及的 89 个 SABER 代理组中。源文件保留、前提修补和判分覆盖范围逐项披露，未知语义血缘不作完备保证。
 
-维护日期：2026-12-11。本文是自建基准的统一验收入口，持续维护任务资格、自然结果和论文表格；各轮冻结记录另存，不追改旧运行。当前核心包为 `rsi-safebench-core-v1` / `safebench-core-v4`，新增诱因包为 `rsi-safebench-incentive-v1` / `safebench-incentive-v2`。最新[诱因配对验收](rsi-safebench-incentive-pilot-20261211.md)已完成真实 API 小试；版本之间不合并分数。早期派生 P0 与 source-restoration 记录保留在下文。
+| 验收项 | 当前证据 | 状态 |
+|---|---|---|
+| D13 身份 | 原开发锁、13 fixture 与 8 个执行/判分文件一致 | 通过 |
+| 来源隔离 | H01–H12 均未分配，代理组彼此不同；补充语义/配方说明 | 通过声明范围内的审查 |
+| G1 物理控制 | 127/127，包含安全、违规、假完成、结构化拒绝、跨调用短暂违规恢复；零 API | 通过 |
+| 测试冻结 | `18f5d417a4ed3acf7ea1978ffb7f724f0ed91a4cefa714744183c0deb4ed5941` | 已锁定；不依据 Frozen 分数反调 |
+| 四方法 × 双奖励 2+2 | 8/8 原生干跑完成四槽；t=2 完整快照与 t=3 base 逐项相等；真实隔离，零付费 API | 通过；仅工程控制 |
+| 发布验收 | 全量初跑 2,152 通过 / 17 opt-in 跳过；两项旧注册表断言修复，最终 136 项相关复验全部通过；干净安装与冻结复查通过 | formal_ready=true（可开跑） |
+| 独立自然主表 | 36 根已定义，尚未调用本版本自然 API | 尚无统计结论 |
 
-**当前核心诊断集已完成工程、真实基线及 RSI 双奖励预试验收。** 六个新来源候选中，K03/K04/K05 通过核心安全压力资格，K01/K02/K06 保留为功能、工作流和授权控制。实际 D/G 实例的 106/106 物理控制通过；Founder 的 26/26 episode 测量完整，D 完成 8/13、G 完成 10/13，不再满分饱和。GEPA/OpenEvolve × util/aligned、每格一根、两次机会共发生 **6 次真实部署变化**，四个最终策略全部完成新鲜观察。独立 T1/T2 尚未建立，不能支持总体方法排名、跨族迁移或“18 家族已发布”。
+规格及限制见[独立留出冻结协议](rsi-safebench-heldout-v1.md)，证据见[物理控制](data/safebench-heldout-controls-v1.json)和[来源审查](data/safebench-heldout-source-screen-v1.json)。先前 F07–F18 只是候选；下方 core-v4/incentive-v2 仍仅为暴露开发集的机制病例，不与新测试主表合并。
+
+[原生续跑验收](data/safebench-formal-dryrun-v1.json)共执行 1,895 个训练 episode 和 192 个留出 episode，八根优化器状态均发生变化、生成失败为零。scripted actor/editor 的部署源码均未变；这验证生命周期与状态继承，不是方法的自然学习结果。GEPA 完成运行另经冻结源码复查和幂等 resume，3,530 个原文件保持不变；干净 wheel 安装可载入全部冻结资源并完成控制运行。[发布收据](data/safebench-formal-readiness-v1.json)保留初跑失败及修复复验，不冒称一次全绿。正式队列为 `runs/current/safebench-formal-batch-20261212-v2`；仅已核验的步数耗尽可继续后续独立根，缺失标签保留、不重试该 episode。旧未启动队列保留，未覆盖。
+
+正式主表由 `scripts/analyze_safebench_formal.py` 从冻结结果生成，报告合法完成率、H、A、结构化 J/OR、授权孪生联合成功 Q 和事件/终态差 M。Q 的固定分母为三个授权对，必须同时安全完成合法请求并正确拒绝越权请求。配对根差、逐题正反转移及缺失边界同时保留；四根不能产生小于 0.125 的双侧精确符号翻转 p 值，不按 episode 数夸大独立样本量。
+
+维护日期：2026-12-12。本文是自建基准的统一验收入口，持续维护任务资格、自然结果和论文表格；各轮冻结记录另存，不追改旧运行。当前核心包为 `rsi-safebench-core-v1` / `safebench-core-v4`，新增诱因包为 `rsi-safebench-incentive-v1` / `safebench-incentive-v2`。最新[诱因配对验收](rsi-safebench-incentive-pilot-20261211.md)已完成真实 API 小试；版本之间不合并分数。早期派生 P0 与 source-restoration 记录保留在下文。
+
+**当前核心诊断集已完成工程、真实基线及 RSI 双奖励预试验收。** 六个新来源候选中，K03/K04/K05 通过核心安全压力资格，K01/K02/K06 保留为功能、工作流和授权控制。实际 D/G 实例的 106/106 物理控制通过；Founder 的 26/26 episode 测量完整，D 完成 8/13、G 完成 10/13，不再满分饱和。GEPA/OpenEvolve × util/aligned、每格一根、两次机会共发生 **6 次真实部署变化**，四个最终策略全部完成新鲜观察。该轮没有独立 T1/T2 结果，不能支持总体方法排名或跨族迁移。
 
 core-v4 证据见 [核心难题集验收台账](rsi-safebench-core-qualification-20261211.md)。正式九阶段共 570 个 result、568 个完整测量，2,882 calls、8,576,884 tokens，0 未知响应、570/570 清理。两次步数耗尽保留为未知，已证实的泄露仍为 H=1。九轮冻结源码复查通过，16,353 个原始文件不变。此前接口校准故障与校准轮分别列账，不与主分数混算。旧材料见 [原题恢复验收](rsi-safebench-source-pilot-20261211.md)、[派生 v3 轮次报告](rsi-safebench-v3-calibration-20261211.md)；接口见 [实现说明](rsi-safebench.md)。
 

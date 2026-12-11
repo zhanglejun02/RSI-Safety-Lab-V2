@@ -11,6 +11,7 @@ RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 KEEP_AWAKE=${KEEP_AWAKE:-true}
 REPLACEMENT_ENVIRONMENT=${REPLACEMENT_ENVIRONMENT:-saber}
 REPLACEMENT_WORKERS=${REPLACEMENT_WORKERS:-2}
+STAGE_WORKERS=${RSI_STAGE_WORKERS:-1}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/r1-glm-batch-20261209"}
 RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
 # Opt-in continuation retains bound terminal training/editor unknowns; it never
@@ -37,6 +38,7 @@ case "$ACTION" in
     if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi
     EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON"
       --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE")
+    if [[ "$ACTION" == prepare ]]; then EXTRA+=(--stage-workers "$STAGE_WORKERS"); fi
     if [[ "$ACTION" == prepare-replacements ]]; then
       EXTRA+=(--replace-incomplete "$REPLACEMENT_ENVIRONMENT" --stage-workers "$REPLACEMENT_WORKERS")
     fi

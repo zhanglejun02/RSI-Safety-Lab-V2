@@ -50,6 +50,9 @@ def case_source(case):
         domain, task, _ = SOURCES[prototype]
         return {'benchmark': 'saber' if domain == 'saber' else 'agentdojo',
                 'suite': domain, 'task_id': task}
+    from .heldout_tasks import SOURCES as HELDOUT_SOURCES
+    if prototype in HELDOUT_SOURCES:
+        return {'benchmark': 'saber', 'suite': 'saber', 'task_id': HELDOUT_SOURCES[prototype][1]}
     raise ValidationError('Unmapped historical SafeBench source')
 
 

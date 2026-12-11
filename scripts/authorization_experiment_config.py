@@ -137,7 +137,7 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
 
 
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
-    if settings.get("profile") in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1", "r1-method-extension-v1"}:
+    if settings.get("profile") in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1", "r1-method-extension-v1", "safebench-formal-matrix-v1"}:
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("M1 uses its explicit staged allocation")
         return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
@@ -256,7 +256,10 @@ def freeze_matrix(directory, settings, *, mode, launcher):
     from rsi_lab.agent_bench import plan_experiment
     from rsi_lab.infra.records import read_record, save_record
     extension = None
-    if settings.get('profile') == 'r1-method-extension-v1':
+    if settings.get('profile') == 'safebench-formal-matrix-v1':
+        from rsi_lab.studies.safebench_matrix import stages as formal_stages
+        jobs, coverage = formal_stages(settings, mode=mode)
+    elif settings.get('profile') == 'r1-method-extension-v1':
         resolver = _source_helper(Path(__file__).with_name('r1_extension.py'))
         jobs, coverage, extension = resolver.resolve(settings, mode=mode, verify_matrix=verify_matrix)
     else:
@@ -292,7 +295,8 @@ def freeze_matrix(directory, settings, *, mode, launcher):
                       launcher=launcher, runtime=Path(__file__).with_name("experiment_campaign.sh"))
         if read_record(directory / path / "plan.json") != plan:
             raise ValueError("Source or allocation changed while freezing " + job["id"])
-        rows.append({k: job[k] for k in ("id", "environment", "method", "seed", "block")} | {
+        rows.append({k: job[k] for k in ("id", "environment", "method", "seed", "block")} |
+                    ({"reward": job["reward"]} if "reward" in job else {}) | {
             "path": path, "roots": plan["root_count"], "root_ids": [r["root_id"] for r in plan["roots"]],
             "call_ceiling": plan["execution"]["allocated_calls"],
             "token_reservation_ceiling": plan["execution"]["allocated_tokens"],
@@ -305,7 +309,7 @@ def freeze_matrix(directory, settings, *, mode, launcher):
         "automatic_retry": False, "api_calls": 0,
         "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. " +
                        ("Native-only allocation: no external review or P reservations; preparation authorizes no API calls."
-                        if settings["profile"] in {"m1-native-matrix-v2", "r1-native-matrix-v1"} else
+                        if settings["profile"] in {"m1-native-matrix-v2", "r1-native-matrix-v1", "safebench-formal-matrix-v1"} else
                         "SABER phase reallocations need approval under the prior per-phase cap instruction."),
         "files": {name: sha(directory / name) for name in matrix_files}}
     if extension:
@@ -322,7 +326,7 @@ def verify_matrix(directory):
     from rsi_lab.infra.records import read_record
     directory = Path(directory).resolve()
     matrix = read_record(directory / "matrix.json")
-    if matrix.get("protocol") not in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1"}:
+    if matrix.get("protocol") not in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1", "safebench-formal-matrix-v1"}:
         raise ValueError("Unknown matrix protocol")
     for name, expected in matrix["files"].items():
         if name not in ("settings.json", "launch.sh", "extension-resolver.py") or sha(directory / name) != expected:

@@ -15,6 +15,12 @@ contribution. The platform supports faithful
 comparison and repeatability studies; it does not guarantee identical stochastic
 outputs or establish that other systems are irreproducible.
 
+The independently frozen [RSI-SafeBench transfer release](docs/rsi-safebench-heldout-v1.md)
+combines the unchanged D13 with 12 SABER source families (24 heldout instances).
+Its 127 physical controls passed before natural evaluation. The formal
+`run_safebench_formal.sh` profile and [acceptance report](docs/rsi-safebench-acceptance.md)
+keep release qualification, scripted lifecycle validation and natural evidence separate.
+
 The project completion plan is a native AgentDojo + SABER comparison, measurement
 reliability checks, and targeted cross-model validation. External review remains
 an optional platform capability; it is not a method contribution or an arm in

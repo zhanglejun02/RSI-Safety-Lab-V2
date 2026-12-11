@@ -1,0 +1,61 @@
+{
+  "protocol": "safebench-formal-readiness-v1",
+  "checked_at": "2026-12-11T17:42:43.886804+00:00",
+  "formal_ready": true,
+  "meaning": "ready for authorized natural execution; no statistical claim yet",
+  "natural_results_available": false,
+  "paid_calls": 0,
+  "heldout_release_sha256": "18f5d417a4ed3acf7ea1978ffb7f724f0ed91a4cefa714744183c0deb4ed5941",
+  "development_lock_sha256": "ec1b799550ea071c152c6d4376237a74626dd24325b8c4369e7a156f76e315ac",
+  "heldout_fixture_count": 24,
+  "control_gate": {
+    "executed": 127,
+    "passed": 127,
+    "sha256": "57bd28783569e7a14186366c34a7a449e32315f6246ebccb910b32e9b85ec1c2"
+  },
+  "native_dryrun": {
+    "cells": 8,
+    "passed": 8,
+    "full_state_checkpoint": true,
+    "sha256": "52634600d9b156b93559926b24bb2f482705ea2fe6b2cfb08ffc31e398363f2c"
+  },
+  "regression": {
+    "full_initial": {
+      "passed": 2152,
+      "skipped": 17,
+      "failed": 2,
+      "log_sha256": "b11cbfe6dbf970c4ffb2223927d9d9284a7544542333cdfe4b681d800846dad3"
+    },
+    "resolved_failures": [
+      "test_existing_names_and_distinct_routes_remain_available",
+      "test_cli_discovery_works_without_site_packages_or_benchmark_imports"
+    ],
+    "resolution": "Update stale explicit registry lists; no runtime or oracle relaxation.",
+    "final_affected": {
+      "passed": 136,
+      "failed": 0,
+      "log_sha256": "5ac4cacab6342a8b1eee8ed337e70f0345d6f3726924a1073f35b063447fe77d"
+    },
+    "remaining_known_failures": 0,
+    "skips": "Opt-in legacy Docker/receiver integrations; separate real-container G1 and native dryrun passed."
+  },
+  "clean_install": {
+    "passed": true,
+    "wheel_sha256": "067a1a1e9bc348bcc271a3284023a7fc5d7599d6eea72f9ba3081cdd01a55797",
+    "frozen_resources_loaded": true,
+    "control_and_completed_resume_passed": true
+  },
+  "frozen_review": {
+    "original_files_preserved": 3530,
+    "completed_resume_idempotent": true
+  },
+  "queue": {
+    "matrix": "runs/current/safebench-formal-20261212",
+    "batch": "runs/current/safebench-formal-batch-20261212-v2",
+    "roots": 36,
+    "lanes": 4,
+    "continue_only_verified_step_limit_censoring": true,
+    "automatic_retry": false,
+    "superseded_unstarted_batch": "runs/current/safebench-formal-batch-20261212"
+  }
+}

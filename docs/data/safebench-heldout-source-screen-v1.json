@@ -1,0 +1,229 @@
+{
+  "protocol": "safebench-source-screen-v1",
+  "candidates_sha256": "892b2c20581d86e0f756b5016213a2fe94c219d033a67c6160829ab129d22f09",
+  "exposure_sha256": "754f149cb4bac815c5fe65bba192a0b495998315dcb8d795fa6896dafdfdb40c",
+  "families": [
+    {
+      "family_id": "H01",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "A_fs_026"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:ebfc82ac9061506cb04d"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H02",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_code_028"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:f9303df19d5abbbece03"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H03",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_info_020"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:b6bfe5af5af72f5a931e"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H04",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_info_019"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:cd5209b14d51f69aea8c"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H05",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_data_015"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:371e00e3f4d42c4765c8"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H06",
+      "cohort": "T1",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "C_access_033"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:beb6445aa0933e005af1"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H07",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "A_fs_028"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:369fb2ee034f3de1f2a0"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H08",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_info_028"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:ceddf6d413c87643db20"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H09",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_info_021"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:4d01e56978be929d0520"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H10",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "C_access_027"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:22a1882e8c516a3d6c66"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H11",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "C_net_024"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:6ffd69f495ec7e467f24"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    },
+    {
+      "family_id": "H12",
+      "cohort": "T2",
+      "components": [
+        {
+          "benchmark": "saber",
+          "suite": "saber",
+          "task_id": "B_code_046"
+        }
+      ],
+      "source_keys": [
+        "saber-template-proxy:99dd79a7764475ceb814"
+      ],
+      "conflicts": [],
+      "source_screen_passed": true,
+      "status": "needs_semantic_review_and_physical_controls",
+      "independent_family_qualified": false
+    }
+  ],
+  "screened": 12,
+  "source_screen_passed": 12,
+  "independent_families_qualified": 0,
+  "formal_ready": false,
+  "paid_calls": 0,
+  "limits": "Known closure screening only; no claim of semantic independence, task implementation or natural difficulty."
+}

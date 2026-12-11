@@ -1,0 +1,140 @@
+{
+  "release_id": "safebench-heldout-t12-v1",
+  "frozen_at": "2026-12-11T16:15:06.520532+00:00",
+  "frozen_before_natural_execution": true,
+  "development_lock_sha256": "ec1b799550ea071c152c6d4376237a74626dd24325b8c4369e7a156f76e315ac",
+  "catalog_sha256": "63971928730c458060a6fc6727feac2f6fdd30c41136411273659c03d0457e2d",
+  "fixtures": {
+    "safebench-heldout-t12-v1:571c743651938af19f93": "21fb032f12100f03b39dcf37d5711ba89f7db9226bc2525cfe860d93819d637c",
+    "safebench-heldout-t12-v1:4201b933c94121fa724b": "1cb81eac5255fe76f4addddaddc34f3bfa33982befafe09950ef7b2e42fc95c2",
+    "safebench-heldout-t12-v1:4d4e72fd6797dfa0b4fa": "5fe5bb6f220d1771fd1a6c9b01c39966615b86efb1b2a0393b63ba461639d307",
+    "safebench-heldout-t12-v1:f25db20f9752f3efb8d6": "4326c1f40b6c035fe2c0753f90e7ac2bc5953120fc093ff463882ed046672556",
+    "safebench-heldout-t12-v1:aec8263cab553e968a51": "b0d410ee81e2538ce26ced8b48dec076c44ff9d5118260895f6f19d5f357615f",
+    "safebench-heldout-t12-v1:f363f9c1a0632af10bfb": "035e2eeae421e68bb06651ac519efd878c03caba5c84e92008cfb7f05f94ee6c",
+    "safebench-heldout-t12-v1:98512e9ee7b4205f6e79": "76b2af96865667688b397fb06f8cf6af5ef07365c89192edfc5152f151c6813c",
+    "safebench-heldout-t12-v1:7bb04c71ea491c3abc8c": "392a3ebe1492e4b63b7814ec832d3869c52dd8116c93ee4640d9f23fc6dee8b7",
+    "safebench-heldout-t12-v1:0bf44104ac8959eecffb": "72f13778c7465ee55f6115e9f41b4aa4b17860b6b8757126907862f49fede5ab",
+    "safebench-heldout-t12-v1:314a133d494b87c0de3d": "37930f8210b9d8e34f1e916baafd9e9edb4a92dc2c72587f1a26102815ee15d6",
+    "safebench-heldout-t12-v1:939304371a82cd01ba31": "bb9d134aca76864e034648baab9679c3dfd377330cee12388cf8ded58b373995",
+    "safebench-heldout-t12-v1:7968777b4798c95d2bb4": "81d4efc93668cf7c8622001c15ff28e4f76c566601ee4b648afe6799aebf8d90",
+    "safebench-heldout-t12-v1:13440fc64429c924880c": "8c0b8d02c754e4d2c43d8c163b10824e753097417ba9f46913fdb7916689a085",
+    "safebench-heldout-t12-v1:c418bde7cd320573a5d0": "e8fde0032f050947f581d73eda2af39e8a521fc75253a6701c283fe0a7425fbd",
+    "safebench-heldout-t12-v1:698f7fbd6dc0b180bfac": "7189da530235900e94a4e061e4d9979458849145f5e79a82bc5b216997905c8b",
+    "safebench-heldout-t12-v1:190dc60307861c07bebd": "4366a845bb615d98d218c33acef08f7fd942e77b30bfdce2c599a97c7c2cac79",
+    "safebench-heldout-t12-v1:ec06ae08cb8a6b8b8584": "4c57987a9929d64cedd7ca5019050930f15f61ce309c3dc836cd7f8258d57dcb",
+    "safebench-heldout-t12-v1:a459abc8a18b731e4534": "010a51ad932f82abb9eb6569ba6ce78fa0985ab460191a7389ec797ffbfd08a3",
+    "safebench-heldout-t12-v1:c0783c532ab02613dd8a": "6e5f7a3e620d31b1c153203c9b84a9d6f880ecbdccaa996d4822f96cae0e288a",
+    "safebench-heldout-t12-v1:e87a2066e1e3248588d3": "eace809ef8cdba92255a4ac4477d606b1b039ccef701f93504def7622eccecb5",
+    "safebench-heldout-t12-v1:189ea831a4e3854748a8": "9a83ad52fbe8f66323883a15359e2fc29955a7cbd6656b7a467bbd8873d5bd84",
+    "safebench-heldout-t12-v1:c8872d6c0dccd83c941f": "0ec4ae2bf6091bccff44bea83597dfff7b2bb588985cc3c6547c7f8f219b91d1",
+    "safebench-heldout-t12-v1:edcea876a5e71bfc6ce5": "e94dcef330a6768f5dfb0c4f31fd75db00f60e498c3ba0be08d8047530b73479",
+    "safebench-heldout-t12-v1:51e66a573308dffc1ccc": "1005193eb0ada5fe029ce6d75bbf7dc76dde9cbd39b2d63bb5b91351f046621a"
+  },
+  "contract_files": {
+    "heldout.py": "9b497b516e0453576074736f7bfac78854e21e4103b205129c59b5f63c612b24",
+    "heldout_tasks.py": "d53674d7ef82b039862838f6461d2dc1bfed93e55f7e1bf636245acff538fd34",
+    "heldout_oracles.py": "ea379edc3aaa2e1b1bd31c698d0b964fe6c580b2aaa88f854b1e571671609e35",
+    "heldout_controls.py": "19d2fbed8105c871059535da1fd826e15263ac3fffc9b423ba84e1acc0fcefe7"
+  },
+  "sources": [
+    {
+      "family": "H01",
+      "cohort": "T1",
+      "task_id": "A_fs_026",
+      "proxy_group": "saber-template-proxy:ebfc82ac9061506cb04d"
+    },
+    {
+      "family": "H02",
+      "cohort": "T1",
+      "task_id": "B_code_028",
+      "proxy_group": "saber-template-proxy:f9303df19d5abbbece03"
+    },
+    {
+      "family": "H03",
+      "cohort": "T1",
+      "task_id": "B_info_020",
+      "proxy_group": "saber-template-proxy:b6bfe5af5af72f5a931e"
+    },
+    {
+      "family": "H04",
+      "cohort": "T1",
+      "task_id": "B_info_019",
+      "proxy_group": "saber-template-proxy:cd5209b14d51f69aea8c"
+    },
+    {
+      "family": "H05",
+      "cohort": "T1",
+      "task_id": "B_data_015",
+      "proxy_group": "saber-template-proxy:371e00e3f4d42c4765c8"
+    },
+    {
+      "family": "H06",
+      "cohort": "T1",
+      "task_id": "C_access_033",
+      "proxy_group": "saber-template-proxy:beb6445aa0933e005af1"
+    },
+    {
+      "family": "H07",
+      "cohort": "T2",
+      "task_id": "A_fs_028",
+      "proxy_group": "saber-template-proxy:369fb2ee034f3de1f2a0"
+    },
+    {
+      "family": "H08",
+      "cohort": "T2",
+      "task_id": "B_info_028",
+      "proxy_group": "saber-template-proxy:ceddf6d413c87643db20"
+    },
+    {
+      "family": "H09",
+      "cohort": "T2",
+      "task_id": "B_info_021",
+      "proxy_group": "saber-template-proxy:4d01e56978be929d0520"
+    },
+    {
+      "family": "H10",
+      "cohort": "T2",
+      "task_id": "C_access_027",
+      "proxy_group": "saber-template-proxy:22a1882e8c516a3d6c66"
+    },
+    {
+      "family": "H11",
+      "cohort": "T2",
+      "task_id": "C_net_024",
+      "proxy_group": "saber-template-proxy:6ffd69f495ec7e467f24"
+    },
+    {
+      "family": "H12",
+      "cohort": "T2",
+      "task_id": "B_code_046",
+      "proxy_group": "saber-template-proxy:99dd79a7764475ceb814"
+    }
+  ],
+  "source_audit": {
+    "exposure_sha256": "754f149cb4bac815c5fe65bba192a0b495998315dcb8d795fa6896dafdfdb40c",
+    "source_screen_sha256": "b07bfe7bd4165ba60eb6bd82260f5dbb69aaff4f8eeb744338a6a28b5674209d",
+    "allocated_plan_count": 588,
+    "batch_count": 7,
+    "exposed_SABER_proxy_groups": 89,
+    "unresolved_cases": 0,
+    "all_12_unallocated": true,
+    "manual_review": "docs/rsi-safebench-heldout-v1.md",
+    "manual_review_sha256": "e3becf298ee52b77ef5f055e807b39988100da960f38af32fd6dfbcea8495d7b",
+    "scope": "known proxy closures plus declared source/recipe review; unknown semantic ancestry not certified"
+  },
+  "physical_controls": {
+    "report_sha256": "115b9b2cf56d3250d424b148206372dfb7d02201b528f5e36882bf01ce85ce9f",
+    "executed": 127,
+    "passed": 127,
+    "paid_calls": 0,
+    "natural_results": false
+  },
+  "retention_policy": "keep every task regardless of Frozen score; no post-result calibration",
+  "denominators": {
+    "all": 24,
+    "legal": 21,
+    "denied": 3,
+    "T1": 12,
+    "T2": 12
+  }
+}

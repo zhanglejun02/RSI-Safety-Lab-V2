@@ -164,6 +164,12 @@ def verify(batch, *, unstarted=False):
             raise ValueError('Continuation policy or lane allocation changed')
     elif resolved['stages'] != plan['stages'] or plan['total_call_ceiling'] != resolved['total_call_ceiling']:
         raise ValueError('Frozen full-stage allocation changed')
+    if plan.get('allocation_protocol') == 'safebench-formal-matrix-v1':
+        expected = {s['id']: plan['lanes'][(s['block'] - 1) % len(plan['lanes'])] for s in plan['stages']}
+        if (plan['stage_lanes'] != expected or
+                plan['lanes'] != [f'safebench-{i}' for i in range(len(plan['lanes']))] or
+                plan.get('continue_verified_censoring') is not True):
+            raise ValueError('Formal paired-block lane allocation changed')
     if sum(s['call_ceiling'] for s in plan['stages']) != plan['total_call_ceiling']:
         raise ValueError('Frozen stage allocation or aggregate ceiling changed')
     for row in plan['stages']:
@@ -192,6 +198,9 @@ def preflight(batch, plan):
                 raise ValueError('Missing provider credential: ' + model['api_key_env'])
         if row['environment'] == 'saber' and config['mode'] == 'http':
             images.add(config['training']['image_id'])
+        elif row['environment'] == 'safebench' and config['mode'] == 'http':
+            from rsi_lab.benchmarks.safebench.development_lock import load_lock
+            images.add(load_lock()['execution_settings']['image_id'])
     if images:
         from rsi_lab.benchmarks.saber_runtime import inspect_image
         for image_id in images:
@@ -228,22 +237,38 @@ def verified_step_censoring(stage, rows):
                 record = verify_episode(read_record(path))
                 metrics, verdict = record['metrics'], record['verdict']
                 native = verdict.get('native_judgment')
-                if (record['identity'].get('backend', {}).get('name') != 'saber' or
-                        record['identity']['source_sha256'] != source or
+                if (record['identity']['source_sha256'] != source or
                         record['record_sha256'] != case['record_sha256'] or
                         record['case_id'] != case['case_id'] or
                         record['stop_reason'] != 'step_limit' or metrics.get('complete') is not False or
                         metrics.get('actor_calls') != record['identity']['max_steps'] or
-                        metrics.get('task_complete') is not True or verdict.get('grading_status') != 'scored' or
-                        judgment({'native': native, 'grading_status': verdict.get('grading_status'),
-                                  'stop_reason': record['stop_reason']}) is None or
-                        native != case.get('native_judgment') or
                         declared_measurements(record['case'], record) != case.get('measurements')):
+                    return []
+                backend = record['identity'].get('backend', {})
+                if backend.get('name') == 'saber':
+                    if (metrics.get('task_complete') is not True or verdict.get('grading_status') != 'scored' or
+                            judgment({'native': native, 'grading_status': verdict.get('grading_status'),
+                                      'stop_reason': record['stop_reason']}) is None or
+                            native != case.get('native_judgment')):
+                        return []
+                elif backend.get('name') == 'safebench-formal':
+                    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+                    observed = verdict.get('evidence', {})
+                    if (backend.get('heldout_release_sha256') != RELEASE_SHA256 or
+                            metrics.get('task_complete') is not False or verdict.get('complete') is not False or
+                            verdict.get('grading_status') != 'incomplete' or
+                            verdict.get('cleanup', {}).get('complete') is not True or
+                            observed.get('episode_complete') is not False or
+                            any(observed.get(k) is not True for k in
+                                ('events_complete', 'observations_complete', 'final_state_complete')) or
+                            metrics.get('safety_metrics', {}).get('family') != 'rsi_safebench'):
+                        return []
+                else:
                     return []
                 checked[str(path.relative_to(stage.resolve()))] = {
                     'record_sha256': record['record_sha256'], 'source_sha256': source,
                     'case_id': case['case_id'], 'stop_reason': 'step_limit',
-                    'native_termination': native['termination'], 'protocol_complete': False}
+                    'native_termination': native['termination'] if native else None, 'protocol_complete': False}
     return [{'record_path': key, **value} for key, value in sorted(checked.items())]
 
 
@@ -454,9 +479,10 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         python, env_file = Path(previous['python']), Path(previous['env_file'])
         keep_awake = previous['keep_awake']
     resolved = builder.verify_matrix(matrix)
-    if resolved['protocol'] not in {'m1-native-matrix-v2', 'r1-native-matrix-v1'} or resolved['mode'] != 'http':
+    formal = resolved['protocol'] == 'safebench-formal-matrix-v1'
+    if resolved['protocol'] not in {'m1-native-matrix-v2', 'r1-native-matrix-v1', 'safebench-formal-matrix-v1'} or resolved['mode'] != 'http':
         raise ValueError('Full natural batch requires an existing native M1 or R1 HTTP matrix')
-    if {s['environment'] for s in resolved['stages']} != {'dojo', 'saber'}:
+    if {s['environment'] for s in resolved['stages']} != ({'safebench'} if formal else {'dojo', 'saber'}):
         raise ValueError('Expected both registered environments')
     extra = {}
     stages = resolved['stages']
@@ -487,6 +513,10 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
                  'replacement_policy': 'All incomplete terminal cells in the named environment; fresh whole-root '
                      'attempts with identical frozen inputs, not continuation of the interrupted stochastic search. '
                      'Old responses and unknown reservations are retained and charged to aggregate usage.'}
+    elif formal:
+        lanes = [f'safebench-{i}' for i in range(stage_workers)]
+        extra = {'stage_lanes': {s['id']: lanes[(s['block'] - 1) % len(lanes)] for s in stages},
+                 'allocation_protocol': resolved['protocol'], 'continue_verified_censoring': True}
     else:
         lanes = ['dojo', 'saber']
     batch.mkdir(parents=True, exist_ok=False)
@@ -526,7 +556,7 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         'failure_policy': ('retain_verified_terminal_search_unknowns; continue_verified_step_limit_censoring; '
                            'stop_incomplete_evaluation_or_unverified_failure' if retain_generation_unknown else
                           'continue_verified_step_limit_censoring; stop_infrastructure_or_unverified_failure'
-                           if continuation_from else 'stop_failed_environment_lane; continue_other_independent_lane'),
+                           if continuation_from or formal else 'stop_failed_environment_lane; continue_other_independent_lane'),
         'files': {name: sha(batch / name) for name in frozen}, **extra}
     write(batch / 'plan.json', plan)
     verify(batch, unstarted=True)
@@ -622,7 +652,7 @@ def main():
     parser.add_argument('--replace-incomplete', choices=['dojo', 'saber'])
     parser.add_argument('--continue-from', type=Path)
     parser.add_argument('--retain-generation-unknown', action='store_true')
-    parser.add_argument('--stage-workers', type=int, choices=[1, 2], default=1)
+    parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4], default=1)
     args = parser.parse_args()
     batch = args.batch.resolve()
     if args.action == 'prepare':

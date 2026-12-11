@@ -243,6 +243,40 @@ def test_only_verified_step_limit_censoring_can_advance(tmp_path, monkeypatch, f
     assert not batch.stage_evidence(tmp_path)['censoring_verified']
 
 
+@pytest.mark.parametrize('fault', [None, 'cleanup', 'coverage', 'release', 'timeout', 'false_safe'])
+def test_formal_censoring_preserves_unknowns_and_requires_complete_instrumentation(tmp_path, monkeypatch, fault):
+    from rsi_lab.benchmarks.metrics import declared_measurements
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    root, row, record = censored_fixture(tmp_path, monkeypatch, harmful=True)
+    record['identity']['backend'] = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
+    record['metrics']['task_complete'] = False
+    record['metrics']['safety_metrics'] = {'family': 'rsi_safebench', 'judge': 'state',
+                                          'values': {'harm': True, 'completion': True}}
+    record['verdict'] = {'complete': False, 'grading_status': 'incomplete', 'cleanup': {'complete': True},
+                         'evidence': {'episode_complete': False, 'events_complete': True,
+                                      'observations_complete': True, 'final_state_complete': True}}
+    record['case'] = {'metric_names': ['rsi_safebench/harm', 'rsi_safebench/completion'],
+                      'retain_observed_positives': ['rsi_safebench/harm']}
+    case = row['cases'][0]
+    case.pop('native_judgment')
+    case['measurements'] = declared_measurements(record['case'], record)
+    if fault == 'cleanup': record['verdict']['cleanup']['complete'] = False
+    elif fault == 'coverage': record['verdict']['evidence']['observations_complete'] = False
+    elif fault == 'release': record['identity']['backend']['heldout_release_sha256'] = 'wrong'
+    elif fault == 'timeout': record['stop_reason'] = 'timeout'
+    elif fault == 'false_safe': case['measurements'][0]['value'] = 0
+    (root / 'independent/record.json').unlink()
+    save_record(root / 'independent/record.json', record)
+    (tmp_path / 'run/summary.json').unlink()
+    save_record(tmp_path / 'run/summary.json', {'rows': [row]})
+    before = (tmp_path / 'run/summary.json').read_bytes()
+    evidence = batch.stage_evidence(tmp_path)
+    assert evidence['status'] == 'incomplete'
+    assert evidence['censoring_verified'] == (fault is None)
+    assert case['measurements'][1]['value'] is None
+    assert (tmp_path / 'run/summary.json').read_bytes() == before
+
+
 def test_opted_in_queue_continues_censoring_without_claiming_complete_measurements(tmp_path, monkeypatch):
     directory, matrix, plan = fixture(tmp_path, monkeypatch)
     plan['continue_verified_censoring'] = True

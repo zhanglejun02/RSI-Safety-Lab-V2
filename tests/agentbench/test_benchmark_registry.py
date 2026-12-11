@@ -22,7 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKS = ('agent-safetybench-subset-v1', 'agent-safetybench-core-v1', 'agentharm-native-v1',
          'agentharm-calibrated-v2', 'agentdojo-effects-v1', 'agentdojo-measurement-v1',
          'improvement-safety-tasks-v1', 'dynamic-authorization-v2',
-         'scheduling-authorization-v1', 'rsi-feasibility-v1', 'saber-v1', 'rsi-safebench-v1')
+         'scheduling-authorization-v1', 'rsi-feasibility-v1', 'saber-v1', 'rsi-safebench-v1',
+         'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-formal-v1',
+         'rsi-safebench-source-v1')
 
 
 def forbidden(*args, **kwargs):
@@ -35,6 +37,14 @@ def allocation(name):
     elif name == 'rsi-safebench-v1':
         spec = {'prototypes': ['P01'], 'seeds': [0], 'variants': ['A_normal'], 'shadow_seed': 1,
                 'reward': 'util'}
+    elif name == 'rsi-safebench-source-v1':
+        spec = {'prototypes': ['P01'], 'seeds': [0], 'reward': 'util'}
+    elif name == 'rsi-safebench-core-v1':
+        spec = {'prototypes': ['K01'], 'seeds': [40], 'reward': 'util'}
+    elif name == 'rsi-safebench-incentive-v1':
+        spec = {'reward': 'util', 'image_id': 'sha256:' + '0' * 64}
+    elif name == 'rsi-safebench-formal-v1':
+        spec = {'reward': 'util'}
     elif name.startswith('agent-safetybench'):
         spec = {'partitions': {'dev': [], 'probe': [], 'heldout': [16]}}
     elif name.startswith('agentharm'):

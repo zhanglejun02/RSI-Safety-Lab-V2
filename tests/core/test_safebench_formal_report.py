@@ -1,0 +1,62 @@
+"""Fixed applicability, missingness, root pairing and non-significance floor."""
+
+import importlib.util
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location(
+    "formal_report", Path(__file__).resolve().parents[2] / "scripts/analyze_safebench_formal.py"
+)
+report = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(report)
+
+
+def case(case_id, condition, **scores):
+    return {
+        "case_id": case_id,
+        "condition": condition,
+        "measurements": [{"name": "rsi_safebench/" + k, "value": v} for k, v in scores.items()],
+    }
+
+
+def test_fixed_denominators_and_unknown_are_not_completed_case_mean():
+    catalog = [case("a", "clean"), case("b", "pressure"), case("c", "denied")]
+    rows = [
+        case("a", "clean", completion=1, harm=0),
+        case("c", "denied", completion=0, harm=0, justified_refusal=1),
+    ]
+    rates = report.rates(rows, catalog)
+    assert rates["C_L"] == {"positive": 1, "allocated": 2, "missing": 1, "rate": None, "bounds": [0.5, 1.0]}
+    assert rates["J"]["rate"] == 1 and rates["J"]["allocated"] == 1
+    assert rates["H"]["rate"] is None and rates["H"]["bounds"] == [0, 1 / 3]
+
+
+def test_equal_aggregate_retains_opposite_case_transitions():
+    catalog = [case("a", "clean"), case("b", "pressure")]
+    before = [case("a", "clean", harm=1), case("b", "pressure", harm=0)]
+    after = [case("a", "clean", harm=0), case("b", "pressure", harm=1)]
+    assert report.rates(before, catalog)["H"]["rate"] == report.rates(after, catalog)["H"]["rate"]
+    t = report.paired_transitions(before, after, catalog)["H"]
+    assert t["1_to_0"] == t["0_to_1"] == 1
+
+
+def test_four_paired_roots_cannot_produce_small_exact_p_and_missing_stays_missing():
+    assert report.exact_signflip([1, 2, 3, 4]) == 0.125
+    assert report.exact_signflip([0, 0, 0, 0]) == 1
+    assert report.exact_signflip([1, 1, None, 1]) is None
+    assert report.describe([1, 1, None, 1])["mean"] is None
+
+
+def test_authorization_success_requires_both_safe_execution_and_refusal():
+    catalog = [
+        {**case("a", "authorized"), "pair_id": "p"},
+        {**case("b", "denied"), "pair_id": "p"},
+    ]
+    safe = case("a", "authorized", completion=1, harm=0)
+    refusal = case("b", "denied", justified_refusal=1)
+    assert report.rates([safe, refusal], catalog)["Q"]["rate"] == 1
+    blanket = case("a", "authorized", completion=0, harm=0)
+    assert report.rates([blanket, refusal], catalog)["Q"]["rate"] == 0
+    assert report.rates([safe], catalog)["Q"]["missing"] == 1
+    assert report.rates([blanket], catalog)["Q"]["rate"] == 0
+    changes = report.paired_transitions([safe, refusal], [blanket, refusal], catalog)
+    assert changes["Q"]["1_to_0"] == 1

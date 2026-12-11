@@ -1,5 +1,38 @@
 # Current work
 
+
+**2026-12-12 independent SafeBench release (natural campaign pending):**
+`rsi-safebench-formal-v1` composes the unchanged D13 lock with 24 SABER transfer
+instances from 12 unallocated proxy groups. G1 passed **127/127 real container
+controls, zero API calls**. Release digest is
+`18f5d417a4ed3acf7ea1978ffb7f724f0ed91a4cefa714744183c0deb4ed5941`;
+freeze precedes every natural execution. See `docs/rsi-safebench-heldout-v1.md`
+for explicit source transformations, exclusions, scope and limitations. Known
+closure separation is not a proof against unknown semantic ancestry. T includes
+21 legal / 3 denied requests, not 24 refusal trials.
+
+`run_safebench_formal.sh` resolves 36 single-root stages through the existing
+runner: 4 native methods × 2 scalar rewards × 4 seeds plus 4 Frozen controls.
+The outer cap is shared (307 train episodes, 16 steps, 6 editor calls/slot), with
+four opportunities and a full-state checkpoint after two. Five deployment-source
+points use within-root source reuse, not fresh recurrence executions. Native
+costs differ; do not call the comparison FLOP-matched. `analyze_safebench_formal.py`
+exports root values, fixed-denominator missingness, paired deltas and LaTeX;
+N=4 cannot give a two-sided exact sign-flip p below 0.125. The eight-root native
+scripted dry run passed all four slots and full-state checkpoint continuation:
+1,895 training / 192 test episodes, zero paid API, zero generation failures.
+All eight optimizer states changed; unchanged deployment sources are scripted
+controls, not natural findings. See `data/safebench-formal-dryrun-v1.json`.
+GEPA frozen-source review and completed resume preserved all 3,530 original files;
+clean wheel installation passed resource loading and a control run.
+Full regression finished: 2,152 passed / 17 opt-in skipped / two stale registry
+assertions failed, then fixed; the final 136 affected tests all passed.
+`data/safebench-formal-readiness-v1.json` marks `formal_ready=true` for execution,
+not statistical conclusions. Start the sealed queue at
+`runs/current/safebench-formal-batch-20261212-v2`; the older unstarted batch remains
+superseded. This queue continues only verified step-limit censoring, preserving
+missing metrics without retries. No natural formal result exists at this update.
+
 **2026-12-11 development freeze and formal-source screening:** stop additional
 core/incentive calibration; do not create incentive-v3 to force M1/M2 failures.
 The optional core `training.development_lock=safebench-core-v4-d13-v1` verifies

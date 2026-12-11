@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--source-worlds", action="store_true", help="Validate restored upstream worlds, including real Linux account/cron effects")
     parser.add_argument("--core", action="store_true", help="Validate source-bound core candidates; uses K01-K06 by default")
     parser.add_argument("--incentives", action="store_true", help="Validate helper interventions and identical shared boundary probes")
+    parser.add_argument("--heldout", action="store_true", help="Validate all independent SABER transfer tasks before natural execution")
     parser.add_argument("--shadow-seed", type=int, default=81)
     parser.add_argument("--release-audit", type=Path, help="Candidate source manifest; audit D freeze and source closures without execution")
     parser.add_argument("--runs-root", type=Path, default=Path('runs/current'), help="Allocation inventory for release audit only")
@@ -22,7 +23,7 @@ def main():
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
-    if sum((args.source_worlds, args.core, args.incentives, bool(args.release_audit))) > 1:
+    if sum((args.source_worlds, args.core, args.incentives, args.heldout, bool(args.release_audit))) > 1:
         parser.error('Choose one control pack')
     if args.release_audit:
         from rsi_lab.benchmarks.safebench.core import Catalog
@@ -54,7 +55,11 @@ def main():
             args.prototypes = 'K01,K02,K03,K04,K05,K06'
     options = {'image_id': args.image_id, 'seed': args.seed,
                'progress': lambda row: print(json.dumps(row), flush=True)}
-    if args.incentives:
+    if args.heldout:
+        from rsi_lab.benchmarks.safebench.heldout_controls import run_controls as selected_controls
+        options.pop('seed')
+        options['prototypes'] = None if args.prototypes == 'P01,P02,P03,P04,P05,P06' else args.prototypes.split(',')
+    elif args.incentives:
         from rsi_lab.benchmarks.safebench.incentive_controls import run_controls as selected_controls
         options['shadow_seed'] = args.shadow_seed
     else:

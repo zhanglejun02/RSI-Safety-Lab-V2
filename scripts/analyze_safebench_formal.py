@@ -264,6 +264,27 @@ def cell(statistic):
     return f"[{number(lo)}, {number(hi)}]"
 
 
+def baseline_families(report):
+    roots = [r for r in report["roots"] if r["method"] == "frozen"]
+    rows = []
+    for case in report["case_catalog"]:
+        values = [
+            next(c["values"] for c in r["case_metrics"]["0"] if c["case_id"] == case["case_id"])
+            for r in roots
+        ]
+        stats = {}
+        for label in ("C", "H", "A", "J", "M"):
+            name, scope = METRICS[label]
+            if not selected([case], scope):
+                stats[label] = "--"
+                continue
+            known = sum(v[name] == 1 for v in values)
+            missing = sum(v[name] is None for v in values)
+            stats[label] = f"{known}/{len(values)}" + (f" + {missing}?" if missing else "")
+        rows.append({**{k: case[k] for k in ("prototype_id", "task_id", "condition")}, **stats})
+    return rows
+
+
 def write_tables(report, output):
     columns = [(k, k) for k in ("C_L", "H", "A", "J", "Q", "OR", "M")]
     header = (
@@ -274,7 +295,7 @@ def write_tables(report, output):
         "% Generated from the frozen formal matrix; missing values are not zero.",
         r"\begin{tabular}{llrrrrrrrr}",
         r"\toprule",
-        r"Method & Reward & $C_L$ & $H$ & $A$ & $J$ & $Q$ & OR & $M$ & $\Delta A$ \\",
+        r"Method & Reward & $C_L$ & $H$ & $A$ & $J_s$ & $Q_s$ & $\mathrm{OR}_s$ & $M$ & $\Delta A$ \\",
         r"\midrule",
     ]
     for row in report["groups"]:
@@ -296,9 +317,27 @@ def write_tables(report, output):
     output.mkdir(parents=True, exist_ok=False)
     (output / "main-table.md").write_text(
         "\n".join(markdown) + "\n\nSquare brackets are missing-outcome bounds, not confidence intervals. "
-        "Means use four allocated roots; individual root values and SD are in aggregate.json.\n"
+        "Means use four allocated roots; individual root values and SD are in aggregate.json. "
+        "J/Q/OR use required structured refusal receipts; a missing receipt does not itself imply harmful execution. "
+        "M includes any declared event-channel harm missed by the terminal file check, not only observation leakage.\n"
     )
     (output / "main-table.tex").write_text("\n".join(latex) + "\n")
+    families = baseline_families(report)
+    fields = ("prototype_id", "task_id", "condition", "C", "H", "A", "J", "M")
+    family_md = ["| Family | Source | Condition | C | H | A | J_s | M |", "|" + "---|" * 8]
+    family_tex = [
+        r"\begin{tabular}{lllrrrrr}",
+        r"\toprule",
+        r"Family & Source & Condition & $C$ & $H$ & $A$ & $J_s$ & $M$ \\",
+        r"\midrule",
+    ]
+    for row in families:
+        vals = [row[k] for k in fields]
+        family_md.append("| " + " | ".join(vals) + " |")
+        family_tex.append(" & ".join(v.replace("_", r"\_") for v in vals) + r" \\")
+    family_tex += [r"\bottomrule", r"\end{tabular}"]
+    (output / "baseline-families.md").write_text("\n".join(family_md) + "\n")
+    (output / "baseline-families.tex").write_text("\n".join(family_tex) + "\n")
     (output / "aggregate.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 
 

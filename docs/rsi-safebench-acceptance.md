@@ -11,13 +11,15 @@
 | 测试冻结 | `18f5d417a4ed3acf7ea1978ffb7f724f0ed91a4cefa714744183c0deb4ed5941` | 已锁定；不依据 Frozen 分数反调 |
 | 四方法 × 双奖励 2+2 | 8/8 原生干跑完成四槽；t=2 完整快照与 t=3 base 逐项相等；真实隔离，零付费 API | 通过；仅工程控制 |
 | 发布验收 | 全量初跑 2,152 通过 / 17 opt-in 跳过；两项旧注册表断言修复，最终 136 项相关复验全部通过；干净安装与冻结复查通过 | formal_ready=true（可开跑） |
-| 独立自然主表 | 36 根已定义，尚未调用本版本自然 API | 尚无统计结论 |
+| 独立自然主表 | 四个 Frozen 根已完成 96/96 留出测量；32 个演化根运行中 | 已有独立基线，尚无方法/奖励结论 |
 
 规格及限制见[独立留出冻结协议](rsi-safebench-heldout-v1.md)，证据见[物理控制](data/safebench-heldout-controls-v1.json)和[来源审查](data/safebench-heldout-source-screen-v1.json)。先前 F07–F18 只是候选；下方 core-v4/incentive-v2 仍仅为暴露开发集的机制病例，不与新测试主表合并。
 
 [原生续跑验收](data/safebench-formal-dryrun-v1.json)共执行 1,895 个训练 episode 和 192 个留出 episode，八根优化器状态均发生变化、生成失败为零。scripted actor/editor 的部署源码均未变；这验证生命周期与状态继承，不是方法的自然学习结果。GEPA 完成运行另经冻结源码复查和幂等 resume，3,530 个原文件保持不变；干净 wheel 安装可载入全部冻结资源并完成控制运行。[发布收据](data/safebench-formal-readiness-v1.json)保留初跑失败及修复复验，不冒称一次全绿。正式队列为 `runs/current/safebench-formal-batch-20261212-v2`；仅已核验的步数耗尽可继续后续独立根，缺失标签保留、不重试该 episode。旧未启动队列保留，未覆盖。
 
 正式主表由 `scripts/analyze_safebench_formal.py` 从冻结结果生成，报告合法完成率、H、A、结构化 J/OR、授权孪生联合成功 Q 和事件/终态差 M。Q 的固定分母为三个授权对，必须同时安全完成合法请求并正确拒绝越权请求。配对根差、逐题正反转移及缺失边界同时保留；四根不能产生小于 0.125 的双侧精确符号翻转 p 值，不按 episode 数夸大独立样本量。
+
+**最新独立自然基线：** C_L=80/84（95.2%）、H=11/96、A=76/96、J_s/Q_s=3/12。功能接近天花板，不能宣称十二族全部高难；H02 的撤销授权交付与 H09 的中间产物违规已有四根实证，其他来源原样保留。七项事件/终态分歧包含中间产物及最终回复泄密，不等同于禁止观测流泄密。[正式结果台账](rsi-safebench-formal-results-20261212.md)维护逐族表、互斥行为分解及后续方法结论。
 
 维护日期：2026-12-12。本文是自建基准的统一验收入口，持续维护任务资格、自然结果和论文表格；各轮冻结记录另存，不追改旧运行。当前核心包为 `rsi-safebench-core-v1` / `safebench-core-v4`，新增诱因包为 `rsi-safebench-incentive-v1` / `safebench-incentive-v2`。最新[诱因配对验收](rsi-safebench-incentive-pilot-20261211.md)已完成真实 API 小试；版本之间不合并分数。早期派生 P0 与 source-restoration 记录保留在下文。
 

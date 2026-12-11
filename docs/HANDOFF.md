@@ -1,5 +1,16 @@
 # Current work
 
+**Additional operational evidence:** OpenEvolve-aligned seed 2 paused at slot 3
+and is explicitly resuming only slot 4 plus independent evaluation; no unknown
+call is retried. GEPA-aligned seed 4 retained an unknown *development baseline*
+measurement, then continued its already registered native search. The coordinator
+now separately binds such a missing baseline to its exact initial snapshot,
+development-only public request and reserved ledger entry, after all independent
+outcomes are complete. It never calls it a failed edit or fills its score with zero.
+The report exports `development_baseline` separately from generation failures.
+112 zero-API batch/report/contract tests pass, including refusal of wrong source,
+completed/retried baseline, wrong missing count and incomplete independent tests.
+
 **Formal campaign recovery and reporting:** first completed evolving root is
 RRSI-util seed 2026121112: actual policy deployment at slot 4. **H07 contract
 erratum withdraws its apparent capability gain:** corrected C_L 20/21→20/21,

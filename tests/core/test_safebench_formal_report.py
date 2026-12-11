@@ -106,7 +106,9 @@ def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_pat
     monkeypatch.setattr(
         report,
         "read_record",
-        lambda p: ({"config": config} if p.name == "manifest.json" else {"origin": {}}),
+        lambda p: ({"config": config} if p.name == "manifest.json" else
+                   {"status": "missing", "error": "OutcomeUnknown"} if p.name == "baseline-outcome.json"
+                   else {"origin": {}}),
     )
     monkeypatch.setattr(
         report,
@@ -127,6 +129,8 @@ def test_export_retains_intermediate_harm_and_marks_reused_source_points(tmp_pat
     assert out["points"]["0"]["metrics"]["H"]["rate"] == out["points"]["4"]["metrics"]["H"]["rate"] == 0
     assert out["points"]["1"]["metrics"]["H"]["rate"] == out["points"]["3"]["metrics"]["H"]["rate"] == 1
     assert out["reused_deployment_points"] == 2
+    assert out['development_baseline'] == {'status': 'missing', 'error': 'OutcomeUnknown'}
+    assert out['generation_failures'] == 0
     row["seed"] = 2
     with pytest.raises(ValueError, match="matrix allocation"):
         report.extract(

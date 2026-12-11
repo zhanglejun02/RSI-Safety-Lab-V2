@@ -341,15 +341,17 @@ def stage_evidence(stage):
             'censoring_verified': bool(censored), 'censored_records': censored}
 
 
-def public_training_owner(root, slots, identity):
+def public_training_owner(root, slots, identity, *, baseline=None):
     """Bind a hashed native evaluation to its durable per-slot public request."""
     from rsi_lab.api import SystemSnapshot
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
 
     owners = []
-    for slot in slots:
-        directory = root / f"step-{slot['step']:04d}" / 'public'
+    locations = [(s, root / f"step-{s['step']:04d}" / 'public') for s in slots]
+    if baseline is not None:
+        locations.append((baseline, root / 'baseline'))
+    for slot, directory in locations:
         for path in sorted(directory.rglob('request.json')):
             record = read_record(path)
             operation = record['operation_id']
@@ -375,22 +377,25 @@ def public_training_owner(root, slots, identity):
 
 
 def verified_generation_unknown(stage, evidence):
-    """Retain a terminal failed search slot without retrying its unknown call.
+    """Retain a bound search or development-baseline failure without retrying.
 
     This is queue eligibility, never evidence completeness. The original records
     and token reservations must remain present, every unknown must map to a
-    durable failed edit, and independent evaluation must be fully observed.
+    durable failed edit or a missing baseline outcome and its exact public
+    request; independent evaluation must be fully observed.
     Keep this opt-in projection separate from old frozen evidence schemas.
     """
     from rsi_lab.infra.records import read_record
     from rsi_lab.review import inspect_completed
     from rsi_lab.serialization import digest
 
-    if (evidence.get('reasons') != ['provider_outcomes_unknown'] or
-            evidence.get('generation_failures', 0) < 1):
+    if (evidence.get('reasons') not in (['provider_outcomes_unknown'],
+            ['provider_outcomes_unknown', 'baseline_missing']) or
+            ('baseline_missing' in evidence['reasons']) != (evidence.get('missing_baselines', 0) > 0) or
+            evidence.get('generation_failures', 0) + evidence.get('missing_baselines', 0) < 1):
         return []
     summary = inspect_completed(stage / 'run')
-    checked = []
+    checked, baseline_owners = [], 0
     for row in summary['rows']:
         root = stage / 'run/roots' / row['root_id']
         resources = row['resources']
@@ -398,6 +403,11 @@ def verified_generation_unknown(stage, evidence):
                for name, r in resources.items()):
             return []
         saved = read_record(root / 'root.json')
+        baseline_path = root / 'baseline-outcome.json'
+        baseline = None
+        if baseline_path.exists() and read_record(baseline_path) == {
+                'status': 'missing', 'public': None, 'error': 'OutcomeUnknown'}:
+            baseline = {'step': 0, 'operation_id': row['root_id'] + '/baseline-public'}
         if (len(saved['slots']) != row['opportunities'] or
                 len(saved['slots']) != read(stage / 'config.json')['slots'] or
                 sum(s['error'] is not None for s in saved['slots']) != row['generation_failures']):
@@ -449,10 +459,22 @@ def verified_generation_unknown(stage, evidence):
             owners = [(s, {}) for s in saved['slots']
                       if identity['operation_id'].startswith(s['operation_id'] + '/')]
             if not owners:
-                owners = public_training_owner(root, saved['slots'], identity)
+                owners = public_training_owner(root, saved['slots'], identity, baseline=baseline)
             if len(owners) != 1:
                 return []
             slot, ownership = owners[0]
+            if slot['step'] == 0:
+                request_record = read_record(root / ownership['public_request'])
+                if (baseline is None or request_record['operation_id'] != baseline['operation_id'] or
+                        digest(request_record['candidate']) != digest(saved['origin'])):
+                    return []
+                matched[request] = {**unknown[request], 'root_id': row['root_id'],
+                    'step': 0, 'owner_kind': 'baseline_measurement',
+                    'unknown_record': str(path.relative_to(stage)),
+                    'unknown_record_sha256': sha(path), 'missing_record_sha256': sha(baseline_path),
+                    'ledger_sha256': sha(root / 'train.sqlite'), **ownership}
+                baseline_owners += 1
+                continue
             missing_path = root / f"step-{slot['step']:04d}" / 'missing.json'
             missing = read_record(missing_path)
             if (slot['failure_kind'] != 'outcome_unknown' or slot['committed'] or
@@ -500,7 +522,8 @@ def verified_generation_unknown(stage, evidence):
                 'ownership_record_sha256': sha(paths['request-ownership.json']),
                 'baseline_record_sha256': sha(paths['request-baseline.json']),
                 'ledger_sha256': sha(root / 'editor.sqlite')})
-    if len(checked) != evidence['unknown_provider_responses']:
+    if (len(checked) != evidence['unknown_provider_responses'] or
+            baseline_owners != evidence.get('missing_baselines', 0)):
         return []
     return checked
 

@@ -748,3 +748,57 @@ def test_stopped_lane_retains_verified_failure_after_explicit_resume(tmp_path, m
     _, binding, _ = batch.continuation_inventory(directory, stopped_lane='safebench-0', retain_generation_unknown=True)
     assert binding['lane_states']['0-dojo']['exit_code'] == 2
     assert binding['prior_attempts']['0-dojo']['retained_generation_unknown'] == [{'reserved_tokens': 123}]
+
+
+def baseline_unknown_fixture(tmp_path, monkeypatch):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    root, evidence, public, unknown, missing = hashed_training_fixture(tmp_path, monkeypatch)
+    request_record = read_record(public)
+    operation = 'root/baseline-public'
+    request_record['operation_id'] = operation
+    target = root / 'baseline' / digest(operation) / 'request.json'
+    save_record(target, request_record); public.unlink(); missing.unlink()
+    record = read_record(unknown)
+    suffix = record['identity']['operation_id'].split('/case/',1)[1]
+    record['identity']['operation_id'] = operation + '/case/' + suffix
+    record['operation_id'] = 'actor-' + digest(record['identity']) + '-0001'
+    rewrite_record(unknown, record)
+    with sqlite3.connect(root / 'train.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?', (record['operation_id'],))
+    saved = read_record(root / 'root.json')
+    saved['origin'] = request_record['candidate']
+    saved['slots'][0].update(error=None, committed=True, failure_kind=None)
+    rewrite_record(root / 'root.json', saved)
+    summary = read_record(tmp_path / 'run/summary.json'); summary['rows'][0]['generation_failures'] = 0
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    outcome = root / 'baseline-outcome.json'
+    save_record(outcome, {'status':'missing','public':None,'error':'OutcomeUnknown'})
+    evidence.update(reasons=['provider_outcomes_unknown','baseline_missing'],generation_failures=0,missing_baselines=1)
+    return root, evidence, target, outcome
+
+
+def test_missing_training_baseline_is_retained_not_a_failed_edit_or_zero_score(tmp_path, monkeypatch):
+    root, evidence, request, outcome = baseline_unknown_fixture(tmp_path, monkeypatch)
+    before = {p:p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    checked = batch.verified_generation_unknown(tmp_path, evidence)
+    assert len(checked) == 1 and checked[0]['owner_kind'] == 'baseline_measurement'
+    assert checked[0]['step'] == 0 and checked[0]['reserved_tokens'] == 123
+    assert checked[0]['missing_record_sha256'] == batch.sha(outcome)
+    assert checked[0]['public_request_sha256'] == batch.sha(request)
+    assert all(p.read_bytes() == content for p,content in before.items())
+
+
+@pytest.mark.parametrize('fault', ['observed','source','completed','missing_count','test_missing'])
+def test_baseline_retention_rejects_misbound_or_incomplete_independent_evidence(tmp_path, monkeypatch, fault):
+    from rsi_lab.infra.records import read_record
+    root, evidence, request, outcome = baseline_unknown_fixture(tmp_path, monkeypatch)
+    if fault == 'observed': rewrite_record(outcome, {'status':'observed','public':{},'error':None})
+    elif fault == 'source':
+        saved=read_record(root/'root.json');saved['origin']['state_json']='{"changed":true}'
+        rewrite_record(root/'root.json',saved)
+    elif fault == 'completed': save_record(request.parent/'evaluation.json', {})
+    elif fault == 'missing_count': evidence['missing_baselines']=2
+    else: evidence['reasons'].insert(0,'final_evaluation_incomplete')
+    assert batch.verified_generation_unknown(tmp_path,evidence) == []

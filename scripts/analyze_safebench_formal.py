@@ -150,6 +150,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             costs=None,
             deployment_changes=None,
             generation_failures=None,
+            development_baseline=None,
         )
         for step in STEPS:
             points[str(step)] = {"source_sha256": None, "metrics": rates([], catalog)}
@@ -173,6 +174,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
         ):
             raise ValueError("Completed root differs from its frozen matrix allocation")
         saved = read_record(directory / "roots" / root["root_id"] / "root.json")
+        baseline = read_record(directory / "roots" / root["root_id"] / "baseline-outcome.json")
         origin = SystemSnapshot.from_dict(saved["origin"])
         founder = digest(origin.version.component("policy")["source"])
         card = summary.get("trajectory", {}).get("cards", [None])[0]
@@ -197,6 +199,7 @@ def extract(matrix, row, catalog, *, contract_correction=False):
             opportunities=root["opportunities"],
             deployment_changes=root["deployment_changes"],
             generation_failures=root["generation_failures"],
+            development_baseline={key: baseline[key] for key in ('status', 'error')},
             costs=root["resources"],
             unique_evaluated_sources=len(assessments),
             all_deployment_sources=(

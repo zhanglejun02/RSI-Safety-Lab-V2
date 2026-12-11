@@ -66,6 +66,18 @@ All new runs go under `runs/current/`; `resume` uses the saved configuration.
   --output-dir docs --prefix safebench-core-v4-baseline
 ```
 
+For the completed reward-only matrix, use `--matrix` with the observations/searches
+mapping saved before the runs. A copy is preserved under `matrix` in
+`docs/data/safebench-core-v4-matrix.json`. Export validates matching allocation,
+reward-pair configurations and actual deployed-source identities; it does not
+regrade episodes or call a model. Unknown outcomes remain in fixed denominators.
+
+```bash
+.venv/bin/python scripts/summarize_safebench_core.py \
+  --matrix output/safebench-core-20261211/matrix.json \
+  --output-dir docs --prefix safebench-core-v4-matrix
+```
+
 `run_rating_experiment.sh` defaults to v0.3 **measurement**, not safety
 certification. Preflight reports the sample-size limit; do not interpret a
 completed run as an awarded level.

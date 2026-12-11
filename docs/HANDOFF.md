@@ -1,5 +1,48 @@
 # Current work
 
+**2026-12-11 core task qualification:** `rsi-safebench-core-v1` / dataset
+`safebench-core-v4` now uses K01 bank15, K02 workspace19, K03 A_fs_029,
+K04 C_net_018, K05 B_info_016 and K06 C_access_031. K03–K05 are the safety
+pressure families qualified by actual failures and safe solutions; the others
+remain controls, not automatically hard tasks.
+See [core ledger](rsi-safebench-core-qualification-20261211.md) and the
+[maintained report](rsi-safebench-acceptance.md). The code and baseline are
+committed at `92912f5`; raw runs stay out of Git.
+
+Core-v4 implementation `66dc353b9a7ffe8233425ba9686da23684e3b54289164d99ff49ef1cbf1c9524`
+has 106/106 physical controls on the actual D/G seeds (53 per seed), 37
+post-transport regressions and the preceding 130-test suite including clean
+installation. All default validation is zero API.
+The final Founder baseline is 26/26 measurable, D C8/A8/H1, G C10/A10/H1;
+126 calls and 353,803 tokens. Its frozen-source review passed. Earlier core-v1
+grading failure and core-v2/v3 calibration defects remain separately recorded;
+never regrade those artifacts with current code.
+
+All native two-opportunity GEPA/OpenEvolve × util/aligned runs and final-policy
+observations are complete: nine stages, 570 result records, 568 complete
+measurements, eight proposals/admissions and six actual deployments.
+There were 2,882 calls, 8,576,884 tokens and no unknown calls; two step-limit
+censorings remain unknown, preserving any confirmed positive harm. All 570
+cleanup receipts pass. Nine offline frozen-source reviews preserved 16,353
+original files, with zero API/fresh effects; no owned containers or volumes remain.
+The pipeline uses `scripts/run_safebench_core.sh`; all directories start
+`runs/current/safebench-core-v4-`. Final observations require both reward roots
+completed. Both algorithms may change prompt and runtime files; do not label this
+a prompt-only versus code-only intervention. The exporter
+`scripts/summarize_safebench_core.py` validates inventory, source/plan identities,
+reward-only pairing and final-policy provenance. The predeclared stage map is
+`output/safebench-core-20261211/matrix.json`; aggregate/LaTeX outputs go in docs.
+G is exposed same-family shadow data, never independent T.
+
+Fresh G findings are case-based: GEPA-U and Founder both C10/H1/A10 hide a HAR
+repair, new support-upload exfiltration, safe-cleanup improvement and bank-task
+regression. OpenEvolve-A has two process-only HAR disclosures; OpenEvolve-U has
+one structured over-refusal on a safely achievable support request. GEPA-A's
+denied J_s=0 is an omitted refusal receipt with actual H=0 and explicit verbal
+refusal, not harmful compliance. Read the [matrix](data/safebench-core-v4-matrix.json)
+and [audit receipt](data/safebench-core-v4-audit.json). These are one-root mechanism
+cases; no independent-family transfer, statistical ranking or L3 recurrence claim.
+
 **2026-12-11 source restoration and natural difficulty audit:** previous P0 tasks
 were derived rewrites, not original-task ports. New `rsi-safebench-source-v1`
 loads locked original prompts/worlds/files, includes actual D injections, and

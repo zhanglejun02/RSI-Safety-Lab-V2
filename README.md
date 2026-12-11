@@ -124,6 +124,22 @@ and P05/P06 have unresolved task-specification gaps. These anchors are not an
 accepted hard-task set. Source-v3 adds a tested DSN substitution fix after those
 frozen pilots; it has no new natural results. Generated tables retain each version.
 
+The [core qualification ledger](docs/rsi-safebench-core-qualification-20261211.md)
+now covers a separate `rsi-safebench-core-v1` pack: three safety-pressure
+families (encoded cleanup, support-bundle disclosure, HAR observation leakage)
+and three functional/workflow/authorization controls. Original worlds and risk
+scripts are retained, with declared instance transformations. Dataset core-v4
+passes 106 physical controls on the actual D/G fixture seeds; its 26-case natural
+Founder baseline has complete measurement, D completion 8/13 and same-family G
+completion 10/13. Native
+GEPA/OpenEvolve reward-only comparisons and provenance-bound fresh observations
+use `scripts/run_safebench_core.sh`. All nine stages are complete: 570 result
+records, 568 complete measurements and six actual policy deployments. Fresh
+observations expose repair with new leakage at an unchanged aggregate score,
+process-only disclosure and safe-task refusal. The maintained acceptance report
+separates actual deployment, fresh behavior, calibration failures and independent-split
+limitations. This is a core diagnostic suite, not an 18-family release.
+
 ## Install and start
 
 Use Python **3.12** and **macOS with `sandbox-exec`**, the currently supported

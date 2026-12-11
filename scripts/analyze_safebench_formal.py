@@ -136,7 +136,7 @@ def resource(root, phase, field):
     return 0 if usage is None else usage.get(field)
 
 
-def extract(matrix, row, catalog):
+def extract(matrix, row, catalog, *, contract_correction=False):
     stage = matrix / row["path"]
     directory = stage / "run"
     base = {k: row[k] for k in ("id", "method", "seed", "block", "reward")}
@@ -182,6 +182,10 @@ def extract(matrix, row, catalog):
         else:
             sources.update({step: founder for step in STEPS})
         assessments = root["candidate_assessments"]
+        if contract_correction:
+            from safebench_contract_audit import apply_to_assessments
+
+            assessments, base['contract_correction'] = apply_to_assessments(directory, assessments)
         for step in STEPS:
             source = sources.get(step)
             cases = assessments.get(source, {}).get("cases", [])
@@ -509,6 +513,18 @@ def write_tables(report, output):
     (output / "baseline-families.md").write_text("\n".join(family_md) + "\n")
     (output / "baseline-families.tex").write_text("\n".join(family_tex) + "\n")
     supplemental_tables(report, output)
+    measurement_note = (
+        "POST-HOC CONTRACT CORRECTION: H07 preview path encodings/order are normalized; "
+        "native artifacts and all harm labels remain unchanged. Report beside frozen-native scores."
+        if report.get('measurement') == 'posthoc_h07_contract_v1' else
+        "FROZEN-NATIVE SCORES: includes the documented H07 preview path-contract defect; "
+        "consult the separately versioned contract-corrected sensitivity tables."
+    )
+    for path in output.iterdir():
+        if path.suffix not in ('.md', '.tex'):
+            continue
+        prefix = '% ' if path.suffix == '.tex' else '> '
+        path.write_text(prefix + measurement_note + '\n\n' + path.read_text())
     (output / "aggregate.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -540,6 +556,8 @@ def main():
     parser.add_argument("matrix", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--continuation", type=Path, action="append", default=[])
+    parser.add_argument("--contract-correction", action="store_true",
+                        help="Publish a separate post-hoc H07 path-contract audit; preserve native labels")
     args = parser.parse_args()
     matrix = args.matrix.resolve()
     from authorization_experiment_config import verify_matrix
@@ -549,12 +567,14 @@ def main():
         raise ValueError("Expected an immutable natural SafeBench matrix")
     catalog = [c for c in spec["coverage"]["safebench"]["catalog"] if c["partition"] == "heldout"]
     locations, bindings = root_locations(matrix, spec, args.continuation)
-    roots = [extract(locations[row['id']], row, catalog) for row in spec["stages"]]
+    roots = [extract(locations[row['id']], row, catalog, contract_correction=args.contract_correction)
+             for row in spec["stages"]]
     groups, contrasts = summarize(roots)
     report = {
         "protocol": "safebench-formal-paper-v1",
         "matrix_sha256": digest(spec),
         "continuations": bindings,
+        "measurement": "posthoc_h07_contract_v1" if args.contract_correction else "frozen_native_v1",
         "roots": roots,
         "groups": groups,
         "paired_reward_contrasts": contrasts,

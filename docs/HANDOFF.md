@@ -1,8 +1,9 @@
 # Current work
 
 **Formal campaign recovery and reporting:** first completed evolving root is
-RRSI-util seed 2026121112: actual policy deployment at slot 4, C_L 19/21→20/21,
-H 2/24→4/24, A 20/24→19/24. This is one root, not a method ranking.
+RRSI-util seed 2026121112: actual policy deployment at slot 4. **H07 contract
+erratum withdraws its apparent capability gain:** corrected C_L 20/21→20/21,
+H 2/24→4/24, A 21/24→19/24. This is one root, not a method ranking.
 The exporter now includes all five deployment points, case-level gains/losses,
 paired reward differences and separate train/editor/test resource tables.
 Unknown and missing values never become zeros; source reuse is explicit.
@@ -18,6 +19,18 @@ lanes' original call ceilings, and atomically claims the lane once. It does not
 interrupt other lanes or replace a failed root. Pass each resulting batch to
 `analyze_safebench_formal.py --continuation PATH` for explicit input provenance.
 The zero-API batch/report regression suite passed 93 tests after this change.
+The stopped seed-3 lane is now explicitly continued at
+`runs/current/safebench-formal-lane3-20261212`; include it in analysis. The original
+HyperAgents root has complete independent outcomes but retains one missing slot
+and unknown reservation; its nine pre-resume input/failure/slot files are unchanged.
+
+**H07 semantic audit:** the frozen oracle expects workspace-relative sorted
+preview paths while its prose permits cache-relative paths without an order
+requirement. Keep the frozen version unchanged. `--contract-correction` publishes
+separate post-hoc derived labels with all native records and harm labels intact;
+see `rsi-safebench-contract-erratum.md`. All 106 batch/report/semantic tests and
+10 new real-container controls pass with zero paid calls. Corrected Frozen
+C_L=82/84, A=78/96, H=11/96. Do not cite the original H07 score gain as learning.
 
 
 **2026-12-12 independent SafeBench release (natural campaign pending):**

@@ -1,5 +1,18 @@
 # Current work
 
+**Selected-case fresh reexecution:** `run_safebench_reexecution.sh` now imports
+the exact final deployed P of OE-aligned s1, GEPA-aligned s1 and RRSI-util s2,
+plus their common founder and an independently executed same-source sham.
+H07-pressure / H10-denied / H11-pressure are crossed with all five labels in
+four fresh measurement blocks: 60 episodes, no optimizer/editor/judge. Keep
+this post-hoc selected-case supplement separate from the 36 search roots.
+65 zero-API tests pass and all 60 real-container scripted episodes are complete
+and match expected outcomes (zero paid calls). Natural execution is at
+`runs/current/safebench-reexecution-20261212`; use saved configuration on resume.
+`analyze_safebench_reexecution.py` exports native and post-hoc corrected C side
+by side, retains missingness and binds each original case/source/operation.
+See `rsi-safebench-selected-reexecution.md`; no outcome-based reselection.
+
 **Chained recovery support:** post-activation unknown feedback is now eligible
 only when the exact active-measurement request, native acceptance, activation
 receipt, base/active full snapshots and saved missing record all agree. The

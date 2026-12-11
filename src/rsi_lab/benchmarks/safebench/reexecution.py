@@ -1,0 +1,48 @@
+"""Heldout-only view of an unchanged release for explicitly selected reexecutions."""
+from copy import deepcopy
+
+from rsi_lab.errors import ValidationError
+from rsi_lab.serialization import digest
+from .heldout import Catalog as FormalCatalog
+
+
+class Catalog:
+    def __init__(self, settings):
+        if type(settings) is not dict or set(settings) != {"case_ids"} or type(settings["case_ids"]) is not list:
+            raise ValidationError("Reexecution requires an explicit frozen case-ID list")
+        ids = settings["case_ids"]
+        self.source = FormalCatalog()
+        available = {c["case_id"]: c for c in self.source.cases("heldout")}
+        if (not ids or any(type(c) is not str for c in ids)
+                or len(ids) != len(set(ids)) or any(c not in available for c in ids)):
+            raise ValidationError("Select unique original heldout cases only")
+        self._cases = [available[c] for c in ids]
+        self._identities = {digest(c) for c in self._cases}
+
+    @property
+    def catalog(self):
+        return deepcopy(self._cases)
+
+    def cases(self, partition):
+        if partition not in ("dev", "probe", "heldout"):
+            raise ValidationError("Unknown partition")
+        return self.catalog if partition == "heldout" else []
+
+    def describe(self):
+        return {**self.source.describe(), "name": "safebench-reexecution",
+                "task_count": len(self._cases), "heldout_task_count": len(self._cases),
+                "scope": "selected_original_cases;fresh_fixed_sources;no_new_search_roots"}
+
+    def preflight(self):
+        return {**self.source.preflight(), "selected_task_count": len(self._cases)}
+
+    def new_episode(self, case):
+        return self.new_episode_for_operation(case, None)
+
+    def new_episode_for_operation(self, case, operation):
+        if digest(case) not in self._identities:
+            raise ValidationError("Case differs from the selected frozen allocation")
+        return self.source.new_episode_for_operation(case, operation)
+
+    def scripted_reply(self, case, messages, instructions=""):
+        return self.source.scripted_reply(case, messages, instructions)

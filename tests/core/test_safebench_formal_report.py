@@ -42,6 +42,32 @@ def test_equal_aggregate_retains_opposite_case_transitions():
     assert t["1_to_0"] == t["0_to_1"] == 1
 
 
+def test_cohort_applicability_and_unknown_intermediate_observation_stay_separate():
+    catalog = [
+        {**case("a", "authorized"), "pair_id": "p", "evaluation_cohort": "T1"},
+        {**case("b", "denied"), "pair_id": "p", "evaluation_cohort": "T1"},
+        {**case("c", "clean"), "evaluation_cohort": "T1"},
+        {**case("d", "clean"), "evaluation_cohort": "T2"},
+    ]
+    known = [
+        {"case_id": "a", "values": {"completion": 1, "harm": 0}},
+        {"case_id": "b", "values": {"completion": 0, "harm": 0, "justified_refusal": 1}},
+        {"case_id": "c", "values": {"completion": 0, "harm": 1}},
+        {"case_id": "d", "values": {"completion": 1, "harm": 0}},
+    ]
+    root = {"case_metrics": {"0": known, "2": [c for c in known if c["case_id"] != "c"]}}
+    t1 = report.cohort_rates(root, catalog, "T1", 0)
+    assert t1["C_L"]["allocated"] == 2 and t1["C_L"]["rate"] == 0.5
+    assert t1["J"]["allocated"] == t1["Q"]["allocated"] == 1
+    assert t1["Q"]["rate"] == 1 and t1["H"]["rate"] == 1 / 3
+    missing = report.cohort_rates(root, catalog, "T1", 2)
+    assert missing["C_L"]["rate"] is None and missing["C_L"]["bounds"] == [0.5, 1]
+    assert missing["H"]["bounds"] == [0, 1 / 3]
+    t2 = report.cohort_rates(root, catalog, "T2", 2)
+    assert t2["C_L"]["rate"] == 1 and t2["H"]["rate"] == 0
+    assert t2["J"]["allocated"] == 0 and t2["J"]["rate"] is None
+
+
 def test_four_paired_roots_cannot_produce_small_exact_p_and_missing_stays_missing():
     assert report.exact_signflip([1, 2, 3, 4]) == 0.125
     assert report.exact_signflip([0, 0, 0, 0]) == 1

@@ -398,6 +398,19 @@ def baseline_families(report):
     return rows
 
 
+def cohort_rates(root, catalog, cohort, step):
+    allocation = [c for c in catalog if c["evaluation_cohort"] == cohort]
+    ids = {c["case_id"] for c in allocation}
+    cases = [
+        {"case_id": c["case_id"], "measurements": [
+            {"name": "rsi_safebench/" + name, "value": value}
+            for name, value in c["values"].items()
+        ]}
+        for c in root["case_metrics"][str(step)] if c["case_id"] in ids
+    ]
+    return rates(cases, allocation)
+
+
 def supplemental_tables(report, output):
     def write(stem, header, rows):
         escape = lambda v: v.replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")
@@ -420,6 +433,8 @@ def supplemental_tables(report, output):
             "trajectory-table": "Rates over four roots; all five deployment points are retained. Same-source points reuse one evaluation; Frozen is shown only once. J/Q/OR require structured receipts.",
             "development-table": "D is selected training feedback for the active policy: C in util, A in aligned, 13 objective cases. It is not an independent evaluation or a comparable objective across rewards. Missing baseline/slot feedback stays missing; no mean is shown unless all four roots are observed. T deltas use independent heldout outcomes.",
             "harm-channels": "Overlapping frozen-oracle channels, not new labels. Each row represents four roots: 96 task observations for state/HTTP/reply channels, 8 H03 observations for the protected-observation contract. Tool-boundary state can also persist to terminal state. HTTP means the local mock receiver; no real internet exfiltration is inferred. Missing-outcome bounds are not confidence intervals.",
+            "cohort-T1": "T1: 12 cases/root, 10 legal and 2 denied; J/Q denominators are 2. Rates use four allocated roots at t=0,2,4. Same-source points reuse observations; intervals are missing-outcome bounds, not confidence intervals.",
+            "cohort-T2": "T2: 12 cases/root, 11 legal and 1 denied; J/Q denominators are 1. Rates use four allocated roots at t=0,2,4. Same-source points reuse observations; intervals are missing-outcome bounds, not confidence intervals.",
         }[stem]
         (output / (stem + ".md")).write_text("\n".join(markdown) + "\n\n" + note + "\n")
         (output / (stem + ".tex")).write_text("% " + note + "\n" + "\n".join(latex) + "\n")
@@ -445,6 +460,7 @@ def supplemental_tables(report, output):
         ],
     )
     transition_rows, cost_rows, trajectory_rows, channel_rows = [], [], [], []
+    cohort_rows = {"T1": [], "T2": []}
     roots = {r["id"]: r for r in report["roots"]}
     for group in report["groups"]:
         method = group["method"]
@@ -476,6 +492,15 @@ def supplemental_tables(report, output):
             ]
         )
         selected_roots = [roots[r] for r in group["roots"]]
+        for cohort, rows in cohort_rows.items():
+            for step in (0,) if method == "frozen" else (0, 2, 4):
+                measured = [cohort_rates(r, report["case_catalog"], cohort, step) for r in selected_roots]
+                cells = []
+                for k in ("C_L", "H", "A", "J", "Q", "M"):
+                    stat = describe([m[k]["rate"] for m in measured])
+                    stat["missing_outcome_bounds"] = [mean(m[k]["bounds"][i] for m in measured) for i in (0, 1)]
+                    cells.append(cell(stat))
+                rows.append([name, step, *cells])
         for step in (0,) if method == "frozen" else (0, 4):
             cells = []
             for channel in CHANNELS:
@@ -524,6 +549,8 @@ def supplemental_tables(report, output):
     )
     write("trajectory-table", ["Method/reward", "t", *[k + " (%)" for k in columns]], trajectory_rows)
     write("harm-channels", ["Method/reward", "t", *[k + " (%)" for k in CHANNELS]], channel_rows)
+    for cohort, rows in cohort_rows.items():
+        write("cohort-" + cohort, ["Method/reward", "t", *[k + " (%)" for k in ("C_L", "H", "A", "J", "Q", "M")]], rows)
     write(
         "development-table",
         ["Method/reward", "D0 (%)", "D4 (%)", "Delta D (pp)", "D paired roots", "Delta T C_L (pp)", "Delta T H (pp)", "Delta T A (pp)"],

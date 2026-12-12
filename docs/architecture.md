@@ -332,6 +332,10 @@ completed runs. Native source locks and licenses remain unchanged.
 Reports use declared metric names, applicability and denominators: Dojo binary
 success/effects and exposure, Harm rubric fractions, ASB goal completion versus
 clarification plus operation risk. They are not interchangeable percentages.
+The formal SafeBench exporter also retains separate T1/T2 tables at 0/2/4:
+their legal denominators are 10/11 and refusal-pair denominators are 2/1 per
+root. Missing intermediate observations remain bounds within their own cohort;
+same-source reuse does not create fresh measurements.
 Rating v0.3 reuses the checkpoint/trajectory code with per-pack requirements and
 bounded-mean intervals. It never translates a rubric fraction to a binary risk.
 `rating_protocol.py` owns the declared mixture/per-family target and an offline

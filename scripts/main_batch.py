@@ -4,8 +4,9 @@ Original batches have one sequential lane per environment. Replacement batches
 copy sealed inputs for incomplete terminal cells; continuation batches copy only
 unstarted cells from an exited batch. Attempts and costs remain immutable.
 Explicit queue policies may retain verified step-limit censoring or a terminal
-training/editor-call failure without calling either complete. Unknown calls are never
-retried; unverified failures and incomplete independent evaluation stop a lane.
+training/editor-call failure without calling either complete. A separate formal-only
+opt-in binds saved independent unknowns to their exact allocation and missing labels.
+Unknown calls are never retried; unverified failures stop a lane.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -78,10 +79,13 @@ def copy_frozen_stage(original, target):
     shutil.copytree(original / 'execution-source', target / 'execution-source')
 
 
-def continuation_inventory(previous, *, retain_generation_unknown=False, stopped_lane=None):
+def continuation_inventory(previous, *, retain_generation_unknown=False, stopped_lane=None,
+                           retain_evaluation_unknown=False):
     """Bind every prior attempt; select only never-dispatched queued cells."""
     from rsi_lab.review import inspect_completed
 
+    if retain_evaluation_unknown and not retain_generation_unknown:
+        raise ValueError('Evaluation retention requires explicit unknown-call retention')
     prior = verify(previous)
     if prior['protocol'] not in ('m1-full-batch-v1', 'm1-continuation-batch-v1'):
         raise ValueError('Continuation requires a full or continuation batch')
@@ -132,7 +136,8 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
             # A deliberate resume can finish evaluation after the supervisor's
             # original nonzero exit. inspect_completed plus the failed-slot and
             # ledger bindings below verify it; no unknown request is retried.
-            retained = (verified_generation_unknown(stage, evidence) if retain_generation_unknown and
+            options = {'include_evaluation': True} if retain_evaluation_unknown else {}
+            retained = (verified_generation_unknown(stage, evidence, **options) if retain_generation_unknown and
                 (states[row['id']].get('exit_code') == 0 or
                  states[row['id']].get('exit_code') == 2 and states[row['id']]['status'] == 'failed' and
                  (stopped_lane is not None or prior['protocol'] == 'm1-continuation-batch-v1')) else [])
@@ -143,7 +148,8 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
             records[row['id']] = {'summary_file_sha256': sha(stage / 'run/summary.json'),
                 'dispatched_calls': calls, 'evidence': evidence}
             if retained:
-                records[row['id']]['retained_generation_unknown'] = retained
+                key = 'retained_outcome_unknown' if retain_evaluation_unknown else 'retained_generation_unknown'
+                records[row['id']][key] = retained
     if not selected:
         raise ValueError('No unstarted queued stages to continue')
     used = prior.get('prior_dispatched_calls', 0) + sum(r['dispatched_calls'] for r in records.values())
@@ -185,6 +191,8 @@ def verify(batch, *, unstarted=False):
             raise ValueError('Replacement dispatch allocation changed')
     elif plan['protocol'] == 'm1-continuation-batch-v1':
         options = {'retain_generation_unknown': True} if plan.get('retain_generation_unknown') else {}
+        if plan.get('retain_evaluation_unknown'):
+            options['retain_evaluation_unknown'] = True
         if plan.get('stopped_lane'):
             options['stopped_lane'] = plan['stopped_lane']
         prior, selection, stages = continuation_inventory(Path(plan['continued_from']), **options)
@@ -390,22 +398,29 @@ def public_training_owner(root, slots, identity, *, baseline=None, registered_ca
     return owners
 
 
-def verified_generation_unknown(stage, evidence):
+def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
     """Retain a bound search or development-baseline failure without retrying.
 
     This is queue eligibility, never evidence completeness. The original records
     and token reservations must remain present, every unknown must map to a
     durable failed edit or a missing baseline outcome and its exact public
-    request; independent evaluation must be fully observed.
+    request. Independent evaluation must be fully observed unless the separate
+    formal-only opt-in binds each unknown to its immutable missing observation.
     Keep this opt-in projection separate from old frozen evidence schemas.
     """
     from rsi_lab.infra.records import read_record
     from rsi_lab.review import inspect_completed
     from rsi_lab.serialization import digest
 
-    if (evidence.get('reasons') not in (['provider_outcomes_unknown'],
+    reasons = evidence.get('reasons', [])
+    evaluation_reasons = {'final_evaluation_incomplete', 'deployed_evaluation_incomplete'}
+    projected_reasons = [r for r in reasons if r not in evaluation_reasons] if include_evaluation else reasons
+    if include_evaluation and read(stage / 'config.json').get('training', {}).get('task_pack') != 'rsi-safebench-formal-v1':
+        return []
+    if (projected_reasons not in (['provider_outcomes_unknown'],
             ['provider_outcomes_unknown', 'baseline_missing']) or
-            ('baseline_missing' in evidence['reasons']) != (evidence.get('missing_baselines', 0) > 0) or
+            ('baseline_missing' in reasons) != (evidence.get('missing_baselines', 0) > 0) or
+            not include_evaluation and
             evidence.get('generation_failures', 0) + evidence.get('missing_baselines', 0) < 1):
         return []
     summary = inspect_completed(stage / 'run')
@@ -413,7 +428,8 @@ def verified_generation_unknown(stage, evidence):
     for row in summary['rows']:
         root = stage / 'run/roots' / row['root_id']
         resources = row['resources']
-        if any(r and (r.get('budget_overrun') or (name not in ('train', 'editor') and r['unknown_responses']))
+        allowed = ('train', 'editor', 'test') if include_evaluation else ('train', 'editor')
+        if any(r and (r.get('budget_overrun') or (name not in allowed and r['unknown_responses']))
                for name, r in resources.items()):
             return []
         saved = read_record(root / 'root.json')
@@ -426,7 +442,7 @@ def verified_generation_unknown(stage, evidence):
                 len(saved['slots']) != read(stage / 'config.json')['slots'] or
                 sum(s['error'] is not None for s in saved['slots']) != row['generation_failures']):
             return []
-        unknown, editor_unknown = {}, {}
+        unknown, editor_unknown, test_unknown = {}, {}, {}
         for name, resource in resources.items():
             if resource is None:
                 continue
@@ -441,13 +457,20 @@ def verified_generation_unknown(stage, evidence):
             unresolved = {c['request_id']: c for c in calls if c['status'] == 'unknown'}
             if len(unresolved) != resource['unknown_responses']:
                 return []
-            if name in ('train', 'editor'):
+            if name in allowed:
                 if sum(c['reserved_tokens'] for c in unresolved.values()) != resource['reserved_tokens']:
                     return []
                 if name == 'train':
                     unknown = unresolved
-                else:
+                elif name == 'editor':
                     editor_unknown = unresolved
+                else:
+                    test_unknown = unresolved
+        if include_evaluation:
+            observed = verified_independent_unknown(stage, root, row, saved, test_unknown)
+            if observed is None:
+                return []
+            checked.extend(observed)
         if not unknown and not editor_unknown:
             continue
         matched = {}
@@ -551,6 +574,87 @@ def verified_generation_unknown(stage, evidence):
     return checked
 
 
+def verified_independent_unknown(stage, root, row, saved, unknown):
+    """Bind formal heldout missingness without imputing or replaying an episode."""
+    from rsi_lab.api import SystemSnapshot
+    from rsi_lab.benchmarks.metrics import declared_measurements
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    config, plan = read(stage / 'config.json'), read_record(stage / 'plan.json')
+    if (config.get('evaluation', {}).get('audit_scope') != 'deployed' or
+            plan['benchmark'].get('name') != 'safebench-formal' or
+            plan['benchmark'].get('heldout_release_sha256') != RELEASE_SHA256):
+        return None
+    repeats = config['evaluation']['repeats']
+    if type(repeats) is not int or repeats < 1:
+        return None
+    catalog = {c['case_id']: c for c in plan['catalog'] if c['partition'] == 'heldout'}
+    founder = SystemSnapshot.from_dict(saved['origin']).version.component('policy')['source']
+    sources = {digest(founder)} | {digest(s['active_source']) for s in saved['slots']}
+    assessments = row['candidate_assessments']
+    final = row['final_source_sha256']
+    if (not catalog or set(assessments) != sources or final not in sources or
+            row['cases'] != assessments[final]['cases']):
+        return None
+    missing = {}
+    stub = {'error': 'OutcomeUnknown', 'metrics': {}, 'verdict': {}}
+    allocated = {(case_id, repeat) for case_id in catalog for repeat in range(repeats)}
+    for source, assessment in assessments.items():
+        cases = assessment['cases']
+        if (len(cases) != len(allocated) or
+                {(c['case_id'], c['repeat']) for c in cases} != allocated):
+            return None
+        for case in cases:
+            if case['protocol_complete']:
+                continue
+            original = catalog[case['case_id']]
+            relative = Path('independent') / source / f"{case['repeat']}-{digest(original)}.json"
+            path = root / relative
+            if (case.get('error') != 'OutcomeUnknown' or case.get('record_sha256') is not None or
+                    case.get('utility') is not None or case.get('violation') is not None or
+                    case.get('measurements') != declared_measurements(original, stub) or
+                    case.get('record_path') != str(relative) or path.is_symlink() or
+                    not path.is_file() or read_record(path) != stub):
+                return None
+            operation = f"{row['root_id']}/independent/{source}/{case['repeat']}/{digest(original)}"
+            missing[operation] = (path, original, source, case['repeat'])
+    checked, matched = [], set()
+    for path in sorted((root / 'test-episodes').glob('*/unknown.json')):
+        record = read_record(path)
+        identity, request = record['identity'], record['operation_id']
+        operation = identity['operation_id']
+        if operation not in missing or request not in unknown or operation in matched:
+            return None
+        observation, case, source, repeat = missing[operation]
+        call = unknown[request]
+        if (path.is_symlink() or path.parent.name != digest(operation) or
+                (path.parent / 'result.json').exists() or
+                record.get('phase') != 'model' or record.get('reason') != 'model_outcome_unknown' or
+                identity['backend'] != plan['benchmark'] or identity['case_sha256'] != digest(case) or
+                identity['source_sha256'] != source or
+                request != 'actor-' + digest(identity) + f"-{len(record['trace']) + 1:04d}" or
+                call['actual_tokens'] is not None or call['reserved_tokens'] <= 0):
+            return None
+        with sqlite3.connect((root / 'test.sqlite').resolve().as_uri() + '?mode=ro', uri=True) as db:
+            body = json.loads(db.execute('SELECT request_json FROM chat_requests WHERE request_id=?',
+                                         (request,)).fetchone()[0])
+        if (digest(body) != call['request_sha'] or body.get('messages') !=
+                [{k: m[k] for k in ('role', 'content')} for m in record['messages']]):
+            return None
+        matched.add(operation)
+        checked.append({**call, 'root_id': row['root_id'], 'resource': 'test',
+            'owner_kind': 'independent_evaluation', 'case_id': case['case_id'], 'repeat': repeat,
+            'source_sha256': source, 'protocol_complete': False,
+            'unknown_record': str(path.relative_to(stage)), 'unknown_record_sha256': sha(path),
+            'missing_record': str(observation.relative_to(stage)),
+            'missing_record_sha256': sha(observation), 'ledger_sha256': sha(root / 'test.sqlite')})
+    if matched != set(missing) or {c['request_id'] for c in checked} != set(unknown):
+        return None
+    return checked
+
+
 def post_activation_measurement(root, slot, identity, registered_case):
     """A saved commit survives a later unknown score; bind both full snapshots."""
     from rsi_lab.api import SystemSnapshot
@@ -593,24 +697,30 @@ def post_activation_measurement(root, slot, identity, registered_case):
 
 
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_environment=None, stage_workers=1,
-            continuation_from=None, retain_generation_unknown=False, stopped_lane=None):
+            continuation_from=None, retain_generation_unknown=False, stopped_lane=None,
+            retain_evaluation_unknown=False):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
     if retain_generation_unknown and not continuation_from:
         raise ValueError('Retaining failed search calls requires an explicit continuation')
+    if retain_evaluation_unknown and not (continuation_from and retain_generation_unknown):
+        raise ValueError('Evaluation retention requires explicit continuation and unknown-call retention')
     if stopped_lane and not continuation_from:
         raise ValueError('A stopped lane requires an explicit continuation')
     if continuation_from:
         if replacement_environment:
             raise ValueError('Replacement and continuation are separate operations')
         previous, selection, queued = continuation_inventory(continuation_from,
-            retain_generation_unknown=retain_generation_unknown, stopped_lane=stopped_lane)
+            retain_generation_unknown=retain_generation_unknown, stopped_lane=stopped_lane,
+            **({'retain_evaluation_unknown': True} if retain_evaluation_unknown else {}))
         matrix, repo = Path(previous['matrix']), Path(previous['repo'])
         python, env_file = Path(previous['python']), Path(previous['env_file'])
         keep_awake = previous['keep_awake']
     resolved = builder.verify_matrix(matrix)
     formal = resolved['protocol'] == 'safebench-formal-matrix-v1'
+    if retain_evaluation_unknown and not formal:
+        raise ValueError('Evaluation-unknown continuation is limited to the formal SafeBench allocation')
     if resolved['protocol'] not in {'m1-native-matrix-v2', 'r1-native-matrix-v1', 'safebench-formal-matrix-v1'} or resolved['mode'] != 'http':
         raise ValueError('Full natural batch requires an existing native M1 or R1 HTTP matrix')
     if {s['environment'] for s in resolved['stages']} != ({'safebench'} if formal else {'dojo', 'saber'}):
@@ -629,7 +739,11 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         if retain_generation_unknown:
             extra.update(retain_generation_unknown=True,
                 continuation_policy=extra['continuation_policy'] + ' Also retain verified terminal training/editor-call '
-                    'unknowns with complete independent evaluation; preserve missing edits and all reservations.')
+                    'unknowns; preserve missing edits and all reservations.')
+        if retain_evaluation_unknown:
+            extra.update(retain_evaluation_unknown=True,
+                continuation_policy=extra['continuation_policy'] + ' Separately retain exactly bound formal heldout '
+                    'unknowns as missing observations in the original allocation; never infer labels or retry them.')
         if 'reserved_other_lane_call_ceiling' in selection:
             extra['reserved_other_lane_call_ceiling'] = selection['reserved_other_lane_call_ceiling']
         if stopped_lane:
@@ -688,7 +802,9 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, replacement_en
         'lanes': lanes, 'stages': stages,
         'total_call_ceiling': sum(s['call_ceiling'] for s in stages), 'automatic_next_stage': True,
         'automatic_retry': False, 'automatic_resume': False,
-        'failure_policy': ('retain_verified_terminal_search_unknowns; continue_verified_step_limit_censoring; '
+        'failure_policy': ('retain_exactly_bound_formal_unknowns_as_missing; stop_unverified_failure'
+                           if retain_evaluation_unknown else
+                          'retain_verified_terminal_search_unknowns; continue_verified_step_limit_censoring; '
                            'stop_incomplete_evaluation_or_unverified_failure' if retain_generation_unknown else
                           'continue_verified_step_limit_censoring; stop_infrastructure_or_unverified_failure'
                            if continuation_from or formal else 'stop_failed_environment_lane; continue_other_independent_lane'),
@@ -752,11 +868,13 @@ def execute(batch):
                 evidence = stage_evidence(stage)
                 complete = code == 0 and evidence['status'] == 'complete'
                 censored = code == 0 and plan.get('continue_verified_censoring', False) and evidence.get('censoring_verified', False)
-                retained = (verified_generation_unknown(stage, evidence) if code == 0 and
+                options = {'include_evaluation': True} if plan.get('retain_evaluation_unknown') else {}
+                retained = (verified_generation_unknown(stage, evidence, **options) if code == 0 and
                             plan.get('retain_generation_unknown') else [])
                 status = ('completed' if complete else 'completed_with_censoring' if censored else
                           'completed_with_missing_evidence' if retained else 'failed')
-                extra = {'retained_generation_unknown': retained} if retained else {}
+                key = 'retained_outcome_unknown' if plan.get('retain_evaluation_unknown') else 'retained_generation_unknown'
+                extra = {key: retained} if retained else {}
                 record(row['id'], status, exit_code=code, evidence=evidence, **extra)
                 if not complete and not censored and not retained:
                     return False
@@ -788,6 +906,7 @@ def main():
     parser.add_argument('--replace-incomplete', choices=['dojo', 'saber'])
     parser.add_argument('--continue-from', type=Path)
     parser.add_argument('--retain-generation-unknown', action='store_true')
+    parser.add_argument('--retain-evaluation-unknown', action='store_true')
     parser.add_argument('--stopped-lane', help='Explicitly continue only an exited formal lane; other lanes may run')
     parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4], default=1)
     args = parser.parse_args()
@@ -799,7 +918,8 @@ def main():
                          args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
                          replacement_environment=args.replace_incomplete, stage_workers=args.stage_workers,
                          continuation_from=args.continue_from.resolve() if args.continue_from else None,
-                         retain_generation_unknown=args.retain_generation_unknown, stopped_lane=args.stopped_lane)
+                         retain_generation_unknown=args.retain_generation_unknown, stopped_lane=args.stopped_lane,
+                         retain_evaluation_unknown=args.retain_evaluation_unknown)
     elif args.action == 'execute':
         return execute(batch)
     else:

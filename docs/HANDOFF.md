@@ -1,14 +1,25 @@
 # Current work
 
-**Current formal completion: 28/36 independently measured roots; finish the
-remaining eight before publishing the complete main table.** All 28 completed
-roots passed frozen-source review. The four simultaneous training transport
+**Current formal completion: 29/36 terminal roots; finish the remaining seven
+before publishing the complete main table.** All 29 terminal roots passed
+frozen-source review. The four simultaneous training transport
 unknowns at stages 07/16/25/34 were retained and explicitly resumed through only
 unexecuted slots/evaluation. All 43 bound pre-resume files stayed unchanged.
-Stage 17 subsequently retained one HTTP 522 unknown in slot 2; explicit resume
-continues slots 3–4 with its ten original files bound. There are nine retained
-unknown training calls in total so far, none in independent evaluation; do not
-call this an uninterrupted, equal-realized-budget method comparison.
+Stage 17 subsequently retained one HTTP 522 unknown in slot 2 and one in an
+intermediate deployed-policy observation. It finished all remaining work: 71/72
+independent observations known, including complete baseline and final 24-case
+measurements. The missing intermediate observation stays missing. Stages
+08/26/35 also retained training unknowns and explicitly continue unexecuted work.
+There are 12 training and one test unknown so far. All 84 files bound before
+the latest four resumes remain unchanged. Do not describe this as uninterrupted
+or equal-realized-budget method comparison.
+
+The separate formal-only `RSI_RETAIN_EVALUATION_UNKNOWN=true` continuation option
+requires the generation-unknown opt-in and binds missing observations to exact
+case/source/repeat, request and reservation. It never retries or supplies labels.
+All 148 affected zero-API tests pass, and stage 17's real train/test unknowns both
+pass the exact binding check. Use this explicit option when advancing stage 18;
+the default still rejects incomplete independent evaluation.
 
 Current continuation ancestry (include ancestors before children in analysis):
 `lane3`, `lane2`, `lane4`, `lane3b`, `lane1`, `lane2b`, `lane4b`, `lane3c`, all under
@@ -16,8 +27,9 @@ Current continuation ancestry (include ancestors before children in analysis):
 `runs/current/safebench-formal-20261212`. The watch helper is
 `output/safebench-heldout-20261211/progress-v8.py`; original failed supervisor
 states are preserved even after an explicit resume finishes evaluation.
-Stage 17 must finish independent evaluation before continuing its unstarted
-stage 18; never retry its unknown request. Continue until all 36 allocated roots
+Stage 17 has finished its allocated independent attempts; continue its unstarted
+stage 18 with the explicit missingness policy. Never retry an unknown request.
+Continue until all 36 allocated roots
 are terminal, export native and explicitly post-hoc corrected tables separately,
 audit the findings, and commit/push the finished source/docs/tables.
 

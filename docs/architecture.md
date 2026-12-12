@@ -181,6 +181,15 @@ Editor failures bind the ledger's request hash to the step's request, ownership,
 baseline and missing-update records. An editor request must have exactly one
 failed-slot owner, no known response and a positive retained reservation. This
 does not relax test/judge completeness or modify frozen request timeouts.
+For the frozen SafeBench formal allocation only, the separate explicit
+`RSI_RETAIN_EVALUATION_UNKNOWN=true` continuation option can retain independent
+unknowns after all remaining allocated observations have finished. It requires
+the generation-unknown opt-in and binds each missing heldout observation to its
+deployed source, original case/repeat, exact request, ledger reservation and saved
+unknown record. Missing labels remain missing; incomplete evaluations remain
+incomplete. It advances only unstarted queued roots and neither retries requests
+nor changes the default complete-evaluation requirement. Unbound failures,
+pending calls, fabricated labels and changed allocations still stop the queue.
 The matrix readout's `--continuation` option resolves first-execution paths without
 replacement or duplicate-cost semantics; native-paper metrics and platform-complete
 subsets retain their distinct denominators. Measurement completeness is reported

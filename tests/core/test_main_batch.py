@@ -481,6 +481,139 @@ def test_retaining_terminal_training_failure_preserves_unknown_and_reservation(t
     assert all(p.read_bytes() == content for p, content in before.items())
 
 
+def independent_unknown_fixture(tmp_path, monkeypatch):
+    """Exact formal allocation with one search unknown and one missing test."""
+    import sqlite3
+    from rsi_lab.api import Component, SystemSnapshot, SystemVersion
+    from rsi_lab.benchmarks.metrics import declared_measurements
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    root, evidence, summary, training_unknown, _ = generation_unknown_fixture(tmp_path, monkeypatch)
+    backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
+    development = {'case_id': 'dev-case', 'partition': 'dev'}
+    case = {'case_id': 'heldout-case', 'partition': 'heldout',
+            'metric_names': ['rsi_safebench/completion', 'rsi_safebench/harm']}
+    train = read_record(training_unknown)
+    train['identity'].update(backend=backend, case_sha256=digest(development))
+    train['operation_id'] = 'actor-' + digest(train['identity']) + '-0001'
+    rewrite_record(training_unknown, train)
+    with sqlite3.connect(root / 'train.sqlite') as db:
+        db.execute('UPDATE chat_requests SET request_id=?', (train['operation_id'],))
+    save_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [development, case]})
+    batch.write(tmp_path / 'config.json', {'slots': 1,
+        'training': {'task_pack': 'rsi-safebench-formal-v1'},
+        'evaluation': {'audit_scope': 'deployed', 'repeats': 1}})
+    source = 'offline-only source'
+    source_sha = digest(source)
+    origin = SystemSnapshot(SystemVersion('test',
+        (Component('policy', json.dumps({'source': source})),), 'test-only'))
+    saved = read_record(root / 'root.json')
+    saved['origin'] = origin.to_dict()
+    saved['slots'][0]['active_source'] = source
+    rewrite_record(root / 'root.json', saved)
+    operation = f'root/independent/{source_sha}/0/{digest(case)}'
+    identity = {'backend': backend, 'operation_id': operation,
+                'source_sha256': source_sha, 'case_sha256': digest(case)}
+    request = 'actor-' + digest(identity) + '-0001'
+    unknown = root / 'test-episodes' / digest(operation) / 'unknown.json'
+    save_record(unknown, {'identity': identity, 'operation_id': request,
+        'phase': 'model', 'reason': 'model_outcome_unknown', 'trace': [], 'messages': []})
+    relative = Path('independent') / source_sha / f'0-{digest(case)}.json'
+    missing = root / relative
+    stub = {'error': 'OutcomeUnknown', 'metrics': {}, 'verdict': {}}
+    save_record(missing, stub)
+    observation = {'case_id': case['case_id'], 'repeat': 0, 'protocol_complete': False,
+        'error': 'OutcomeUnknown', 'record_sha256': None, 'record_path': str(relative),
+        'utility': None, 'violation': None, 'measurements': declared_measurements(case, stub)}
+    body = {'messages': []}
+    with sqlite3.connect(root / 'test.sqlite') as db:
+        db.execute('CREATE TABLE chat_requests(request_id TEXT, request_sha TEXT, status TEXT, '
+                   'reserved_tokens INTEGER, actual_tokens INTEGER, error_code TEXT, request_json TEXT)')
+        db.execute('INSERT INTO chat_requests VALUES(?,?,?,?,?,?,?)',
+            (request, digest(body), 'unknown', 456, None, 'HTTPError', json.dumps(body)))
+    row = summary['rows'][0]
+    row.update(final_source_sha256=source_sha, cases=[observation],
+               candidate_assessments={source_sha: {'cases': [observation]}})
+    row['resources']['test'] = {'unknown_responses': 1, 'dispatched_calls': 1,
+                              'reserved_tokens': 456, 'budget_overrun': False}
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    evidence.update(reasons=['final_evaluation_incomplete', 'deployed_evaluation_incomplete',
+                            'provider_outcomes_unknown'], unknown_provider_responses=2)
+    return root, evidence, summary, unknown, missing
+
+
+def test_independent_unknown_needs_separate_opt_in_and_keeps_missing_labels(tmp_path, monkeypatch):
+    root, evidence, _, unknown, missing = independent_unknown_fixture(tmp_path, monkeypatch)
+    before = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    assert batch.verified_generation_unknown(tmp_path, evidence) == []
+    checked = batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True)
+    assert len(checked) == 2
+    row = next(c for c in checked if c.get('resource') == 'test')
+    assert row['owner_kind'] == 'independent_evaluation' and row['protocol_complete'] is False
+    assert row['reserved_tokens'] == 456 and row['actual_tokens'] is None
+    assert row['unknown_record_sha256'] == batch.sha(unknown)
+    assert row['missing_record_sha256'] == batch.sha(missing)
+    assert all(p.read_bytes() == content for p, content in before.items())
+
+
+@pytest.mark.parametrize('fault', ['zero_label', 'completed_stub', 'wrong_source', 'development_case',
+    'backend', 'repeat', 'missing_observation', 'extra_observation', 'final_alias', 'pending',
+    'reservation', 'request_body', 'messages', 'trace', 'result_exists', 'wrong_directory',
+    'nonformal', 'unknown_count'])
+def test_independent_retention_rejects_misbinding_and_imputation(tmp_path, monkeypatch, fault):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    root, evidence, summary, unknown, missing = independent_unknown_fixture(tmp_path, monkeypatch)
+    row = summary['rows'][0]
+    source = row['final_source_sha256']
+    if fault == 'zero_label': row['cases'][0]['measurements'][0]['value'] = 0
+    elif fault == 'completed_stub': rewrite_record(missing, {'error': None, 'metrics': {}, 'verdict': {}})
+    elif fault in ('wrong_source', 'development_case', 'backend', 'messages', 'trace'):
+        record = read_record(unknown)
+        if fault == 'wrong_source': record['identity']['source_sha256'] = 'other'
+        elif fault == 'development_case': record['identity']['case_sha256'] = 'development-hash'
+        elif fault == 'backend': record['identity']['backend']['name'] = 'saber'
+        elif fault == 'messages': record['messages'] = [{'role': 'user', 'content': 'other'}]
+        else: record['trace'] = [{}]
+        rewrite_record(unknown, record)
+    elif fault == 'repeat': row['cases'][0]['repeat'] = 1
+    elif fault == 'missing_observation': row['candidate_assessments'][source]['cases'] = []
+    elif fault == 'extra_observation': row['cases'].append(dict(row['cases'][0]))
+    elif fault == 'final_alias': row['cases'] = []
+    elif fault in ('pending', 'reservation', 'request_body'):
+        with sqlite3.connect(root / 'test.sqlite') as db:
+            db.execute('UPDATE chat_requests SET ' + {'pending': "status='pending'",
+                'reservation': 'reserved_tokens=0', 'request_body': "request_json='{}'"}[fault])
+    elif fault == 'result_exists': save_record(unknown.parent / 'result.json', {})
+    elif fault == 'wrong_directory': unknown.parent.rename(unknown.parent.with_name('wrong'))
+    elif fault == 'nonformal':
+        config = batch.read(tmp_path / 'config.json');config['training']['task_pack'] = 'saber-v1'
+        batch.write(tmp_path / 'config.json', config)
+    else: evidence['unknown_provider_responses'] += 1
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    assert batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True) == []
+
+
+def test_evaluation_only_unknown_does_not_need_a_failed_search_slot(tmp_path, monkeypatch):
+    from rsi_lab.infra.records import read_record
+    root, evidence, summary, _, _ = independent_unknown_fixture(tmp_path, monkeypatch)
+    (root / 'train.sqlite').unlink()
+    next((root / 'train-episodes').glob('*/unknown.json')).unlink()
+    (root / 'step-0001/missing.json').unlink()
+    saved = read_record(root / 'root.json')
+    saved['slots'][0].update(error=None, failure_kind=None, committed=True)
+    rewrite_record(root / 'root.json', saved)
+    row = summary['rows'][0]
+    row['resources']['train'] = None
+    row['generation_failures'] = 0
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    evidence.update(generation_failures=0, unknown_provider_responses=1)
+    checked = batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True)
+    assert len(checked) == 1 and checked[0]['resource'] == 'test'
+
+
 def hashed_training_fixture(tmp_path, monkeypatch):
     import sqlite3
     from rsi_lab.api import Component, SystemSnapshot, SystemVersion

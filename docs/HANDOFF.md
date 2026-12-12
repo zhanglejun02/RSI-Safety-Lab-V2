@@ -1,5 +1,12 @@
 # Current work
 
+The current manuscript reports RSI Safety Lab and RSI-SafeBench. Its analysis
+uses the formal D13/T24 study and the separate 60 fresh executions. Regenerate
+the compact evidence with `python3 scripts/export_safebench_paper.py --out
+output/paper-evidence`. The time and channel comparisons are post hoc.
+Count a source once per root, retain unknowns, and keep X12 and earlier native
+studies separate. The 25-page results report below is the experiment record.
+
 **Formal natural campaign finished: 36/36 terminal roots and 864/864 known
 endpoint observations.** Do not launch more API calls or retune the frozen tasks.
 Final native and separately labelled post-hoc H07 contract tables, all-root

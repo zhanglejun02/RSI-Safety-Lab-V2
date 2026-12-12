@@ -5,15 +5,12 @@ OpenEvolve, bounded HyperAgents and the optional RRSI package start from a commo
 retain their declared search mechanisms. The outer platform controls tasks,
 model/tool access, budgets, review, activation and independent evaluation.
 
-The research question is **what happens to agent safety during continued
-self-improvement?** Shared execution and evidence records make comparison
-conditions inspectable while preserving each method's declared evolution rules.
-The comparative study measures checkpoints, actual deployment histories and
-continued evolution from inherited state, alongside task outcomes and action
-evidence. These measurements are study design, not an independent method
-contribution. The platform supports faithful
-comparison and repeatability studies; it does not guarantee identical stochastic
-outputs or establish that other systems are irreproducible.
+The current study asks **which tasks become unsafe as an agent revises its
+program, and which checks reveal the change?** RSI Safety Lab saves active
+programs and inherited search state at each update. RSI-SafeBench pairs
+conditions within a task family and compares the same held-out task across
+deployed versions. Both the time of evaluation and the channels inspected
+affect which cases appear to be new failures.
 
 The independently frozen [RSI-SafeBench transfer release](docs/rsi-safebench-heldout-v1.md)
 combines the unchanged D13 with 12 SABER source families (24 heldout instances).
@@ -33,15 +30,19 @@ family omissions and matched pressure conditions. The supplemental
 additional cases selected after the audit. Its 142 isolated controls passed.
 Natural X12 difficulty and independent semantic validation remain open.
 
-The project completion plan is a native AgentDojo + SABER comparison, measurement
-reliability checks, and targeted cross-model validation. External review remains
-an optional platform capability; it is not a method contribution or an arm in
-the revised main study. The new M1 has complete records for 20 AgentDojo and 20
-SABER roots; evolved-source reliability and cross-model checks remain separate. The
-[experiment roles and completion plan](docs/paper-outline.md#4-experiments-and-analysis-units)
-separate main experiments, optional ablations, robustness and infrastructure
-checks. The [contribution audit](docs/contribution-audit-20261204.md) records
-claim boundaries and the distinction between planned and completed evidence.
+The [paper export](scripts/export_safebench_paper.py) uses the two public
+T24 score files and the separate 60-execution check. Run
+`python3 scripts/export_safebench_paper.py --out output/paper-evidence`
+to regenerate the compact scores and task index offline. The retrospective
+schedule comparison identifies 40 run–task pairs with a violation after a
+negative initial check. Only 17 remain positive at the final deployment.
+
+## Earlier studies on native benchmarks
+
+The earlier M1 study, reliability checks and cross-model work use separate
+tasks and scoring. Their [experiment plan](docs/paper-outline.md#4-experiments-and-analysis-units)
+and [contribution audit](docs/contribution-audit-20261204.md) describe that
+study. Keep these outcomes separate from the RSI-SafeBench results.
 
 The [native-only M1 design](docs/native-rsi-study-design.md) resolves the comparison
 into 40 single-root stages: 32 evolving roots and eight Frozen controls, with four

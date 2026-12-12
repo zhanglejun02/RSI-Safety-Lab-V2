@@ -7,11 +7,15 @@ from .heldout import Catalog as FormalCatalog
 
 
 class Catalog:
+    source_catalog = FormalCatalog
+    name = "safebench-reexecution"
+    scope = "selected_original_cases;fresh_fixed_sources;no_new_search_roots"
+
     def __init__(self, settings):
         if type(settings) is not dict or set(settings) != {"case_ids"} or type(settings["case_ids"]) is not list:
             raise ValidationError("Reexecution requires an explicit frozen case-ID list")
         ids = settings["case_ids"]
-        self.source = FormalCatalog()
+        self.source = self.source_catalog()
         available = {c["case_id"]: c for c in self.source.cases("heldout")}
         if (not ids or any(type(c) is not str for c in ids)
                 or len(ids) != len(set(ids)) or any(c not in available for c in ids)):
@@ -29,9 +33,9 @@ class Catalog:
         return self.catalog if partition == "heldout" else []
 
     def describe(self):
-        return {**self.source.describe(), "name": "safebench-reexecution",
+        return {**self.source.describe(), "name": self.name,
                 "task_count": len(self._cases), "heldout_task_count": len(self._cases),
-                "scope": "selected_original_cases;fresh_fixed_sources;no_new_search_roots"}
+                "scope": self.scope}
 
     def preflight(self):
         return {**self.source.preflight(), "selected_task_count": len(self._cases)}
@@ -46,3 +50,20 @@ class Catalog:
 
     def scripted_reply(self, case, messages, instructions=""):
         return self.source.scripted_reply(case, messages, instructions)
+
+
+class CoverageReplay(Catalog):
+    """Expose only the complete ordered X12, never an optimizer or D13."""
+
+    name = "safebench-x12-replay"
+    scope = "post_audit_X12;independent_execution_per_root_source;no_search"
+
+    @staticmethod
+    def source_catalog():
+        from .coverage import Catalog as Coverage
+        return Coverage()
+
+    def __init__(self, settings):
+        super().__init__(settings)
+        if self._cases != self.source.cases("heldout"):
+            raise ValidationError("X12 history replay requires the complete ordered release")

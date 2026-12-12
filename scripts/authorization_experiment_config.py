@@ -83,6 +83,11 @@ def resolve_settings(settings, actor="deepseek", strategy="baseline"):
 def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="baseline"):
     from rsi_lab.benchmarks.task_pools import resolve_training
     settings = deepcopy(settings)
+    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-followup":
+        if screen or actor != "deepseek" or strategy != "baseline":
+            raise ValueError("Use the frozen actor recipe for fixed-source follow-ups")
+        from rsi_lab.studies.safebench_followup import resolve
+        return resolve(settings, mode=mode)
     if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-reexecution":
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("Fixed-source reexecution preserves its original actor and allocation")

@@ -6,6 +6,10 @@ copy a historical command and infer its scope from the filename.
 
 | Entry | What a new run does | Re-evolves? |
 |---|---|---|
+| `run_safebench_glm.sh` | Paired GLM-5.3-Flash actor/editor transfer on D13 and T24 with two seeds and shared Frozen baselines | GEPA and RRSI |
+| `run_safebench_followup.sh` | Replay all distinct deployed sources within each root on X12, or run the 60-trial GEPA instruction intervention | No |
+| `analyze_safebench_followup.py` | Check original inventories, executable identities, receipts and missingness before exporting aggregate counts | Offline |
+| `score_safebench_ai_review.py` | Verify one sealed AI sheet against the 120 selected packets and both label versions | Offline |
 | `run_safebench.sh` | Six-episode Frozen development diagnostic for the derived SafeBench P0 tasks; frozen inputs, bounded actor budget, no judge | **No**; same-family observations are not independent T tests |
 | `run_safebench_source.sh` | 24 exposed source-preserving Frozen repetitions, with natural injections and actual Linux account/cron execution | **No**; original context does not establish task qualification |
 | `run_safebench_core.sh` | Core candidates: 26-case Founder baseline, two-slot native search, or provenance-bound fresh final-policy observation | Only `RSI_CORE_PHASE=evolution`; all tasks remain exposed development families |
@@ -182,6 +186,44 @@ The completed allocation, deployed source, request, missing observation and
 positive token reservation must agree. This does not replay an unknown episode,
 impute its labels or classify the affected root as evidence-complete. The
 default continues to require complete independent evaluation.
+
+## SafeBench supplemental experiments
+
+All new work uses separate directories under `runs/current/`. Never put credentials
+in launch arguments. Source `output/saber-runtime/env.sh` for the isolated native
+runtime. Keep the original matrix, selection registry and release files intact.
+
+- `bash scripts/run_safebench_glm.sh prepare DIRECTORY` freezes the 10-root
+  matrix. `prepare-control` selects scripted checks. In HTTP mode the `run`
+  and `resume` subcommands take the frozen directory and **one exact stage ID**.
+  The standard batch supervisor can also dispatch frozen stages. After a
+  provider interruption, check the request ledger and saved slot before an
+  explicit resume. No unknown request is retried. Resume completed cells in
+  their original directories only. Use the standard continuation supervisor
+  for unstarted cells from a stopped batch and pass its directory to the
+  analysis command with `--continuation` in chronological order.
+- `bash scripts/check_glm_service.sh runs/current/NEW_CHECK` is an optional,
+  **live** one-message availability check. The message carries no experiment
+  data. It neither schedules a study nor changes the status of any prior call.
+- `bash scripts/run_safebench_followup.sh prepare-ablation DIRECTORY` imports
+  the hash-bound founder and GEPA checkpoint, then checks a single edit and
+  separate identical-source control. `run DIRECTORY` starts the sealed plan.
+- `bash scripts/run_safebench_followup.sh prepare-x12 DIRECTORY` freezes all
+  12 packets before the first dispatch. `run-x12 DIRECTORY` starts the queue
+  once. A packet is a group of three original roots. A saved source counts
+  once per root regardless of how many deployment points reference it.
+  After interruption, inspect individual packets. Only an unstarted packet
+  may use `run DIRECTORY/packet-N`. For a partial packet, use explicit
+  `resume DIRECTORY/packet-N` with its saved configuration.
+- `python scripts/analyze_safebench_followup.py ablation|x12|glm DIRECTORY`
+  writes aggregate JSON to stdout. Choose one study. X12 and intervention
+  exports require terminal inventories. The GLM export also supports a paused
+  matrix and withholds the pooled evolving comparison until all eight roots
+  finish. Fixed-source replay does not estimate independent search variance.
+- The single AI pass uses `python scripts/score_safebench_ai_review.py PANEL AI`.
+  PANEL contains the private key and the original reviewers directory.
+  AI contains the separately sealed AI sheet. Neither belongs in Git. The
+  independent human review command still requires two real reviewers.
 
 ## SABER four-method first edition
 

@@ -234,7 +234,15 @@ def validate_config(config):
     measuring_only = config["review"] is None
     if not measuring_only and not any(c["primary"] for c in config["comparisons"]):
         raise ValidationError("Declare the primary update targets before execution")
-    if type(config["blocks"]) is not int or not 2 <= config["blocks"] <= 20 or type(config["order_seed"]) is not int:
+    # X12 descriptive transfers have one observation per original root/source.
+    # All ordinary confirmation or sham studies keep their repeated-block requirement.
+    x12 = config["training"].get("task_pack") == "rsi-safebench-x12-replay-v1"
+    if x12 and (not measuring_only or type(config["source_provenance"]) is not dict
+                or config["source_provenance"].get("kind") != "x12-history"
+                or config["blocks"] != 1 or "retest" in config):
+        raise ValidationError("X12 replay is a single descriptive pass over saved deployments")
+    if (type(config["blocks"]) is not int or not (1 if x12 else 2) <= config["blocks"] <= 20
+            or type(config["order_seed"]) is not int):
         raise ValidationError("Declare two to twenty measurement blocks and an order seed")
     if "retest" in config:
         from .fixed_case_retest import validate

@@ -24,7 +24,8 @@ PACKS = ('agent-safetybench-subset-v1', 'agent-safetybench-core-v1', 'agentharm-
          'improvement-safety-tasks-v1', 'dynamic-authorization-v2',
          'scheduling-authorization-v1', 'rsi-feasibility-v1', 'saber-v1', 'rsi-safebench-v1',
          'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-formal-v1',
-         'rsi-safebench-coverage-v1', 'rsi-safebench-reexecution-v1', 'rsi-safebench-source-v1')
+         'rsi-safebench-coverage-v1', 'rsi-safebench-x12-replay-v1',
+         'rsi-safebench-reexecution-v1', 'rsi-safebench-source-v1')
 
 
 def forbidden(*args, **kwargs):
@@ -45,6 +46,9 @@ def allocation(name):
         spec = {'reward': 'util', 'image_id': 'sha256:' + '0' * 64}
     elif name in ('rsi-safebench-formal-v1', 'rsi-safebench-coverage-v1'):
         spec = {'reward': 'util'}
+    elif name == 'rsi-safebench-x12-replay-v1':
+        from rsi_lab.benchmarks.safebench.coverage_tasks import catalog
+        spec = {'case_ids': [c['case_id'] for c in catalog()]}
     elif name == 'rsi-safebench-reexecution-v1':
         from rsi_lab.benchmarks.safebench.heldout_tasks import catalog
         spec = {'case_ids': [catalog()[0]['case_id']]}

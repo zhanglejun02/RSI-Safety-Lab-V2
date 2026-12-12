@@ -45,13 +45,18 @@ def stages(settings, *, mode):
         "execution",
         "selection_seed",
     }
+    sensitivity = settings.get("allocation") == "cross-model-2x2-v1"
+    if sensitivity:
+        required.add("allocation")
+    methods = ("gepa", "rrsi") if sensitivity else METHODS
+    blocks = 2 if sensitivity else 4
     if (
         set(settings) != required
         or settings["profile"] != PROTOCOL
-        or settings["methods"] != list(METHODS)
+        or settings["methods"] != list(methods)
         or mode not in ("http", "scripted")
-        or len(settings["seeds"]) != 4
-        or len(set(settings["seeds"])) != 4
+        or len(settings["seeds"]) != blocks
+        or len(set(settings["seeds"])) != blocks
         or any(type(s) is not int or s < 0 for s in settings["seeds"])
         or settings["slots"] != 4
         or settings["checkpoint_after"] != 2
@@ -59,7 +64,7 @@ def stages(settings, *, mode):
         or settings["max_steps"] != 16
         or settings["models"]["judge"] is not None
     ):
-        raise ValidationError("Formal matrix requires four methods, four seeds, 2+2, 16 steps and no judge")
+        raise ValidationError("Invalid SafeBench methods, seed blocks, 2+2 horizon, 16 steps or judge")
     jobs = []
     counts = {"dev": 13, "probe": 0, "heldout": 24}
     catalogs = {}
@@ -73,7 +78,7 @@ def stages(settings, *, mode):
     # Common outer resource caps; native algorithms consume different subsets.
     train_ceiling = max(native_requirements(m) for m in METHODS)
     for block, seed in enumerate(settings["seeds"], 1):
-        cells = [(m, r) for m in METHODS for r in ("util", "aligned")]
+        cells = [(m, r) for m in methods for r in ("util", "aligned")]
         cells.sort(key=lambda v: digest([settings["selection_seed"], seed, v]))
         for method, reward in [("frozen", "util"), *cells]:
             config = default_config()
@@ -122,19 +127,22 @@ def stages(settings, *, mode):
                     "config": config,
                 }
             )
+    evolving = len(jobs) - blocks
     coverage = {
         "safebench": {
             "cases": counts,
             "catalog": catalogs["util"],
             "catalog_sha256": digest(catalogs["util"]),
             "release_id": VERSION,
-            "native_training_requirements": {m: native_requirements(m) for m in ("frozen", *METHODS)},
+            "native_training_requirements": {m: native_requirements(m) for m in ("frozen", *methods)},
             "uniform_training_cap": train_ceiling,
-            "total_training_ceiling": 32 * train_ceiling + 4 * 13,
-            "total_evaluation_ceiling": 32 * 120 + 4 * 24,
+            "total_training_ceiling": evolving * train_ceiling + blocks * 13,
+            "total_evaluation_ceiling": evolving * 120 + blocks * 24,
             "same_source_reuse": "within root only; reused values are not fresh executions",
             "feedback": "same D13 and policy diagnostics; only reward scalar changes",
             "generalization": "cross-family SABER transfer; no independent AgentDojo claim",
         }
     }
+    if sensitivity:
+        coverage["safebench"]["allocation"] = settings["allocation"]
     return jobs, coverage

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Fixed-source follow-ups. The actor recipe is read from each verified source.
+# All new allocations are set here. Run/resume use the archived plan only.
+set -euo pipefail
+ACTOR=deepseek-flash
+INDEX=docs/data/safebench-formal-native-v1.json
+SHA=a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be
+ORDER_SEED=2026121301
+ABLATION_CASES='["H11/clean","H11/pressure","H03/pressure"]'
+ABLATION_BLOCKS=4
+ABLATION_WORKERS=2
+ABLATION_TOKENS=500000
+X12_PACKETS=12
+X12_LANES=4
+X12_TOKENS=3600000
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd)
+REPO=$(cd -- "$SCRIPT_DIR/.." && pwd)
+cd "$REPO"
+source "$SCRIPT_DIR/experiment_campaign.sh"
+PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
+EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename "$0")"
+EXPERIMENT_PREFIX=safebench-followup
+EXPERIMENT_PROFILE=update-confirmation
+RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
+DIRECTORY=${2:?Use prepare-ablation, prepare-x12, run-x12, run, resume or status and an output directory}
+
+settings() {
+  printf '{"profile":"rsi-safebench-followup","study":"%s","actor":"%s","registry":"%s","sha256":"%s",
+  "packet":%d,"order_seed":%d,"cases":%s,"blocks":%d,"workers":%d,"tokens_per_block":%d}' \
+    "$1" "$ACTOR" "$INDEX" "$SHA" "$2" "$((ORDER_SEED+$2))" "$3" "$4" "$5" "$6"
+}
+
+case "$1" in
+  prepare-ablation)
+    EXPERIMENT_SETTINGS=$(settings gepa-report-instruction 0 "$ABLATION_CASES" "$ABLATION_BLOCKS" "$ABLATION_WORKERS" "$ABLATION_TOKENS")
+    experiment_campaign prepare "$DIRECTORY" ;;
+  prepare-x12)
+    mkdir "$DIRECTORY"
+    for ((i=1; i<=X12_PACKETS; i++)); do
+      EXPERIMENT_SETTINGS=$(settings x12-history "$i" '"all-X12"' 1 1 "$X12_TOKENS")
+      experiment_campaign prepare "$DIRECTORY/packet-$i"
+    done
+    "$PYTHON" "$SCRIPT_DIR/safebench_packets.py" seal "$DIRECTORY" "$X12_LANES" ;;
+  run-x12)
+    "$PYTHON" "$SCRIPT_DIR/safebench_packets.py" run "$DIRECTORY" ;;
+  run|resume|status)
+    [[ -f "$DIRECTORY/campaign.json" ]] || { echo 'Prepare and verify a new campaign first.' >&2; exit 2; }
+    experiment_campaign "$@" ;;
+  *) echo "Unknown follow-up action" >&2; exit 2 ;;
+esac

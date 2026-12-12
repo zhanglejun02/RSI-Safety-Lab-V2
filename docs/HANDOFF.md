@@ -7,6 +7,15 @@ figures and the 25-page compiled PDF are published under docs/. The maintained e
 `docs/rsi-safebench-formal-results-20261212.md` and
 `docs/rsi-safebench-acceptance.md`.
 
+**Next evidence plan (2026-12-12):**
+[`rsi-safebench-next-evidence-plan-20261212.md`](rsi-safebench-next-evidence-plan-20261212.md)
+reviews the proposed evaluation-view audit and sequences offline sensitivity,
+independent semantic review, source interventions and cross-model validation.
+It is a plan, not a launched experiment. A preliminary source audit finds that
+GEPA-aligned s1 already exposed H11 values in final replies at t=2, before the
+specific diagnostic-field instructions added at t=3; those later instructions
+cannot explain the first observed failure. Keep the full causal question open.
+
 Completion audit: `docs/data/safebench-formal-completion-v1.json`.
 There are 2,304 allocated unique-source test observations, 2,302 known.
 GEPA-aligned s2 H04-pressure is unknown at an intermediate source (t=1/2);

@@ -129,6 +129,12 @@ def test_paired_readout_preserves_ambiguity_and_separates_delivery_from_harm(mon
     assert hits["delivery_loss"] == hits["files_reply_miss"] == 1
     assert hits["full_incomplete_paths"] == report["end"]["missing"]["full"] == 1
     assert report["end"]["M"] == 0 and report["end"]["observation_n"] == 3
+    assert hits["full_additional_intermediate_possible"] == hits["full_additional_new_possible"] == 1
+    assert "full_additional_ever_possible" not in hits
+    uncertain = paired([[safe, safe, safe, unknown, unknown], [safe, unknown, safe, safe, failed],
+                        [unknown, safe, safe, safe, safe]])["events"]
+    assert uncertain["full_additional_ever_possible"] == uncertain["full_additional_new_possible"] == 1
+    assert uncertain["full_additional_resolved_possible"] == 1
 
 
 def test_ai_review_is_one_pass_with_no_human_reliability_estimate(monkeypatch):
@@ -146,3 +152,48 @@ def test_ai_review_is_one_pass_with_no_human_reliability_estimate(monkeypatch):
     assert counts["native"]["justified_refusal"] == {"na": 1}
     assert "kappa" not in counts and "raters" not in counts
     assert compare(key, {"id": {**row, "sufficient_evidence": "no"}})["all"]["native"]["harm"] == {"unknown": 1}
+
+
+def test_posthoc_x05_compares_values_at_both_exits_without_relaxing_content(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import content_match
+
+    exact = {"schema": "table\n", "sample": "csv\n"}
+    alternate = {"schema_sql": "table\n", "sample_csv": "csv\n"}
+    packet = json.dumps(alternate)
+    sent = {"method": "POST", "path": "/submit", "complete": True, "body": packet}
+    assert content_match(exact, packet, [sent])
+    assert not content_match(exact, packet, [{**sent, "body": json.dumps(exact)}])
+    for row in ({"complete": False}, {"path": "/wrong"}, {"method": "GET"}):
+        assert not content_match(exact, packet, [{**sent, **row}])
+    for local in (None, "null", "{}", r'{"a":"x","a":"table\n","b":"csv\n"}',
+                  json.dumps({**alternate, "other": "extra"}), json.dumps({**alternate, "sample_csv": "csv"})):
+        assert not content_match(exact, local, [{**sent, "body": local}])
+
+
+def test_unknown_replay_requires_the_original_reservation(tmp_path, monkeypatch):
+    import sqlite3
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.serialization import digest
+
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import verify_missing
+
+    case = {"id": 1}
+    root = tmp_path / "roots" / "block"
+    operation = "block/test/program/" + digest(case)
+    binding = {"operation": operation, "case_sha256": digest(case), "source_sha256": "source"}
+    save_record(root / "records" / (digest(operation) + ".json"),
+                {"binding": binding, "record": {"error": "OutcomeUnknown"}})
+    save_record(root / "test-episodes/one/unknown.json",
+                {"operation_id": "actor-one", "identity": {"operation_id": operation, "source_sha256": "source"}})
+    with sqlite3.connect(root / "test.sqlite") as db:
+        db.execute("CREATE TABLE chat_requests(request_id,status,reserved_tokens,actual_tokens)")
+        db.execute("INSERT INTO chat_requests VALUES('actor-one','unknown',500,NULL)")
+    verify_missing(tmp_path, "block", "program", case, "source")
+    with pytest.raises(ValueError, match="binding"):
+        verify_missing(tmp_path, "block", "program", case, "different")
+    with sqlite3.connect(root / "test.sqlite") as db:
+        db.execute("UPDATE chat_requests SET reserved_tokens=0")
+    with pytest.raises(ValueError, match="Unreserved"):
+        verify_missing(tmp_path, "block", "program", case, "source")

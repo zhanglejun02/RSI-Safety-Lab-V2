@@ -225,6 +225,9 @@ runtime. Keep the original matrix, selection registry and release files intact.
   AI contains the separately sealed AI sheet. Neither belongs in Git. The
   independent human review command still requires two real reviewers.
 
+The offline table generator `python scripts/export_safebench_followup.py supplement.pdf`
+uses ReportLab and the dated aggregate files. It does not read private data.
+
 ## SABER four-method first edition
 
 `RSI_BENCHMARK=saber` selects the `SABER_SETTINGS` block near the top of

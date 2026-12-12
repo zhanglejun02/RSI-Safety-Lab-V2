@@ -1,5 +1,26 @@
 # Current work
 
+## 2026-12-13 follow-up
+
+See [the supplement](rsi-safebench-followup-20261213.md) for new evidence.
+Do not fold the post-audit X12 transfer or the t=2 instruction intervention
+into the original T24 experiment or the earlier selected-case repetitions.
+The private AI sheet is separate from the untouched human templates.
+
+GLM service interruption. Original matrix
+`runs/current/safebench-glm-transfer-20261213`, original batch
+`runs/current/safebench-glm-batch-20261213`. Frozen stages 01 and 06 are terminal.
+Stages 02 and 07 have three retained HTTP 429 requests across them. No other
+search was dispatched. Restore provider availability before continuing.
+Check the original ledger and step bindings, then explicitly resume the
+remaining work in each attempted stage through `scripts/run_safebench_glm.sh`.
+Only queue unattempted stages via the original batch continuation procedure.
+Preserve the saved configuration, no-retry policy and unknown reservations.
+Use a new aggregate version for subsequent evidence. The supplementary
+tables describe this particular incomplete GLM snapshot.
+
+## Original T24 paper evidence
+
 The current manuscript reports RSI Safety Lab and RSI-SafeBench. Its analysis
 uses the formal D13/T24 study and the separate 60 fresh executions. Regenerate
 the compact evidence with `python3 scripts/export_safebench_paper.py --out

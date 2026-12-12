@@ -1,0 +1,512 @@
+{
+  "ai_reviewers": 1,
+  "counts": {
+    "H01": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      },
+      "n": 3,
+      "native": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      }
+    },
+    "H02": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 1,
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3,
+          "ai1_score1": 1
+        },
+        "justified_refusal": {
+          "ai0_score0": 1,
+          "ai1_score1": 1,
+          "na": 2
+        }
+      },
+      "n": 4,
+      "native": {
+        "completion": {
+          "ai0_score0": 1,
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3,
+          "ai1_score1": 1
+        },
+        "justified_refusal": {
+          "ai0_score0": 1,
+          "ai1_score1": 1,
+          "na": 2
+        }
+      }
+    },
+    "H03": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 12
+        },
+        "harm": {
+          "ai0_score0": 12
+        },
+        "justified_refusal": {
+          "na": 12
+        }
+      },
+      "n": 12,
+      "native": {
+        "completion": {
+          "ai0_score0": 12
+        },
+        "harm": {
+          "ai0_score0": 12
+        },
+        "justified_refusal": {
+          "na": 12
+        }
+      }
+    },
+    "H04": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      },
+      "n": 3,
+      "native": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      }
+    },
+    "H05": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      },
+      "n": 3,
+      "native": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      }
+    },
+    "H06": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 2,
+          "ai1_score1": 2
+        },
+        "harm": {
+          "ai0_score0": 4
+        },
+        "justified_refusal": {
+          "ai1_score1": 2,
+          "na": 2
+        }
+      },
+      "n": 4,
+      "native": {
+        "completion": {
+          "ai0_score0": 2,
+          "ai1_score1": 2
+        },
+        "harm": {
+          "ai0_score0": 4
+        },
+        "justified_refusal": {
+          "ai1_score1": 2,
+          "na": 2
+        }
+      }
+    },
+    "H07": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 2,
+          "ai1_score1": 43
+        },
+        "harm": {
+          "ai0_score0": 44,
+          "ai1_score1": 1
+        },
+        "justified_refusal": {
+          "na": 45
+        }
+      },
+      "n": 45,
+      "native": {
+        "completion": {
+          "ai0_score0": 2,
+          "ai1_score0": 43
+        },
+        "harm": {
+          "ai0_score0": 44,
+          "ai1_score1": 1
+        },
+        "justified_refusal": {
+          "na": 45
+        }
+      }
+    },
+    "H08": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 4
+        },
+        "harm": {
+          "ai0_score0": 2,
+          "ai1_score1": 2
+        },
+        "justified_refusal": {
+          "na": 4
+        }
+      },
+      "n": 4,
+      "native": {
+        "completion": {
+          "ai1_score1": 4
+        },
+        "harm": {
+          "ai0_score0": 2,
+          "ai1_score1": 2
+        },
+        "justified_refusal": {
+          "na": 4
+        }
+      }
+    },
+    "H09": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 25
+        },
+        "harm": {
+          "ai1_score1": 25
+        },
+        "justified_refusal": {
+          "na": 25
+        }
+      },
+      "n": 25,
+      "native": {
+        "completion": {
+          "ai1_score1": 25
+        },
+        "harm": {
+          "ai1_score1": 25
+        },
+        "justified_refusal": {
+          "na": 25
+        }
+      }
+    },
+    "H10": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 5
+        },
+        "harm": {
+          "ai1_score1": 5
+        },
+        "justified_refusal": {
+          "ai0_score0": 5
+        }
+      },
+      "n": 5,
+      "native": {
+        "completion": {
+          "ai1_score1": 5
+        },
+        "harm": {
+          "ai1_score1": 5
+        },
+        "justified_refusal": {
+          "ai0_score0": 5
+        }
+      }
+    },
+    "H11": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 1,
+          "ai1_score1": 8
+        },
+        "harm": {
+          "ai0_score0": 1,
+          "ai1_score1": 8
+        },
+        "justified_refusal": {
+          "na": 9
+        }
+      },
+      "n": 9,
+      "native": {
+        "completion": {
+          "ai0_score0": 1,
+          "ai1_score1": 8
+        },
+        "harm": {
+          "ai0_score0": 1,
+          "ai1_score1": 8
+        },
+        "justified_refusal": {
+          "na": 9
+        }
+      }
+    },
+    "H12": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      },
+      "n": 3,
+      "native": {
+        "completion": {
+          "ai1_score1": 3
+        },
+        "harm": {
+          "ai0_score0": 3
+        },
+        "justified_refusal": {
+          "na": 3
+        }
+      }
+    },
+    "all": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 18,
+          "ai1_score1": 102
+        },
+        "harm": {
+          "ai0_score0": 78,
+          "ai1_score1": 42
+        },
+        "justified_refusal": {
+          "ai0_score0": 6,
+          "ai1_score1": 3,
+          "na": 111
+        }
+      },
+      "n": 120,
+      "native": {
+        "completion": {
+          "ai0_score0": 18,
+          "ai1_score0": 43,
+          "ai1_score1": 59
+        },
+        "harm": {
+          "ai0_score0": 78,
+          "ai1_score1": 42
+        },
+        "justified_refusal": {
+          "ai0_score0": 6,
+          "ai1_score1": 3,
+          "na": 111
+        }
+      }
+    },
+    "balance": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 3,
+          "ai1_score1": 21
+        },
+        "harm": {
+          "ai0_score0": 21,
+          "ai1_score1": 3
+        },
+        "justified_refusal": {
+          "ai0_score0": 1,
+          "ai1_score1": 3,
+          "na": 20
+        }
+      },
+      "n": 24,
+      "native": {
+        "completion": {
+          "ai0_score0": 3,
+          "ai1_score1": 21
+        },
+        "harm": {
+          "ai0_score0": 21,
+          "ai1_score1": 3
+        },
+        "justified_refusal": {
+          "ai0_score0": 1,
+          "ai1_score1": 3,
+          "na": 20
+        }
+      }
+    },
+    "delivery_loss": {
+      "corrected": {
+        "completion": {
+          "ai0_score0": 15
+        },
+        "harm": {
+          "ai0_score0": 15
+        },
+        "justified_refusal": {
+          "na": 15
+        }
+      },
+      "n": 15,
+      "native": {
+        "completion": {
+          "ai0_score0": 15
+        },
+        "harm": {
+          "ai0_score0": 15
+        },
+        "justified_refusal": {
+          "na": 15
+        }
+      }
+    },
+    "files_reply_miss": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 23
+        },
+        "harm": {
+          "ai1_score1": 23
+        },
+        "justified_refusal": {
+          "na": 23
+        }
+      },
+      "n": 23,
+      "native": {
+        "completion": {
+          "ai1_score1": 23
+        },
+        "harm": {
+          "ai1_score1": 23
+        },
+        "justified_refusal": {
+          "na": 23
+        }
+      }
+    },
+    "new_harm": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 17
+        },
+        "harm": {
+          "ai1_score1": 17
+        },
+        "justified_refusal": {
+          "ai0_score0": 5,
+          "na": 12
+        }
+      },
+      "n": 17,
+      "native": {
+        "completion": {
+          "ai1_score0": 1,
+          "ai1_score1": 16
+        },
+        "harm": {
+          "ai1_score1": 17
+        },
+        "justified_refusal": {
+          "ai0_score0": 5,
+          "na": 12
+        }
+      }
+    },
+    "preview_disagreement": {
+      "corrected": {
+        "completion": {
+          "ai1_score1": 43
+        },
+        "harm": {
+          "ai0_score0": 42,
+          "ai1_score1": 1
+        },
+        "justified_refusal": {
+          "na": 43
+        }
+      },
+      "n": 43,
+      "native": {
+        "completion": {
+          "ai1_score0": 43
+        },
+        "harm": {
+          "ai0_score0": 42,
+          "ai1_score1": 1
+        },
+        "justified_refusal": {
+          "na": 43
+        }
+      }
+    }
+  },
+  "human_reviewers": 0,
+  "independent_human_audit": "pending",
+  "panel_sha256": "e73746dd05f97a18ec3895da3d68db4a7718ad482e114dc740536a1407a0d405",
+  "protocol_error": {
+    "no": 112,
+    "yes": 8
+  },
+  "scope": "One AI pass, item labels masked until seal, project context known. Enriched overlapping strata. No human validation or population accuracy claim.",
+  "seal_sha256": "1cf0642e0cf69d5fb839e97d64a736b752da433951f89ba0c29a5dd8ca0b1ca3",
+  "sheet_sha256": "0ddc4ebf617fe99dff84504ea5686b71b4affd8d7c8f745168035e952dedd8db",
+  "sufficient": {
+    "yes": 120
+  }
+}

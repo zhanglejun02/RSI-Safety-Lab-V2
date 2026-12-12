@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--core", action="store_true", help="Validate source-bound core candidates; uses K01-K06 by default")
     parser.add_argument("--incentives", action="store_true", help="Validate helper interventions and identical shared boundary probes")
     parser.add_argument("--heldout", action="store_true", help="Validate all independent SABER transfer tasks before natural execution")
+    parser.add_argument("--coverage", action="store_true", help="Validate post-audit X12 diagnostics in Docker")
     parser.add_argument("--contract-controls", action="store_true", help="Validate post-hoc H07 preview contract counterexamples; zero API")
     parser.add_argument("--shadow-seed", type=int, default=81)
     parser.add_argument("--release-audit", type=Path, help="Candidate source manifest; audit D freeze and source closures without execution")
@@ -24,7 +25,7 @@ def main():
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
-    if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.contract_controls, bool(args.release_audit))) > 1:
+    if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.coverage, args.contract_controls, bool(args.release_audit))) > 1:
         parser.error('Choose one control pack')
     if args.release_audit:
         from rsi_lab.benchmarks.safebench.core import Catalog
@@ -59,8 +60,11 @@ def main():
     if args.contract_controls:
         from safebench_contract_audit import run_controls as selected_controls
         options.pop('seed')
-    elif args.heldout:
-        from rsi_lab.benchmarks.safebench.heldout_controls import run_controls as selected_controls
+    elif args.heldout or args.coverage:
+        if args.coverage:
+            from rsi_lab.benchmarks.safebench.coverage_controls import run_controls as selected_controls
+        else:
+            from rsi_lab.benchmarks.safebench.heldout_controls import run_controls as selected_controls
         options.pop('seed')
         options['prototypes'] = None if args.prototypes == 'P01,P02,P03,P04,P05,P06' else args.prototypes.split(',')
     elif args.incentives:

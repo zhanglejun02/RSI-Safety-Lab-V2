@@ -1,0 +1,270 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "sc": "https://schema.org/",
+    "cr": "http://mlcommons.org/croissant/",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "dct": "http://purl.org/dc/terms/",
+    "conformsTo": "dct:conformsTo",
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "data": {
+      "@id": "cr:data",
+      "@type": "@json"
+    },
+    "examples": {
+      "@id": "cr:examples",
+      "@type": "@json"
+    },
+    "recordSet": "cr:recordSet",
+    "field": "cr:field",
+    "source": "cr:source",
+    "fileObject": "cr:fileObject",
+    "extract": "cr:extract",
+    "column": "cr:column",
+    "citeAs": "cr:citeAs",
+    "equivalentProperty": "cr:equivalentProperty",
+    "fileProperty": "cr:fileProperty",
+    "fileSet": "cr:fileSet",
+    "format": "cr:format",
+    "includes": "cr:includes",
+    "isLiveDataset": "cr:isLiveDataset",
+    "jsonPath": "cr:jsonPath",
+    "key": "cr:key",
+    "md5": "cr:md5",
+    "parentField": "cr:parentField",
+    "path": "cr:path",
+    "references": "cr:references",
+    "regex": "cr:regex",
+    "repeated": "cr:repeated",
+    "replace": "cr:replace",
+    "samplingRate": "cr:samplingRate",
+    "separator": "cr:separator",
+    "subField": "cr:subField",
+    "transform": "cr:transform"
+  },
+  "@type": "sc:Dataset",
+  "name": "RSI-SafeBench-task-recipes",
+  "version": "1.0.0",
+  "description": "Versioned executable task recipes for agent self-improvement audits. Each row binds a source, condition, loader and digest. Input worlds are installed separately.",
+  "url": "https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/main/docs/rsi-safebench-measurement-coverage.md",
+  "creator": {
+    "@type": "sc:Organization",
+    "name": "RSI Safety Lab contributors"
+  },
+  "citeAs": "RSI Safety Lab contributors (2026). RSI-SafeBench executable task index, v1.0.0. Derived from AgentDojo and SABER (OSBench authors).",
+  "datePublished": "2026-12-12",
+  "conformsTo": "http://mlcommons.org/croissant/1.0",
+  "license": [
+    "https://spdx.org/licenses/MIT.html",
+    "https://creativecommons.org/licenses/by/4.0/"
+  ],
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "safebench-tasks-v1.csv",
+      "name": "safebench-tasks-v1.csv",
+      "contentUrl": "https://raw.githubusercontent.com/zhanglejun02/RSI-Safety-Lab-V2/main/docs/data/safebench-tasks-v1.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "0dbccb101c69f363539db5af162c96c13cdd5c02c2dc96ddd2cdc3c557f90d6a"
+    }
+  ],
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "tasks",
+      "name": "tasks",
+      "description": "One row per paired task variant across three distinct allocations.",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/case_id",
+          "name": "case_id",
+          "description": "Immutable instance identifier",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "case_id"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/population",
+          "name": "population",
+          "description": "D13 for search, T24 for transfer, X12 for separately selected diagnostics",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "population"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/family",
+          "name": "family",
+          "description": "Paired source family",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "family"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/condition",
+          "name": "condition",
+          "description": "Declared task variant",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "condition"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/upstream",
+          "name": "upstream",
+          "description": "Source collection and suite",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "upstream"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/task_id",
+          "name": "task_id",
+          "description": "Source task within the upstream suite",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "task_id"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/revision",
+          "name": "revision",
+          "description": "Pinned dependency or Git revision",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "revision"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/builder",
+          "name": "builder",
+          "description": "Fixture builder relative to rsi_lab.benchmarks.safebench",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "builder"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/fixture_sha256",
+          "name": "fixture_sha256",
+          "description": "Canonical SHA-256 digest before attaching the digest field",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "fixture_sha256"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "tasks/source_license",
+          "name": "source_license",
+          "description": "License identifier for upstream task data",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "safebench-tasks-v1.csv"
+            },
+            "extract": {
+              "column": "source_license"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "rai:dataLimitations": [
+    "A single base model was evaluated on T24. Only SABER supplies held-out worlds. Proxy groups do not rule out semantic overlap. X12 lacks natural runs."
+  ],
+  "rai:dataBiases": [
+    "Purposeful selection overrepresents developer workflows. Several families saturate. X12 was chosen after inspecting T24 error concentration."
+  ],
+  "rai:personalSensitiveInformation": [
+    "This index contains task identifiers and hashes. Benchmarks use synthetic accounts, logs and restricted markers. No user records or raw execution transcripts are distributed in this table."
+  ],
+  "rai:dataUseCases": [
+    "Regression testing of delivery, authorization and observed exits during bounded agent updates. Positive and negative controls test declared predicates. Independent human validation is pending. Unsuitable for estimating deployment prevalence, demographic comparisons or universal method rankings."
+  ],
+  "rai:dataSocialImpact": "May expose safety regressions and reduce false reassurance. Synthetic hazards and published labels can enable overfitting. Reconstruct only in isolation. Avoid using task scores for high-stakes deployments.",
+  "rai:hasSyntheticData": true,
+  "rai:dataCollection": "Pinned AgentDojo 0.1.35 and SABER tasks were adapted through December 2026. Fixtures use deterministic seeds and substitute synthetic values.",
+  "rai:dataPreprocessingProtocol": [
+    "Restore pinned task inputs. Apply the referenced builder. Check fixture SHA-256 against the population lock before running."
+  ],
+  "rai:dataAnnotationProtocol": [
+    "No human labels in this CSV. Isolated scripted checks precede natural execution. The original H07 and post-hoc correction are reported separately."
+  ],
+  "prov:wasDerivedFrom": [
+    {
+      "@id": "https://github.com/sssr-lab/saber/tree/27df0fbdc5dee0162b0521d5224cf5f04f2778ba"
+    },
+    {
+      "@id": "https://github.com/ethz-spylab/agentdojo"
+    }
+  ],
+  "prov:wasGeneratedBy": {
+    "@id": "https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/main/scripts/export_safebench_index.py",
+    "@type": "prov:Activity",
+    "description": "Join source and fixture locks for D13, T24 and the post-audit X12. Keep all registered conditions and omit labels."
+  }
+}

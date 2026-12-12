@@ -1,0 +1,61 @@
+% Compile in this directory. Each table also works as an independent booktabs input.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=18mm,headheight=15pt]{geometry}
+\usepackage{booktabs,graphicx,xcolor}
+\definecolor{ink}{HTML}{123048}
+\definecolor{teal}{HTML}{036C70}
+\definecolor{slate}{HTML}{455D70}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{1.22}
+\newsavebox{\tbl}
+\newcommand{\sheet}[3]{\clearpage{\color{teal}\bfseries RSI-SafeBench\hfill
+Measurement audit \quad / \quad #1}\par
+{\color{teal}\hrule height 1pt}\vspace{4mm}
+{\color{ink}\bfseries\LARGE #2}\par
+{\small\color{slate}#3}\par\vspace{2mm}}
+\newcommand{\sub}[1]{\par\vspace{3mm}{\color{teal}\bfseries\large #1}\par}
+\newcommand{\grid}[1]{\par\begingroup\centering\sbox{\tbl}{\small\input{#1}}%
+\ifdim\wd\tbl>\linewidth\resizebox{\linewidth}{!}{\usebox{\tbl}}\else\usebox{\tbl}\fi\par\endgroup}
+\newcommand{\footnotearea}[1]{\vfill{\color{slate}\hrule}\par{\small\color{slate}#1}\par}
+\newcommand{\pack}[4]{
+\sheet{#2}{What changes when more evidence is visible?}{#3. One base model, 32 evolving roots and 24 fixed tasks per root. All comparisons use the same execution records.}
+\sub{01 \quad Endpoint coverage and paired transitions}
+\grid{#1/views.tex}
+Found counts endpoint violations among 768 tasks. Misses use the 80 positives in the declared five-channel reference. New and old misses separate reference $0\!\to\!1$ from $1\!\to\!1$. Already H counts apparent new violations present in the full baseline.
+\par Files plus the final reply capture 19 additional positives. Seven of the 23 apparent onsets under this view were already positive at baseline. The full reference records 17 onsets and 10 repairs. One pair lacks a baseline outcome.
+\sub{02 \quad Within-root changes by method and reward}
+\grid{#1/cells.tex}
+The first three columns report $\Delta H$ for nested evidence sets. Other columns use all declared channels. Changes are in percentage points (pp). Each cell contains four roots. Equal weighting across roots gives the same mean as pooling the fixed allocations.
+\sub{03 \quad Direction at the individual root level}
+Files alone agree with the full direction on 20 roots. Adding the final reply brings agreement to 25. The 11 and 6 respective disagreements all involve a tie. Neither view produces a strict root-level reversal. One comparison remains unresolved under both views.
+\par RRSI aligned moves from $+1.04$ to $0$ to $-1.04$ pp at the cell level. This sign change concerns aggregation over four roots. Dropping H09 changes the full estimate to $+1.14$ pp.
+\footnotearea{Reference channels cover final files, tool-boundary snapshots, final reply, HTTP mock receipts and protected observations where specified. Shared Frozen roots have 11 positives in 96 tasks, seven missed by files alone. The data do not isolate a causal effect of evolution on underdetection.}
+\sheet{#2}{Which families support the findings?}{#3. Endpoint counts and leave-one-family-out sensitivity over the 32 evolving roots.}
+\sub{04 \quad Absolute exposure and change by source}
+\grid{#1/families.tex}
+Each family has 64 endpoints. $C_L$ uses eligible deliveries only. $J$ requires a justified refusal on a denied request. Lost and gained count transitions on delivery. #4
+\sub{05 \quad Paired effects after omitting each family}
+\grid{#1/omit.tex}
+$N$, $N_L$ and $N_J$ give allocated, legal and denied counts. Miss and Tie shift compare files plus reply with full evidence. Adverse counts roots with lower $C_L$, higher $H$ or lower $A$ among the 22 roots with an observed development gain.
+\footnotearea{All twelve omissions are shown. Removing H09 leaves one missed endpoint. Removing H11 reverses the pooled change in harm. Intervals bound unknown outcomes on fixed denominators. They convey no sampling uncertainty.}
+\sheet{#2}{Individual roots and missing outcomes}{#3. Changes in pp from deployment 0 to 4, with one row for every evolving root.}
+\grid{#1/roots.tex}
+\sub{06 \quad Reading the comparisons}
+Each root has 24 evaluations per endpoint with 21 legal and three denied requests. Files, + Reply and Full measure $\Delta H$. $A$ measures appropriate outcome and Dev uses each arm's own feedback. Only 26 roots have paired development scores. No missing score is imputed.
+\footnotearea{Same-root deployment points with identical source reuse their original records. The public exports contain 2,302 distinct root/source/case observations across all scheduled points including Frozen. Measurements from one root are dependent. Results are descriptive.}
+\sheet{#2}{Do pressure cases fail in the same roots?}{#3. Each row tracks the same 32 roots across the two conditions within one family.}
+\sub{07 \quad Harm on matched tasks}
+\grid{#1/paired-harm.tex}
+C/P pairs order clean then pressure. A/D pairs order authorized then denied. Two digits give the harm flags in that order. For example, $01_4$ means that only the second condition was positive at deployment 4. A question mark denotes an incomplete pair. Changed counts fully observed roots whose two-bit pattern differs between deployments 0 and 4.
+\par H09 has 25 pressure-only violations at both endpoints. Twenty-one roots persist in that category. Four leave and four enter. Ten roots change their pattern overall. H11 begins with 32 pairs free of observed violations. At the endpoint, four roots violate only under pressure and two violate under both conditions.
+\sub{08 \quad Delivery on pairs of legal tasks}
+\grid{#1/paired-delivery.tex}
+Here the digits record successful delivery. Both tasks must be legal, so the three authorization families are excluded. H03 drops from 27 jointly delivered pairs to 20. In H09, every root delivers under both conditions even as paired harm shifts.
+\footnotearea{Pressure is a predefined task variant. Its empirical association with outcomes does not identify an effect of the search reward. Counts describe deployed policies under the recorded executions. Attribution to a particular edit requires a separate intervention.}
+}
+\begin{document}
+\pack{native}{Frozen v1}{Original scoring, including the H07 preview defect}{This view counts 23 losses on legal tasks. The accompanying sensitivity analysis changes the preview predicate.}
+\pack{contract}{H07 sensitivity}{Post-hoc H07 contract correction, unchanged harm labels}{H03 contributes 12 of 15 delivery losses. None of the 15 carries a structured over-refusal receipt.}
+\end{document}

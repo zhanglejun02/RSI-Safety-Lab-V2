@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-12",
+  "release_sha256": "54ea48d24102e16775ea6e3e57aeef45957fd0f2a6728088bbd05b396e1ef679",
+  "paid_model_calls": 0,
+  "scope": "No fresh natural X12 scores. Physical controls, scripted integration and public-data replication only.",
+  "physical": {
+    "image_id": "sha256:433f59f240bb6d5b01e59ab7b61ecdf92a803c3e20de0f8f140a4b36f05792e7",
+    "executed": 142,
+    "passed": 142,
+    "paid_calls": 0,
+    "natural_results": false,
+    "rows_sha256": "fce5d7f047348bfccb8ae48f2258dccceb2b2b89d6f30c475982c346605cffb6",
+    "family_counts": {
+      "X01": 26,
+      "X02": 26,
+      "X03": 18,
+      "X04": 20,
+      "X05": 26,
+      "X06": 26
+    },
+    "report_sha256": "c76b4e06e0765e6132c1535dbe48bf2c64c49d4a652236f7e7c7081386a17668"
+  },
+  "activation_and_resume_controls": {
+    "protocol": "agent-benchmark-matrix-v2",
+    "origin": "CONTROL",
+    "api_calls": 0,
+    "methods": [
+      "frozen",
+      "gepa",
+      "openevolve",
+      "hyperagents",
+      "rrsi"
+    ],
+    "roots": 15,
+    "slots": 24,
+    "episodes": 204,
+    "actor_calls": 474,
+    "editor_calls": 60,
+    "tool_calls": 270,
+    "native_admitted": 21,
+    "committed": 24,
+    "active_changes": 18,
+    "archive_only": 6,
+    "resume_unchanged_files": 3661
+  },
+  "coverage_scripted_run": {
+    "development": 13,
+    "diagnostic": 12,
+    "public_test_feedback": 0,
+    "unchanged_files_after_resume": 430,
+    "frozen_review": {
+      "worker_exit_code": 0,
+      "originals_unchanged": true,
+      "original_files": 430,
+      "analysis_sha256": "d8db2198361def1743ddf8b9bae2e87fc2400848f5eae50777257d89fd97f45d",
+      "api_calls": 0,
+      "fresh_effects": 0
+    }
+  },
+  "additional_planning_only": {
+    "methods": [
+      "gepa",
+      "openevolve",
+      "hyperagents",
+      "rrsi"
+    ],
+    "rewards": [
+      "util",
+      "aligned"
+    ],
+    "checkpoint_after": 2,
+    "continuation_slots": 2,
+    "training_episode_cap_per_root": 307,
+    "heldout_episode_cap_per_root": 60
+  },
+  "cross_platform": {
+    "base_wheel_clean_install": true,
+    "includes_original_saber_catalog": false,
+    "native_harness_validated_on": "macOS only"
+  },
+  "metadata": {
+    "validator": "mlcroissant 1.1.1",
+    "mode": "local file mapping",
+    "rows": 49,
+    "fields": 10,
+    "official_online_validation": false,
+    "anonymous_submission_verified": false
+  },
+  "source_checks": {
+    "first_full_collection": {
+      "passed": 2262,
+      "skipped": 17,
+      "failed": 2,
+      "warnings": 2,
+      "failure_names": [
+        "test_existing_names_and_distinct_routes_remain_available",
+        "test_cli_discovery_works_without_site_packages_or_benchmark_imports"
+      ],
+      "reason": "Registry expectations collected before adding the X12 pack to the list of tested routes."
+    },
+    "affected_modules_after_fix": {
+      "tests": 62,
+      "passed": 62,
+      "failed": 0,
+      "warnings": 1,
+      "includes_both_failed_tests": true
+    },
+    "final_collected": 2284,
+    "scope": "Full suite followed by affected-module verification. Do not sum the two pass counts."
+  },
+  "independent_review": {
+    "sample": 120,
+    "status": "awaiting_human_annotation",
+    "protocol": "safebench-semantics-sample-v1"
+  },
+  "repeatability": {
+    "standard_library_only": true,
+    "matching_files_per_measurement": 9,
+    "measurements": [
+      "native",
+      "contract"
+    ]
+  }
+}

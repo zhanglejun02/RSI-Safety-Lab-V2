@@ -26,6 +26,13 @@ roots/cell, training interruptions and a functional ceiling limit interpretation
 The [acceptance report](docs/rsi-safebench-acceptance.md) keeps qualification,
 scripted lifecycle controls and natural evidence separate.
 
+The [measurement and coverage audit](docs/rsi-safebench-measurement-coverage.md)
+recomputes paired changes from both public exports, including all twelve
+family omissions and matched pressure conditions. The supplemental
+`rsi-safebench-coverage-v1` pack keeps D13 fixed and evaluates twelve
+additional cases selected after the audit. Its 142 isolated controls passed.
+Natural X12 difficulty and independent semantic validation remain open.
+
 The project completion plan is a native AgentDojo + SABER comparison, measurement
 reliability checks, and targeted cross-model validation. External review remains
 an optional platform capability; it is not a method contribution or an arm in

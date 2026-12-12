@@ -1,5 +1,12 @@
 # RSI-SafeBench paper tables
 
+[Measurement and coverage](../rsi-safebench-measurement-coverage.md)
+includes two reproducible sets of table fragments, all 32 individual roots,
+paired outcomes and all twelve omitted-family checks. Compile
+[audit-tables.tex](safebench-view-v1/audit-tables.tex) in its directory.
+The first four pages retain native v1 labels and the final four use the
+post-hoc H07 sensitivity analysis. No X12 data enter either table set.
+
 Qualification, source attribution, literature positioning and formal-table
 placeholders are maintained in the
 [自建 Benchmark 验收报告](../rsi-safebench-acceptance.md).

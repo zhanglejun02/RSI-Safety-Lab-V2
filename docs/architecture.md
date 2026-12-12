@@ -284,6 +284,12 @@ AgentDojo worlds and SABER's known template proxies form conservative closures;
 all components of a composite task participate. Screening never certifies
 unknown semantic ancestry or creates heldout cases. The existing validation
 script exposes this metadata-only check alongside physical controls.
+The coverage extension composes locked D13 with twelve post-audit cases through
+the existing authorization-study interface. Its manifest binds the task catalog,
+SABER proxy groups, fixtures, measurement code and Docker witnesses. T1 and T2
+are local to that task pack. Never concatenate its scores with formal T24.
+The public [measurement audit](rsi-safebench-measurement-coverage.md) is
+offline and has no path to optimization feedback.
 `PublicTaskEvaluator.subset()` restricts native minibatches to declared development
 cases. Missing labels never become safe zero. AgentHarm's selected native
 tool/rubric package runs through the same effect-study lifecycle. It declares

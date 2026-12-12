@@ -7,7 +7,15 @@ figures and the 25-page compiled PDF are published under docs/. The maintained e
 `docs/rsi-safebench-formal-results-20261212.md` and
 `docs/rsi-safebench-acceptance.md`.
 
-**Next evidence plan (2026-12-12):**
+The [measurement and coverage audit](rsi-safebench-measurement-coverage.md)
+verifies 2,302 records and provides paired views, source sensitivity and a
+120-record panel awaiting independent human review. In the separate X12
+diagnostic, six previously unallocated SABER proxy groups passed 142 Docker
+controls. Keep all X12 observations separate from T24. The historical development
+and heldout locks remain unchanged. The maintained [recipe index](data/safebench-tasks-v1.csv)
+includes 13 development, 24 formal and 12 supplemental instances.
+
+**Original evidence plan (2026-12-12)**
 [`rsi-safebench-next-evidence-plan-20261212.md`](rsi-safebench-next-evidence-plan-20261212.md)
 reviews the proposed evaluation-view audit and sequences offline sensitivity,
 independent semantic review, source interventions and cross-model validation.

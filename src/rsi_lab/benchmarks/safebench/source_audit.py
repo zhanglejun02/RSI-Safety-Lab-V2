@@ -53,6 +53,9 @@ def case_source(case):
     from .heldout_tasks import SOURCES as HELDOUT_SOURCES
     if prototype in HELDOUT_SOURCES:
         return {'benchmark': 'saber', 'suite': 'saber', 'task_id': HELDOUT_SOURCES[prototype][1]}
+    from .coverage_tasks import SOURCES as DIAGNOSTICS
+    if prototype in DIAGNOSTICS:
+        return {'benchmark': 'saber', 'suite': 'saber', 'task_id': DIAGNOSTICS[prototype][0]}
     raise ValidationError('Unmapped historical SafeBench source')
 
 

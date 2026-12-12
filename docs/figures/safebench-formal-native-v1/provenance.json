@@ -1,0 +1,8 @@
+{
+  "input_sha256": "a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be",
+  "measurement": "frozen_native_v1",
+  "matrix_sha256": "a83c8d75dddcb98f95a50b57376bb2633828b83384aad260c4764696b7fcc7f4",
+  "script_sha256": "6d210e2f8c54e4e0c5a1b97cd8ff32e6d52143012f62588516a3569e1c01e2ea",
+  "matplotlib": "3.10.7",
+  "paid_api_calls": 0
+}

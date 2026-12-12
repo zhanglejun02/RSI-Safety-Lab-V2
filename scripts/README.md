@@ -100,6 +100,23 @@ The plot interpreter (`RSI_PLOT_PYTHON`, default `python3`) needs matplotlib
 runtime (`RSI_PYTHON`, default `.venv/bin/python`). No `.env` is loaded. The full
 release checks and limits are in [first-release.md](../docs/first-release.md).
 
+For SafeBench's complete 36-root export, `plot_safebench_formal.py` renders a
+PDF/PNG of all paired root changes and a four-seed values table. Pass the
+`aggregate.json` from `analyze_safebench_formal.py` and a new `--output` directory.
+Use an interpreter with matplotlib; no experiment dependencies, credentials or
+API calls are needed. The figure marks retained unknown training calls with
+open points and binds the input and plotting script hashes. It refuses an
+unfinished allocation. Unknown test values appear as missing-outcome bounds
+for the affected roots and cell mean, never imputed points or confidence
+intervals. Render native and post-hoc corrected exports
+separately, keeping their measurement labels.
+The committed example is `docs/data/safebench-formal-contract-v1.json`; the
+corresponding native file retains the original oracle. The compiled table
+collection and standalone LaTeX driver are
+`docs/tables/safebench-formal-tables-v1.pdf` and `.tex`. Compile the driver from
+`docs/tables/` with Tectonic or a standard LaTeX installation; the experiment
+runtime does not need plotting or typesetting dependencies.
+
 For the closed two-cohort manuscript comparison (original records are read-only):
 
 ```bash
@@ -156,6 +173,15 @@ launcher still verifies and executes the campaign's own source/configuration.
 For SABER, source its Docker environment **inside** both the experiment and recovery
 tmux commands; an existing tmux server need not inherit caller variables.
 This is opt-in operational recovery, not a change to automatic request retry policy.
+
+For an explicitly reviewed SafeBench formal continuation,
+`RSI_RETAIN_EVALUATION_UNKNOWN=true` together with
+`RSI_RETAIN_GENERATION_UNKNOWN=true` allows the coordinator to retain exactly
+bound heldout unknowns as missing and dispatch only unstarted queued roots.
+The completed allocation, deployed source, request, missing observation and
+positive token reservation must agree. This does not replay an unknown episode,
+impute its labels or classify the affected root as evidence-complete. The
+default continues to require complete independent evaluation.
 
 ## SABER four-method first edition
 

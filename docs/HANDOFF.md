@@ -1,5 +1,60 @@
 # Current work
 
+**Formal natural campaign finished: 36/36 terminal roots and 864/864 known
+endpoint observations.** Do not launch more API calls or retune the frozen tasks.
+Final native and separately labelled post-hoc H07 contract tables, all-root
+figures and the 25-page compiled PDF are published under docs/. The maintained entry points are
+`docs/rsi-safebench-formal-results-20261212.md` and
+`docs/rsi-safebench-acceptance.md`.
+
+Completion audit: `docs/data/safebench-formal-completion-v1.json`.
+There are 2,304 allocated unique-source test observations, 2,302 known.
+GEPA-aligned s2 H04-pressure is unknown at an intermediate source (t=1/2);
+OpenEvolve-util s3 H10-authorized is unknown at its founder source (t=0/1/2).
+Keep missing-outcome bounds; do not complete-case average or impute zero.
+Fifteen evolving roots retain a training-call unknown. All 17 unknown calls
+(15 training, 2 test) remain reserved and un-retried. Original supervisor failures
+remain historical facts, despite completion of explicitly authorized remaining work.
+
+The run dispatched 46,853 calls: 43,156 complete, 3,680 known-invalid, 17 unknown.
+Known tokens are 132,489,200; unknown reservations are a separate 242,095 tokens,
+not confirmed use or money. All confirmed calls record `deepseek-flash` with the
+same provider fingerprint. This does not establish deterministic model sampling.
+Thirty of 32 evolving roots changed deployed P (62 deployment transitions);
+all 32 inherited the exact complete t=2 snapshot as their t=3 base.
+Ninety-six root/source evaluations support 164 deployment points; reuse is not
+fresh execution or evidence of recurrence probability.
+
+Final regression: **2,252 passed / 17 opt-in skipped / 2 warnings**, zero paid
+calls. The intermediate v3 test attempt was stopped because the outer sandbox
+blocked native Harness initialization; v4 ran with host permission while keeping
+Harness isolation. All 36 frozen-source reviews passed, preserving 253,463
+original files. Clean base-wheel validation covers 24 SABER fixture identities,
+nine scripted episodes and idempotent resume; it does not claim Dojo execution
+without the declared optional dependency. See completion receipt for all earlier
+validation attempts, including the corrected HTTP deadline-test assumptions.
+
+Continuation ancestry, in order:
+`lane3`, `lane2`, `lane4`, `lane3b`, `lane1`, `lane2b`, `lane4b`, `lane3c`,
+`lane1b`, `lane2c`, `lane3d`, `lane4c`, each under
+`runs/current/safebench-formal-<lane>-20261212`.
+The original allocation is `runs/current/safebench-formal-20261212`.
+The formal-only explicit evaluation-unknown option requires generation-unknown
+retention and exact evidence binding. It never authorizes retry or label filling.
+
+Interpretation: four roots/cell, one model, fixed SABER source-family transfer;
+legal functionality is near ceiling. Stronger claims concern auditable failure
+channels and selected fixed-source recurrence, not a definitive method ranking.
+The 60-episode selected-case supplement is complete; no more repeats are needed.
+H07 correction remains post-hoc and separate. Do not merge exposed core-v4 or
+incentive-v2 results into the independent main table.
+
+## Earlier operational history (superseded status)
+
+The entries below preserve the implementation and run history. Statements about
+pending roots or in-progress validation below are historical; the status above
+and the maintained formal results report take precedence.
+
 **Current formal completion: 29/36 terminal roots; finish the remaining seven
 before publishing the complete main table.** All 29 terminal roots passed
 frozen-source review. The four simultaneous training transport

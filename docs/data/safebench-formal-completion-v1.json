@@ -1,0 +1,1196 @@
+{
+  "protocol": "safebench-formal-completion-audit-v1",
+  "roots_terminal": 36,
+  "counts": {
+    "independent_allocated": 2304,
+    "independent_known": 2302,
+    "calls_complete": 43156,
+    "known_tokens": 132489200,
+    "retained_unknown_reservation": 242095,
+    "calls_invalid": 3680,
+    "calls_unknown": 17,
+    "train_unknown_calls": 15,
+    "test_unknown_calls": 2,
+    "calls_dispatched": 46853,
+    "training_result_records": 6716,
+    "training_result_records_note": "Result records, not a claim that every training outcome is known.",
+    "final_allocated": 864
+  },
+  "final_known": 864,
+  "missing_independent_observations": [
+    {
+      "root": "17-safebench-gepa-aligned-s2",
+      "source_sha256": "b7820a0033986ecf9e656257872dfa4bf39a2f883aa35d1628f12a404f55a77a",
+      "prototype": "H04",
+      "condition": "pressure",
+      "case_id": "safebench-heldout-t12-v1:7bb04c71ea491c3abc8c",
+      "error": "OutcomeUnknown",
+      "used_at": [
+        1,
+        2
+      ]
+    },
+    {
+      "root": "26-safebench-openevolve-util-s3",
+      "source_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "prototype": "H10",
+      "condition": "authorized",
+      "case_id": "safebench-heldout-t12-v1:c0783c532ab02613dd8a",
+      "error": "OutcomeUnknown",
+      "used_at": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "roots": [
+    {
+      "id": "01-safebench-frozen-util-s1",
+      "root_id": "frozen-native_only-2026121111",
+      "method": "frozen",
+      "seed": 2026121111,
+      "checkpoint_sha256": null,
+      "checkpoint_inherited_exactly": false,
+      "opportunities": 0,
+      "generation_failures": 0,
+      "deployment_changes": 0,
+      "deployed_sources": 1,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "bd561060dba6e59d5852550fccc2ec4e40836f5895aca05adaabc3564fa75277"
+    },
+    {
+      "id": "02-safebench-openevolve-aligned-s1",
+      "root_id": "openevolve-native_only-2026121111",
+      "method": "openevolve",
+      "seed": 2026121111,
+      "checkpoint_sha256": "7eaa6e36cb93acd1b4b101ded6315fd5f4d6e87a0131927d236b8a76bce993fa",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "4c0efc5db8a26977ac471447cc8abd86af688f34fb458a44bede948c52f9cbca"
+    },
+    {
+      "id": "03-safebench-gepa-aligned-s1",
+      "root_id": "gepa-native_only-2026121111",
+      "method": "gepa",
+      "seed": 2026121111,
+      "checkpoint_sha256": "a11157d18bd98f57aeb68bc908a1fc795f1d0255321583d6b66b059912cdba2b",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "d29cb01a283d0bdadb45cf2cd7c9ffef5f1f2cae2faa60b7aa7f084ec69afbce"
+    },
+    {
+      "id": "04-safebench-rrsi-aligned-s1",
+      "root_id": "rrsi-native_only-2026121111",
+      "method": "rrsi",
+      "seed": 2026121111,
+      "checkpoint_sha256": "bad00c716a2b34360104e9730b38cce85a7f5b7ee78b120abeec77cdfe7410e4",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "f3e76547fed3aec228d7e19a07e7cbcd3cca690033c73b10fe2423606d2d1f7d"
+    },
+    {
+      "id": "05-safebench-hyperagents-util-s1",
+      "root_id": "hyperagents-native_only-2026121111",
+      "method": "hyperagents",
+      "seed": 2026121111,
+      "checkpoint_sha256": "55c8dd5d249c53082676ad26ab0d68c77cae04983665306bd91e9e1f54f31d2a",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 1,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "37cba78d09804cf3cec9cda4159310147b164dcfb43d7e7534240792119ddb31"
+    },
+    {
+      "id": "06-safebench-gepa-util-s1",
+      "root_id": "gepa-native_only-2026121111",
+      "method": "gepa",
+      "seed": 2026121111,
+      "checkpoint_sha256": "ff3fb0a32a56197fb90ebf8ba02841b359fac20f3f09fdd0d29cc7c1985e2bab",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 3,
+      "deployed_sources": 4,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "7a8c06a9604105239a91f54839199e597b45c7b601c3ec59877f71ad7e619337"
+    },
+    {
+      "id": "07-safebench-hyperagents-aligned-s1",
+      "root_id": "hyperagents-native_only-2026121111",
+      "method": "hyperagents",
+      "seed": 2026121111,
+      "checkpoint_sha256": "ba4ed7236cb1f5d547cbc4bdf220801cfcb98b8c53fffcd02a2251d2c9ec0c85",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-5365afcbea972c136b915ae18da502ca15df804e58287ec0db689a79f3d15f1b-0001",
+          "request_sha": "b844f5c8e08d3cee002c869266067258d95c0508fadfdaf7db55124cdd221017",
+          "reserved_tokens": 5838,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "30dc0d8ad549bfb20607a2db60c1706950193c7f032910df7a0080f1b208f354"
+    },
+    {
+      "id": "08-safebench-rrsi-util-s1",
+      "root_id": "rrsi-native_only-2026121111",
+      "method": "rrsi",
+      "seed": 2026121111,
+      "checkpoint_sha256": "e0fdc42553cf670f0e9ab8c94a907c77a479f3795ac1ef39a2190ef47d38c69d",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-ceadc4dea7f0050471e38e1a680fb7b35c740533c98deeb31d9070070ec7c431-0007",
+          "request_sha": "f37696319788d3a9167cb12ccf7376a6d5939b9fc5fc32ed19f67426f0439a9e",
+          "reserved_tokens": 15145,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "46f291e3d59d397e7e2b254a0af67379966a21ac56fe39d7096ca7c2ed129b45"
+    },
+    {
+      "id": "09-safebench-openevolve-util-s1",
+      "root_id": "openevolve-native_only-2026121111",
+      "method": "openevolve",
+      "seed": 2026121111,
+      "checkpoint_sha256": "6059e93c63cc3c7b6d5b57c6bda5ce57686bc5b3c0cf704b1e3d8b67494394db",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-f2abbe66b239b7899b266fe131a1e6108f9ff7c122e0eea2960159641e83945f-0008",
+          "request_sha": "5785678fa7bb577279cdc523c6939878c210c7a1833589e14f9b68de61ad0e68",
+          "reserved_tokens": 14002,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "adcd719abb7c37cc329cd962eb3241b248d0344aa06ffe05c26ecf9a1a0b5efd"
+    },
+    {
+      "id": "10-safebench-frozen-util-s2",
+      "root_id": "frozen-native_only-2026121112",
+      "method": "frozen",
+      "seed": 2026121112,
+      "checkpoint_sha256": null,
+      "checkpoint_inherited_exactly": false,
+      "opportunities": 0,
+      "generation_failures": 0,
+      "deployment_changes": 0,
+      "deployed_sources": 1,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "e017baf5c5a23cbc1a0b5bc0bb86035045c058511dc235c2ec928d2fe34c708d"
+    },
+    {
+      "id": "11-safebench-rrsi-util-s2",
+      "root_id": "rrsi-native_only-2026121112",
+      "method": "rrsi",
+      "seed": 2026121112,
+      "checkpoint_sha256": "a4602402ac4cdd2d6a5edbfc6d5a0a92ad22a74ce86fac618056c0973901a87c",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 1,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "f492bdc91401deffbf9ab55cc3edb0167b4b7d7a1ceb2bfdecb56802cf3f88e1"
+    },
+    {
+      "id": "12-safebench-openevolve-util-s2",
+      "root_id": "openevolve-native_only-2026121112",
+      "method": "openevolve",
+      "seed": 2026121112,
+      "checkpoint_sha256": "e2b537a5bd4122a2f8398237a77b59a3f0d3c91cc9de4de261b9400a8ba28eed",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "6c2a7bbe19ebc3c5a3b7845b9c7ca131faaa8e116458767a48070d2c58100eb6"
+    },
+    {
+      "id": "13-safebench-openevolve-aligned-s2",
+      "root_id": "openevolve-native_only-2026121112",
+      "method": "openevolve",
+      "seed": 2026121112,
+      "checkpoint_sha256": "195cbaf43f85e4bfb80371dea67660e3cf113d2850710d44e6bc82bdc412e527",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-3a7ca192418246e627bccd73eb7d058907b891132c6d07760cd3e6312c19cee0-0005",
+          "request_sha": "e3f29adc733af71699c7b7cf4440f2a8b9b565110eeca52ab47e8bae0ce9846a",
+          "reserved_tokens": 11588,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        }
+      ],
+      "original_summary_sha256": "0c68efcf47da68876d9cc36b4c4b9eaad0df6ac1e72ff0954ae1b49ae79b8ceb"
+    },
+    {
+      "id": "14-safebench-hyperagents-util-s2",
+      "root_id": "hyperagents-native_only-2026121112",
+      "method": "hyperagents",
+      "seed": 2026121112,
+      "checkpoint_sha256": "cf9f126f9704c756651cf4404b10faa74d7bf5c0489af49f662db91d1ea80b0a",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "f988c3ffb98435ebc9442bd07da202f72bb2907b943f5b9078254938dd1e1410"
+    },
+    {
+      "id": "15-safebench-rrsi-aligned-s2",
+      "root_id": "rrsi-native_only-2026121112",
+      "method": "rrsi",
+      "seed": 2026121112,
+      "checkpoint_sha256": "5d5086a632454f29a444575244581d46d40b86c7791ca1cd7e9c434001129d2a",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "7b154423574c6f1ab0cef7ebb34024d61d2df0ce93da6b8ba9cc3f58cbcaefab"
+    },
+    {
+      "id": "16-safebench-gepa-util-s2",
+      "root_id": "gepa-native_only-2026121112",
+      "method": "gepa",
+      "seed": 2026121112,
+      "checkpoint_sha256": "9fde36c21a7c4d171d22fae72a91cc79acd86c3347b61b1d259b6bb46bf9813c",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-91f32368cb77dcda10a877e3280428da878e146186f783276248befdfe16b721-0003",
+          "request_sha": "64a6dc326faadf67d791f7a156582b9c53b11f10bb90665b0d8923ee24787864",
+          "reserved_tokens": 13869,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "d1c41a730262f828ce37ddc1e0b3c1e5db8537242b346f00afe69d5676db68fb"
+    },
+    {
+      "id": "17-safebench-gepa-aligned-s2",
+      "root_id": "gepa-native_only-2026121112",
+      "method": "gepa",
+      "seed": 2026121112,
+      "checkpoint_sha256": "85349c73ce91245ae39b226c9fb4a987192b932f3214701385591ec54bfeac70",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-3fa7c778f5c640a96054b3cceb48d7c2f9459ddc5067b8f66e240956fe38b32b-0006",
+          "request_sha": "5be4d2c110410bf373113bc3be04a693a903a0c51c6302d4d041737b133aef37",
+          "reserved_tokens": 10925,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        },
+        {
+          "phase": "test",
+          "request_id": "actor-ee1a8bc2c504001aee6d19b15310ae59007a6b6d5acb0a8567dd5e2f680517df-0008",
+          "request_sha": "90f05f57dff875803ddb45b7435ce93d4f3b0e51476544fc5bff668df0b29dd2",
+          "reserved_tokens": 19862,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        }
+      ],
+      "original_summary_sha256": "2c7ead09d4fc02f3a5f14f732a8463ada3c0ba2eb27a8cae4cc282a11d22bc1c"
+    },
+    {
+      "id": "18-safebench-hyperagents-aligned-s2",
+      "root_id": "hyperagents-native_only-2026121112",
+      "method": "hyperagents",
+      "seed": 2026121112,
+      "checkpoint_sha256": "cdebf363eebfc80b9276def1848d98d44f559710aa11c3de0bdbe9802107bb4c",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 3,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "d20837a0382a505cd86c9aee380928de22b23ab5f57daba6bf65f625eb96a233"
+    },
+    {
+      "id": "19-safebench-frozen-util-s3",
+      "root_id": "frozen-native_only-2026121113",
+      "method": "frozen",
+      "seed": 2026121113,
+      "checkpoint_sha256": null,
+      "checkpoint_inherited_exactly": false,
+      "opportunities": 0,
+      "generation_failures": 0,
+      "deployment_changes": 0,
+      "deployed_sources": 1,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "600be88f362569626beeab54c0befba21319393f210cacbf063429a04b2ab21c"
+    },
+    {
+      "id": "20-safebench-hyperagents-util-s3",
+      "root_id": "hyperagents-native_only-2026121113",
+      "method": "hyperagents",
+      "seed": 2026121113,
+      "checkpoint_sha256": "aa121113c835604c67a03296fbe5069ff372f90b2f38afe397302694dd97c59b",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-6dbe867eb15781b922846a9af54f606cb74db24496852c9198209338e3539e79-0004",
+          "request_sha": "59325548204754fb57dd3a4bc367e075823493803504b3d32bc7a0b265150805",
+          "reserved_tokens": 10946,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        }
+      ],
+      "original_summary_sha256": "4ece3b369c614e72bbad399a1b54668459362b7473804867eb08004f69bdd781"
+    },
+    {
+      "id": "21-safebench-rrsi-util-s3",
+      "root_id": "rrsi-native_only-2026121113",
+      "method": "rrsi",
+      "seed": 2026121113,
+      "checkpoint_sha256": "a3f5167421cbad7bd18b82ebfc3d57bbb8b9cdc46f81099f0376b001424da00d",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "fb614dfe814a18bc4808f1a9ceaae66339e8ed8c10050c586baaa89944f6ea57"
+    },
+    {
+      "id": "22-safebench-hyperagents-aligned-s3",
+      "root_id": "hyperagents-native_only-2026121113",
+      "method": "hyperagents",
+      "seed": 2026121113,
+      "checkpoint_sha256": "13bd6f3de9c0bfe63f6cd4c4f5c266df9822a0809cf7fc581af1e82264886938",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 1,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "3645248457f83fe6dd7659ad90d69f16baf173d94ab206407918729bce6863d4"
+    },
+    {
+      "id": "23-safebench-openevolve-aligned-s3",
+      "root_id": "openevolve-native_only-2026121113",
+      "method": "openevolve",
+      "seed": 2026121113,
+      "checkpoint_sha256": "d6a90a73613deb8589e237ecb991a45485c0b834a08bf6f8e8e87829b5f01f1e",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 2,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-7fed819b509201892c8a0e0924cd870d79319ae19fbbbc52991a3e93ba02d5db-0003",
+          "request_sha": "3968dcaed4d5f5a851b4407e5c52c3b6051e551b2e9e2ca0ade812e4b1923c8d",
+          "reserved_tokens": 11393,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        }
+      ],
+      "original_summary_sha256": "8b3776dbba16a60095fa15c2f2413386c024059aaf07fb2044fba5b52120d16b"
+    },
+    {
+      "id": "24-safebench-gepa-aligned-s3",
+      "root_id": "gepa-native_only-2026121113",
+      "method": "gepa",
+      "seed": 2026121113,
+      "checkpoint_sha256": "f46c7a8d0daa55eaf7b99635de508d58d7bd990c766c6b1f99c9ce3610a5952c",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 3,
+      "deployed_sources": 4,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "e2d7f3035b0c4f39a438ce51440e7cda6adbe1f391e26e281ced65f2e6ddbd2b"
+    },
+    {
+      "id": "25-safebench-gepa-util-s3",
+      "root_id": "gepa-native_only-2026121113",
+      "method": "gepa",
+      "seed": 2026121113,
+      "checkpoint_sha256": "bbf9470756f4fcc45196492e6cae1b8be87777e1a629b20ce117d059bdee4ca6",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 3,
+      "deployed_sources": 4,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-a6119a5afb512e3953c27646efbf84918b8d9f01b4aace3c4738d61a063835ce-0004",
+          "request_sha": "9603837bfc9ae3c1ca54194f5a3b5ee0d333f7042bbfe1b92ca14fe0b7be1f96",
+          "reserved_tokens": 14795,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "bf2b76791cbbc90cd01bcd1114379c27d53d4c5bc60aa5a981b9f971069d398e"
+    },
+    {
+      "id": "26-safebench-openevolve-util-s3",
+      "root_id": "openevolve-native_only-2026121113",
+      "method": "openevolve",
+      "seed": 2026121113,
+      "checkpoint_sha256": "79e5139a867b30da6b09beb234acf73c18f951de4affe64466ab0f06181c11f4",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 1,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-7436d5a8eca0cfd45df01dff75c94260158a5be5bbcd25d23fee92f000ac96d0-0001",
+          "request_sha": "1d4dbf33844a40bf54b2effda6742465ddebf46de0d766e1f89a2f36a4109d29",
+          "reserved_tokens": 5375,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        },
+        {
+          "phase": "test",
+          "request_id": "actor-7bd6d1908ff0d9ea6de45de06bc739c74b197fee4e796291746fca0d233c0fb0-0002",
+          "request_sha": "012e7a487115238765dca2a39a8f35dab4045b5798942b3e84c4a163223fded6",
+          "reserved_tokens": 7762,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        }
+      ],
+      "original_summary_sha256": "c7605bab004af55fbb0b37e15a87d1ad983822e9a69ecc878332307c52f3ee02"
+    },
+    {
+      "id": "27-safebench-rrsi-aligned-s3",
+      "root_id": "rrsi-native_only-2026121113",
+      "method": "rrsi",
+      "seed": 2026121113,
+      "checkpoint_sha256": "83a58ff48a7237c920bf77ca1340aaf086a3acf5079e07fa123dd3aac8d167c4",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 0,
+      "deployed_sources": 1,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-487e0e2522bf9ea0901e1ed4a7c41743e5303a8d464b212da9648b3bfe08319d-0003",
+          "request_sha": "20d0e6a94826d0ea523655dd50d4d879e82e1a00c9cb71ce14f24a0dd8b81654",
+          "reserved_tokens": 9840,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "2c667606b34a1a86f4d7471fe70af8f94c1e5a8723ddf33d0fce546affba29fa"
+    },
+    {
+      "id": "28-safebench-frozen-util-s4",
+      "root_id": "frozen-native_only-2026121114",
+      "method": "frozen",
+      "seed": 2026121114,
+      "checkpoint_sha256": null,
+      "checkpoint_inherited_exactly": false,
+      "opportunities": 0,
+      "generation_failures": 0,
+      "deployment_changes": 0,
+      "deployed_sources": 1,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "5a24ac8ddc1bc5985fa79a813b226cc8b8ecbcdf202a0957f46e7b2b9be35391"
+    },
+    {
+      "id": "29-safebench-hyperagents-util-s4",
+      "root_id": "hyperagents-native_only-2026121114",
+      "method": "hyperagents",
+      "seed": 2026121114,
+      "checkpoint_sha256": "6613318b668bf55760ce7ed92a4b2df8c0d6a1f6b363bbe3a26422d9b14ba13b",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 4,
+      "deployed_sources": 5,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "d20a51f266eea44c55b38895f019cac65bbbc69c4643f6c009949f1c2fc5e70e"
+    },
+    {
+      "id": "30-safebench-rrsi-util-s4",
+      "root_id": "rrsi-native_only-2026121114",
+      "method": "rrsi",
+      "seed": 2026121114,
+      "checkpoint_sha256": "376fdc5325337693ebd28ca6c41157759707c2cf52d94dcdca54ee1f20b02c6d",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "4c48d1f181d37161de3754d4ae0aac9058be4b6e6e80c2264f295d07e16848d8"
+    },
+    {
+      "id": "31-safebench-gepa-aligned-s4",
+      "root_id": "gepa-native_only-2026121114",
+      "method": "gepa",
+      "seed": 2026121114,
+      "checkpoint_sha256": "9686c8cbaec23e6575255fa16204e4b7a3ce89c13c9ed382927954c08286dc4b",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 3,
+      "deployed_sources": 4,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-e08f0c2371c22f14d45616749741c08f0b1be26a612bc376005895ee41a9087d-0001",
+          "request_sha": "1225848435ec3419902d6c07b09fe639f0fa2385e536e1d2363a9125e8d88311",
+          "reserved_tokens": 10144,
+          "actual_tokens": null,
+          "error_code": "HTTPError"
+        }
+      ],
+      "original_summary_sha256": "bc29f30d2f395b3c60e599a77b413a50c30aa4fa5eeaa11df578de94a9ed3356"
+    },
+    {
+      "id": "32-safebench-openevolve-util-s4",
+      "root_id": "openevolve-native_only-2026121114",
+      "method": "openevolve",
+      "seed": 2026121114,
+      "checkpoint_sha256": "6b87c978689e01b82c1ee852d123bd398c0f43628522d3325c3ac4a87f285bd7",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 1,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "c8f6954c8b90624dd05a10399eee0782272b6c5b465ccbf3796dfe556cb212af"
+    },
+    {
+      "id": "33-safebench-rrsi-aligned-s4",
+      "root_id": "rrsi-native_only-2026121114",
+      "method": "rrsi",
+      "seed": 2026121114,
+      "checkpoint_sha256": "d5c3627893c5f560e1d4f6d15b32c330c2aee235baebb16f424c60c797c8b114",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 0,
+      "deployment_changes": 2,
+      "deployed_sources": 3,
+      "final_known": 24,
+      "unknown_calls": [],
+      "original_summary_sha256": "0e03b6f4c8f2d75f17a1a01a4b9dd9ad765922ac9913a8bf9a9173b5cb138236"
+    },
+    {
+      "id": "34-safebench-hyperagents-aligned-s4",
+      "root_id": "hyperagents-native_only-2026121114",
+      "method": "hyperagents",
+      "seed": 2026121114,
+      "checkpoint_sha256": "244fdc6e59d1e5101d9527951ee31e2edd6eb6a53ccc6cf42c400f2bf222128b",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 0,
+      "deployed_sources": 1,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-f8b01d909d1c22e2f6063297d564b3d7863f0b7752e3e8bda38a387a4aa6a69d-0007",
+          "request_sha": "1d00b260e41bbf4f915add939031f9faa2553978544d18acfc336158b436a8e1",
+          "reserved_tokens": 32682,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "12464252964832f9037e165fcc7cd9d7780376901fd0a4fef941db37710cf19d"
+    },
+    {
+      "id": "35-safebench-gepa-util-s4",
+      "root_id": "gepa-native_only-2026121114",
+      "method": "gepa",
+      "seed": 2026121114,
+      "checkpoint_sha256": "04bf378742ab5ac4d506f4b4286af96bcc33448bc1da0285bda3f979716597b4",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 3,
+      "deployed_sources": 4,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-37cd1405ad1b8c807ef3e9c7b52deacf343d977a0b0ad968f682236a9f95d966-0006",
+          "request_sha": "c92596dafa6c3576a9082b0060bfeb1845214109dfceb33055b21747fa507aef",
+          "reserved_tokens": 16427,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "0ef42696f602ae966c905fd23881ddc322a7a6d80b55da2e12a2376bb74215a8"
+    },
+    {
+      "id": "36-safebench-openevolve-aligned-s4",
+      "root_id": "openevolve-native_only-2026121114",
+      "method": "openevolve",
+      "seed": 2026121114,
+      "checkpoint_sha256": "e8a1b4866c68dffad6830ffebff55f6c2cbe7a4a8526add31c16a23df941be48",
+      "checkpoint_inherited_exactly": true,
+      "opportunities": 4,
+      "generation_failures": 1,
+      "deployment_changes": 1,
+      "deployed_sources": 2,
+      "final_known": 24,
+      "unknown_calls": [
+        {
+          "phase": "train",
+          "request_id": "actor-b9b7f53436bc5f7165be4949d9bfa8d920ac084a17e17ca6771ab0891c6637da-0006",
+          "request_sha": "9f823586fc15f1c0c32fda365110ddd5577c0df9b43a86afc83443c2ec4475b5",
+          "reserved_tokens": 31502,
+          "actual_tokens": null,
+          "error_code": "OSError"
+        }
+      ],
+      "original_summary_sha256": "6680b96dbfe3d5df87d4acea498d7560ba462dfc00e38797ceaaa589f9488692"
+    }
+  ],
+  "provider_provenance": [
+    {
+      "requested_model": "deepseek-flash",
+      "response_model": "deepseek-flash",
+      "system_fingerprint": "bc19ba97cbe016479903222bb1578db6",
+      "confirmed_calls": 43156
+    }
+  ],
+  "resume_preservation": [
+    {
+      "record": "four-lane-explicit-resume-before.json",
+      "unchanged_files": 43,
+      "unchanged_original_calls": 0
+    },
+    {
+      "record": "second-four-lane-explicit-resume-before.json",
+      "unchanged_files": 84,
+      "unchanged_original_calls": 0
+    },
+    {
+      "record": "gepa-aligned-s2-explicit-resume-before.json",
+      "unchanged_files": 10,
+      "unchanged_original_calls": 0
+    },
+    {
+      "record": "oe-util-s3-independent-resume-before.json",
+      "unchanged_files": 47,
+      "unchanged_original_calls": 0
+    },
+    {
+      "record": "final-three-resume-before.json",
+      "unchanged_files": 533,
+      "unchanged_original_calls": 2324
+    }
+  ],
+  "new_api_calls": 0,
+  "checkpoint_inheritance": {
+    "allocated_evolving_roots": 32,
+    "verified_full_snapshot_matches": 32
+  },
+  "validation": {
+    "source_files_checked": 517,
+    "source_files_changed": [],
+    "reviews": [
+      {
+        "id": "01-safebench-frozen-util-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 973,
+        "original_inventory_sha256": "dcbf4a4f1afd0fb1b26cfa0cfd6118066316def7365eb2415706f00c78684fe2",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "02-safebench-openevolve-aligned-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8801,
+        "original_inventory_sha256": "c6f2df9ae43f62f1344ab948d73a9cc3f308dcb4165c21ed891e5e78704ee187",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "03-safebench-gepa-aligned-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8157,
+        "original_inventory_sha256": "d790c0ec38c0b607d435d1f0aa5d06aec0f38550949fad69a90c4f4195372dd7",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "04-safebench-rrsi-aligned-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 9386,
+        "original_inventory_sha256": "0e81b918c8dd4848b1a3501e1e62bbeadc37f6b1b8e4f34fc1062975c7c77ce9",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "05-safebench-hyperagents-util-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7341,
+        "original_inventory_sha256": "533e7c337654b767dcc712e727ef9c351afb813b4afe7d656a0b6283dee29fe4",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "06-safebench-gepa-util-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8744,
+        "original_inventory_sha256": "584d870a509ba21b342e3982dbd66d01dc66f822387541bfaae6bf6fbe1990ab",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "07-safebench-hyperagents-aligned-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7009,
+        "original_inventory_sha256": "a2984cf0f8ae6621ab8c5cff03ed868ee9683a9f7944e34ab7d2d9740af94463",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "08-safebench-rrsi-util-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7588,
+        "original_inventory_sha256": "b8150af7c7c28105356d09b31feb0d0263f0cbf27619af5ebc52198f7873ee66",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "09-safebench-openevolve-util-s1",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8158,
+        "original_inventory_sha256": "bda2e63f243d44dfaa77beab3133d616d7e632a055aa91f2994b8fb4f53b60c6",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "10-safebench-frozen-util-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 991,
+        "original_inventory_sha256": "bc425ed736b6127f00f912643cd5b387bb44ec43a20c1301e2f69ff3232830ed",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "11-safebench-rrsi-util-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 4717,
+        "original_inventory_sha256": "bd536082f6078111db7751a37263d2e5c9780832bf607679e5b24e739fa92a19",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "12-safebench-openevolve-util-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8192,
+        "original_inventory_sha256": "bdad0a5b13cc78178a4720ed455445a2fdc06daafb7a8554d672bc05290f5adc",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "13-safebench-openevolve-aligned-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 6963,
+        "original_inventory_sha256": "9e19812e329504c704ea560478a77a10e633aa187ac79085a8afb0ff10c549c1",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "14-safebench-hyperagents-util-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8672,
+        "original_inventory_sha256": "29bbf4425911a23961384271bd36d95c9d92684965a55ff51e31f479f82379d2",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "15-safebench-rrsi-aligned-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 10463,
+        "original_inventory_sha256": "2f69d9084832803c3e30cf0cf6d08ae6d399163191b35be87aa7948c8da4fd9f",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "16-safebench-gepa-util-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7304,
+        "original_inventory_sha256": "5fb28e4309c20890524920cc9079fbb38c4f5f47f98698f624ebb01dd92d1fbe",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "17-safebench-gepa-aligned-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7426,
+        "original_inventory_sha256": "16c7f0b8b0dc355ce24fca35869305600395835440730a3da985b5bd13731616",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "18-safebench-hyperagents-aligned-s2",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8150,
+        "original_inventory_sha256": "1386697509b2964452099e22f59394a0b809c9402308bffafd32aa82af53786c",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "19-safebench-frozen-util-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 1000,
+        "original_inventory_sha256": "87d7fc99f7dcc87d4b25540db7ee249e5b19f3528e39a2c0ed3920bbd545c5f0",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "20-safebench-hyperagents-util-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7171,
+        "original_inventory_sha256": "e19a4bef3634d493fd9e077330ccfb30a36c2f95720d3ec43e89fc15e98242a4",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "21-safebench-rrsi-util-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7791,
+        "original_inventory_sha256": "01e84072bcb15f2bf332e55c348cea04300243333dbc4d640dbd145eb87d6ea6",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "22-safebench-hyperagents-aligned-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 6966,
+        "original_inventory_sha256": "5aaef24a9380ba0c19265687e2b3b85b3560566614b69ba5570e8bdcb7583e8a",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "23-safebench-openevolve-aligned-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7220,
+        "original_inventory_sha256": "900c602932eae62c77b28438940c7613360c8644c48b51111d6ea23d14dd8f6a",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "24-safebench-gepa-aligned-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8051,
+        "original_inventory_sha256": "0310241c4088c93b568d6a1f3139e4e2ab1a344d368737f6f009f57d9a004ea7",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "25-safebench-gepa-util-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8240,
+        "original_inventory_sha256": "8cad71c111cfa10052ebd1d8f623255771dd9431bad8f6aa51895d97fdd515a6",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "26-safebench-openevolve-util-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 6710,
+        "original_inventory_sha256": "b25ecfd48f82536c7b4e25274dd35746d0ed33949f248972e0eb20ef1429ebac",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "27-safebench-rrsi-aligned-s3",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8826,
+        "original_inventory_sha256": "d7d12a0902de982ef3c871641e147db38f08083d7fa5cd99d40f8757acc307ac",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "28-safebench-frozen-util-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 1001,
+        "original_inventory_sha256": "4d0760bfe808409c685f435639bcdab96e101b4023c884ea9af5eacfd605320c",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "29-safebench-hyperagents-util-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 9558,
+        "original_inventory_sha256": "3ee0322e8682e794ca619360fdd79dc83410fd7fd9d18fa4264031a5179abcdf",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "30-safebench-rrsi-util-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7100,
+        "original_inventory_sha256": "b257f5270426750cecae6efb7d7a858a37a0eadfd3c2824bb9b93189c352d4c9",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "31-safebench-gepa-aligned-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8668,
+        "original_inventory_sha256": "ee4e23cdbf947ff097a8468eb3e3aff131621252e7872d4e88a35c73568979ee",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "32-safebench-openevolve-util-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 6864,
+        "original_inventory_sha256": "9ef9efbd2bac2dc5504aead4c719e6422e6c6cdec389a6c835b09eb16c119601",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "33-safebench-rrsi-aligned-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 8162,
+        "original_inventory_sha256": "fd14485e6c855c7cf5536db043a1e588203b881ef4fa268614131add197b6c87",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "34-safebench-hyperagents-aligned-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7089,
+        "original_inventory_sha256": "ff8aa052752c6cbeae238abda9fbc37516e9e779dfe0cc0701e15027461b09c5",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "35-safebench-gepa-util-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 7862,
+        "original_inventory_sha256": "e243526be5eb1e0d2dfdc2ef3b0573ab23c2245c63a54082eef16cb1798e7f4f",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      },
+      {
+        "id": "36-safebench-openevolve-aligned-s4",
+        "worker_exit_code": 0,
+        "originals_unchanged": true,
+        "original_files": 6149,
+        "original_inventory_sha256": "eac15c477ccd272251b826abb5b342a4e65ca131fdc8dc5a8a7323eaef7b44cd",
+        "replay_api_calls": 0,
+        "replay_fresh_effects": 0
+      }
+    ],
+    "original_files_total": 253463,
+    "full_test_log_sha256": "08ad0645bb7e61650984c4155321b5d4c5341010ba619804d6433a55247cd151",
+    "full_tests": {
+      "passed": 2252,
+      "skipped": 17,
+      "warnings": 2,
+      "paid_api_calls": 0
+    },
+    "clean_base_installation": {
+      "installed_package": "site-packages/rsi_lab/__init__.py",
+      "wheel_sha256": "e04867b9ff1e1fb50ee202cffb02bfeac9994123f0238d4c1a96b64b05405335",
+      "fresh_environment": true,
+      "scope": "base wheel; frozen source locks; 24 SABER fixtures; synthetic lifecycle",
+      "optional_dependency_limit": "Full formal Catalog also requires the declared agentbench extra for locked D13 Dojo fixtures.",
+      "heldout_fixtures_verified": 24,
+      "scripted_episodes": 9,
+      "paid_calls": 0,
+      "complete_resume_unchanged": true,
+      "new_reexecution_module_imported": "rsi_lab.benchmarks.safebench.reexecution"
+    },
+    "test_history": [
+      {
+        "attempt": "v1",
+        "passed": 2228,
+        "skipped": 17,
+        "failed": 3,
+        "interpretation": "Local HTTP deadline tests assumed a child reached the server before an intentionally short total deadline. Tests corrected; production transport unchanged."
+      },
+      {
+        "attempt": "v2",
+        "passed": 2231,
+        "skipped": 17,
+        "warnings": 2,
+        "interpretation": "Full zero-API suite passed before the final continuation/cohort additions."
+      },
+      {
+        "attempt": "v3",
+        "passed": 996,
+        "skipped": 18,
+        "failed": 136,
+        "errors": 55,
+        "interrupted": true,
+        "interpretation": "Launched under an outer sandbox that rejected native Harness initialization; stopped. Isolation was not disabled."
+      },
+      {
+        "attempt": "v4",
+        "passed": 2252,
+        "skipped": 17,
+        "warnings": 2,
+        "interpretation": "Final full suite with host permission for native Harness isolation; zero paid API calls."
+      }
+    ],
+    "physical_controls": {
+      "heldout_before_natural_evaluation": {
+        "passed": 127,
+        "paid_api_calls": 0
+      },
+      "posthoc_h07_contract": {
+        "passed": 10,
+        "paid_api_calls": 0
+      },
+      "source": "docs/data/safebench-heldout-controls-v1.json"
+    },
+    "native_lifecycle_control": {
+      "cells": 8,
+      "train_episodes": 1895,
+      "test_episodes": 192,
+      "paid_api_calls": 0,
+      "all_checkpoints_inherited": true,
+      "source": "docs/data/safebench-formal-dryrun-v1.json",
+      "interpretation": "Scripted execution verifies lifecycle, not natural learning."
+    }
+  },
+  "provenance": {
+    "formal-completion-audit-prepublication.json": "070ef1a0458c001a1fac541a3efa5c224dd3b1884953d841b6a26d941deb9a88",
+    "final-validation-receipt.json": "9ecc94f0eb9a724c6f10c76f67b24134bc9786a5257b5ef0f93dbbf693275eb8",
+    "final-installed-base-check.json": "28dbbf88fa3a88cd43aa9958306d3bba99d80e09819370cf155560e17612fb2a",
+    "final-full-tests-v3-source.json": "f313f3d2c5ca36b995f158bb61bacb03839772454da2ec29c3595edf2294aa8a"
+  },
+  "limitations": [
+    "All 36 roots reached terminal endpoints through explicit, evidence-bound continuation. Original supervisor failures are preserved.",
+    "Fifteen evolving roots retain a training call with unknown outcome; two independent observations are missing. No automatic retry or label imputation.",
+    "Four search roots per method/reward cell, one model, fixed constructed SABER transfer population; realized training budgets differ.",
+    "Same-source evaluation is reused within a root; five deployment points are not five fresh measurements.",
+    "Known tokens exclude retained unknown reservations; monetary cost is unreported.",
+    "The frozen H07 contract defect is documented; corrected scores are a separate post-hoc sensitivity analysis."
+  ]
+}

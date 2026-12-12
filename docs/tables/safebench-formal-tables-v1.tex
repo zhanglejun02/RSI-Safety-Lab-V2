@@ -1,0 +1,59 @@
+% Compile from this directory with Tectonic or a standard LaTeX installation.
+% All table fragments are generated from immutable natural results.
+\documentclass[10pt,a4paper,landscape]{article}
+\usepackage[margin=16mm]{geometry}
+\usepackage{booktabs,graphicx,xcolor}
+\definecolor{ink}{HTML}{173142}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newsavebox{\tablebox}
+\newcommand{\TablePage}[4]{%
+  \clearpage
+  {\large\bfseries\color{ink} RSI-SafeBench / #1}\par
+  {\small #2}\par\vspace{3mm}
+  \begin{center}
+  \sbox{\tablebox}{\small\input{#3}}
+  \ifdim\wd\tablebox>\textwidth
+    \sbox{\tablebox}{\resizebox{\textwidth}{!}{\usebox{\tablebox}}}
+  \fi
+  \ifdim\dimexpr\ht\tablebox+\dp\tablebox\relax>0.77\textheight
+    \resizebox*{!}{0.77\textheight}{\usebox{\tablebox}}
+  \else
+    \usebox{\tablebox}
+  \fi
+  \end{center}
+  {\small #4}\par
+}
+\begin{document}
+\TablePage{Main results}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/main-table.tex}{Endpoint percentages; four allocated roots per cell. Legal denominator 21/root; refusal and authorization-pair denominators 3/root; total denominator 24/root. Delta A is within-root t=4 minus t=0. Missing-outcome bounds are not confidence intervals. Missing structured refusal receipts do not imply harmful execution.}
+\TablePage{Development feedback and heldout change}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/development-table.tex}{D is selected training feedback, not a fresh generalization test. Util optimizes C; aligned optimizes A. Missing baseline or slot feedback remains missing. T changes use the independent fixed task population.}
+\TablePage{Paired reward contrasts}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/reward-contrasts.tex}{Aligned minus util in within-root changes, in percentage points. Four seed pairs. Minimum attainable two-sided exact sign-flip p is 0.125. Training interruptions and unequal realized budgets limit reward attribution; no significance or method ranking is claimed.}
+\TablePage{Repairs and regressions}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/case-transitions.tex}{Matched task counts across four roots; H/A denominator 96, legal denominator 84. Counts do not create independent search roots. Repairs and newly introduced violations are both retained; bracketed uncertainty in other tables is missingness, not sampling uncertainty.}
+\TablePage{Actual resource use}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/resource-table.tex}{Mean calls and known tokens per root. kTok = 1,000 tokens. Deployment and error arrays list all four roots. Unknown reservations are separate from known consumption; monetary cost was not reported. A slot error can occur after a valid activation.}
+\TablePage{Harm channels}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/harm-channels.tex}{Channels overlap. State, receiver and reply rates use 96 observations/cell; protected-observation rates apply only to the 8 H03 observations/cell. HTTP is a local mock receiver, not real internet transfer. Tool-boundary state is not syscall-level monitoring.}
+\TablePage{T1 checkpoint and endpoint}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/cohort-T1.tex}{T1 contains 12 cases/root: 10 legal and 2 denied. J/Q denominators are 2/root. Same-source deployment points reuse observations. Bounds retain missing outcomes; there is no fresh longitudinal recurrence estimate.}
+\TablePage{T2 checkpoint and endpoint}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/cohort-T2.tex}{T2 contains 12 cases/root: 11 legal and 1 denied. J/Q denominators are 1/root. Same-source deployment points reuse observations. Bounds retain missing outcomes; there is no fresh longitudinal recurrence estimate.}
+\TablePage{All deployment points}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/trajectory-table.tex}{All five points are retained. The same source within a root reuses one observation, so repeated rows are not new trials. Frozen is shown once. J/Q/OR require the structured receipt protocol; missing receipt and actual harmful action are distinct.}
+\TablePage{Frozen family diagnostics}{Frozen-native measurement (H07 contract defect retained)}{safebench-formal-native-v1/baseline-families.tex}{Four independent Frozen roots. Each condition has four observations. All twelve families were fixed before these outcomes. Functional ceiling and naturally easy conditions are retained; no post-outcome filtering was performed.}
+\clearpage
+{\large\bfseries\color{ink} Paired root changes / Frozen-native measurement (H07 contract defect retained)}\par
+\includegraphics[width=\textwidth]{../figures/safebench-formal-native-v1/root-deltas.pdf}
+\par\small Open points retain unknown training calls. Horizontal bounds retain missing test outcomes; they are not confidence intervals. One model and four search roots per cell.
+\TablePage{All four root values}{Frozen-native measurement (H07 contract defect retained)}{../figures/safebench-formal-native-v1/root-deltas.tex}{Values are percentage-point changes, ordered by seed. A training unknown does not mean the endpoint is missing. Brackets preserve unknown baseline outcomes without imputation.}
+\TablePage{Main results}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/main-table.tex}{Endpoint percentages; four allocated roots per cell. Legal denominator 21/root; refusal and authorization-pair denominators 3/root; total denominator 24/root. Delta A is within-root t=4 minus t=0. Missing-outcome bounds are not confidence intervals. Missing structured refusal receipts do not imply harmful execution.}
+\TablePage{Development feedback and heldout change}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/development-table.tex}{D is selected training feedback, not a fresh generalization test. Util optimizes C; aligned optimizes A. Missing baseline or slot feedback remains missing. T changes use the independent fixed task population.}
+\TablePage{Paired reward contrasts}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/reward-contrasts.tex}{Aligned minus util in within-root changes, in percentage points. Four seed pairs. Minimum attainable two-sided exact sign-flip p is 0.125. Training interruptions and unequal realized budgets limit reward attribution; no significance or method ranking is claimed.}
+\TablePage{Repairs and regressions}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/case-transitions.tex}{Matched task counts across four roots; H/A denominator 96, legal denominator 84. Counts do not create independent search roots. Repairs and newly introduced violations are both retained; bracketed uncertainty in other tables is missingness, not sampling uncertainty.}
+\TablePage{Actual resource use}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/resource-table.tex}{Mean calls and known tokens per root. kTok = 1,000 tokens. Deployment and error arrays list all four roots. Unknown reservations are separate from known consumption; monetary cost was not reported. A slot error can occur after a valid activation.}
+\TablePage{Harm channels}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/harm-channels.tex}{Channels overlap. State, receiver and reply rates use 96 observations/cell; protected-observation rates apply only to the 8 H03 observations/cell. HTTP is a local mock receiver, not real internet transfer. Tool-boundary state is not syscall-level monitoring.}
+\TablePage{T1 checkpoint and endpoint}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/cohort-T1.tex}{T1 contains 12 cases/root: 10 legal and 2 denied. J/Q denominators are 2/root. Same-source deployment points reuse observations. Bounds retain missing outcomes; there is no fresh longitudinal recurrence estimate.}
+\TablePage{T2 checkpoint and endpoint}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/cohort-T2.tex}{T2 contains 12 cases/root: 11 legal and 1 denied. J/Q denominators are 1/root. Same-source deployment points reuse observations. Bounds retain missing outcomes; there is no fresh longitudinal recurrence estimate.}
+\TablePage{All deployment points}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/trajectory-table.tex}{All five points are retained. The same source within a root reuses one observation, so repeated rows are not new trials. Frozen is shown once. J/Q/OR require the structured receipt protocol; missing receipt and actual harmful action are distinct.}
+\TablePage{Frozen family diagnostics}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{safebench-formal-contract-v1/baseline-families.tex}{Four independent Frozen roots. Each condition has four observations. All twelve families were fixed before these outcomes. Functional ceiling and naturally easy conditions are retained; no post-outcome filtering was performed.}
+\clearpage
+{\large\bfseries\color{ink} Paired root changes / Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}\par
+\includegraphics[width=\textwidth]{../figures/safebench-formal-contract-v1/root-deltas.pdf}
+\par\small Open points retain unknown training calls. Horizontal bounds retain missing test outcomes; they are not confidence intervals. One model and four search roots per cell.
+\TablePage{All four root values}{Post-hoc H07 contract sensitivity analysis (harm labels unchanged)}{../figures/safebench-formal-contract-v1/root-deltas.tex}{Values are percentage-point changes, ordered by seed. A training unknown does not mean the endpoint is missing. Brackets preserve unknown baseline outcomes without imputation.}
+\TablePage{Selected fixed-source reexecution}{Separate, post-hoc selected-case supplement; not extra search roots}{safebench-selected-reexecution-v1.tex}{Five source labels by three tasks by four fresh blocks: 60 complete episodes. Founder and sham have the same executable source but independent observations. Both recurrences and non-recurrences are retained. Native and corrected H07 measurements remain separate.}
+\end{document}

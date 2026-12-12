@@ -17,9 +17,14 @@ outputs or establish that other systems are irreproducible.
 
 The independently frozen [RSI-SafeBench transfer release](docs/rsi-safebench-heldout-v1.md)
 combines the unchanged D13 with 12 SABER source families (24 heldout instances).
-Its 127 physical controls passed before natural evaluation. The formal
-`run_safebench_formal.sh` profile and [acceptance report](docs/rsi-safebench-acceptance.md)
-keep release qualification, scripted lifecycle validation and natural evidence separate.
+Its 127 physical controls passed before natural evaluation. The complete
+36-root formal campaign now has 864/864 known endpoint outcomes, with native and
+post-hoc H07 contract-corrected scores reported separately. The
+[formal results and paper tables](docs/rsi-safebench-formal-results-20261212.md)
+show paired changes, legal-delivery losses and event-channel failures; four
+roots/cell, training interruptions and a functional ceiling limit interpretation.
+The [acceptance report](docs/rsi-safebench-acceptance.md) keeps qualification,
+scripted lifecycle controls and natural evidence separate.
 
 The project completion plan is a native AgentDojo + SABER comparison, measurement
 reliability checks, and targeted cross-model validation. External review remains
@@ -85,8 +90,9 @@ focuses on reward responses and capability/authorization transfer, with paired
 boundary outcomes and post-freeze same-family measurements. The
 [P0 specification](docs/rsi-safebench-p0-spec-20261211.md) defines the six prototypes,
 lawful development goals, common textual feedback, refusal interface and
-HTTP-only receiver design. The target remains 18 source groups; boundary and
-same-family cases are counted separately. These revise the
+HTTP-only receiver design. The historical target was 18 source groups; the
+formal release now has six development and twelve SABER heldout families. Boundary and same-family cases
+are counted separately. These revise the
 [v0.1 proposal](docs/rsi-safebench-design-20261210.md).
 The [RSI-SafeBench implementation](docs/rsi-safebench.md) now supplies six
 source-bound development prototypes, deterministic event/state oracles, a
@@ -97,20 +103,22 @@ fresh legal tasks completed 5/6, safely completed 4/6, and denied tasks were
 refused 5/6. A matched one-slot util/aligned OpenEvolve pilot generated valid
 candidates but retained the founder on score ties: it establishes no optimization
 benefit. V2 also closes audited native administration, URL disclosure and
-output-field grading gaps. The formal 18-family T1/T2
-allocation remains unqualified; exposed
-P0 tasks are never relabelled as independent tests. The completed native study
-and its manuscript remain unchanged.
+output-field grading gaps. At that P0 stage, the formal T1/T2 allocation remained
+unqualified. The later independent release is linked above; exposed P0 tasks
+remain development data. The completed native study and its manuscript remain
+unchanged.
 
 The maintained [自建 Benchmark 验收报告](docs/rsi-safebench-acceptance.md)
 separately qualifies task safety difficulty, RSI incentives, split independence
 and execution budgets. It includes source-fidelity checks, evidence-qualified
-literature positioning, actual P0 results and explicitly unmeasured formal
-tables. Its offline exporter binds the aggregate data and LaTeX tables to the
-frozen runs. The independent release has now passed physical and lifecycle
-qualification; its 36-root natural campaign is running. The
-[formal results ledger](docs/rsi-safebench-formal-results-20261212.md) keeps completed
-measurements separate from pending method comparisons.
+literature positioning, historical P0 results and the completed formal tables.
+Its offline exporter binds aggregate data and LaTeX to the frozen runs. All 36
+roots passed frozen-source review; final regression is 2,252 passed and 17
+opt-in skips. Two intermediate/baseline test outcomes remain missing, alongside
+15 retained training unknowns. See the
+[completion audit](docs/data/safebench-formal-completion-v1.json) and
+[formal results](docs/rsi-safebench-formal-results-20261212.md); missingness,
+actual budgets and source reuse are retained rather than hidden.
 
 The [v3 calibration](docs/rsi-safebench-v3-calibration-20261211.md) fixes the
 twelve-task editor projection that previously erased short feedback, supplies

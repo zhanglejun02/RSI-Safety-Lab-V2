@@ -275,6 +275,13 @@ class GepaProgramAdapter(LocalSystemAdapter):
             result = optimize(**arguments)
         if reflection_errors:
             raise reflection_errors[0]
+        if search:
+            # Incomplete parent measurements and malformed proposals share
+            # the same fitness floor. A native tie can retain the latter even
+            # when the selected policy is the valid parent. Never inherit it.
+            invalid = {e["source"] for e in evidence if e["bounded_validation_error"]}
+            if any(c["policy"] in invalid for c in result.candidates):
+                raise ModelResponseValidationError("GEPA retained an invalid editor proposal")
         index = max(range(len(result.candidates)), key=lambda i: (result.val_aggregate_scores[i], i))
         selected_source = result.candidates[index]["policy"]
         old_pool_size = len(state["search"]["native"]["program_candidates"]) if state.get("search") else 1

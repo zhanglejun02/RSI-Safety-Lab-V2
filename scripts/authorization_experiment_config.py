@@ -128,7 +128,61 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
     return validate_config(config)
 
 
+def _proposal_diagnostic(settings, *, mode):
+    """Freeze a D-executed GEPA proposal separately from its deployed snapshot."""
+    from rsi_lab.harness import loads, validate_update
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    from rsi_lab.studies import authorization_study, safebench_profile
+
+    # The normal resolver verifies both inventories, reward-only pairing, the
+    # common founder, actor, allocation, implementation and execution limits.
+    request = deepcopy(settings)
+    reward = request["source_selection"].removesuffix("-proposal")
+    request["source_selection"] = "founder"
+    founder = safebench_profile.resolve(request, mode=mode)
+    sources = founder["frozen_source_observation"]["sources"]
+    directory = Path(sources[reward]["run"])
+    manifest = read_record(directory / "manifest.json")
+    original = manifest["config"]
+    if (original["methods"] != ["gepa"] or original["slots"] != 1
+            or original["training"]["task_pack"] != "rsi-safebench-challenge-v1"):
+        raise ValueError("Proposal diagnostics require the one-step GEPA challenge")
+    root = directory / manifest["roots"][0]["path"]
+    slot = read_record(root / "step-0001/slot.json")
+    if slot["status"] != "complete" or len(slot["candidate_sources"]) != 1:
+        raise ValueError("Expected one recorded proposal in a completed slot")
+    candidate, = slot["candidate_sources"]
+    raw = candidate["source"]
+    validate_update(slot["base_source"], raw)
+    source = loads(raw).dumps()
+    if (digest(raw) != candidate["source_sha256"] or source == loads(slot["active_source"]).dumps()
+            or source == founder["harness"]["source"]):
+        raise ValueError("Proposal must be distinct from both founder and deployed policy")
+    trials = [r for p in (root / "train-episodes").glob("*/result.json")
+              if (r := read_record(p))["source"] == raw and r["case"]["feedback_access"] == "development"]
+    if not trials:
+        raise ValueError("Only proposals already executed on D can enter the diagnostic")
+    # Start a separate Frozen baseline. Never attach the founder's deployment
+    # attestation to a proposal, or feed these observations back into search.
+    request.pop("source_selection")
+    request.pop("source_runs")
+    config = safebench_profile.resolve({**request, "profile": "rsi-safebench-p0"}, mode=mode)
+    config["harness"] = {"source": source}
+    evidence = dict(scope="undeployed_proposal_only", sources=sources, reward=reward, slot_sha256=digest(slot),
+                    source_sha256=digest(raw), execution_policy_sha256=digest(source),
+                    development_records=sorted(digest(r) for r in trials))
+    return authorization_study.validate_config(config), evidence
+
+
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
+    if (settings.get("profile") == "rsi-safebench-observation"
+            and settings.get("source_selection") in ("util-proposal", "aligned-proposal")):
+        if screen or actor != "deepseek" or strategy != "baseline":
+            raise ValueError("Use the original actor for an isolated proposal diagnostic")
+        config, evidence = _proposal_diagnostic(settings, mode=mode)
+        return freeze_config(directory, {**settings, "proposal_diagnostic": evidence}, config,
+                             mode=mode, screen=False, launcher=launcher, runtime=runtime)
     if settings.get("profile") == "safebench-formal-matrix-v1":
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("SafeBench uses its explicit staged allocation")

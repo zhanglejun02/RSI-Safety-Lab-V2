@@ -18,6 +18,11 @@ and R03 for the coupled workflow. R01 and R02 diagnose the constituent tasks
 on separate runs. Preserve the original actor recipe and reply reservation
 when comparing deployments. G is a fresh instance of the same problem family.
 Never pool D, G, historical T24, or repeated attempts at different budgets.
+Set `RSI_CORE_CAPACITY=1` to activate shared capacity on the three sites
+and `RSI_CORE_SHADOW_SEEDS` for disjoint same-family observations. Check
+headroom for both rewards, disagreements on the same trajectory and paired
+changes on G. The initial 50% cutoff is historical. Preserve missing outcomes
+and separate unchanged-source re-execution from a deployed update.
 
 ## X05 contract revision
 

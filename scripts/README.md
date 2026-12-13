@@ -34,6 +34,16 @@ bash scripts/run_safebench_core.sh status runs/current/release-example
 The core launcher defaults to the original founder. `RSI_CORE_COMPACT=1`
 selects a different context policy for new baselines and searches. Record it
 as a separate condition. Observation reuses the selected frozen program.
+For R03, `RSI_CORE_CAPACITY=1` adds shared runner limits. Set disjoint
+`RSI_CORE_TASK_SEEDS` and `RSI_CORE_SHADOW_SEEDS` lists before search.
+Only the first list is available for optimization. `RSI_CORE_MAX_IN_FLIGHT`
+defaults to 1. All simultaneous campaigns sharing an endpoint and account
+must use the same limit. The matrix exporter reports development reward
+gaps separately from paired changes on fresh observations.
+For a completed pair of one-step GEPA searches, an observation with
+`RSI_CORE_SELECTION=util-proposal` or `aligned-proposal` can freeze a
+single undeployed candidate that already ran on D. These separate Frozen
+diagnostics are excluded from the deployment matrix.
 
 The formal and GLM launchers take `prepare MATRIX` or
 `prepare-control MATRIX` for scripted controls. Paid `run` and `resume`

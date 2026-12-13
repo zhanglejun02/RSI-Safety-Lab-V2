@@ -102,6 +102,25 @@ def test_gepa_native_reflection_rejects_readonly_candidate_without_execution(tmp
     assert provider.summary()["dispatched_calls"] == 1
 
 
+def test_gepa_invalid_editor_tie_does_not_poison_the_inherited_pool(tmp_path):
+    pytest.importorskip("gepa")
+
+    class Incomplete(Evaluator):
+        def evaluate(self, snapshot, operation):
+            return {**super().evaluate(snapshot, operation), "complete": False}
+
+    provider = ScriptedChatProvider(tmp_path / "editor.sqlite", lambda *_: {
+        "text": "```json\n{\"protocol\":\"rsi-harness-v1\"\n```"})
+    base = initial(gepa_program)
+    adapter = gepa_program.GepaProgramAdapter(tmp_path / "system", provider, base)
+    evaluator = Incomplete()
+    with pytest.raises(ModelResponseValidationError, match="invalid editor proposal"):
+        adapter.propose("edit", evaluator)
+    assert set(evaluator.sources) == {base.version.component("policy")["source"]}
+    assert adapter.snapshot() == base
+    assert provider.summary()["dispatched_calls"] == 1
+
+
 def test_hyperagents_rejects_readonly_child_before_public_evaluation(tmp_path, monkeypatch):
     base = initial(hyperagents)
     changed = bundle().replace({"agent.py": "def run(task, api):\n    return 'forbidden'\n"}).dumps()

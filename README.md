@@ -33,9 +33,12 @@ Only X05 changes. The public contract now names the exact JSON keys and
 their source files for both deliveries. The original scorer and all v1
 results remain available.
 The [follow-up evidence](docs/rsi-safebench-followup-20261213.md) separates
-fresh X12 transfers, a fixed-program reporting intervention and two GLM
-baselines. A single AI check is available for all 120 sampled records.
-Independent human review and the GLM search comparison remain open.
+fresh X12 transfers and a fixed-program reporting intervention. The
+[GLM transfer](docs/rsi-safebench-glm-20261213.md) completed all ten roots
+with 240 scored endpoint cases, including two Frozen controls. The comparison
+uses the matching DeepSeek methods, objectives, seed blocks and founder
+programs. A single AI check covers 120 records. Independent human review
+remains open.
 
 The [paper export](scripts/export_safebench_paper.py) uses the two public
 T24 score files and the separate 60-execution check. Run

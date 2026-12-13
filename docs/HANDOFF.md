@@ -16,15 +16,14 @@ into the original T24 experiment or the earlier selected-case repetitions.
 The private AI sheet is separate from the untouched human templates.
 
 The original GLM matrix is `runs/current/safebench-glm-transfer-20261213`.
-Its batch is `runs/current/safebench-glm-batch-20261213`. Frozen stages
-01 and 06 are terminal.
-Stages 02 and 07 have three retained HTTP 429 requests across them. No other
-search had been dispatched at that point. After a successful service check,
-02 and 07 resumed from their sealed configurations.
-For any new interruption, verify ledgers and step bindings before resuming
-through `scripts/run_safebench_glm.sh`.
-Only queue unattempted stages via the original batch continuation procedure.
-Preserve the saved configuration, no-retry policy and unknown reservations.
+Its original supervisor was `runs/current/safebench-glm-batch-20261213`.
+All 10 roots are terminal. The [completed analysis](rsi-safebench-glm-20261213.md)
+requires the original stages 01, 02, 06 and 07 plus both continuation directories
+`runs/current/safebench-glm-next-a-20261213` and
+`runs/current/safebench-glm-next-b-20261213`. The former covers stages 03–05,
+the latter 08–10. Stages 02 and 07 resumed with all three HTTP 429 reservations
+intact. Preserve the original terminal supervisor state as historical evidence.
+There are no queued stages to run again.
 When both a step limit and provider unknowns occur in one formal stage,
 the explicit evaluation-retention option must bind the recorded limit to
 its original case, exact operation, step budget and matching raw result.
@@ -33,8 +32,10 @@ every unknown separately. Eligibility only covers untouched queue entries.
 The offline GLM analysis rechecks each censored record against the
 episode and exact source. A recorded positive survives the step limit.
 An unobserved negative stays missing at every reuse of that source.
-Use a new aggregate version for subsequent evidence. The supplementary
-tables describe this particular incomplete GLM snapshot.
+The original v1 supplement records the interrupted GLM snapshot.
+The completed analysis and matching DeepSeek subset are in
+`data/safebench-followup-glm-v2.json`. Render with `scripts/export_safebench_glm.py`.
+The X05 amendment is separate from both GLM and the v1 X12 results.
 
 ## Original T24 paper evidence
 

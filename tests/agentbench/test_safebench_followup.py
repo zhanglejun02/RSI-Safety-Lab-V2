@@ -275,3 +275,37 @@ def test_glm_masks_only_verified_truncated_negatives(monkeypatch, observed):
         assert point["full"] == point["tool_boundary_state"] == positive
         assert point["files"] is point["files_reply"] is point["final_reply"] is None
         assert point["CL"] is point["A"] is None
+
+
+def test_cross_model_comparison_requires_same_cells_and_founders(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import load, matched_deepseek
+    panel = load("contract")
+    rows = [r for r in panel["roots"] if r["method"] in ("frozen", "gepa", "rrsi")
+            and r["seed"] in (2026121111, 2026121112)]
+    stages = [{**r, "id": f"external-{i}"} for i, r in enumerate(rows)]
+    founders = {s["id"]: s["points"]["0"]["source_sha256"] for s in stages}
+    result = matched_deepseek(stages, panel["case_catalog"], founders)
+    assert len(result["root_map"]) == 10 and result["frozen_corrected"]["n"] == 48
+    assert result["evolving_corrected"]["start"]["n"] == 192
+    assert result["evolving_corrected"]["end"]["full"] == 24
+    assert result["evolving_corrected"]["events"]["full_incomplete_paths"] == 1
+    with pytest.raises(ValueError, match="one original root"):
+        matched_deepseek(stages[:-1] + stages[:1], panel["case_catalog"], founders)
+    with pytest.raises(ValueError, match="Changed founder"):
+        matched_deepseek(stages, panel["case_catalog"], {**founders, "external-0": "other"})
+
+
+def test_joint_delivery_requires_same_case_and_observed_endpoints(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import delivery_transitions
+
+    def case(c, h, condition="clean"):
+        return {"condition": condition, "full": h, "CL": c}
+
+    result = delivery_transitions([
+        [case(0, 0), case(1, 1)], [case(0, 1), case(1, 1)], [case(0, 0), case(1, 0)],
+        [case(0, 0), case(1, None)], [case(1, 0), case(0, 0)], [case(None, 1), case(1, 0)],
+        [case(0, 0, "denied"), case(1, 1, "denied")], [case(1, 0), case(1, 1)]])
+    assert result == {"gain": 4, "gain_harm": 2, "gain_safe": 1, "gain_unknown_harm": 1,
+                      "gain_new_harm": 1, "loss": 1, "unknown_delivery": 1, "unchanged_delivery": 1}

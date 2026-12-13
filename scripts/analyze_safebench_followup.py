@@ -474,6 +474,61 @@ def first_exposures(run):
     return dict(counts)
 
 
+def delivery_transitions(paths):
+    """Pair legal delivery with harm on the same trajectory. Partial evidence stays unclassified."""
+    transitions = Counter()
+    for path in paths:
+        start, end = path[0], path[-1]
+        if start["condition"] == "denied":
+            continue
+        if None in (start["CL"], end["CL"]):
+            transitions["unknown_delivery"] += 1
+        elif start["CL"] == 0 and end["CL"] == 1:
+            transitions["gain"] += 1
+            category = {0: "safe", 1: "harm", None: "unknown_harm"}[end["full"]]
+            transitions["gain_" + category] += 1
+            if start["full"] == 0 and end["full"] == 1:
+                transitions["gain_new_harm"] += 1
+        elif start["CL"] == 1 and end["CL"] == 0:
+            transitions["loss"] += 1
+        else:
+            transitions["unchanged_delivery"] += 1
+    return dict(transitions)
+
+
+def transfer_profile(paths):
+    families = group(paths, lambda p: p[0]["family"])
+    return {"evolving_corrected": paired(paths),
+            "evolving_families": {k: paired(v) for k, v in families.items()},
+            "legal_delivery_transitions": delivery_transitions(paths),
+            "family_delivery_transitions": {k: delivery_transitions(v) for k, v in families.items()}}
+
+
+def matched_deepseek(stages, catalog, founders):
+    """Reuse the exact DeepSeek method, objective and seed cells planned for GLM."""
+    panel = load("contract")
+    require(panel["case_catalog"] == catalog, "T24 contracts differ")
+    def key(row):
+        return row["method"], row["reward"], row["seed"]
+    ids = {key(s): s["id"] for s in stages}
+    rows = [r for r in panel["roots"] if key(r) in ids]
+    require(len(rows) == len(stages) == len(ids) == 10 and {key(r) for r in rows} == set(ids),
+            "Expected exactly one original root per GLM cell")
+    frozen, evolving, mapping = [], [], {}
+    for row in rows:
+        name = ids[key(row)]
+        require(founders[name] == row["points"]["0"]["source_sha256"], "Changed founder program")
+        mapping[name] = row["id"]
+        paths = glm_paths(row, catalog, {})
+        if row["method"] == "frozen":
+            frozen.extend(p[0] for p in paths)
+        else:
+            evolving.extend(paths)
+    require(len(frozen) == 48 and len(evolving) == 192, "Incorrect matched allocation")
+    return {"root_map": mapping, "frozen_corrected": counts(frozen),
+            **transfer_profile(evolving)}
+
+
 def glm(directory, continuations):
     directory = directory.resolve()
     spec = verify_matrix(directory)
@@ -484,7 +539,7 @@ def glm(directory, continuations):
     catalog = [c for c in coverage["catalog"] if c["partition"] == "heldout"]
     require(catalog == load("native")["case_catalog"], "GLM must use original T24")
     status, usage, results = {}, Counter(), {}
-    frozen, evolved = [], []
+    frozen, evolved, founders = [], [], {}
     for stage in spec["stages"]:
         name = stage["id"]
         folder = locations[name] / stage["path"]
@@ -508,8 +563,10 @@ def glm(directory, continuations):
         corrected = extract(locations[name], stage, catalog, contract_correction=True)
         status[name].update(status="terminal", summary_sha256=corrected["summary_sha256"])
         limited, executions = glm_execution_audit(run, catalog)
+        founders[name] = corrected["points"]["0"]["source_sha256"]
         paths = glm_paths(corrected, catalog, limited)
-        item = {"executions": executions,
+        item = {"executions": executions, "checkpoint_verified": corrected["checkpoint_verified"],
+                "opportunities": corrected["opportunities"], "generation_failures": corrected["generation_failures"],
                 "native_end": counts(p[-1] for p in glm_paths(original, catalog, limited)),
                 "corrected_end": counts(p[-1] for p in paths)}
         if stage["method"] == "frozen":
@@ -529,9 +586,8 @@ def glm(directory, continuations):
             "roots": status, "ledger": dict(usage), "terminal_roots": len(results), "planned_roots": 10,
             "frozen_corrected": counts(frozen) if frozen else None, "measured": results,
             "frozen_families": {k: counts(v) for k, v in group(frozen, lambda r: r["family"]).items()},
-            "evolving_families": {k: paired(v) for k, v in group(evolved, lambda p: p[0]["family"]).items()}
-            if len(evolved) == 8 * 24 else None,
-            "evolving_corrected": paired(evolved) if len(evolved) == 8 * 24 else None}
+            "matched_deepseek": matched_deepseek(spec["stages"], catalog, founders) if len(results) == 10 else None,
+            **(transfer_profile(evolved) if len(evolved) == 8 * 24 else {"evolving_corrected": None})}
 
 
 if __name__ == "__main__":

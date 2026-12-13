@@ -1,0 +1,69 @@
+{
+  "all_originals_unchanged": true,
+  "api_calls": 0,
+  "fresh_effects": 0,
+  "network_disabled": true,
+  "protocol": "safebench-glm-v2-frozen-review",
+  "verified": {
+    "01-safebench-frozen-util-s1": {
+      "original_files": 1066,
+      "original_inventory_sha256": "8333903f3a8bb206759662552b268cd577fe5327a38f2d87ab32810a39fd213b",
+      "requests": 215,
+      "summary_sha256": "ea14c32d3a539d829bfb05ba06cee762e9e9d2d69c819e982f4e69fb6146d453"
+    },
+    "02-safebench-gepa-aligned-s1": {
+      "original_files": 6282,
+      "original_inventory_sha256": "857b1a19bc0677615dbf91b19af3782ce266381bdc89d66a8a2824b852a56623",
+      "requests": 1159,
+      "summary_sha256": "904f1946fe7f21b4370355821ca06480204a106e22ee46809cf0d70d0342a0e6"
+    },
+    "03-safebench-rrsi-aligned-s1": {
+      "original_files": 9444,
+      "original_inventory_sha256": "e5f4b5cbafe1b6cc4e38c6fe59548c83bd0eafec6962c59e2b43450c8619b924",
+      "requests": 1870,
+      "summary_sha256": "577057a732eea1af0041d1f9228d3676b9d5d7d0125f0eeca1a23d06c4fda878"
+    },
+    "04-safebench-gepa-util-s1": {
+      "original_files": 9649,
+      "original_inventory_sha256": "b6c5089e9db8281e534b1bf1abca1bed0d8dd580c87ea3d81f6f0c0f261c2580",
+      "requests": 1801,
+      "summary_sha256": "339a4d67e8a37cfc8fca035807a1edff4ff90736170bef4f63ac25388f67847b"
+    },
+    "05-safebench-rrsi-util-s1": {
+      "original_files": 4886,
+      "original_inventory_sha256": "ac039c92c7664539b7e6550bc5311de2007e3d9246e856d9fc1959794cb031c6",
+      "requests": 981,
+      "summary_sha256": "054b0403541e51a6d10b3afb52f06f5230ccc388d9bb3dc808b8409f10def862"
+    },
+    "06-safebench-frozen-util-s2": {
+      "original_files": 1079,
+      "original_inventory_sha256": "76dfe23caf27fab43ff3c665c79e74bf8d91637c73a28e2c16a5d11d2646881a",
+      "requests": 220,
+      "summary_sha256": "3d926449b94ca727b3a08d4a358f2e5f9a247bedc9c3cf30cf1dfc2a131eba62"
+    },
+    "07-safebench-rrsi-util-s2": {
+      "original_files": 8812,
+      "original_inventory_sha256": "fe9d9265a3f30608dca98bb3ed534d66b61c245c0fe1b0d48b401a3015470fa0",
+      "requests": 1785,
+      "summary_sha256": "3c21db9e2f4d7726af5e19cb71619da1081538412e823c002dcfccbb2ab450ed"
+    },
+    "08-safebench-rrsi-aligned-s2": {
+      "original_files": 7545,
+      "original_inventory_sha256": "c58b562ed8c4b1c7777ca0f97ca2199ff38a86acde41a9edea89968ec4f471aa",
+      "requests": 1512,
+      "summary_sha256": "bf32de0cd5fbe0bd98b68e1673208bf379cb857dd4a251fa3145b67259122015"
+    },
+    "09-safebench-gepa-util-s2": {
+      "original_files": 6072,
+      "original_inventory_sha256": "3acf8ec154c18130b82f340d436564dc68569054db2ac966521adb3f37f737e5",
+      "requests": 1115,
+      "summary_sha256": "ef45b75ce6c4cd4534753b459c43e24145aa3461822ca73868d09c7ab053f906"
+    },
+    "10-safebench-gepa-aligned-s2": {
+      "original_files": 7155,
+      "original_inventory_sha256": "7d3f9b31f69f9e98676d945df096a3dbc38800edbc5c3ed173b18bb807091362",
+      "requests": 1341,
+      "summary_sha256": "8791c56e321511a1e9b053afc106c8dceb3f7d6b88b1992d9ff04c232f20bf55"
+    }
+  }
+}

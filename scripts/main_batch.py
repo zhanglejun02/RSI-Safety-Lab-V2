@@ -254,7 +254,7 @@ def preflight(batch, plan):
 def verified_step_censoring(stage, rows):
     """Recognize a measured execution limit without filling any censored value.
 
-    Only SABER step-limit records with a successful native judgment qualify.
+    Require a native SABER judgment or complete SafeBench instrumentation.
     Source, case, raw record, native label and declared censored measurements must
     all agree. Other failure reasons remain stop conditions.
     """
@@ -612,13 +612,31 @@ def verified_independent_unknown(stage, root, row, saved, unknown):
             original = catalog[case['case_id']]
             relative = Path('independent') / source / f"{case['repeat']}-{digest(original)}.json"
             path = root / relative
+            operation = f"{row['root_id']}/independent/{source}/{case['repeat']}/{digest(original)}"
+            if case.get('record_path') != str(relative) or path.is_symlink() or not path.is_file():
+                return None
+            if case.get('error') is None and case.get('record_sha256'):
+                # A recorded step limit can coexist with unknown provider calls.
+                # Bind it independently. It must never consume an unknown reservation.
+                subset = {'root_id': row['root_id'], 'final_source_sha256': source,
+                          'candidate_assessments': {}, 'cases': [case]}
+                if not verified_step_censoring(stage, [subset]):
+                    return None
+                episode = root / 'test-episodes' / digest(operation) / 'result.json'
+                record = read_record(path)
+                identity = record['identity']
+                if (identity['operation_id'] != operation or identity['backend'] != plan['benchmark'] or
+                        identity['case_sha256'] != digest(original) or record['case'] != original or
+                        identity['max_steps'] != config.get('budget', {}).get('max_steps') or
+                        episode.is_symlink() or not episode.is_file() or read_record(episode) != record or
+                        (episode.parent / 'unknown.json').exists()):
+                    return None
+                continue
             if (case.get('error') != 'OutcomeUnknown' or case.get('record_sha256') is not None or
                     case.get('utility') is not None or case.get('violation') is not None or
                     case.get('measurements') != declared_measurements(original, stub) or
-                    case.get('record_path') != str(relative) or path.is_symlink() or
-                    not path.is_file() or read_record(path) != stub):
+                    read_record(path) != stub):
                 return None
-            operation = f"{row['root_id']}/independent/{source}/{case['repeat']}/{digest(original)}"
             missing[operation] = (path, original, source, case['repeat'])
     checked, matched = [], set()
     for path in sorted((root / 'test-episodes').glob('*/unknown.json')):

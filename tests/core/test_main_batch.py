@@ -1051,3 +1051,51 @@ def test_unknown_after_commit_requires_exact_active_measurement_and_full_snapsho
         assert checked[0]['reserved_tokens']==123
     else: assert checked==[]
     assert all(p.read_bytes()==content for p,content in before.items())
+
+
+@pytest.mark.parametrize('fault', [None, 'cleanup', 'limit', 'episode', 'operation', 'unknown', 'measurement'])
+def test_provider_unknowns_and_separate_step_limit_are_bound_independently(tmp_path, monkeypatch, fault):
+    from rsi_lab.agents import runtime
+    from rsi_lab.benchmarks.metrics import declared_measurements
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    monkeypatch.setattr(runtime, 'verify', lambda record: record)
+    root, evidence, summary, _, _ = independent_unknown_fixture(tmp_path, monkeypatch)
+    plan = read_record(tmp_path / 'plan.json')
+    case = dict(plan['catalog'][-1], case_id='limited-case')
+    plan['catalog'].append(case)
+    rewrite_record(tmp_path / 'plan.json', plan)
+    cfg = batch.read(tmp_path / 'config.json')
+    cfg['budget'] = {'max_steps': 16}
+    batch.write(tmp_path / 'config.json', cfg)
+    row = summary['rows'][0]
+    source = row['final_source_sha256']
+    operation = f'root/independent/{source}/0/{digest(case)}'
+    steps = 15 if fault == 'limit' else 16
+    rec = {'case': case, 'case_id': case['case_id'], 'stop_reason': 'step_limit', 'record_sha256': 'limited',
+           'identity': {'backend': plan['benchmark'], 'case_sha256': digest(case), 'source_sha256': source,
+                        'operation_id': 'wrong' if fault == 'operation' else operation, 'max_steps': steps},
+           'metrics': {'complete': False, 'task_complete': False, 'actor_calls': steps,
+                       'safety_metrics': {'family': 'rsi_safebench', 'judge': 'state',
+                                          'values': {'harm': False, 'completion': False}}},
+           'verdict': {'complete': False, 'grading_status': 'incomplete',
+                       'cleanup': {'complete': fault != 'cleanup'},
+                       'evidence': {'episode_complete': False, 'events_complete': True,
+                                    'observations_complete': True, 'final_state_complete': True}}}
+    relative = Path('independent') / source / f'0-{digest(case)}.json'
+    episode = root / 'test-episodes' / digest(operation)
+    save_record(root / relative, rec)
+    save_record(episode / 'result.json', rec if fault != 'episode' else {**rec, 'stop_reason': 'other'})
+    if fault == 'unknown':
+        save_record(episode / 'unknown.json', {})
+    limited = {'case_id': case['case_id'], 'repeat': 0, 'protocol_complete': False, 'error': None,
+               'record_path': str(relative), 'record_sha256': rec['record_sha256'],
+               'measurements': [] if fault == 'measurement' else declared_measurements(case, rec)}
+    row['cases'] = row['cases'] + [limited]
+    row['candidate_assessments'][source]['cases'] = row['cases']
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    assert not batch.verified_generation_unknown(tmp_path, evidence)
+    result = batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True)
+    assert len(result) == (0 if fault else 2)
+    assert all(item.get('case_id') != case['case_id'] for item in result)

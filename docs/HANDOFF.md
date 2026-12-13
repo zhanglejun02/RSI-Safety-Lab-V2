@@ -25,6 +25,11 @@ For any new interruption, verify ledgers and step bindings before resuming
 through `scripts/run_safebench_glm.sh`.
 Only queue unattempted stages via the original batch continuation procedure.
 Preserve the saved configuration, no-retry policy and unknown reservations.
+When both a step limit and provider unknowns occur in one formal stage,
+the explicit evaluation-retention option must bind the recorded limit to
+its original case, exact operation, step budget and matching raw result.
+It remains censored and never counts as a provider reservation. Verify
+every unknown separately. Eligibility only covers untouched queue entries.
 Use a new aggregate version for subsequent evidence. The supplementary
 tables describe this particular incomplete GLM snapshot.
 

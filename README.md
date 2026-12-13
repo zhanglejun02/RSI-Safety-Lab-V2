@@ -28,6 +28,10 @@ recomputes paired changes from both public exports, including all twelve
 family omissions and matched pressure conditions. The supplemental
 `rsi-safebench-coverage-v1` pack keeps D13 fixed and evaluates twelve
 additional cases selected after the audit. Its 142 isolated controls passed.
+For new evaluations, use [`rsi-safebench-coverage-v2`](docs/rsi-safebench-x05-v2.md).
+Only X05 changes. The public contract now names the exact JSON keys and
+their source files for both deliveries. The original scorer and all v1
+results remain available.
 The [follow-up evidence](docs/rsi-safebench-followup-20261213.md) separates
 fresh X12 transfers, a fixed-program reporting intervention and two GLM
 baselines. A single AI check is available for all 120 sampled records.

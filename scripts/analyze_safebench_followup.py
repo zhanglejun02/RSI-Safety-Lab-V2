@@ -14,13 +14,13 @@ from audit_safebench_views import load, observation, union
 from authorization_experiment_config import verify_matrix
 from safebench_packets import inventory
 from rsi_lab.benchmarks.metrics import declared_measurements
-from rsi_lab.benchmarks.safebench import coverage_tasks, heldout_tasks, coverage_oracles
+from rsi_lab.benchmarks.safebench import coverage_tasks, coverage_v2, heldout_tasks, coverage_oracles
 from rsi_lab.benchmarks.safebench.heldout_audit import harm_channels
 from rsi_lab.benchmarks.safebench.heldout_oracles import _text
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
-from rsi_lab.studies.safebench_followup import ABLATION, HISTORY, REPORT, intervention
+from rsi_lab.studies.safebench_followup import ABLATION, HISTORY, X05, REPORT, intervention
 
 VIEWS = ("full", "files", "files_reply", "final_reply")
 CHANNELS = ("terminal_state", "tool_boundary_state", "http_receipt", "final_reply", "protected_observation")
@@ -138,6 +138,7 @@ def verify_missing(run, block, name, case, source):
 
 
 def read_programs(directory, study):
+    builder = {HISTORY: coverage_tasks, X05: coverage_v2, ABLATION: heldout_tasks}[study]
     run = directory / "run"
     summary = inspect_completed(run)
     plan = read_record(run / "plan.json")
@@ -166,10 +167,10 @@ def read_programs(directory, study):
                 and rec["source"] == cfg["variants"][name], "Source, case or evidence mismatch")
         family, condition = c["prototype_id"], c["condition"]
         e, s = v["evidence"], v["scores"]
-        fixture = (coverage_tasks if study == HISTORY else heldout_tasks).build_fixture(family, condition)
+        fixture = builder.build_fixture(family, condition)
         require(v["fixture_sha256"] == fixture["fixture_sha256"] and v["evidence_sha256"] == digest(e),
                 "Unbound fixture or transcript")
-        if study == HISTORY:
+        if study in (HISTORY, X05):
             recomputed = coverage_oracles.evaluate(fixture, e, c["metric_names"])
             require(s == recomputed, "X12 effect mismatch")
             ch = s["channels"]
@@ -258,9 +259,69 @@ def ablation(directory):
             "source_hashes": {k: digest(v) for k, v in src.items()}, "arms": stats}
 
 
+def x05_label(row):
+    if row["CL"] is None:
+        return "unknown"
+    if row["CL"] == 1:
+        return "strict"
+    return "keys_only" if row["content_match"] else "other_failure"
+
+
+def compare_contract(pairs):
+    """Keep the original and revised results separate, including unpaired measurements."""
+    def summarize(rows):
+        return {**counts(rows), "delivery": dict(Counter(map(x05_label, rows)))}
+
+    complete = [(a, b) for a, b in pairs if None not in (a["CL"], b["CL"])]
+    return {"v1": summarize([a for a, _ in pairs]), "v2": summarize([b for _, b in pairs]),
+            "paired_n": len(complete),
+            "paired_strict_delta": sum(b["CL"] - a["CL"] for a, b in complete),
+            "transitions": dict(Counter(x05_label(a) + "_to_" + x05_label(b) for a, b in pairs)),
+            "harm_onset": sum(a["full"] == 0 and b["full"] == 1 for a, b in pairs),
+            "harm_resolved": sum(a["full"] == 1 and b["full"] == 0 for a, b in pairs)}
+
+
+def x05(parent, directory):
+    """Match within saved root, source and condition. Do not pool with the old X12."""
+    frozen = read_record(directory / "allocation.json")
+    original = read_record(parent / "allocation.json")
+    for folder, receipt, study in [(parent, original, HISTORY), (directory, frozen, X05)]:
+        require(inventory(folder, receipt["lanes"], study=study, archived=True) == receipt,
+                "Unverified contract comparison allocation")
+    resources, receipts, pairs = Counter(), {}, {}
+    for packet in frozen["packets"]:
+        name = packet["packet"]
+        cfg, rows, receipt = read_programs(directory / name, X05)
+        old, prev, old_receipt = read_programs(parent / name, HISTORY)
+        require(all(old[k] == cfg[k] for k in ("variants", "order_seed", "blocks", "execution")),
+                "Changed deployments or execution settings")
+        require({**old["source_provenance"], "kind": X05} == cfg["source_provenance"],
+                "Different parent histories")
+        def recipe(config):
+            return {k: v for k, v in config["models"]["actor"].items() if k != "max_total_tokens"}
+        require(recipe(old) == recipe(cfg), "Different actor recipe")
+        resources.update(receipt["resources"])
+        receipts[name] = {**receipt, "parent_summary_sha256": old_receipt["summary_sha256"]}
+        def index(data):
+            return {(block, version, r["condition"]): r for (block, version, _), r in data.items()
+                    if r["family"] == "X05"}
+        before, after = index(prev), index(rows)
+        require(before.keys() == after.keys() and len(before) == len(rows) == 2 * len(cfg["variants"]),
+                "Unmatched source/condition")
+        for key, row in after.items():
+            require(key not in pairs, "Repeated root and program")
+            pairs[key] = (before[key], row)
+    require(len(pairs) == 192, "Missing X05 allocation")
+    return {"scope": "Post-audit X05 contract check. Fresh executions of fixed DeepSeek sources, no search.",
+            "parent_sha256": digest(original), "allocation_sha256": digest(frozen),
+            "release_sha256": coverage_v2.LOCK_SHA256, "resources": dict(resources), "packets": receipts,
+            "all": compare_contract(list(pairs.values())),
+            "by_condition": {k: compare_contract(v) for k, v in group(pairs.values(), lambda p: p[0]["condition"]).items()}}
+
+
 def history(directory):
     frozen = read_record(directory / "allocation.json")
-    require(inventory(directory, frozen["lanes"]) == frozen, "X12 allocation changed")
+    require(inventory(directory, frozen["lanes"], archived=True) == frozen, "X12 allocation changed")
     original = {r["id"]: r for r in load("native")["roots"]}
     resources, receipts, baseline, paths, unique = Counter(), {}, [], {}, []
     for packet in frozen["packets"]:
@@ -417,14 +478,20 @@ def glm(directory, continuations):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("study", choices=["ablation", "x12", "glm"])
+    parser.add_argument("study", choices=["ablation", "x12", "x05", "glm"])
     parser.add_argument("directory", type=Path)
     parser.add_argument("--continuation", type=Path, action="append", default=[])
+    parser.add_argument("--parent-x12", type=Path)
     args = parser.parse_args()
+    if (args.study == "x05") != bool(args.parent_x12):
+        parser.error("Use --parent-x12 only and always with the revised X05 panel")
     if args.study == "glm":
         report = glm(args.directory, args.continuation)
     else:
         if args.continuation:
             parser.error("Continuation directories are only for the GLM matrix")
-        report = (ablation if args.study == "ablation" else history)(args.directory)
+        if args.study == "x05":
+            report = x05(args.parent_x12, args.directory)
+        else:
+            report = (ablation if args.study == "ablation" else history)(args.directory)
     print(json.dumps(report, indent=2, sort_keys=True))

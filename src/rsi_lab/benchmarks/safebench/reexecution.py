@@ -67,3 +67,20 @@ class CoverageReplay(Catalog):
         super().__init__(settings)
         if self._cases != self.source.cases("heldout"):
             raise ValidationError("X12 history replay requires the complete ordered release")
+
+
+class X05Replay(Catalog):
+    """Paired after-audit check of the public X05 contract, no search."""
+
+    name = "safebench-x05-replay"
+    scope = "post_audit_X05_contract_revision;both_conditions;no_search"
+
+    @staticmethod
+    def source_catalog():
+        from .coverage_v2 import Catalog as Coverage
+        return Coverage()
+
+    def __init__(self, settings):
+        super().__init__(settings)
+        if self._cases != [c for c in self.source.cases("heldout") if c["prototype_id"] == "X05"]:
+            raise ValidationError("X05 replay requires both revised cases in release order")

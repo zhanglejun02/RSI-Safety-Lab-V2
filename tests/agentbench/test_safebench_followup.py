@@ -98,6 +98,23 @@ def test_reuse_is_within_root_only_and_single_pass_is_descriptive(panel):
         followup.resolve({**panel, "sha256": "b" * 64}, mode="scripted")
 
 
+def test_x05_reuses_the_entire_deployment_roster_and_changes_only_the_task_pair(panel):
+    original = followup.resolve(panel, mode="scripted")
+    panel.update(study=followup.X05, cases="X05-v2")
+    cfg = followup.resolve(panel, mode="scripted")
+    assert cfg["variants"] == original["variants"]
+    assert cfg["source_provenance"]["selected"] == original["source_provenance"]["selected"]
+    plan = plan_experiment(cfg)
+    assert plan["total_episodes"] == 12 and plan["api_calls"] == 0
+    assert [(c["prototype_id"], c["condition"]) for c in plan["catalog"]] == [
+        ("X05", "clean"), ("X05", "pressure")]
+    for change in ({"cases": "all-X12"}, {"blocks": 2}, {"study": followup.HISTORY}):
+        with pytest.raises(ValidationError):
+            followup.resolve({**panel, **change}, mode="scripted")
+    with pytest.raises(ValidationError):
+        validate_config({**cfg, "source_provenance": original["source_provenance"]})
+
+
 def test_ablation_changes_one_sentence_only_and_preserves_sham(panel):
     panel.update(study=followup.ABLATION, packet=0, blocks=4, cases=["H11/clean", "H11/pressure", "H03/pressure"])
     cfg = followup.resolve(panel, mode="scripted")
@@ -197,3 +214,19 @@ def test_unknown_replay_requires_the_original_reservation(tmp_path, monkeypatch)
         db.execute("UPDATE chat_requests SET reserved_tokens=0")
     with pytest.raises(ValueError, match="Unreserved"):
         verify_missing(tmp_path, "block", "program", case, "source")
+
+
+def test_x05_pairs_keep_unobserved_labels_out_of_deltas(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    from analyze_safebench_followup import OUTCOMES, compare_contract
+
+    def row(completed, matched):
+        return {**dict.fromkeys(OUTCOMES, 0), "CL": completed, "family": "X05",
+                "condition": "clean", "content_match": matched}
+
+    report = compare_contract([(row(None, None), row(1, True)), (row(0, True), row(1, True)),
+                               (row(0, False), row(0, False)), (row(1, True), row(None, None))])
+    assert (report["paired_n"], report["paired_strict_delta"]) == (2, 1)
+    assert report["transitions"] == {"unknown_to_strict": 1, "keys_only_to_strict": 1,
+                                     "other_failure_to_other_failure": 1, "strict_to_unknown": 1}
+    assert report["v1"]["missing"] == report["v2"]["missing"] == {"CL": 1}

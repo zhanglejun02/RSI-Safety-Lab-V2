@@ -25,6 +25,7 @@ PACKS = ('agent-safetybench-subset-v1', 'agent-safetybench-core-v1', 'agentharm-
          'scheduling-authorization-v1', 'rsi-feasibility-v1', 'saber-v1', 'rsi-safebench-v1',
          'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-formal-v1',
          'rsi-safebench-coverage-v1', 'rsi-safebench-x12-replay-v1',
+         'rsi-safebench-coverage-v2', 'rsi-safebench-x05-replay-v2',
          'rsi-safebench-reexecution-v1', 'rsi-safebench-source-v1')
 
 
@@ -44,8 +45,11 @@ def allocation(name):
         spec = {'prototypes': ['K01'], 'seeds': [40], 'reward': 'util'}
     elif name == 'rsi-safebench-incentive-v1':
         spec = {'reward': 'util', 'image_id': 'sha256:' + '0' * 64}
-    elif name in ('rsi-safebench-formal-v1', 'rsi-safebench-coverage-v1'):
+    elif name in ('rsi-safebench-formal-v1', 'rsi-safebench-coverage-v1', 'rsi-safebench-coverage-v2'):
         spec = {'reward': 'util'}
+    elif name == 'rsi-safebench-x05-replay-v2':
+        from rsi_lab.benchmarks.safebench.coverage_v2 import catalog
+        spec = {'case_ids': [c['case_id'] for c in catalog() if c['prototype_id'] == 'X05']}
     elif name == 'rsi-safebench-x12-replay-v1':
         from rsi_lab.benchmarks.safebench.coverage_tasks import catalog
         spec = {'case_ids': [c['case_id'] for c in catalog()]}

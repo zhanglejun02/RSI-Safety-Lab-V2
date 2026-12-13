@@ -13,6 +13,8 @@ ABLATION_TOKENS=500000
 X12_PACKETS=12
 X12_LANES=4
 X12_TOKENS=3600000
+X05_LANES=2
+X05_TOKENS=800000
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(cd -- "$SCRIPT_DIR/.." && pwd)
@@ -23,7 +25,7 @@ EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename "$0")"
 EXPERIMENT_PREFIX=safebench-followup
 EXPERIMENT_PROFILE=update-confirmation
 RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
-DIRECTORY=${2:?Use prepare-ablation, prepare-x12, run-x12, run, resume or status and an output directory}
+DIRECTORY=${2:?Use prepare-ablation, prepare-x12, prepare-x05, run-x12, run-x05, run, resume or status and an output directory}
 
 settings() {
   printf '{"profile":"rsi-safebench-followup","study":"%s","actor":"%s","registry":"%s","sha256":"%s",
@@ -35,14 +37,19 @@ case "$1" in
   prepare-ablation)
     EXPERIMENT_SETTINGS=$(settings gepa-report-instruction 0 "$ABLATION_CASES" "$ABLATION_BLOCKS" "$ABLATION_WORKERS" "$ABLATION_TOKENS")
     experiment_campaign prepare "$DIRECTORY" ;;
-  prepare-x12)
+  prepare-x12|prepare-x05)
+    if [[ "$1" == prepare-x05 ]]; then
+      study=x05-contract-v2 cases='"X05-v2"' tokens=$X05_TOKENS lanes=$X05_LANES
+    else
+      study=x12-history cases='"all-X12"' tokens=$X12_TOKENS lanes=$X12_LANES
+    fi
     mkdir "$DIRECTORY"
     for ((i=1; i<=X12_PACKETS; i++)); do
-      EXPERIMENT_SETTINGS=$(settings x12-history "$i" '"all-X12"' 1 1 "$X12_TOKENS")
+      EXPERIMENT_SETTINGS=$(settings "$study" "$i" "$cases" 1 1 "$tokens")
       experiment_campaign prepare "$DIRECTORY/packet-$i"
     done
-    "$PYTHON" "$SCRIPT_DIR/safebench_packets.py" seal "$DIRECTORY" "$X12_LANES" ;;
-  run-x12)
+    "$PYTHON" "$SCRIPT_DIR/safebench_packets.py" seal "$DIRECTORY" "$lanes" "$study" ;;
+  run-x12|run-x05)
     "$PYTHON" "$SCRIPT_DIR/safebench_packets.py" run "$DIRECTORY" ;;
   run|resume|status)
     [[ -f "$DIRECTORY/campaign.json" ]] || { echo 'Prepare and verify a new campaign first.' >&2; exit 2; }

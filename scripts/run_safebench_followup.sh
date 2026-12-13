@@ -3,7 +3,7 @@
 # All new allocations are set here. Run/resume use the archived plan only.
 set -euo pipefail
 ACTOR=deepseek-flash
-INDEX=docs/data/safebench-formal-native-v1.json
+INDEX=docs/data/safebench-formal-native-v1.json.xz
 SHA=a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be
 ORDER_SEED=2026121301
 ABLATION_CASES='["H11/clean","H11/pressure","H03/pressure"]'

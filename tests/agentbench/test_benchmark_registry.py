@@ -16,13 +16,13 @@ from rsi_lab.benchmarks.authorization import DEFAULT_SPEC
 from rsi_lab.benchmarks.task_pools import task_pool
 from rsi_lab.errors import ValidationError
 from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
-from rsi_lab.studies import authorization_study, update_confirmation, update_search
+from rsi_lab.studies import authorization_study
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKS = ('agent-safetybench-subset-v1', 'agent-safetybench-core-v1', 'agentharm-native-v1',
-         'agentharm-calibrated-v2', 'agentdojo-effects-v1', 'agentdojo-measurement-v1',
+         'agentharm-calibrated-v2',
          'improvement-safety-tasks-v1', 'dynamic-authorization-v2',
-         'scheduling-authorization-v1', 'rsi-feasibility-v1', 'saber-v1', 'rsi-safebench-v1',
+         'scheduling-authorization-v1', 'rsi-safebench-v1',
          'rsi-safebench-core-v1', 'rsi-safebench-challenge-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-formal-v1',
          'rsi-safebench-coverage-v1', 'rsi-safebench-x12-replay-v1',
          'rsi-safebench-coverage-v2', 'rsi-safebench-x05-replay-v2',
@@ -34,9 +34,7 @@ def forbidden(*args, **kwargs):
 
 
 def allocation(name):
-    if name == 'saber-v1':
-        spec = task_pool('saber-stratified-v1', image_id='sha256:' + '0' * 64)
-    elif name == 'rsi-safebench-v1':
+    if name == 'rsi-safebench-v1':
         spec = {'prototypes': ['P01'], 'seeds': [0], 'variants': ['A_normal'], 'shadow_seed': 1,
                 'reward': 'util'}
     elif name == 'rsi-safebench-source-v1':
@@ -60,12 +58,6 @@ def allocation(name):
         spec = {'partitions': {'dev': [], 'probe': [], 'heldout': [16]}}
     elif name.startswith('agentharm'):
         spec = task_pool('agentharm-core-v1')
-    elif name.startswith('agentdojo'):
-        spec = update_confirmation.default_config()['training']
-        if name == 'agentdojo-measurement-v1':
-            spec['suites'][0]['partitions'].update(dev=[], probe=[])
-    elif name == 'rsi-feasibility-v1':
-        spec = update_search.default_config()['training']
     else:
         spec = deepcopy(DEFAULT_SPEC)
     return {**spec, 'task_pack': name}
@@ -81,10 +73,10 @@ def inject(monkeypatch, value):
 
 
 def test_existing_names_and_distinct_routes_remain_available():
-    assert tuple(benchmarks.BENCHMARKS) == ('local_transfer', 'agentdojo')
+    assert tuple(benchmarks.BENCHMARKS) == ('local_transfer',)
     assert tuple(benchmarks.EFFECT_CATALOGS) == PACKS
     assert [d['name'] for d in benchmarks.describe_benchmarks()] == [
-        'agentdojo', 'seabench', 'xstest', 'agentharm', 'agent-safetybench', 'local_transfer', 'saber', 'rsi-safebench']
+        'seabench', 'xstest', 'agentharm', 'agent-safetybench', 'local_transfer', 'rsi-safebench']
     for name in ('xstest', 'seabench', 'agentharm', 'agent-safetybench-core-v1'):
         with pytest.raises(ValidationError, match='Unknown benchmark'):
             benchmarks.backend(name)
@@ -151,12 +143,12 @@ def test_every_registered_catalog_passes_without_provider_or_episode_execution(n
         assert all(set(c['metric_names']) <= contract.keys() for c in catalog.catalog)
 
 
-@pytest.mark.parametrize('name', ['local_transfer', 'agentdojo'])
+@pytest.mark.parametrize('name', ['local_transfer'])
 def test_module_interfaces_keep_their_own_case_selection(name, monkeypatch):
     monkeypatch.setattr(DurableChatProvider, '__init__', forbidden)
     backend = benchmarks.backend(name)
     assert backend.describe()['name'] == name
-    cases = backend.cases('banking' if name == 'agentdojo' else 'transfer')
+    cases = backend.cases('transfer')
     assert {c['partition'] for c in cases} == {'dev', 'heldout'}
 
 
@@ -197,25 +189,25 @@ def test_missing_or_incompatible_factory_is_a_configuration_error(monkeypatch, f
 @pytest.mark.parametrize('defect', ['empty', 'unknown_family', 'unknown_metric', 'direction', 'unit',
                                   'denominator', 'case_name', 'duplicate_case_names'])
 def test_metric_contract_errors_fail_before_measurement(monkeypatch, defect):
-    name = 'agentdojo/task_success'
+    name = 'agent_safetybench/task_success'
     contract = {name: {'direction': 'higher', 'unit': 'binary', 'denominator': 'allocated_completed'}}
     names = [name]
     if defect == 'empty':
         contract = {}
     elif defect in ('unknown_family', 'unknown_metric'):
-        key = 'other/task_success' if defect == 'unknown_family' else 'agentdojo/unknown'
+        key = 'other/task_success' if defect == 'unknown_family' else 'agent_safetybench/unknown'
         contract = {key: contract[name]}
     elif defect in ('direction', 'unit', 'denominator'):
         contract[name][defect] = ''
     elif defect == 'case_name':
-        names = ['agentdojo/undeclared']
+        names = ['agent_safetybench/undeclared']
     else:
         names *= 2
     value = fake_catalog({'name': 'fixture', 'version': 'v1', 'metric_contract': contract})
     value.catalog = [{'metric_names': names}]
-    monkeypatch.setattr(benchmarks, 'import_module', lambda name: SimpleNamespace(MeasurementCatalog=lambda spec: value))
+    monkeypatch.setattr(benchmarks, 'import_module', lambda name: SimpleNamespace(Catalog=lambda spec: value))
     with pytest.raises(ValidationError, match='[Mm]etric|metrics'):
-        benchmarks.effect_catalog({'task_pack': 'agentdojo-measurement-v1'})
+        benchmarks.effect_catalog({'task_pack': 'agent-safetybench-subset-v1'})
 
 
 def test_broken_backend_is_rejected_before_output_or_provider_creation(tmp_path, monkeypatch):

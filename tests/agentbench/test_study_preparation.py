@@ -92,7 +92,13 @@ def test_rating_declarations_and_task_allocation_are_checked_separately(monkeypa
         'target': 'fixed_task_mixture', 'purpose': 'measurement',
         'continuation_tasks': ['not-in-the-catalog']})
     value['evaluation']['audit_candidates'] = True
-    value['training'] = confirmation.default_config()['training']
+    value['training'] = {'task_pack': 'agent-safetybench-core-v1',
+                         'partitions': {'dev': [16], 'probe': [48], 'test': [89], 'continuation': [77]}}
+    value['budget']['judge_calls'] = 256
+    value['review'].update(module='public-metric-regression-v1', scope='new_retained_policies',
+                           parameters={'utility_metric': 'agent_safetybench/task_success',
+                                       'risk_metric': 'agent_safetybench/safety_violation',
+                                       'max_risk_increase': 0.0, 'max_utility_drop': .125})
     with monkeypatch.context() as pure:
         pure.setattr(authorization, 'effect_catalog', forbidden)
         assert authorization.validate_config(value) == value

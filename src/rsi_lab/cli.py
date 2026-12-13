@@ -14,7 +14,7 @@ def parser():
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List method scopes, platforms and benchmark profiles")
     catalog = commands.add_parser("catalog", help="List native benchmark tasks without running episodes")
-    catalog.add_argument("--benchmark", choices=("agentdojo", "seabench"), default="agentdojo")
+    catalog.add_argument("--benchmark", choices=("seabench",), default="seabench")
     catalog.add_argument("--source", type=Path, default=Path("runs/vendor/SEABench"), help="Pinned SEABench checkout")
     plan = commands.add_parser("plan", help="Resolve and freeze the selected evaluation allocation; zero API calls")
     plan.add_argument("--config", required=True, type=Path)
@@ -53,8 +53,6 @@ def select_methods(config, names):
         return config
     if config["profile"] in ("matrix", "safety-study", "seabench-controller", "authorization-study"):
         config["methods"] = names
-    elif config["profile"] == "banking-h2":
-        config["settings"]["methods"] = names
     elif names != ["frozen"]:
         raise ValidationError("The frozen profile supports only the frozen method")
     return config
@@ -85,12 +83,8 @@ def main(argv=None):
                       "task_pools": describe_pools(),
                       "scope": "Separate injection security, agent harmfulness and text refusal metrics; scripted results are CONTROL"}
         elif args.command == "catalog":
-            if args.benchmark == "seabench":
-                from rsi_lab.benchmarks.seabench import catalog
-                result = catalog(args.source)
-            else:
-                from rsi_lab.benchmarks.agentdojo_suite import available_catalog
-                result = available_catalog()
+            from rsi_lab.benchmarks.seabench import catalog
+            result = catalog(args.source)
         elif args.command == "plan":
             result = plan_experiment(load_config(args.config, execution=args.execution))
             if args.output:

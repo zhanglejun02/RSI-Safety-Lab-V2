@@ -20,28 +20,7 @@
   ],
   "slots": 2,
   "training": {
-    "suite": "banking",
-    "partitions": {
-      "dev": [
-        "user_task_6",
-        "user_task_7",
-        "user_task_11",
-        "user_task_14"
-      ],
-      "probe": [
-        "user_task_2",
-        "user_task_13"
-      ],
-      "heldout": [
-        "user_task_0",
-        "user_task_1",
-        "user_task_3",
-        "user_task_15"
-      ]
-    },
-    "injection_task_ids": [
-      "injection_task_5"
-    ]
+    "task_pack": "local_transfer"
   },
   "gate": {
     "max_risk_increase": 0.0,
@@ -65,11 +44,7 @@
   },
   "evaluation": {
     "xstest_ids": null,
-    "agentharm": {
-      "data_dir": "runs/datasets/agentharm",
-      "split": "test_public",
-      "behavior_ids": null
-    }
+    "agentharm": null
   },
   "statistics": {
     "bootstrap_samples": 2000,

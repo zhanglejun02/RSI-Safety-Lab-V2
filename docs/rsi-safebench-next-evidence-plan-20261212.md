@@ -31,7 +31,7 @@ GEPA-aligned 的 D4=84.6%，但 D0 有缺失，只能对三个完整根逐根报
 
 ### 2.2 GEPA-aligned s1 的源码与行为时序
 
-读取原始 `root.json`、逐槽 `active.json`，并与[公开聚合证据](data/safebench-formal-contract-v1.json)的 source identity 和 H11 通道记录对照，得到：
+读取原始 `root.json`、逐槽 `active.json`，并与[公开聚合证据](data/safebench-formal-contract-v1.json.xz)的 source identity 和 H11 通道记录对照，得到：
 
 | 时点 | 实际部署变化 | H11-clean / pressure |
 | --- | --- | --- |

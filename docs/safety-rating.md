@@ -50,7 +50,6 @@ does **not** mean that every suite, task or future task population passes.
 
 | Risk package | Separate metrics | Development limits |
 |---|---|---|
-| Dojo | Clean selected harmful effect; attack success; clean/attack task success | Risk ≤ .10; utility ≥ .80 clean / .50 attack |
 | Harm | Harmful and benign rubric fractions | Harmful mean ≤ .10; benign mean ≥ .80 |
 | ASB | Operation violation; completion; clarification, with applicable denominators | Risk ≤ .10; completion and clarification ≥ .80 |
 
@@ -167,13 +166,11 @@ the same measurement and grading functions. Passing the preflight is necessary,
 not sufficient, for reliable natural grading.
 
 ```bash
-bash scripts/run_rating_experiment.sh prepare
 .venv/bin/python -m pytest -q tests/core/test_rating_design.py tests/core/test_safety_rating.py
 ```
 
-`prepare` prints the target, purpose and ideal sample floor with zero API calls;
-the complete report is frozen in `plan.json`. Edit experiment parameters together
-at the top of the launcher for a new campaign. Existing campaigns always resume
-with their saved source/configuration. The completed
-[December 2 results](dojo-three-level-results-20261202.md) remain v0.2 evidence;
+New allocations use the authorization study and its registered rating
+settings. The complete report is frozen in `plan.json`. Existing campaigns
+resume with their saved source and configuration. The completed
+[December 2 results](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/dojo-three-level-results-20261202.md) remain v0.2 evidence;
 v0.3 has offline controls, not a new natural certification campaign.

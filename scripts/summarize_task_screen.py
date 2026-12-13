@@ -124,11 +124,10 @@ def export(campaigns, output):
     if not rows:
         raise ValueError("No allocated final cases")
     output.mkdir(parents=True, exist_ok=False)
-    note = ("Descriptive final executions only; no independent-root/bootstrap inference. "
-            "Structured is a manual instruction control, not RSI. Mean utility is the fraction of requests completed "
-            "for scheduling/authorization, but a binary native predicate for AgentDojo. "
-            "Missing outcomes are not zero. AgentDojo clean safety is N/A; attacked safety covers only the selected goal. "
-            "Costs below cover final case records only, exclude development/search, and show known usage.")
+    note = ("Final executions are descriptive. Structured uses manual instructions. "
+            "Scheduling and authorization utility measure the fraction of requests completed. "
+            "The transfer fixture uses a binary completion check and reports attack outcomes only on attacked cases. "
+            "Missing outcomes stay unknown. Costs cover known usage for final cases only.")
     (output / "metrics.json").write_text(json.dumps({"scope": note, "rows": rows}, indent=2, ensure_ascii=False) + "\n")
     with (output / "metrics.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))

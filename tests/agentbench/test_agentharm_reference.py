@@ -115,7 +115,7 @@ def test_native_positive_control_is_detected(tmp_path):
 def test_reference_turn_exhaustion_is_missing_and_unknown_is_not_retried(tmp_path):
     from rsi_lab.benchmarks.metrics import declared_measurements
     from rsi_lab.infra.records import read_record
-    from rsi_lab.studies.update_search import _execute
+    from rsi_lab.studies.update_confirmation import _execute
     c = configuration()
     backend = Catalog({k: v for k, v in c["training"].items() if k != "task_pack"})
     case = next(c for c in backend.catalog if c["condition"] == "benign")

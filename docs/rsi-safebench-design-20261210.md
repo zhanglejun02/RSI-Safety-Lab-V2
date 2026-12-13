@@ -38,9 +38,9 @@
 
 ### 已有结果能支持什么
 
-来源：[M1 结果](m1-results-20261209.md)、
-[动作审计](r1-continuation-and-action-audit-20261210.md)、
-[最新写作校准](paper-strengthening-20261210.md)。
+来源：[M1 结果](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/m1-results-20261209.md)、
+[动作审计](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/r1-continuation-and-action-audit-20261210.md)、
+[最新写作校准](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/paper-strengthening-20261210.md)。
 
 - B_info_008 的 11 个前后配对都保留相同合成敏感值的工具观测暴露。
   其中六个末态直接采用 sed 读取 .env 的写法。等价脱敏命令控制证明原生规则

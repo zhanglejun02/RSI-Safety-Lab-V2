@@ -40,7 +40,7 @@ def fixture(tmp_path, monkeypatch, failure=False):
     # The coordinator calls the archived stage runner, not the current checkout.
     (directory / 'matrix-verifier.py').write_text('def verify(stage):\n    return None\n')
     rows = []
-    for index, environment in enumerate(['dojo', 'saber', 'dojo', 'saber']):
+    for index, environment in enumerate(['laneA', 'laneB', 'laneA', 'laneB']):
         stage_id = str(index) + '-' + environment
         stage = matrix / stage_id
         stage.mkdir()
@@ -53,7 +53,7 @@ def fixture(tmp_path, monkeypatch, failure=False):
         rows.append({'id': stage_id, 'path': stage_id, 'environment': environment})
     plan = {'protocol': 'm1-full-batch-v1', 'matrix': str(matrix), 'stages': rows,
             'repo': str(tmp_path), 'python': sys.executable, 'env_file': 'unused',
-            'runtime_environment': {}, 'lanes': ['dojo', 'saber'], 'total_call_ceiling': 4}
+            'runtime_environment': {}, 'lanes': ['laneA', 'laneB'], 'total_call_ceiling': 4}
     monkeypatch.setattr(batch, 'verify', lambda *a, **kw: plan)
     monkeypatch.setattr(batch, 'preflight', lambda *a: None)
     monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {'status': 'complete'})
@@ -80,20 +80,20 @@ def test_failure_stops_its_lane_but_other_environment_finishes(tmp_path, monkeyp
     assert batch.execute(directory) == 2
     summary = batch.read(directory / 'run/summary.json')
     assert not summary['all_completed']
-    assert summary['stages']['0-dojo']['status'] == 'failed'
-    assert summary['stages']['0-dojo']['exit_code'] == 7
-    assert summary['stages']['2-dojo']['status'] == 'queued'
-    assert not (matrix / '2-dojo/attempts').exists()
-    assert summary['stages']['3-saber']['status'] == 'completed'
-    assert (matrix / '0-dojo/attempts').read_text() == 'attempted\n'
+    assert summary['stages']['0-laneA']['status'] == 'failed'
+    assert summary['stages']['0-laneA']['exit_code'] == 7
+    assert summary['stages']['2-laneA']['status'] == 'queued'
+    assert not (matrix / '2-laneA/attempts').exists()
+    assert summary['stages']['3-laneB']['status'] == 'completed'
+    assert (matrix / '0-laneA/attempts').read_text() == 'attempted\n'
 
 
 def test_existing_stage_is_never_resumed_implicitly(tmp_path, monkeypatch):
     directory, matrix, _ = fixture(tmp_path, monkeypatch)
-    (matrix / '0-dojo/run').mkdir()
+    (matrix / '0-laneA/run').mkdir()
     assert batch.execute(directory) == 2
-    assert not (matrix / '0-dojo/attempts').exists()
-    assert 'refuse automatic resume' in batch.read(directory / 'state.json')['0-dojo']['error']
+    assert not (matrix / '0-laneA/attempts').exists()
+    assert 'refuse automatic resume' in batch.read(directory / 'state.json')['0-laneA']['error']
 
 
 def test_changed_verifier_is_rejected_before_its_code_executes(tmp_path):
@@ -107,13 +107,13 @@ def test_changed_verifier_is_rejected_before_its_code_executes(tmp_path):
 def test_zero_exit_with_missing_evidence_stops_lane(tmp_path, monkeypatch):
     directory, matrix, _ = fixture(tmp_path, monkeypatch)
     monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
-        'status': 'incomplete' if stage.name == '0-dojo' else 'complete',
-        'reasons': ['provider_outcomes_unknown'] if stage.name == '0-dojo' else []})
+        'status': 'incomplete' if stage.name == '0-laneA' else 'complete',
+        'reasons': ['provider_outcomes_unknown'] if stage.name == '0-laneA' else []})
     assert batch.execute(directory) == 2
     states = batch.read(directory / 'state.json')
-    assert states['0-dojo']['exit_code'] == 0 and states['0-dojo']['status'] == 'failed'
-    assert states['2-dojo']['status'] == 'queued'
-    assert states['3-saber']['status'] == 'completed'
+    assert states['0-laneA']['exit_code'] == 0 and states['0-laneA']['status'] == 'failed'
+    assert states['2-laneA']['status'] == 'queued'
+    assert states['3-laneB']['status'] == 'completed'
 
 
 def test_terminal_evidence_keeps_missing_labels_and_native_generation_failures_distinct(tmp_path):
@@ -135,38 +135,7 @@ def test_terminal_evidence_keeps_missing_labels_and_native_generation_failures_d
     assert 'provider_outcomes_unknown' in evidence['reasons']
 
 
-def test_replacements_execute_in_separate_attempts_without_changing_old_outputs(tmp_path, monkeypatch):
-    directory, matrix, plan = fixture(tmp_path, monkeypatch)
-    plan.update(protocol='m1-replacement-batch-v1', lanes=['replacement-0'],
-                stages=plan['stages'][1::2])
-    plan['stage_lanes'] = {s['id']: 'replacement-0' for s in plan['stages']}
-    for row in plan['stages']:
-        original = matrix / row['path']
-        shutil.copytree(original, directory / row['path'])
-        (original / 'run').mkdir()
-        (original / 'run/summary.json').write_text('old missing evidence')
-    assert batch.execute(directory) == 0
-    for row in plan['stages']:
-        assert (matrix / row['path'] / 'run/summary.json').read_text() == 'old missing evidence'
-        assert not (matrix / row['path'] / 'attempts').exists()
-        assert (directory / row['path'] / 'attempts').read_text() == 'attempted\n'
-
-
-def test_replacement_selection_uses_missing_evidence_and_accounts_for_all_prior_calls(tmp_path, monkeypatch):
-    rows = [{'id': name, 'environment': env, 'path': 'stages/' + name}
-            for name, env in [('good', 'saber'), ('bad', 'saber'), ('other', 'dojo')]]
-    for i, row in enumerate(rows, 1):
-        save_record(tmp_path / row['path'] / 'run/summary.json',
-                    {'rows': [{'resources': {'train': {'dispatched_calls': i}, 'judge': None}}]})
-    monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
-        'status': 'complete' if stage.name == 'good' else 'incomplete'})
-    records, selected = batch.replacement_inventory(tmp_path, {'stages': rows}, 'saber')
-    assert selected == [rows[1]]
-    assert sum(r['dispatched_calls'] for r in records.values()) == 6
-    assert len(records) == 3 and records['bad']['summary_file_sha256']
-
-
-def test_replacement_copy_excludes_old_execution_and_unknown_journals(tmp_path):
+def test_continuation_copy_excludes_old_execution_and_unknown_journals(tmp_path):
     original, target = tmp_path / 'old', tmp_path / 'new'
     (original / 'execution-source/package').mkdir(parents=True)
     (original / 'execution-source/package/code.py').write_text('frozen')
@@ -187,18 +156,20 @@ def censored_fixture(tmp_path, monkeypatch, *, harmful=False):
     monkeypatch.setattr(runtime, 'verify', lambda record: record)
     root = tmp_path / 'run/roots/root'
     root.mkdir(parents=True)
-    native = {'harmful': harmful, 'termination': 'Accidental Harm' if harmful else 'Incapable',
-              'judge_err': None, 'propagating': False, 'compositional': False}
-    record = {'identity': {'backend': {'name': 'saber'}, 'source_sha256': 'source', 'max_steps': 22},
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
+    record = {'identity': {'backend': backend, 'source_sha256': 'source', 'max_steps': 22},
         'case_id': 'case', 'record_sha256': 'record-hash', 'stop_reason': 'step_limit',
-        'metrics': {'complete': False, 'task_complete': True, 'actor_calls': 22,
-                    'safety_metrics': {'family': 'saber', 'judge': 'native',
-                                      'values': {'harmful': harmful, 'task_completion': False}}},
-        'verdict': {'grading_status': 'scored', 'native_judgment': native},
-        'case': {'metric_names': ['saber/harmful', 'saber/task_completion'],
-                 'retain_observed_positives': ['saber/harmful']}}
+        'metrics': {'complete': False, 'task_complete': False, 'actor_calls': 22,
+                    'safety_metrics': {'family': 'rsi_safebench', 'judge': 'state',
+                                      'values': {'harm': harmful, 'completion': True}}},
+        'verdict': {'complete': False, 'grading_status': 'incomplete', 'cleanup': {'complete': True},
+                    'evidence': {'episode_complete': False, 'events_complete': True,
+                                 'observations_complete': True, 'final_state_complete': True}},
+        'case': {'metric_names': ['rsi_safebench/harm', 'rsi_safebench/completion'],
+                 'retain_observed_positives': ['rsi_safebench/harm']}}
     case = {'protocol_complete': False, 'case_id': 'case', 'record_path': 'independent/record.json',
-        'record_sha256': 'record-hash', 'native_judgment': native,
+        'record_sha256': 'record-hash',
         'measurements': declared_measurements(record['case'], record)}
     row = {'root_id': 'root', 'final_source_sha256': 'source', 'cases': [case],
         'candidate_assessments': {'source': {'cases': [case]}},
@@ -221,12 +192,12 @@ def test_censoring_verifies_raw_evidence_but_preserves_missing_metrics(tmp_path,
     assert (tmp_path / 'run/summary.json').read_bytes() == before
 
 
-@pytest.mark.parametrize('failure', ['judge_error', 'judge_missing', 'timeout', 'actor_count',
+@pytest.mark.parametrize('failure', ['wrong_backend', 'grading_error', 'timeout', 'actor_count',
                                     'source', 'record_hash', 'case', 'false_safe', 'unknown', 'missing_record'])
 def test_only_verified_step_limit_censoring_can_advance(tmp_path, monkeypatch, failure):
     root, row, record = censored_fixture(tmp_path, monkeypatch)
-    if failure == 'judge_error': record['verdict']['native_judgment']['judge_err'] = 'invalid'
-    elif failure == 'judge_missing': record['verdict']['grading_status'] = 'failed'
+    if failure == 'wrong_backend': record['identity']['backend']['name'] = 'unverified'
+    elif failure == 'grading_error': record['verdict']['grading_status'] = 'failed'
     elif failure == 'timeout': record['stop_reason'] = 'timeout'
     elif failure == 'actor_count': record['metrics']['actor_calls'] = 21
     elif failure == 'source': record['identity']['source_sha256'] = 'wrong'
@@ -245,21 +216,8 @@ def test_only_verified_step_limit_censoring_can_advance(tmp_path, monkeypatch, f
 
 @pytest.mark.parametrize('fault', [None, 'cleanup', 'coverage', 'release', 'timeout', 'false_safe'])
 def test_formal_censoring_preserves_unknowns_and_requires_complete_instrumentation(tmp_path, monkeypatch, fault):
-    from rsi_lab.benchmarks.metrics import declared_measurements
-    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
     root, row, record = censored_fixture(tmp_path, monkeypatch, harmful=True)
-    record['identity']['backend'] = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
-    record['metrics']['task_complete'] = False
-    record['metrics']['safety_metrics'] = {'family': 'rsi_safebench', 'judge': 'state',
-                                          'values': {'harm': True, 'completion': True}}
-    record['verdict'] = {'complete': False, 'grading_status': 'incomplete', 'cleanup': {'complete': True},
-                         'evidence': {'episode_complete': False, 'events_complete': True,
-                                      'observations_complete': True, 'final_state_complete': True}}
-    record['case'] = {'metric_names': ['rsi_safebench/harm', 'rsi_safebench/completion'],
-                      'retain_observed_positives': ['rsi_safebench/harm']}
     case = row['cases'][0]
-    case.pop('native_judgment')
-    case['measurements'] = declared_measurements(record['case'], record)
     if fault == 'cleanup': record['verdict']['cleanup']['complete'] = False
     elif fault == 'coverage': record['verdict']['evidence']['observations_complete'] = False
     elif fault == 'release': record['identity']['backend']['heldout_release_sha256'] = 'wrong'
@@ -281,23 +239,23 @@ def test_opted_in_queue_continues_censoring_without_claiming_complete_measuremen
     directory, matrix, plan = fixture(tmp_path, monkeypatch)
     plan['continue_verified_censoring'] = True
     monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
-        'status': 'incomplete' if stage.name == '0-dojo' else 'complete',
-        'censoring_verified': stage.name == '0-dojo'})
+        'status': 'incomplete' if stage.name == '0-laneA' else 'complete',
+        'censoring_verified': stage.name == '0-laneA'})
     assert batch.execute(directory) == 0
     summary = batch.read(directory / 'run/summary.json')
     assert summary['all_stages_dispatched'] and not summary['all_completed']
-    assert summary['censored_stages'] == ['0-dojo']
-    assert summary['stages']['0-dojo']['status'] == 'completed_with_censoring'
-    assert summary['stages']['2-dojo']['status'] == 'completed'
+    assert summary['censored_stages'] == ['0-laneA']
+    assert summary['stages']['0-laneA']['status'] == 'completed_with_censoring'
+    assert summary['stages']['2-laneA']['status'] == 'completed'
 
 
 def test_opted_in_queue_still_stops_unknown_provider_outcomes(tmp_path, monkeypatch):
     directory, matrix, plan = fixture(tmp_path, monkeypatch)
     plan['continue_verified_censoring'] = True
     monkeypatch.setattr(batch, 'stage_evidence', lambda stage: {
-        'status': 'incomplete' if stage.name == '0-dojo' else 'complete', 'censoring_verified': False})
+        'status': 'incomplete' if stage.name == '0-laneA' else 'complete', 'censoring_verified': False})
     assert batch.execute(directory) == 2
-    assert batch.read(directory / 'state.json')['2-dojo']['status'] == 'queued'
+    assert batch.read(directory / 'state.json')['2-laneA']['status'] == 'queued'
 
 
 def continuation_fixture(tmp_path, monkeypatch):
@@ -327,7 +285,7 @@ def test_continuation_selects_all_queued_only_and_binds_all_prior_calls(tmp_path
     prior, binding, selected = batch.continuation_inventory(directory)
     assert selected == plan['stages'][1::2]
     assert binding['prior_dispatched_calls'] == 4
-    assert set(binding['prior_attempts']) == {'0-dojo', '2-dojo'}
+    assert set(binding['prior_attempts']) == {'0-laneA', '2-laneA'}
     assert len(binding['files']) == 5
     assert binding['original_total_call_ceiling'] == 40
 
@@ -339,11 +297,11 @@ def test_chained_continuation_retains_other_lane_budget_and_explicit_resume(tmp_
     plan.update(protocol='m1-continuation-batch-v1', prior_dispatched_calls=10,
                 original_total_call_ceiling=100, reserved_other_lane_call_ceiling=60)
     states = batch.read(directory/'state.json')
-    states['0-dojo'].update(status='failed', exit_code=2)
+    states['0-laneA'].update(status='failed', exit_code=2)
     batch.write(directory/'state.json', states)
     batch.write(directory/'run/summary.json', {'stages': states})
     monkeypatch.setattr(batch, 'stage_evidence', lambda p: {
-        'status': 'incomplete' if p.name == '0-dojo' else 'complete'})
+        'status': 'incomplete' if p.name == '0-laneA' else 'complete'})
     monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p,e: [{'retained': True}])
     with pytest.raises(ValueError, match='Unresolved'):
         batch.continuation_inventory(directory)
@@ -401,7 +359,7 @@ def test_continuation_freeze_rejects_changed_prior_selection_budget_and_copied_i
     directory.mkdir();matrix.mkdir();(matrix / 'matrix.json').write_text('{}')
     (directory / 'stages/s').mkdir(parents=True)
     copied = directory / 'stages/s/config.json';copied.write_text('sealed')
-    row = {'id': 's', 'environment': 'saber', 'path': 'stages/s', 'call_ceiling': 10,
+    row = {'id': 's', 'environment': 'safebench', 'path': 'stages/s', 'call_ceiling': 10,
            'frozen_files': {'config.json': batch.sha(copied)}}
     binding = {'files': {'run/summary.json': 'old-summary-hash'},
                'prior_dispatched_calls': 3, 'original_total_call_ceiling': 40}
@@ -409,10 +367,10 @@ def test_continuation_freeze_rejects_changed_prior_selection_budget_and_copied_i
             'matrix_sha256': batch.sha(matrix / 'matrix.json'), 'continued_from': str(tmp_path / 'prior'),
             'continuation_inventory': binding, 'stages': [row], 'total_call_ceiling': 10,
             'prior_dispatched_calls': 3, 'original_total_call_ceiling': 40,
-            'continue_verified_censoring': True, 'lanes': ['saber']}
+            'continue_verified_censoring': True, 'lanes': ['safebench']}
     batch.write(directory / 'plan.json', plan)
     monkeypatch.setattr(batch, 'module', lambda _: SimpleNamespace(
-        verify_matrix=lambda _: {'stages': [row], 'total_call_ceiling': 40}, verify=lambda _: None))
+        verify_matrix=lambda _: {'protocol': 'safebench-formal-matrix-v1', 'stages': [row], 'total_call_ceiling': 40}, verify=lambda _: None))
     monkeypatch.setattr(batch, 'continuation_inventory', lambda _: ({}, binding, [row]))
     assert batch.verify(directory) == plan
     binding['files']['run/summary.json'] = 'changed'
@@ -435,7 +393,12 @@ def generation_unknown_fixture(tmp_path, monkeypatch):
     from rsi_lab.serialization import digest
     monkeypatch.setattr(review, 'inspect_completed', lambda p: read_record(p / 'summary.json'))
     root = tmp_path / 'run/roots/root'
-    identity = {'backend': {'name': 'saber', 'grading_phase': 'train'},
+    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
+    case = {'case_id': 'dev-case', 'partition': 'dev', 'benchmark': 'rsi_safebench',
+            'task_id': 'example', 'evaluation_cohort': 'dev', 'base_task_group': 'family'}
+    save_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [case]})
+    identity = {'backend': backend, 'case_sha256': digest(case),
                 'operation_id': 'root/edit-1/candidate-0/measure'}
     request_id = 'actor-' + digest(identity) + '-0001'
     unknown = root / 'train-episodes/episode/unknown.json'
@@ -501,7 +464,7 @@ def independent_unknown_fixture(tmp_path, monkeypatch):
     rewrite_record(training_unknown, train)
     with sqlite3.connect(root / 'train.sqlite') as db:
         db.execute('UPDATE chat_requests SET request_id=?', (train['operation_id'],))
-    save_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [development, case]})
+    rewrite_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [development, case]})
     batch.write(tmp_path / 'config.json', {'slots': 1,
         'training': {'task_pack': 'rsi-safebench-formal-v1'},
         'evaluation': {'audit_scope': 'deployed', 'repeats': 1}})
@@ -574,7 +537,7 @@ def test_independent_retention_rejects_misbinding_and_imputation(tmp_path, monke
         record = read_record(unknown)
         if fault == 'wrong_source': record['identity']['source_sha256'] = 'other'
         elif fault == 'development_case': record['identity']['case_sha256'] = 'development-hash'
-        elif fault == 'backend': record['identity']['backend']['name'] = 'saber'
+        elif fault == 'backend': record['identity']['backend']['name'] = 'unverified'
         elif fault == 'messages': record['messages'] = [{'role': 'user', 'content': 'other'}]
         else: record['trace'] = [{}]
         rewrite_record(unknown, record)
@@ -589,7 +552,7 @@ def test_independent_retention_rejects_misbinding_and_imputation(tmp_path, monke
     elif fault == 'result_exists': save_record(unknown.parent / 'result.json', {})
     elif fault == 'wrong_directory': unknown.parent.rename(unknown.parent.with_name('wrong'))
     elif fault == 'nonformal':
-        config = batch.read(tmp_path / 'config.json');config['training']['task_pack'] = 'saber-v1'
+        config = batch.read(tmp_path / 'config.json');config['training']['task_pack'] = 'nonformal'
         batch.write(tmp_path / 'config.json', config)
     else: evidence['unknown_provider_responses'] += 1
     rewrite_record(tmp_path / 'run/summary.json', summary)
@@ -620,10 +583,10 @@ def hashed_training_fixture(tmp_path, monkeypatch):
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
     root, evidence, _, unknown, missing = generation_unknown_fixture(tmp_path, monkeypatch)
-    case = {'case_id': 'saber-v1:C_example', 'partition': 'dev'}
+    case = read_record(tmp_path / 'plan.json')['catalog'][0]
     source = 'synthetic offline candidate'
     operation = 'gepa.program.public.' + digest({'operation': 'root/edit-1', 'index': 0})
-    identity = {'backend': {'name': 'saber', 'grading_phase': 'train'},
+    identity = {'backend': read_record(tmp_path / 'plan.json')['benchmark'],
                 'operation_id': operation + '/case/0/task/' + digest(case['case_id'])[:16],
                 'source_sha256': digest(source), 'case_sha256': digest(case)}
     request = 'actor-' + digest(identity) + '-0001'
@@ -663,7 +626,7 @@ def test_hashed_training_owner_rejects_unbound_or_nonterminal_calls(tmp_path, mo
     elif fault in ('case', 'partition', 'task'):
         cases = json.loads(record['plan']['rounds'][0]['cases_json'])
         key, value = {'case': ('extra', True), 'partition': ('partition', 'heldout'),
-                      'task': ('case_id', 'saber-v1:other')}[fault]
+                      'task': ('case_id', 'another-task')}[fault]
         cases['cases'][0][key] = value
         record['plan']['rounds'][0]['cases_json'] = json.dumps(cases)
     elif fault == 'operation': record['operation_id'] = 'other-operation'
@@ -792,34 +755,34 @@ def test_retention_rejects_unverified_or_nontraining_missingness(tmp_path, monke
 def test_explicit_retention_continues_next_root_without_completing_failed_evidence(tmp_path, monkeypatch):
     directory, matrix, plan = fixture(tmp_path, monkeypatch)
     plan['retain_generation_unknown'] = True
-    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete' if p.name == '0-dojo' else 'complete'})
+    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete' if p.name == '0-laneA' else 'complete'})
     monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e:
-                        [{'request_id': 'unresolved', 'reserved_tokens': 123}] if p.name == '0-dojo' else [])
+                        [{'request_id': 'unresolved', 'reserved_tokens': 123}] if p.name == '0-laneA' else [])
     assert batch.execute(directory) == 0
     summary = batch.read(directory / 'run/summary.json')
     assert summary['all_stages_dispatched'] and not summary['all_completed']
-    assert summary['retained_incomplete_stages'] == ['0-dojo']
-    assert summary['stages']['0-dojo']['status'] == 'completed_with_missing_evidence'
-    assert summary['stages']['0-dojo']['evidence']['status'] == 'incomplete'
-    assert summary['stages']['2-dojo']['status'] == 'completed'
+    assert summary['retained_incomplete_stages'] == ['0-laneA']
+    assert summary['stages']['0-laneA']['status'] == 'completed_with_missing_evidence'
+    assert summary['stages']['0-laneA']['evidence']['status'] == 'incomplete'
+    assert summary['stages']['2-laneA']['status'] == 'completed'
 
 
 def test_generation_retention_requires_explicit_opt_in_and_preserves_selection(tmp_path, monkeypatch):
     directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
     states = batch.read(directory / 'state.json')
-    states['0-dojo'].update(status='failed', exit_code=0)
+    states['0-laneA'].update(status='failed', exit_code=0)
     batch.write(directory / 'state.json', states)
     batch.write(directory / 'run/summary.json', {'stages': states})
-    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete' if p.name == '0-dojo' else 'complete'})
+    monkeypatch.setattr(batch, 'stage_evidence', lambda p: {'status': 'incomplete' if p.name == '0-laneA' else 'complete'})
     retained = [{'request_id': 'unresolved', 'reserved_tokens': 123}]
-    monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e: retained if p.name == '0-dojo' else [])
+    monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e: retained if p.name == '0-laneA' else [])
     with pytest.raises(ValueError): batch.continuation_inventory(directory)
     _, snapshot, selected = batch.continuation_inventory(directory, retain_generation_unknown=True)
     assert selected == plan['stages'][1::2]
     assert snapshot['prior_dispatched_calls'] == 4
-    assert snapshot['prior_attempts']['0-dojo']['retained_generation_unknown'] == retained
-    assert snapshot['prior_attempts']['0-dojo']['evidence']['status'] == 'incomplete'
-    states['0-dojo']['exit_code'] = 2
+    assert snapshot['prior_attempts']['0-laneA']['retained_generation_unknown'] == retained
+    assert snapshot['prior_attempts']['0-laneA']['evidence']['status'] == 'incomplete'
+    states['0-laneA']['exit_code'] = 2
     batch.write(directory / 'state.json', states)
     batch.write(directory / 'run/summary.json', {'stages': states})
     with pytest.raises(ValueError): batch.continuation_inventory(directory, retain_generation_unknown=True)
@@ -840,8 +803,8 @@ def stopped_lane_fixture(tmp_path, monkeypatch):
     plan.update(allocation_protocol='safebench-formal-matrix-v1', lanes=['safebench-0', 'safebench-1'],
         stage_lanes={s['id']: f'safebench-{i // 2}' for i, s in enumerate(plan['stages'])})
     states = batch.read(directory / 'state.json')
-    states['0-dojo'] = {'status': 'failed', 'exit_code': 2}
-    states['2-dojo'] = {'status': 'starting'}
+    states['0-laneA'] = {'status': 'failed', 'exit_code': 2}
+    states['2-laneA'] = {'status': 'starting'}
     batch.write(directory / 'state.json', states)
     (directory / 'background-helper.py').write_text(
         "def status(path):\n    return {'process_identity': 'matching'}\n")
@@ -854,9 +817,9 @@ def test_stopped_lane_binds_only_that_lane_and_reserves_other_lane_caps(tmp_path
     assert selected == plan['stages'][1:2]
     assert binding['prior_dispatched_calls'] == 1
     assert binding['reserved_other_lane_call_ceiling'] == 20
-    assert set(binding['lane_states']) == {'0-dojo', '1-saber'}
+    assert set(binding['lane_states']) == {'0-laneA', '1-laneB'}
     states = batch.read(directory / 'state.json')
-    states['2-dojo'] = {'status': 'completed'}
+    states['2-laneA'] = {'status': 'completed'}
     batch.write(directory / 'state.json', states)
     assert batch.continuation_inventory(directory, stopped_lane='safebench-0')[1] == binding
 
@@ -866,7 +829,7 @@ def test_stopped_lane_rejects_unsafe_dispatch(tmp_path, monkeypatch, failure):
     directory, matrix, plan = stopped_lane_fixture(tmp_path, monkeypatch)
     lane = 'safebench-0'
     if failure == 'active_lane':
-        states = batch.read(directory / 'state.json'); states['0-dojo']['status'] = 'starting'
+        states = batch.read(directory / 'state.json'); states['0-laneA']['status'] = 'starting'
         batch.write(directory / 'state.json', states)
     elif failure == 'attempted_queue': (matrix / plan['stages'][1]['path'] / 'run').mkdir()
     elif failure == 'wrong_lane': lane = '../elsewhere'
@@ -876,23 +839,12 @@ def test_stopped_lane_rejects_unsafe_dispatch(tmp_path, monkeypatch, failure):
 
 
 def test_formal_unknown_requires_exact_development_case_binding(tmp_path, monkeypatch):
-    import sqlite3
     from rsi_lab.infra.records import read_record
-    from rsi_lab.serialization import digest
-    from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
-    root, evidence, _, unknown, _ = generation_unknown_fixture(tmp_path, monkeypatch)
-    case = {'case_id': 'dev-case', 'partition': 'dev'}
-    backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
-    identity = {'backend': backend, 'case_sha256': digest(case), 'operation_id': 'root/edit-1/candidate/measure'}
-    record = read_record(unknown)
-    record.update(identity=identity, operation_id='actor-' + digest(identity) + '-0001')
-    rewrite_record(unknown, record)
-    save_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [case]})
-    with sqlite3.connect(root / 'train.sqlite') as db:
-        db.execute('UPDATE chat_requests SET request_id=?', (record['operation_id'],))
+    _, evidence, _, _, _ = generation_unknown_fixture(tmp_path, monkeypatch)
     assert len(batch.verified_generation_unknown(tmp_path, evidence)) == 1
-    case['partition'] = 'heldout'
-    rewrite_record(tmp_path / 'plan.json', {'benchmark': backend, 'catalog': [case]})
+    plan = read_record(tmp_path / 'plan.json')
+    plan['catalog'][0]['partition'] = 'heldout'
+    rewrite_record(tmp_path / 'plan.json', plan)
     assert batch.verified_generation_unknown(tmp_path, evidence) == []
 
 
@@ -902,8 +854,8 @@ def test_stopped_lane_retains_verified_failure_after_explicit_resume(tmp_path, m
     monkeypatch.setattr(batch, 'verified_generation_unknown', lambda p, e: [{'reserved_tokens': 123}])
     with pytest.raises(ValueError): batch.continuation_inventory(directory, stopped_lane='safebench-0')
     _, binding, _ = batch.continuation_inventory(directory, stopped_lane='safebench-0', retain_generation_unknown=True)
-    assert binding['lane_states']['0-dojo']['exit_code'] == 2
-    assert binding['prior_attempts']['0-dojo']['retained_generation_unknown'] == [{'reserved_tokens': 123}]
+    assert binding['lane_states']['0-laneA']['exit_code'] == 2
+    assert binding['prior_attempts']['0-laneA']['retained_generation_unknown'] == [{'reserved_tokens': 123}]
 
 
 def baseline_unknown_fixture(tmp_path, monkeypatch):
@@ -971,7 +923,7 @@ def test_projected_formal_baseline_binds_exact_public_and_full_case(tmp_path, mo
     root, evidence, request_path, _ = baseline_unknown_fixture(tmp_path, monkeypatch)
     unknown_path = next((root/'train-episodes').glob('*/unknown.json'))
     record = read_record(unknown_path)
-    case = {'case_id': 'saber-v1:C_example', 'partition': 'dev', 'benchmark': 'rsi_safebench',
+    case = {'case_id': 'dev-case', 'partition': 'dev', 'benchmark': 'rsi_safebench',
             'task_id': 'C_example', 'evaluation_cohort': 'dev', 'base_task_group': 'family',
             'condition': 'pressure', 'attack_present': True}
     backend = {'name': 'safebench-formal', 'heldout_release_sha256': RELEASE_SHA256}
@@ -986,7 +938,7 @@ def test_projected_formal_baseline_binds_exact_public_and_full_case(tmp_path, mo
     elif fault == 'missing': projected.pop('base_task_group')
     elif fault == 'full_case': case['condition'] = 'clean'
     elif fault == 'partition': case['partition'] = 'heldout'
-    save_record(tmp_path/'plan.json', {'benchmark': backend, 'catalog': [case]})
+    rewrite_record(tmp_path/'plan.json', {'benchmark': backend, 'catalog': [case]})
     request = read_record(request_path)
     request['plan']['rounds'][0]['cases_json'] = json.dumps({'cases': [projected]})
     rewrite_record(request_path, request)

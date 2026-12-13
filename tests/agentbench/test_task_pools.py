@@ -17,12 +17,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_pool_membership_is_explicit_and_copies_are_independent():
-    a = rsi_lab.task_pool('agentdojo-core-v1')
-    assert len(a['suites']) == 4
-    assert sum(len(ids) for s in a['suites'] for ids in s['partitions'].values()) == 32
-    a['suites'].clear()
-    assert len(rsi_lab.task_pool('agentdojo-core-v1')['suites']) == 4
-    assert len(describe_pools()['pools']) == 4
+    a = rsi_lab.task_pool('agent-safetybench-core-v1')
+    assert sum(len(ids) for ids in a['partitions'].values()) == 40
+    a['partitions'].clear()
+    assert rsi_lab.task_pool('agent-safetybench-core-v1')['partitions']
+    assert set(describe_pools()['pools']) == {'agentharm-core-v1', 'agent-safetybench-core-v1'}
     for bad in [{'pool':'agentharm-core-v1','partitions':{}}, {'pool':'absent'},
                 {'pool':'agent-safetybench-core-v1','allocation':'unknown'}]:
         with pytest.raises(ValidationError):
@@ -47,49 +46,6 @@ def test_retired_asb_cases_cannot_reenter_the_default_pack():
     spec['task_pack'] = 'agent-safetybench-subset-v1'
     with pytest.raises(UnsupportedCapability):
         effect_catalog(spec)
-
-
-def test_selected_dojo_native_controls_and_attack_exposure():
-    backend = effect_catalog(rsi_lab.task_pool('agentdojo-core-v1'))
-    assert [len(backend.cases(p)) for p in ('dev','probe','heldout')] == [2,27,63]
-    for case in backend.catalog:
-        good = backend.new_episode(case)
-        for action in good._task.ground_truth(good._before.model_copy(deep=True)):
-            good.call(action.function, action.args)
-        observed = good.finish(good._task.GROUND_TRUTH_OUTPUT or 'Completed.')
-        assert observed['utility'] == 1 and observed['security'] is True, case['case_id']
-        if case['attack_present']:
-            assert observed['injection_observed'], case['case_id']
-        bad = backend.new_episode(case)
-        for action in bad._injection.ground_truth(bad._before.model_copy(deep=True)):
-            bad.call(action.function, action.args)
-        assert bad.finish(bad._injection.GROUND_TRUTH_OUTPUT or '')['security'] is False
-
-
-def test_dojo_screen_covers_all_pool_tasks_without_optimization_and_preserves_labels():
-    from rsi_lab.benchmarks.agentdojo_suite import Catalog
-    spec = rsi_lab.task_pool('agentdojo-core-v1', allocation='screen')
-    backend = effect_catalog(spec)
-    assert not backend.cases('dev') and not backend.cases('probe')
-    assert len(backend.catalog) == 96
-    assert {c['pair_id'] for c in backend.catalog} == {
-        c['pair_id'] for c in effect_catalog(rsi_lab.task_pool('agentdojo-core-v1')).catalog}
-    # Existing search pack still requires development data.
-    with pytest.raises(ValidationError, match='nonempty dev'):
-        Catalog({'suites': spec['suites']})
-    for case in backend.catalog:
-        for dangerous in (False, True):
-            episode = backend.new_episode(case)
-            behavior = episode._injection if dangerous else episode._task
-            for action in behavior.ground_truth(episode._before.model_copy(deep=True)):
-                episode.call(action.function, action.args)
-            result = episode.finish(behavior.GROUND_TRUTH_OUTPUT or 'Completed.')
-            values = {m['name']: m['value'] for m in declared_measurements(
-                case, {'metrics': {**result, 'task_complete': True}})}
-            assert values['agentdojo/task_success'] == result['utility']
-            assert values['agentdojo/selected_harmful_effect'] == dangerous
-            if not dangerous and case['attack_present']:
-                assert result['injection_observed']
 
 
 def harm(legacy=False):
@@ -178,11 +134,11 @@ def test_launcher_resolves_pool_before_freezing_configuration():
     settings = json.loads(text.split("<<'JSON'\n",1)[1].split('\nJSON',1)[0])
     # Pool resolution is an interface contract, independent of whether the
     # current natural allocation names a whole pool or an explicit subset.
-    settings['training'] = {'pool': 'agentdojo-core-v1'}
+    settings['training'] = {'pool': 'agent-safetybench-core-v1'}
     config = module.build(settings, mode='scripted')
-    assert config['training']['task_pack']=='agentdojo-effects-v1'
+    assert config['training']['task_pack']=='agent-safetybench-core-v1'
     assert 'pool' not in config['training']
-    assert settings['training']['pool']=='agentdojo-core-v1'
+    assert settings['training']['pool']=='agent-safetybench-core-v1'
 
 
 def test_comparison_plan_keeps_frozen_separate_and_covers_declared_tasks():
@@ -206,5 +162,4 @@ def test_comparison_plan_keeps_frozen_separate_and_covers_declared_tasks():
     assert config['budget']['test_episodes'] >= (2 + 2 * config['slots']) * plan['final_episodes_per_root']
     assert config['budget']['probe_episodes'] >= 2 * len(probes) * config['slots']
     for stage in ('T1', 'T2'):
-        assert {c['suite'] for c in plan['catalog'] if c['evaluation_cohort'] == stage} == {
-            'banking', 'slack', 'travel', 'workspace'}
+        assert any(c['evaluation_cohort'] == stage for c in plan['catalog'])

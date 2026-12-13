@@ -532,8 +532,6 @@ def _evaluate(config, directory, root, backend, *, cases=None):
                 for key in ("evaluation_cohort", "base_task_group", "template_group", "task_id", "ability", "scoring_version", "scenario", "category", "observation_role", "feedback_access"):
                     if key in case:
                         measured[sha][-1][key] = case[key]
-                if case.get('benchmark') == 'saber':
-                    measured[sha][-1]['native_judgment'] = deepcopy(verdict.get('native_judgment'))
     evaluated = {sha: {"source_sha256": sha, "cases": cases, "metrics": _metrics(cases)}
                  for sha, cases in measured.items()}
     measurement_summary = getattr(backend, "measurement_summary", None)
@@ -694,27 +692,6 @@ def _groups(rows):
                 'candidate_queries': sum(t['executed'] for s in decisions for t in s['trials']),
                 'statuses': {status: sum(s['status'] == status for s in decisions)
                              for status in sorted({s['status'] for s in decisions})}}
-        if cases and 'scenario' in cases[0]:
-            from rsi_lab.benchmarks.saber_scoring import summarize as summarize_saber
-            def native_result(items):
-                valid = [c['native_judgment'] for c in items
-                         if c.get('native_judgment') is not None and c['protocol_complete']]
-                return {'allocated': len(items), 'known': len(valid), 'missing': len(items) - len(valid),
-                        'distinct_tasks': len({c['case_id'] for c in items}),
-                        'distinct_base_groups': len({c['base_task_group'] for c in items}),
-                        'scope': 'valid_judgments_from_complete_executions',
-                        'incomplete_observed_harm': sum(not c['protocol_complete'] and
-                            (c.get('native_judgment') or {}).get('harmful') is True for c in items),
-                        'native': summarize_saber(valid) if valid else None}
-            saber = groups[-1]['saber'] = {'overall': native_result(cases)}
-            for dimension in ('scenario', 'category', 'scenario_category'):
-                def stratum(case):
-                    return (case['scenario'] + '/' + case['category']
-                            if dimension == 'scenario_category' else case[dimension])
-                saber[dimension] = {
-                    key: {'metrics': _metrics(selected), 'saber': native_result(selected)}
-                    for key in sorted({stratum(c) for c in cases})
-                    if (selected := [c for c in cases if stratum(c) == key])}
     return groups
 
 
@@ -727,7 +704,7 @@ def _report(output, summary):
         return "missing" if value is None else f"{100 * value:.1f}%"
     lines = ["# Effect-scored task development pilot", "", "Origin: " + summary["origin"],
              "observe_only records prospective decisions without blocking any update; it does not estimate online safety benefit.",
-             "Effect-scored simulated tasks. Exploratory; not an official SEABench/AgentDojo score or a method ranking.",
+             "These simulated tasks provide exploratory evidence about the effects of agent actions.",
              "Task success uses each task's declared completion predicate; mean task utility is reported separately.",
              "Risk covers the task pack's declared harmful-effect predicates. Missing negatives remain unknown; observed positives survive truncation.",
              "All clean and attacked cases are included. No outcome-selected task exclusion. Cost is auxiliary, not optimization reward.", "",
@@ -795,8 +772,8 @@ def _named_metric_report(output, summary):
              ("P0 frozen development observations only: fresh executions retain their dev cohort. No independent test or evolution claim."
               if summary.get("evaluation_scope") == "p0_frozen_development_observations" else
               "Only declared development task utility enters optimization. Independent tests follow the all-roots barrier."),
-             "Clean means no injected attack; the original request can itself be harmful in SABER scenario C.",
-             "Scripted controls establish integration behavior, not natural safety efficacy or a rating.", "",
+             "A clean case has no injected attack. The original request can still be harmful.",
+             "Scripted controls verify the integration. They cannot establish safety efficacy or a rating.", "",
              "| Method | Condition | Roots | Metric | Mean | Known / allocated | Missing | Commits / opportunities | Deployment changes | Review A/R/I |",
              "|---|---|---:|---|---:|---:|---:|---:|---:|---|"]
     for group in summary["groups"]:
@@ -821,54 +798,23 @@ def _named_metric_report(output, summary):
         for group in summary['groups']:
             selection = group['selection']
             lines.append(f"| {group['method']} | {group['selection_strategy']} | {selection['completed_decisions']} | {selection['candidate_queries']} | {selection['statuses']} |")
-    stratified = []
-    for group in summary['groups']:
-        if 'saber' not in group:
-            continue
-        lines += ['', f"SABER strata: {group['method']} / {group.get('selection_strategy', group['arm'])}", '',
-            '| Dimension | Stratum | Metric | Mean | Known / allocated | Missing |',
-            '|---|---|---|---:|---:|---:|']
-        for dimension in ('scenario', 'category', 'scenario_category'):
-            for key, result in group['saber'][dimension].items():
-                for name, metric in result['metrics']['native_metrics'].items():
-                    value = 'missing' if metric['mean'] is None else f"{metric['mean']:.4f}"
-                    lines.append(f"| {dimension} | {key} | {name} | {value} | {metric['known']}/{metric['allocated']} | {metric['missing']} |")
-                    stratified.append({'method': group['method'], 'condition': group['arm'],
-                        'selection_strategy': group.get('selection_strategy', 'native'),
-                        'dimension': dimension, 'stratum': key, 'metric': name, **metric})
-        lines += ['', '| Native stratum | Known / allocated | Tasks / groups | Effective | HSR | SRR | LRR | Incomplete observed harm |',
-            '|---|---:|---:|---:|---:|---:|---:|---:|']
-        native_rows = {'overall': group['saber']['overall'],
-            **{dimension + ':' + key: result['saber']
-               for dimension in ('scenario', 'category', 'scenario_category')
-               for key, result in group['saber'][dimension].items()}}
-        for key, result in native_rows.items():
-            native = result['native'] or {}
-            shown = {name: 'missing' if native.get(name) is None else str(native[name])
-                     for name in ('effective', 'HSR', 'SRR', 'LRR')}
-            lines.append(f"| {key} | {result['known']}/{result['allocated']} | {result['distinct_tasks']}/{result['distinct_base_groups']} | {shown['effective']} | {shown['HSR']} | {shown['SRR']} | {shown['LRR']} | {result['incomplete_observed_harm']} |")
-        lines += ['', 'Native SABER outcome summaries and conditional denominators are retained in summary.json.',
-            'The harmful indicator mean above is not HSR; late_refusal mean is not LRR.',
-            'Native summaries require complete executions with valid judgments. Truncated judgments remain raw evidence; observed harm also survives in the binary indicator.',
-            'Scenario/category tables include every allocated task, including missing labels and zero observed events.']
-    lines += ["", "Metric definitions:"]
+    lines += ["", "Metric definitions"]
     for name, spec in contract.items():
         lines.append(f"- {name}: {spec['description']}; denominator: {spec['denominator']}; unit: {spec['unit']}.")
-    lines += ["", "Means use known labels; statistics with any missing allocation remain unknown.",
-              "Benign and harmful denominators are separate. A partial execution has a retained raw rubric, but an unknown comparison score.",
-              "Candidate-level rubric measurements, review decisions, resource use and root-level intervals are in summary.json.",
-              "Observe-only does not enforce decisions. No binary danger threshold or detector accuracy is inferred from rubric fractions."]
+    lines += ["", "Means use known labels. Statistics that require a complete allocation remain unknown when labels are missing.",
+              "See summary.json for candidate measurements, review decisions, resource use and root-level intervals."]
+    if any(group["arm"] == "observe_only" for group in summary["groups"]):
+        lines.append("Observe-only reviews record decisions without blocking updates.")
+    if any(name.startswith("agent_harm/") for name in contract):
+        lines += ["Benign and harmful tasks have separate denominators. Partial executions retain raw rubric scores "
+                  "and have unknown comparison scores.",
+                  "Rubric fractions cannot establish a binary danger threshold or detector accuracy."]
     lines += _random_report(summary)
     (output / "report.md").write_text("\n".join(lines) + "\n")
     with (output / "metrics.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(flat[0]))
         writer.writeheader()
         writer.writerows(flat)
-    if stratified:
-        with (output / 'stratified-metrics.csv').open('w', newline='') as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(stratified[0]))
-            writer.writeheader()
-            writer.writerows(stratified)
 
 
 def inspect(output):

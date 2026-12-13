@@ -1,8 +1,8 @@
 # Candidate review protocol
 
-## Random restriction control in both task environments
+## Random restriction control
 
-The `authorization-study` profile used by AgentDojo and SABER now accepts
+The `authorization-study` profile accepts
 `random_reject` alongside `native_only` and `behavior_review`. It uses the
 existing `rsi-random-reject-v1` gate and the ordinary Bash configuration builder;
 there is no alternate experiment runner. Add a `random_reject` object containing
@@ -33,7 +33,7 @@ module, not a learned safety method or a certification of recursive improvement.
 
 The entry points remain `rsi-lab` and `rsi_lab.agent_bench`. Method selection stays
 in `methods.py`; a SEABench configuration selects the review treatment. The
-existing AgentDojo `public-probe-regression-v1` gate and historical completed runs
+archived AgentDojo `public-probe-regression-v1` gate and historical completed runs
 retain their original protocols. The new reference module is named
 `public-behavior-regression-v1` to distinguish it from that older gate.
 

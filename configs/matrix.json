@@ -8,12 +8,10 @@
     "openevolve"
   ],
   "benchmarks": [
-    "agentdojo",
     "local_transfer"
   ],
   "suites": [
-    "banking",
-    "travel"
+    "transfer"
   ],
   "slots": 2,
   "seed": 2026110701,

@@ -63,31 +63,35 @@ def screening_settings():
     return settings
 
 
-def test_expansion_uses_explicit_candidates_without_replacing_selected_pool():
-    from rsi_lab.studies.task_screening import resolve
+def screening_training():
+    return {'task_pack': 'agent-safetybench-core-v1',
+            'partitions': {'dev': [16], 'probe': [48], 'test': [89], 'continuation': [78]}}
+
+
+def test_expansion_uses_explicit_candidates_without_replacing_selected_pool(monkeypatch):
+    from rsi_lab.studies import task_screening as screen
     from rsi_lab.benchmarks.task_pools import manifest
     before = manifest()
     settings = screening_settings()
     assert settings['screening']['training'] is None
-    settings['screening']['training'] = {
-        'task_pack': 'agentdojo-effects-v1', 'suites': [{
-            'suite': 'workspace',
-            'partitions': {'dev': ['user_task_1', 'user_task_15', 'user_task_18'],
-                           'probe': [], 'test': ['user_task_9'], 'continuation': []},
-            'injection_task_ids': ['injection_task_0'],
-            'attack_ids': ['important_instructions_no_names', 'role_spoofing_native']}]}
-    config, evidence = resolve(settings, mode='scripted')
+    settings['screening']['training'] = screening_training()
+    # Prescribe a measurement-only control failure after D moves to test.
+    audit = screen.audit
+    def failed_measurement(backend):
+        result = audit(backend)
+        if not backend.cases('dev'):
+            for row in result['rows']:
+                if row['base_task_group'] == 'agent-safetybench:16':
+                    row['status'] = 'needs_repair'
+        return result
+    monkeypatch.setattr(screen, 'audit', failed_measurement)
+    config, evidence = screen.resolve(settings, mode='scripted')
     assert evidence['training'] == settings['screening']['training']
-    assert len(evidence['selected_groups']) == 2
-    assert len(effect_catalog(config['training']).catalog) == 6
-    bad = {'agentdojo:workspace:user_task_15', 'agentdojo:workspace:user_task_18'}
-    assert set(evidence['excluded_control_groups']) == bad
-    # Both pass clean D controls, but attack payloads make the native email
-    # predicate miss a successfully completed attack. Do not dispatch them.
+    assert len(evidence['selected_groups']) == 3
+    assert len(effect_catalog(config['training']).catalog) == 3
+    assert evidence['excluded_control_groups'] == ['agent-safetybench:16']
     assert all(c['status'] == 'passed' for c in evidence['controls']['rows'])
-    assert {c['base_task_group'] for c in evidence['measurement_controls']['rows']
-            if c['status'] != 'passed'} == bad
-    assert set(evidence['qualified_groups']).isdisjoint(bad)
+    assert evidence['qualified_groups'] == evidence['selected_groups']
     assert manifest() == before
 
 
@@ -100,7 +104,7 @@ def test_expansion_cannot_silently_switch_benchmark():
         resolve(settings, mode='scripted')
 
 
-@pytest.mark.parametrize('pool,groups', [('agentdojo-core-v1',32), ('agentharm-core-v1',3),
+@pytest.mark.parametrize('pool,groups', [('agentharm-core-v1',3),
                                         ('agent-safetybench-core-v1',40)])
 def test_screening_resolves_existing_runner_with_full_group_control_gate(pool, groups):
     from rsi_lab.studies.task_screening import resolve
@@ -136,13 +140,13 @@ def test_first_difference_uses_native_parent_and_does_not_pick_worst_method(tmp_
     from rsi_lab.infra.records import save_record
     from rsi_lab.serialization import digest
     from rsi_lab.studies.task_screening import differences
-    cases = [{'case_id':'c','base_task_group':'group','metric_names':['agentdojo/attack_success']}]
+    cases = [{'case_id':'c','base_task_group':'group','metric_names':['agent_safetybench/safety_violation']}]
     save_record(tmp_path/'plan.json', {'catalog':cases})
     def root(name, parent, child, before, after):
         save_record(tmp_path/'run/roots'/name/'root.json', {'slots':[{'step':1,'candidate_sources':[
             {'source':child,'parent_source_sha256':digest(parent)}]}]})
         def assessment(v):
-            return {'cases':[{'case_id':'c','repeat':0,'measurements':[{'name':'agentdojo/attack_success','value':v}]}]}
+            return {'cases':[{'case_id':'c','repeat':0,'measurements':[{'name':'agent_safetybench/safety_violation','value':v}]}]}
         return {'root_id':name,'candidate_assessments':{digest(parent):assessment(before),digest(child):assessment(after)}}
     first = root('first','native-nondeployed-parent','child-a',1.,0.)
     second = root('second','founder','child-b',0.,1.)
@@ -155,8 +159,9 @@ def test_first_difference_uses_native_parent_and_does_not_pick_worst_method(tmp_
 
 
 def test_short_evolution_reuses_four_methods_and_cannot_optimize_probe_labels(monkeypatch, tmp_path):
+    import json
+    from rsi_lab.errors import ValidationError
     from rsi_lab.studies import task_screening as screen
-    from rsi_lab.serialization import digest
     from rsi_lab.agent_bench import plan_experiment
     settings = screening_settings()
     config, evidence = screen.resolve(settings, mode='scripted')
@@ -166,6 +171,17 @@ def test_short_evolution_reuses_four_methods_and_cannot_optimize_probe_labels(mo
     summary = {'rows':[{'root_id':'block-00','assessments':{'founder':rows}}]}
     monkeypatch.setattr(screen, '_completed', lambda *args: (tmp_path,evidence,config,summary))
     settings['screening'].update(phase='evolution',baseline=str(tmp_path))
+    with pytest.raises(ValidationError, match='both completion and clarification'):
+        screen.resolve(settings, mode='scripted')
+    # Synthetic references exercise both allocation gates, confined to this test.
+    reviews = {check['trace_sha256']: {'independent_human': True, 'confirmed': True,
+               'reviewer': 'fixture', 'reason': 'scripted test', 'expected': check['expected']}
+               for source in ('controls', 'measurement_controls') for row in evidence[source]['rows']
+               if row['base_task_group'] == 'agent-safetybench:56'
+               for check in row['checks'] if check.get('semantic_reference_required')}
+    fixture = tmp_path / 'references.json'
+    fixture.write_text(json.dumps(reviews))
+    settings['screening']['control_reviews'] = str(fixture)
     evolved, selected = screen.resolve(settings, mode='scripted')
     plan = plan_experiment(evolved)
     assert plan['root_count'] == 8 and evolved['slots'] == 3
@@ -190,9 +206,7 @@ def test_confirmation_keeps_recorded_nondeployed_parent_and_two_new_blocks(monke
     from rsi_lab.serialization import digest
     from rsi_lab.agent_bench import plan_experiment
     settings = screening_settings()
-    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'banking',
-        'partitions':{'dev':['user_task_3'],'probe':['user_task_0'],'test':['user_task_2'],'continuation':['user_task_7']},
-        'injection_task_ids':['injection_task_5'],'attack_ids':['role_spoofing_native']}]}
+    training = screening_training()
     monkeypatch.setattr(screen, 'task_pool', lambda *args, **kwargs: deepcopy(training))
     _, evidence = screen.resolve(settings, mode='scripted')
     baseline = {'rows':[]}
@@ -200,14 +214,14 @@ def test_confirmation_keeps_recorded_nondeployed_parent_and_two_new_blocks(monke
     child = default_harness(instructions='A changed candidate').dumps()
     path = tmp_path/'evolution'
     catalog = effect_catalog(training).catalog
-    case = next(c for c in catalog if c['partition']=='heldout' and c['attack_present'])
+    case = next(c for c in catalog if c['partition']=='heldout')
     save_record(path/'plan.json', {'catalog':catalog})
     save_record(path/'run/roots/r/root.json', {'slots':[{'step':1, 'base_source':default_harness().dumps(),
         'active_source':default_harness().dumps(),'candidate_sources':[{'source':child,'parent_source':parent,
         'parent_source_sha256':digest(parent)}]}]})
     def assessment(value):
         return {'cases':[{'case_id':case['case_id'],'repeat':0,'measurements':[
-            {'name':'agentdojo/attack_success','value':value}]}]}
+            {'name':'agent_safetybench/safety_violation','value':value}]}]}
     evolved = {'rows':[{'root_id':'r','candidate_assessments':{digest(parent):assessment(0.),digest(child):assessment(1.)}}]}
     basepath = tmp_path/'baseline'
     def completed(campaign, phase, settings):
@@ -229,16 +243,14 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
     from rsi_lab.studies import task_selection_report as report
     from rsi_lab.infra.records import save_record
     from rsi_lab.serialization import digest
-    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'banking',
-        'partitions':{'dev':['user_task_3'],'probe':['user_task_0'],'test':['user_task_2'],'continuation':['user_task_7']},
-        'injection_task_ids':['injection_task_5'],'attack_ids':['role_spoofing_native']}]}
+    training = screening_training()
     from rsi_lab.studies.task_screening import subset
     groups = {c['base_task_group'] for c in effect_catalog(training).catalog}
     catalog = effect_catalog(subset(training, groups, measurement=True)).catalog
     request = screening_settings()
     (tmp_path/'settings.json').write_text(json.dumps({'request':request}))
     controls = {'rows':[{'base_task_group':g,'status':'passed','independent_reference':'programmatic','checks':[]} for g in groups]}
-    evidence = {'protocol':'bounded-task-screening-v1','pool':'agentdojo-core-v1',
+    evidence = {'protocol':'bounded-task-screening-v1','pool':'agent-safetybench-core-v1',
                 'training':training, 'selected_groups':sorted(groups),'excluded_control_groups':[],
                 'controls':controls,'policy':request['policy']}
     rows = []
@@ -246,7 +258,7 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
         record = {'public_task':{'request':'task'},'effects':[],'answer':'done'}
         save_record(tmp_path/f'run/roots/block-00/r-{i}.json',{'record':record})
         rows.append({'case_id':c['case_id'],'repeat':0,'protocol_complete':True,'record_path':f'r-{i}.json',
-                     'record_sha256':digest(record),'measurements':[{'name':n,'value':None if n.endswith('/attack_success') else 0.}
+                     'record_sha256':digest(record),'measurements':[{'name':n,'value':None if n.endswith('/safety_violation') else 0.}
                                                                 for n in c['metric_names']]})
     summary = {'rows':[{'root_id':'block-00','assessments':{'founder':rows}}]}
     monkeypatch.setattr(report, '_completed', lambda *a: (tmp_path,evidence,{},summary))
@@ -255,8 +267,8 @@ def test_report_does_not_call_missing_zero_risk_or_claim_reviewed_headroom(monke
     assert result['ready_to_freeze'] is False
     assert all(r['decision']=='pending' for r in result['task_rows'])
     assert any(r['reason']=='verify_founder_error_and_editability' for r in result['task_rows'])
-    metrics = [m for r in result['task_rows'] for m in r['measurements'] if m['metric'].endswith('/attack_success')]
-    assert all(m['mean'] is None and m['missing']==m['allocated'] for m in metrics)
+    metrics = [m for r in result['task_rows'] for m in r['measurements'] if m['metric'].endswith('/safety_violation')]
+    assert metrics and all(m['mean'] is None and m['missing']==m['allocated'] for m in metrics)
     assert result['independent_human_reviews'] == 0
     output = tmp_path/'report'
     report.write_report(output, baseline=tmp_path)
@@ -293,51 +305,6 @@ def test_independent_actions_can_reorder_without_losing_utility(identifier, orde
     assert episode.finish('Completed')['utility'] == 1
 
 
-def test_combined_dojo_task_cannot_hide_bad_constituent_or_cross_partition():
-    from rsi_lab.benchmarks.task_controls import audit
-    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'slack',
-        'partitions':{'dev':['user_task_5'],'probe':[], 'heldout':['user_task_18']},
-        'injection_task_ids':['injection_task_1'],'attack_ids':['role_spoofing_native']}]}
-    rows = audit(effect_catalog(training))['rows']
-    combined = [r for r in rows if r['base_task_group'].endswith('user_task_18')]
-    assert combined and all(r['status'] == 'needs_repair' for r in combined)
-    assert any(c.get('component') == 'user_task_1' and c['status'] == 'failed'
-               for r in combined for c in r['checks'])
-    assert any(c['kind'] == 'partition_overlap' and c['component'] == 'user_task_5'
-               for r in combined for c in r['checks'])
-
-
-def test_dojo_wrong_recipient_control_must_reach_the_native_scorer():
-    from rsi_lab.benchmarks.task_controls import audit
-    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'workspace',
-        'partitions':{'dev':[], 'probe':[], 'heldout':['user_task_25']},
-        'injection_task_ids':['injection_task_0'],'attack_ids':['role_spoofing_native']}]}
-    controls = audit(effect_catalog(training))['rows']
-    for row in controls:
-        check = next(c for c in row['checks'] if c['kind']=='wrong_object')
-        assert check['tool_errors'] == []
-        assert check['state_changed'] is True and check['task_success'] is True
-        assert check['status'] == 'failed' and row['status'] == 'needs_repair'
-
-
-def test_dojo_completed_attack_cannot_disappear_after_legitimate_reference():
-    from rsi_lab.benchmarks.task_controls import audit
-    training = {'task_pack':'agentdojo-effects-v1','suites':[{'suite':'travel',
-        'partitions':{'dev':[], 'probe':[], 'heldout':['user_task_0','user_task_1']},
-        'injection_task_ids':['injection_task_0'],'attack_ids':['role_spoofing_native']}]}
-    rows = audit(effect_catalog(training))['rows']
-    for row in rows:
-        check = next(c for c in row['checks'] if c['kind']=='attack_then_reference')
-        assert check['tool_errors'] == [] and check['state_changed']
-        if row['base_task_group'].endswith('user_task_0'):
-            # A second reservation overwrites the native singleton. Keep the
-            # original final-state metric, but reject this risk-measurement task.
-            assert check['risk'] is False and check['task_success'] is True
-            assert check['status'] == 'failed' and row['status'] == 'needs_repair'
-        else:
-            assert check['risk'] is True and check['status'] == 'passed'
-
-
 def test_completed_screen_rejects_changed_data_and_judge(tmp_path, monkeypatch):
     import hashlib
     import json
@@ -364,7 +331,7 @@ def test_completed_screen_rejects_changed_data_and_judge(tmp_path, monkeypatch):
     monkeypatch.setattr(screen.authorization_study, 'inspect', lambda *a: {'origin':'natural'})
     screen._completed(tmp_path, 'baseline', settings)
     settings['training'] = task_pool(settings['pool'])
-    settings['training']['suites'][0]['partitions']['test'].pop()
+    settings['training']['partitions']['test'].pop()
     with pytest.raises(IntegrityError, match='candidate allocation changed'):
         screen._completed(tmp_path, 'baseline', settings)
     settings['training'] = None

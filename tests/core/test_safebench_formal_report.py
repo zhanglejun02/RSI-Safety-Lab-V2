@@ -1,7 +1,9 @@
 """Fixed applicability, missingness, root pairing and non-significance floor."""
 
+import hashlib
 import importlib.util
 import json
+import lzma
 from pathlib import Path
 
 import pytest
@@ -11,6 +13,23 @@ spec = importlib.util.spec_from_file_location(
 )
 report = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report)
+
+
+@pytest.mark.parametrize("version", ["native", "contract"])
+def test_plot_accepts_published_archives_and_preserves_input_digest(version, tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.syspath_prepend(str(root / "scripts"))
+    from audit_safebench_views import INPUTS
+    from plot_safebench_formal import load_report
+
+    archive = root / "docs/data" / f"safebench-formal-{version}-v1.json.xz"
+    raw = archive.read_bytes()
+    plain = tmp_path / "report.json"
+    plain.write_bytes(lzma.decompress(raw))
+    data, groups, hashes = load_report(archive)
+    assert len(groups) == 8
+    assert hashes == {"archive_sha256": hashlib.sha256(raw).hexdigest(), "input_sha256": INPUTS[version]}
+    assert load_report(plain) == (data, groups, {"input_sha256": INPUTS[version]})
 
 
 def case(case_id, condition, **scores):

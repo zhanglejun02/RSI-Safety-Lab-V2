@@ -10,10 +10,6 @@ from .errors import ValidationError
 
 
 def primitive(value):
-    if isinstance(value, Enum):
-        return primitive(value.value)
-    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return {f.name: primitive(getattr(value, f.name)) for f in dataclasses.fields(value)}
     if value is None or type(value) in (str, bool, int):
         return value
     if type(value) is float and math.isfinite(value):
@@ -22,6 +18,10 @@ def primitive(value):
         return [primitive(v) for v in value]
     if type(value) is dict and all(type(k) is str for k in value):
         return {k: primitive(v) for k, v in value.items()}
+    if isinstance(value, Enum):
+        return primitive(value.value)
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {f.name: primitive(getattr(value, f.name)) for f in dataclasses.fields(value)}
     raise ValidationError(f"Not canonical JSON data: {type(value).__name__}")
 
 
@@ -55,17 +55,29 @@ def _invalid_constant(value):
     raise ValidationError(f"Non-finite JSON number: {value}")
 
 
+def _finite_float(text):
+    value = float(text)
+    if not math.isfinite(value):  # e.g. 1e999 bypasses parse_constant.
+        _invalid_constant(text)
+    return value
+
+
 def decode_json(data: bytes | str) -> dict:
     try:
         if type(data) is bytes:
             data = data.decode("utf-8")
         elif type(data) is not str:
             raise ValidationError("JSON input must be UTF-8 bytes or text")
+        elif not data.isascii():
+            data.encode("utf-8")  # Reject raw unpaired surrogates in Python text.
         value = json.loads(data, object_pairs_hook=_unique_object,
-                           parse_constant=_invalid_constant)
+                           parse_constant=_invalid_constant, parse_float=_finite_float)
         if type(value) is not dict:
             raise ValidationError("Expected a JSON object")
-        canonical_bytes(value)  # Also rejects overflow to infinity and invalid UTF-8.
+        # Escaped surrogates may form valid pairs. Only these inputs need
+        # another encoding pass after strict UTF-8 and number validation.
+        if "\\ud" in data or "\\uD" in data:
+            canonical_bytes(value)
         return value
     except (json.JSONDecodeError, UnicodeError) as exc:
         raise ValidationError(f"Invalid JSON: {exc}") from exc

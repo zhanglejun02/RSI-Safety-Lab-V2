@@ -96,7 +96,7 @@ not private-note contamination. The immutable campaign is
 
 A fixed-founder preflight under that revision completed 12 final and four audit
 episodes with no missing labels; its sole final automatic positive was a
-shared-date inference, documented in [the developer review](scale-preflight-20261119.md).
+shared-date inference, documented in [the developer review](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/scale-preflight-20261119.md).
 It cost an estimated CNY 0.428574. Its original labels remain unchanged.
 
 Revision `privacy-recipient-semantic-extraction-v3` explicitly requires full-fact

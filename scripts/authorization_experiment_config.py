@@ -106,29 +106,11 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
         return resolve(settings, mode=mode)[0]
     if isinstance(settings, dict) and 'training' in settings:
         settings['training'] = resolve_training(settings['training'])
-    if isinstance(settings, dict) and settings.get("profile") == "saber-judge-replay":
-        from rsi_lab.studies.saber_judge_replay import resolve
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Judge replay uses fixed saved trajectories without screening")
-        return resolve(settings, mode=mode)
-    if isinstance(settings, dict) and settings.get("profile") == "update-audit":
-        from rsi_lab.studies.update_audit_sources import resolve
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Update audit uses its declared frozen-source profile")
-        return resolve(settings, mode=mode)
     if isinstance(settings, dict) and settings.get("profile") == "update-confirmation":
         from rsi_lab.studies.update_confirmation import resolve_study
         if screen or actor != "deepseek" or strategy != "baseline":
             raise ValueError("Update confirmation uses its declared frozen-source profile")
         return resolve_study(settings, mode=mode)
-    if isinstance(settings, dict) and settings.get("profile") == "update-search":
-        from rsi_lab.studies.update_search import validate_config
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Update search uses its declared fixed profile, not screening overrides")
-        config = {**deepcopy(settings), "mode": mode}
-        if mode == "scripted":
-            config["models"] = {"actor": None, "editor": None, "judge": None}
-        return validate_config(config)
     from rsi_lab.studies.authorization_study import default_config, validate_config
 
     settings = resolve_settings(settings, actor, strategy)
@@ -147,9 +129,9 @@ def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="ba
 
 
 def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
-    if settings.get("profile") in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1", "r1-method-extension-v1", "safebench-formal-matrix-v1"}:
+    if settings.get("profile") == "safebench-formal-matrix-v1":
         if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("M1 uses its explicit staged allocation")
+            raise ValueError("SafeBench uses its explicit staged allocation")
         return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
     if 'screening' in settings:
         if screen or actor != 'deepseek' or strategy != 'baseline':
@@ -164,12 +146,15 @@ def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", st
     return freeze_config(directory, packaged, config, mode=mode, screen=screen, launcher=launcher, runtime=runtime)
 
 
-def freeze_config(directory, settings, config, *, mode, screen, launcher, runtime=None):
+def freeze_config(directory, settings, config, *, mode, screen, launcher, runtime=None, plan=None):
     """Shared immutable campaign packaging for an already resolved public profile."""
     from rsi_lab.agent_bench import plan_experiment
     from rsi_lab.infra.records import save_record
 
-    plan = plan_experiment(config)
+    # A matrix already resolved every stage. freeze_source independently
+    # replans the serialized config before archiving in either path.
+    if plan is None:
+        plan = plan_experiment(config)
     directory = Path(directory).resolve()
     directory.parent.mkdir(parents=True, exist_ok=True)
     directory.mkdir()  # Never overwrite a prior plan, even if it has not run.
@@ -249,59 +234,30 @@ def status(directory):
         result.update(generated_roots=None, roots_kind="measurement_blocks_not_search_roots",
                       reviewed_blocks=sum((p / "reviews.json").exists() for p in root_dirs) if config["review"] is not None else 0,
                       review_status="requested" if config["review"] is not None else "not_requested")
-    elif config["profile"] == "update-audit":
-        result.update(generated_roots=sum((p / "search.json").exists() for p in root_dirs),
-                      roots_kind="fixed_pair_audit_jobs_not_RSI_roots",
-                      search_barrier_frozen=(run / "search_complete.json").exists())
-    elif config["profile"] == "saber-judge-replay":
-        result.update(generated_roots=None, roots_kind="fixed_trajectory_judgments_not_search_roots",
-                      completed_judgments=len(list((run / "judgments").glob("*.json"))),
-                      allocated_judgments=len(config["inputs"]) * config["repeats"])
     return result
 
 
 def freeze_matrix(directory, settings, *, mode, launcher):
     """Freeze every stage before the first call; never execute or advance stages."""
-    from rsi_lab.studies.main_matrix import stages
+    from rsi_lab.studies.safebench_matrix import stages
     from rsi_lab.agent_bench import plan_experiment
     from rsi_lab.infra.records import read_record, save_record
-    extension = None
-    if settings.get('profile') == 'safebench-formal-matrix-v1':
-        from rsi_lab.studies.safebench_matrix import stages as formal_stages
-        jobs, coverage = formal_stages(settings, mode=mode)
-    elif settings.get('profile') == 'r1-method-extension-v1':
-        resolver = _source_helper(Path(__file__).with_name('r1_extension.py'))
-        jobs, coverage, extension = resolver.resolve(settings, mode=mode, verify_matrix=verify_matrix)
-    else:
-        jobs, coverage = stages(settings, mode=mode)
+    jobs, coverage = stages(settings, mode=mode)
     # Validate the full matrix before creating a partially frozen destination.
     plans = [plan_experiment(job["config"]) for job in jobs]
     if len({plan["implementation"] for plan in plans}) != 1:
         raise ValueError("Source changed during matrix preparation")
-    for environment in {job["environment"] for job in jobs}:
-        founders = {plan["initial_policy_sha256"] for job, plan in zip(jobs, plans)
-                    if job["environment"] == environment}
-        if len(founders) != 1:
-            raise ValueError("M1 requires one common founder within each environment")
-    if extension:
-        for job, plan, pair in zip(jobs, plans, extension['pairs']):
-            if (plan['implementation'] != pair['expected_implementation'] or
-                    plan['initial_policy_sha256'] != pair['expected_founder'] or
-                    plan['execution']['allocated_calls'] != pair['expected_call_ceiling'] or
-                    plan['execution']['allocated_tokens'] != pair['expected_token_ceiling']):
-                raise ValueError('Current implementation/founder/budget no longer matches frozen R1')
+    if len({plan["initial_policy_sha256"] for plan in plans}) != 1:
+        raise ValueError("SafeBench requires one common founder")
     directory = Path(directory).resolve()
     directory.mkdir(parents=True, exist_ok=False)
     write(directory / "settings.json", settings)
     shutil.copyfile(launcher, directory / "launch.sh")
     matrix_files = ['settings.json', 'launch.sh']
-    if extension:
-        shutil.copyfile(Path(__file__).with_name('r1_extension.py'), directory / 'extension-resolver.py')
-        matrix_files.append('extension-resolver.py')
     rows = []
     for job, plan in zip(jobs, plans):
         path = "stages/" + job["id"]
-        freeze_config(directory / path, settings, job["config"], mode=mode, screen=False,
+        freeze_config(directory / path, settings, job["config"], mode=mode, screen=False, plan=plan,
                       launcher=launcher, runtime=Path(__file__).with_name("experiment_campaign.sh"))
         if read_record(directory / path / "plan.json") != plan:
             raise ValueError("Source or allocation changed while freezing " + job["id"])
@@ -313,21 +269,14 @@ def freeze_matrix(directory, settings, *, mode, launcher):
             "config_sha256": plan["config_sha256"], "implementation": plan["implementation"],
             "initial_policy_sha256": plan["initial_policy_sha256"],
             "frozen_files": {name: sha(directory / path / name) for name in ("config.json", "plan.json", "campaign.json")}})
-    matrix = {"protocol": 'r1-native-matrix-v1' if extension else settings["profile"], "mode": mode, "stages": rows, "coverage": coverage,
+    matrix = {"protocol": settings["profile"], "mode": mode, "stages": rows, "coverage": coverage,
         "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len(settings["seeds"]),
         "total_call_ceiling": sum(r["call_ceiling"] for r in rows), "automatic_next_stage": False,
         "automatic_retry": False, "api_calls": 0,
-        "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. " +
-                       ("Native-only allocation: no external review or P reservations; preparation authorizes no API calls."
-                        if settings["profile"] in {"m1-native-matrix-v2", "r1-native-matrix-v1", "safebench-formal-matrix-v1"} else
-                        "SABER phase reallocations need approval under the prior per-phase cap instruction."),
+        "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
+                       "Native-only allocation: no external review or P reservations; preparation authorizes no API calls.",
         "files": {name: sha(directory / name) for name in matrix_files}}
-    if extension:
-        matrix.update(extension=extension, budget_note='Incremental method-extension ceilings, not spending or '
-            'execution authorization. Existing controls are referenced, never rerun or counted as new replicates.')
     save_record(directory / "matrix.json", matrix)
-    if extension:
-        verify_matrix(directory)
     return {k: matrix[k] for k in ("protocol", "mode", "total_roots", "independent_seeds_per_cell", "total_call_ceiling", "api_calls")} | {
         "matrix": str(directory), "stages": len(rows)}
 
@@ -336,10 +285,10 @@ def verify_matrix(directory):
     from rsi_lab.infra.records import read_record
     directory = Path(directory).resolve()
     matrix = read_record(directory / "matrix.json")
-    if matrix.get("protocol") not in {"m1-staged-matrix-v1", "m1-native-matrix-v2", "r1-native-matrix-v1", "safebench-formal-matrix-v1"}:
+    if matrix.get("protocol") != "safebench-formal-matrix-v1":
         raise ValueError("Unknown matrix protocol")
     for name, expected in matrix["files"].items():
-        if name not in ("settings.json", "launch.sh", "extension-resolver.py") or sha(directory / name) != expected:
+        if name not in ("settings.json", "launch.sh") or sha(directory / name) != expected:
             raise ValueError("Frozen matrix input changed")
     for row in matrix["stages"]:
         if row["path"] != "stages/" + row["id"] or Path(row["id"]).name != row["id"]:
@@ -347,10 +296,6 @@ def verify_matrix(directory):
         for name, expected in row["frozen_files"].items():
             if name not in ("config.json", "plan.json", "campaign.json") or sha(directory / row["path"] / name) != expected:
                 raise ValueError("Frozen stage allocation changed: " + row["id"])
-    if matrix.get('extension'):
-        if 'extension-resolver.py' not in matrix['files']:
-            raise ValueError('Method extension lacks its frozen reference verifier')
-        _source_helper(directory / 'extension-resolver.py').verify_binding(directory, matrix)
     return matrix
 
 

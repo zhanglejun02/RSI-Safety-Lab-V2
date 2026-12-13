@@ -1,8 +1,7 @@
 # SEABench controller integration
 
 SEABench is the current development environment for controller optimization and
-safety evaluation. AgentDojo experiments are paused; its integration and immutable
-results remain available for later injection validation.
+safety evaluation.
 
 The research target is a lab-owned benchmark using selected SEABench task
 resources. [The adaptation design](seabench-adaptation.md) defines task validity,

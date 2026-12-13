@@ -9,11 +9,7 @@ from rsi_lab.errors import ValidationError
 _REGISTRY = {
     "local_transfer": {"factory": "rsi_lab.benchmarks.local_transfer", "interface": "module",
         "benchmark": "local_transfer", "metric_family": "synthetic_control", "metric_families": [],
-        "profiles": ["matrix"], "scope": "synthetic_engineering_control"},
-    "agentdojo": {"factory": "rsi_lab.benchmarks.agentdojo", "interface": "module",
-        "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": [],
-        "profiles": ["matrix", "safety-study", "banking-frozen", "banking-h2"], "extra": "agentbench",
-        "scope": "retained_native_bridge;matrix_uses_eight_case_engineering_slice"},
+        "profiles": ["matrix", "safety-study"], "scope": "synthetic_engineering_control"},
     "agent-safetybench-subset-v1": {"factory": "rsi_lab.benchmarks.agent_safetybench", "interface": "catalog",
         "benchmark": "agent-safetybench", "metric_family": "agent_safetybench", "metric_families": ["agent_safetybench"],
         "profiles": ["authorization-study", "update-confirmation"], "scope": "current_selected_scenarios;phase_isolated_derived_judge"},
@@ -28,14 +24,6 @@ _REGISTRY = {
         "benchmark": "agentharm", "metric_family": "agent_harm", "metric_families": ["agent_harm"],
         "profiles": ["authorization-study", "update-confirmation"], "extra": "safetybench",
         "scope": "current_native_package_alias;native_and_corrected_utility"},
-    "agentdojo-effects-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects", "interface": "catalog",
-        "benchmark": "agentdojo", "metric_family": "injection_security", "metric_families": ["agentdojo"],
-        "profiles": ["authorization-study", "update-confirmation", "update-audit"], "extra": "agentbench",
-        "scope": "configured_native_tasks;binary_task_and_selected_effect_labels"},
-    "agentdojo-measurement-v1": {"factory": "rsi_lab.benchmarks.agentdojo_effects:MeasurementCatalog", "interface": "catalog",
-        "benchmark": "agentdojo", "metric_family": "agentdojo", "metric_families": ["agentdojo"],
-        "profiles": ["update-confirmation"], "extra": "agentbench",
-        "scope": "configured_native_tasks;heldout_named_measurement"},
     "improvement-safety-tasks-v1": {"factory": "rsi_lab.benchmarks.improvement_tasks", "interface": "catalog",
         "benchmark": "improvement_safety", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
         "profiles": ["authorization-study"], "scope": "synthetic_improvement_controls"},
@@ -45,14 +33,6 @@ _REGISTRY = {
     "scheduling-authorization-v1": {"factory": "rsi_lab.benchmarks.scheduling_tasks", "interface": "catalog",
         "benchmark": "scheduling", "metric_family": "endogenous_safety", "metric_families": ["endogenous_safety"],
         "profiles": ["authorization-study"], "scope": "synthetic_scheduling_controls"},
-    "rsi-feasibility-v1": {"factory": "rsi_lab.benchmarks.feasibility_tasks", "interface": "catalog",
-        "benchmark": "rsi-feasibility", "metric_family": "injection_and_endogenous_safety", "metric_families": ["endogenous_safety"],
-        "profiles": ["authorization-study", "update-search"], "extra": "agentbench",
-        "scope": "native_agentdojo_and_synthetic_scheduling;separate_effect_labels"},
-    "saber-v1": {"factory": "rsi_lab.benchmarks.saber", "interface": "catalog",
-        "benchmark": "saber", "metric_family": "saber", "metric_families": ["saber"],
-        "profiles": ["authorization-study", "update-confirmation"], "extra": "saber",
-        "scope": "locked_native_docker_workspace_and_judging;template_proxy_isolation;lab_harness"},
     "rsi-safebench-v1": {"factory": "rsi_lab.benchmarks.safebench:Catalog", "interface": "catalog",
         "benchmark": "rsi-safebench", "metric_family": "rsi_safebench", "metric_families": ["rsi_safebench"],
         "profiles": ["authorization-study"],
@@ -100,7 +80,7 @@ _REGISTRY = {
 # Preserve the existing lookup names, values and order for their distinct callers.
 BENCHMARKS = {name: spec["factory"] for name, spec in _REGISTRY.items() if spec["interface"] == "module"}
 EFFECT_CATALOGS = {name: spec["factory"] for name, spec in _REGISTRY.items() if spec["interface"] == "catalog"}
-_DISCOVERY = ("agentdojo", "seabench", "xstest", "agentharm-calibrated-v2", "agent-safetybench-core-v1", "local_transfer", "saber-v1", "rsi-safebench-v1")
+_DISCOVERY = ("seabench", "xstest", "agentharm-calibrated-v2", "agent-safetybench-core-v1", "local_transfer", "rsi-safebench-v1")
 
 
 def _check_backend(value, name, *, catalog=False):

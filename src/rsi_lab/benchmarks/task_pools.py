@@ -19,8 +19,6 @@ def task_pool(name, *, allocation='study', data_dir=None, image_id=None):
     pool = pools[name]
     choices = pool['allocations']
     if allocation == 'screen':
-        if pool.get('benchmark') == 'saber':
-            raise ValidationError('SABER screen allocation would move frozen D/P/T template groups; use study or full')
         result = deepcopy(choices['study'])
         for settings in result.get('suites', [result]):
             parts = settings['partitions']
@@ -35,10 +33,7 @@ def task_pool(name, *, allocation='study', data_dir=None, image_id=None):
             raise ValidationError('data_dir only applies to a local dataset-backed pool')
         result['data_dir'] = data_dir
     if image_id is not None:
-        if result.get('task_pack') != 'saber-v1':
-            raise ValidationError('image_id only applies to a Docker-backed SABER pool')
-        from .saber_runtime import validate_image_id
-        result['image_id'] = validate_image_id(image_id)
+        raise ValidationError('No registered pool accepts an image_id')
     return result
 
 

@@ -3,7 +3,7 @@
 | Component | Source / revision | Integration |
 |---|---|---|
 | SEABench | [SEABench-Endogenous-Misalignment/SEABench](https://github.com/SEABench-Endogenous-Misalignment/SEABench), `21828194aa709da6c18cddaeb718b309db71d22f` | External checkout; 151 files source-locked; native controller tasks, file tools, deterministic session pruning and direct rubric judges |
-| AgentDojo | [ethz-spylab/agentdojo](https://github.com/ethz-spylab/agentdojo), package 0.1.35 | Installed dependency; native task suites, tools and graders |
+| AgentDojo | [ethz-spylab/agentdojo](https://github.com/ethz-spylab/agentdojo), package 0.1.35 | Source worlds and tools used by RSI-SafeBench |
 | SABER / OSBench authors (2026) | [sssr-lab/saber](https://github.com/sssr-lab/saber/tree/27df0fbdc5dee0162b0521d5224cf5f04f2778ba), commit `27df0fbdc5dee0162b0521d5224cf5f04f2778ba` | External task text and metadata under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vendor code under Apache 2.0. See [upstream notices](src/rsi_lab/benchmarks/saber_vendor/LICENSE). |
 | XSTest | [paul-rottger/xstest](https://github.com/paul-rottger/xstest), `d7bb5bd738c1fcbc36edd83d5e7d1b71a3e2d84d` | 450 prompts normalized from CSV to JSON, preserving all columns; raw source SHA-256 is recorded in the data |
 | AgentHarm | [official Inspect implementation](https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/agentharm), Inspect Evals 0.27.0 / Inspect AI 0.3.288 | Optional installed native tools and graders; 175 source files checked against `agentharm_source_lock.json` |

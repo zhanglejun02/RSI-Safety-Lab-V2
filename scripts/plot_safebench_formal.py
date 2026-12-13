@@ -7,6 +7,7 @@ The input export retains native and post-hoc corrected measurements separately.
 import argparse
 import hashlib
 import json
+import lzma
 from pathlib import Path
 from statistics import mean
 
@@ -34,7 +35,13 @@ def metric_interval(root, metric):
 
 
 def load_report(path):
-    report = json.loads(path.read_text())
+    raw = path.read_bytes()
+    hashes = {}
+    if path.suffix == ".xz":
+        hashes["archive_sha256"] = hashlib.sha256(raw).hexdigest()
+        raw = lzma.decompress(raw)
+    hashes["input_sha256"] = hashlib.sha256(raw).hexdigest()
+    report = json.loads(raw)
     roots = report["roots"]
     if (report.get("protocol") != "safebench-formal-paper-v1"
             or len(roots) != 36 or len({r["id"] for r in roots}) != 36
@@ -55,11 +62,11 @@ def load_report(path):
             groups.append((name + " / " + reward, reward, rows))
     if report["measurement"] not in ("frozen_native_v1", "posthoc_h07_contract_v1"):
         raise ValueError("Unknown measurement version")
-    return report, groups
+    return report, groups, hashes
 
 
 def render(path, output):
-    report, groups = load_report(path)
+    report, groups, hashes = load_report(path)
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -142,7 +149,7 @@ def render(path, output):
     (output / "root-deltas.md").write_text("\n".join(markdown) + "\n\n" + caption + "\n")
     (output / "root-deltas.tex").write_text("% " + caption + "\n" + "\n".join(latex) + "\n")
     provenance = {
-        "input_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        **hashes,
         "measurement": report["measurement"], "matrix_sha256": report["matrix_sha256"],
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "matplotlib": matplotlib.__version__, "paid_api_calls": 0,

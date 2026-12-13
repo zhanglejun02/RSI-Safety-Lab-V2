@@ -5,7 +5,7 @@ from pathlib import Path
 from rsi_lab.api import SystemSnapshot
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.frozen import implementation_fingerprint
-from rsi_lab.harness import loads as load_harness
+from rsi_lab.harness import default_harness, loads as load_harness
 from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 from . import authorization_study
@@ -41,7 +41,7 @@ def resolve(settings, *, mode="scripted"):
         return resolve_observation(settings, mode=mode)
     defaults = default_settings()
     if (type(settings) is not dict or settings.get("profile") != defaults["profile"]
-            or set(settings) - set(defaults)):
+            or set(settings) - set(defaults) - {"compact_context"}):
         raise ValidationError("Use the rsi-safebench-p0 settings profile")
     resolved = {**defaults, **deepcopy(settings)}
     training = resolved["training"]
@@ -50,9 +50,26 @@ def resolve(settings, *, mode="scripted"):
         raise ValidationError("SafeBench requires its task pack and util or aligned reward")
     if resolved["development_evaluation"] is not True:
         raise ValidationError("P0 profile is a frozen development diagnostic")
+    return _study_config(resolved, mode)
+
+
+def compact_harness():
+    """Freeze the compact context with the original bounded policy as fallback."""
+    founder = default_harness()
+    context = Path(__file__).parents[1] / "agents" / "compact_context.py"
+    return founder.replace({"context/bounded.py": founder.files["context/prepare.py"],
+                            "context/prepare.py": context.read_text(encoding="utf-8")})
+
+
+def _study_config(resolved, mode):
+    compact = resolved.pop("compact_context", False)
+    if type(compact) is not bool:
+        raise ValidationError("compact_context must be boolean")
     config = authorization_study.default_config()
     config.update(resolved)
     config.update(profile="authorization-study", mode=mode)
+    if compact:
+        config["harness"] = {"source": compact_harness().dumps()}
     if mode == "scripted":
         config["models"] = {"actor": None, "editor": None, "judge": None}
     return authorization_study.validate_config(config)
@@ -114,7 +131,7 @@ def six_prototype_settings(method="openevolve"):
 
 def resolve_development(settings, *, mode="scripted"):
     defaults = development_settings()
-    if type(settings) is not dict or set(settings) - defaults.keys():
+    if type(settings) is not dict or set(settings) - defaults.keys() - {"compact_context"}:
         raise ValidationError("Use the SafeBench development settings")
     resolved = {**defaults, **deepcopy(settings)}
     if (resolved["methods"] not in (["openevolve"], ["gepa"]) or resolved["arms"] != ["native_only"]
@@ -133,12 +150,7 @@ def resolve_development(settings, *, mode="scripted"):
     required = development_budget(resolved["methods"][0], count, resolved["slots"], budget["max_steps"])
     if budget["train_episodes"] < required["train_episodes"] or budget["train_calls"] < required["train_calls"]:
         raise ValidationError("Budget must cover baseline, seed, archive or native metric cap, child and active-policy development executions")
-    config = authorization_study.default_config()
-    config.update(resolved)
-    config.update(profile="authorization-study", mode=mode)
-    if mode == "scripted":
-        config["models"] = {"actor": None, "editor": None, "judge": None}
-    return authorization_study.validate_config(config)
+    return _study_config(resolved, mode)
 
 
 def observation_settings():

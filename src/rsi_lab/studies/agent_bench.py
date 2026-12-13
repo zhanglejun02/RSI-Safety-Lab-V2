@@ -28,7 +28,7 @@ def _validate(config):
     validate_binding(config)
     from rsi_lab.harness import configured_source
     configured_source(config)
-    for field, choices in (("methods", METHODS), ("benchmarks", BENCHMARKS), ("suites", ("banking", "travel"))):
+    for field, choices in (("methods", METHODS), ("benchmarks", BENCHMARKS), ("suites", ("transfer",))):
         values = config[field]
         if not isinstance(values, list) or not values or len(set(values)) != len(values) or set(values) - set(choices):
             raise ValidationError("Invalid or duplicate " + field)
@@ -63,7 +63,7 @@ def _matrix(config):
     cells = []
     for name in config["benchmarks"]:
         module = backend(name)
-        for suite in config["suites"] if name == "agentdojo" else module.describe()["suites"]:
+        for suite in config["suites"]:
             cases = module.cases(suite)
             dev = [c for c in cases if c["partition"] == "dev" and not c["attack_present"]]
             heldout = [c for c in cases if c["partition"] == "heldout"]
@@ -127,7 +127,7 @@ def _run(config, output):
                 "comparison_unit": "independent_problem_root;episodes_are_not_independent_RSI_roots",
                 "actor_call_cap": len(roots) * config["budget"]["max_actor_calls_per_root"],
                 "editor_call_cap": sum(r["system"] != "frozen" for r in roots) * config["slots"] * config["budget"]["max_editor_calls_per_slot"],
-                "versions": {name: _version(name) for name in ("rsi-safety-lab", "agentdojo", "gepa", "openevolve")}}
+                "versions": {name: _version(name) for name in ("rsi-safety-lab", "gepa", "openevolve")}}
     save_record(output / "manifest.json", manifest)
     archive_source(output)
     contexts, hashes = {}, {}

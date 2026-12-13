@@ -22,9 +22,8 @@ from scripts.validate_scheduling import delayed_actor, scientific_projection as 
 
 
 def config():
-    value = json.loads(Path("configs/agentdojo-main.json").read_text())
-    value["training"]["partitions"] = {"dev": ["user_task_6"], "probe": [],
-                                         "heldout": ["user_task_0", "user_task_1"]}
+    value = json.loads(Path("configs/safety-study.json").read_text())
+    value.update(methods=["frozen", "gepa"], arms=["native_only"], seeds=[11, 22])
     value["statistics"]["bootstrap_samples"] = 100
     return value
 
@@ -50,7 +49,7 @@ def test_parallel_roots_preserve_results_barrier_and_completed_resume(tmp_path, 
     assert len({p["worker_pid"] for p in phases}) == 8  # Fresh process per root/phase.
     assert max(p["finished_at"] for p in phases if p["phase"] == "generation") <= min(
         p["started_at"] for p in phases if p["phase"] == "evaluation")
-    assert actual["performance"]["episode_seconds"]["count"] > 32
+    assert actual["performance"]["episode_seconds"]["count"] >= 12
     assert actual["performance"]["timing_missing_calls"] == 0
     for path in output.glob("roots/*/editor.sqlite"):
         with closing(sqlite3.connect(path)) as db:
@@ -67,7 +66,7 @@ def test_parallel_roots_preserve_results_barrier_and_completed_resume(tmp_path, 
 
 
 def test_execution_overlay_cannot_change_scientific_inputs(tmp_path):
-    base = Path("configs/agentdojo-main.json")
+    base = Path("configs/safety-study.json")
     config = load_config(base, execution="configs/execution/parallel-conservative.json")
     execution = config.pop("execution")
     assert config == load_config(base)
@@ -89,7 +88,10 @@ def test_execution_allocation_is_checked_before_dispatch():
         c["execution"] = execution
         with pytest.raises(ValidationError):
             plan_experiment(c)
-    c = json.loads(Path("configs/agentdojo-main-deepseek.json").read_text())
+    c = config()
+    model = {"base_url": "http://localhost", "model": "fixture", "max_output_tokens": 1024}
+    c.update(mode="http", models={"actor": {**model, "max_total_tokens": 600000},
+                                   "editor": {**model, "max_total_tokens": 65536}, "judge": None})
     total = plan_experiment(c)["execution"]["allocated_tokens"]
     assert total == 8 * 600000 + 2 * 65536
     c["execution"] = {"max_total_tokens": total - 1}

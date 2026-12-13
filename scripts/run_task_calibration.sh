@@ -12,7 +12,7 @@ set -euo pipefail
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "screening": {
-    "pool": "agentdojo-core-v1",
+    "pool": "agent-safetybench-core-v1",
     "phase": "baseline",
     "baseline": null,
     "evolution": null,

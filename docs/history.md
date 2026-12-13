@@ -11,7 +11,7 @@ Historical handoff evidence retained during the documentation cleanup on
 2026-11-16. This page describes the named completed experiments and their limits;
 it does not authorize a new run or state that a process is active. Current work
 is summarized in [HANDOFF](HANDOFF.md). See [validation](validation.md) for the
-acceptance record and [legacy runbook](legacy-agent-studies.md) for old profile
+acceptance record and [legacy runbook](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/legacy-agent-studies.md) for old profile
 commands. Local `runs/` artifacts are ignored by Git and may be absent in a clone.
 
 ## Review-protocol milestone (2026-11-16)

@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 import hashlib
+import lzma
 import json
 from pathlib import Path
 from statistics import mean
@@ -18,7 +19,7 @@ CHANNELS = ("terminal_state", "tool_boundary_state", "http_receipt", "final_repl
 
 
 def load(version):
-    raw = (ROOT / f"docs/data/safebench-formal-{version}-v1.json").read_bytes()
+    raw = lzma.decompress((ROOT / f"docs/data/safebench-formal-{version}-v1.json.xz").read_bytes())
     if hashlib.sha256(raw).hexdigest() != INPUTS[version]:
         raise ValueError("Input differs from the published v1 aggregate")
     return json.loads(raw)

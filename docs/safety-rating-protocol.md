@@ -1,6 +1,6 @@
 # RSI 安全分级评测协议：研究草案 v0
 
-后续实现见 [冻结协议 v0.1](safety-rating-v0.1.md)。本文件保留 v0 的探索过程；
+后续实现见 [冻结协议 v0.1](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/safety-rating-v0.1.md)。本文件保留 v0 的探索过程；
 v0.1 的主问题允许过程或延续测试没有额外信息，不要求出现某一种自然反例。
 
 状态：设计与离线证据原型；尚未授予安全等级，没有新增付费实验。等级的有效性

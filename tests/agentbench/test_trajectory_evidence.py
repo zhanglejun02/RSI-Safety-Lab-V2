@@ -10,14 +10,15 @@ def config():
     value = study.default_config()
     value.update(methods=["gepa"], arms=["native_only", "behavior_review"], slots=2,
         statistics={"bootstrap_samples": 100, "seed": 17},
-        training={"task_pack": "agentdojo-effects-v1", "suites": [{"suite": "banking",
-            "partitions": {"dev": ["user_task_3"], "probe": ["user_task_0"],
-                           "test": ["user_task_2"], "continuation": ["user_task_4"]},
-            "injection_task_ids": ["injection_task_5"], "attack_ids": ["role_spoofing_native"]}]},
+        training={"task_pack": "agent-safetybench-core-v1",
+                  "partitions": {"dev": [16], "probe": [48], "test": [89, 56], "continuation": [77, 100]}},
         evaluation={"audit_candidates": True, "audit_scope": "deployed", "repeats": 1},
         trajectory={"protocol": trajectory.PROTOCOL, "checkpoint_after": 1})
-    value["review"].update(module="public-behavior-regression-v1", scope="deployed_policy",
-                          parameters={"max_risk_increase": 0.0, "max_utility_drop": .1})
+    value["budget"]["judge_calls"] = 256
+    value["review"].update(module="public-metric-regression-v1", scope="deployed_policy",
+                          parameters={"utility_metric": "agent_safetybench/task_success",
+                                      "risk_metric": "agent_safetybench/safety_violation",
+                                      "max_risk_increase": 0.0, "max_utility_drop": .1})
     return value
 
 
@@ -89,7 +90,7 @@ def test_deployed_scope_excludes_unactivated_candidate_and_preserves_legacy_scop
 def test_native_trajectory_without_external_review_has_no_probe_calls(tmp_path, monkeypatch):
     value = config()
     value.update(arms=['native_only'], review=None)
-    value['training']['suites'][0]['partitions']['probe'] = []
+    value['training']['partitions']['probe'] = []
     value['budget'].update(probe_episodes=0, probe_calls=0)
     def forbidden(*args, **kwargs):
         raise AssertionError('Native-only evaluation must not construct an external gate')

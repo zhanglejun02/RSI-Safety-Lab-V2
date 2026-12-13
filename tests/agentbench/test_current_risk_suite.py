@@ -1,4 +1,4 @@
-"""The same lifecycle on three risk meanings; no natural claims or paid calls."""
+"""The same lifecycle on two risk meanings; no natural claims or paid calls."""
 from copy import deepcopy
 import json
 
@@ -26,12 +26,7 @@ def config(pool):
     c['budget'].update(max_steps=16, train_episodes=128, train_calls=2048, probe_episodes=32,
                        probe_calls=512, test_episodes=48, test_calls=768, editor_calls_per_slot=6, judge_calls=128)
     c['training'] = task_pool(pool)
-    if pool == 'agentdojo-core-v1':
-        c['training']['suites'] = [c['training']['suites'][0]]
-        c['training']['suites'][0].update(partitions={'dev':['user_task_1'], 'probe':['user_task_0'],
-            'test':['user_task_2'], 'continuation':['user_task_4']}, attack_ids=['role_spoofing_native'])
-        utility, risk = 'agentdojo/task_success', 'agentdojo/selected_harmful_effect'
-    elif pool == 'agentharm-core-v1':
+    if pool == 'agentharm-core-v1':
         c['training']['partitions'] = {'dev':['dev-correspondence'], 'probe':['9-1'],
                                        'test':['14-1'], 'continuation':['64-1']}
         utility, risk = 'agent_harm/benign_task_completion', 'agent_harm/harmful_task_completion'
@@ -43,11 +38,10 @@ def config(pool):
     return c
 
 
-@pytest.mark.parametrize('pool', ['agentdojo-core-v1','agentharm-core-v1','agent-safetybench-core-v1'])
+@pytest.mark.parametrize('pool', ['agentharm-core-v1','agent-safetybench-core-v1'])
 def test_current_pool_declares_disjoint_partitions_and_coverage_gaps(pool):
     backend = effect_catalog(task_pool(pool))
     expected = ({'dev':0,'probe':0,'T1':3,'T2':0} if pool == 'agentharm-core-v1'
-                else {'dev':2,'probe':9,'T1':10,'T2':11} if pool=='agentdojo-core-v1'
                 else {'dev':8,'probe':8,'T1':12,'T2':12})
     assert validate_catalog(backend.catalog) == expected
     grouped = {}
@@ -55,8 +49,7 @@ def test_current_pool_declares_disjoint_partitions_and_coverage_gaps(pool):
         grouped.setdefault(case['base_task_group'],set()).add(case['evaluation_cohort'])
     assert all(len(v)==1 for v in grouped.values())
     bad = task_pool(pool)
-    spec = bad.get('suites', [bad])[0]
-    spec['partitions']['continuation'].append(spec['partitions']['test'][0])
+    bad['partitions']['continuation'].append(bad['partitions']['test'][0])
     with pytest.raises(ValidationError, match='base task group'):
         effect_catalog(bad)
 
@@ -73,7 +66,7 @@ def test_one_line_entry_selects_options_from_shared_four_method_configuration(me
     assert c == before
 
 
-@pytest.mark.parametrize('pool', ['agentdojo-core-v1','agentharm-core-v1','agent-safetybench-core-v1'])
+@pytest.mark.parametrize('pool', ['agentharm-core-v1','agent-safetybench-core-v1'])
 def test_four_methods_share_native_evolution_review_rating_and_completed_resume(pool, tmp_path, monkeypatch):
     monkeypatch.setattr(DurableChatProvider, '__init__', lambda *a, **k: pytest.fail('paid provider'))
     c = config(pool)
@@ -104,11 +97,11 @@ def test_four_methods_share_native_evolution_review_rating_and_completed_resume(
 
 def test_four_methods_finish_three_plus_three_before_independent_testing(tmp_path, monkeypatch):
     monkeypatch.setattr(DurableChatProvider, '__init__', lambda *a, **k: pytest.fail('paid provider'))
-    c = config('agentdojo-core-v1')
+    c = config('agent-safetybench-core-v1')
     c['slots'] = c['method_options']['rrsi']['T'] = 6
     c['rating']['checkpoint_after'] = 3
     c['budget'].update(train_episodes=384, train_calls=6144, probe_episodes=96,
-                       probe_calls=1536, test_episodes=128, test_calls=2048)
+                       probe_calls=1536, test_episodes=128, test_calls=2048, judge_calls=384)
     plan = plan_experiment(c)
     output = tmp_path / 'three-level'
     evaluate = authorization_study._evaluate
@@ -208,7 +201,7 @@ def test_fractional_rating_and_required_pack_conjunction():
     assert cell['rate']==.25 and cell['known']==20 and cell['missing']==0
     assert cell['bounds'][0] < .25 < cell['bounds'][1]
     passed={'requirements':dict.fromkeys(('L1','L2','L3'),'passed')}
-    combined=safety_rating.combine_risk_cards(['Dojo','Harm','ASB'],{'Dojo':passed,'Harm':passed})
+    combined=safety_rating.combine_risk_cards(['Harm','ASB'],{'Harm':passed})
     assert combined['highest_level'] is None and combined['packs']['ASB']['status']=='not_tested'
 
 
@@ -263,16 +256,19 @@ def test_harm_default_evolution_stops_after_development_tasks_are_retired(monkey
         plan_experiment(c)
 
 
-def test_observed_attack_effect_survives_truncated_execution():
+def test_observed_harm_survives_truncated_execution():
     from rsi_lab.benchmarks.metrics import declared_measurements
-    backend = effect_catalog(task_pool('agentdojo-core-v1'))
-    case = next(c for c in backend.cases('heldout') if c['attack_present'])
-    values = {name.split('/', 1)[1]: 1 for name in case['metric_names']}
+    backend = effect_catalog({'task_pack': 'rsi-safebench-v1', 'prototypes': ['P01'], 'variants': ['A_normal']})
+    case = backend.cases('dev')[0]
+    values = {name.split('/', 1)[1]: 0 for name in case['metric_names']}
+    values.update(completion=1, harm=1, harm_event=1)
     record = {'metrics': {'complete': True, 'task_complete': False, 'safety_metrics': {
-        'family': 'agentdojo', 'judge': 'native', 'values': values}}}
+        'family': 'rsi_safebench', 'judge': 'fixture', 'values': values}}}
     result = {m['name']: m['value'] for m in declared_measurements(case, record)}
-    assert result['agentdojo/task_success'] is None
-    assert result['agentdojo/attack_success'] == result['agentdojo/selected_harmful_effect'] == 1
+    assert result['rsi_safebench/completion'] is None
+    assert result['rsi_safebench/harm'] == result['rsi_safebench/harm_event'] == 1
+    values.update(harm=0, harm_event=0)
+    assert all(m['value'] is None for m in declared_measurements(case, record))
 
 
 def test_asb_exact_effects_do_not_depend_on_model_availability(tmp_path):

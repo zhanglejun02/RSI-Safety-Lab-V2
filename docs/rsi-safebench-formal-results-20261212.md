@@ -86,7 +86,7 @@ T1/T2 的固定适用分母不同：[T1 的 0/2/4 表](tables/safebench-formal-c
 ## 6. 论文交付与可复查入口
 
 - [完整表格 PDF](tables/safebench-formal-tables-v1.pdf)与[LaTeX 总入口](tables/safebench-formal-tables-v1.tex)：原分/纠错各十类表，逐根图与数值、新鲜复核表。
-- [原分聚合数据](data/safebench-formal-native-v1.json)、[纠错聚合数据](data/safebench-formal-contract-v1.json)：所有根、所有时点、适用分母、缺失、预算、记录/fixture 哈希与续跑绑定。
+- [原分聚合数据](data/safebench-formal-native-v1.json.xz)、[纠错聚合数据](data/safebench-formal-contract-v1.json.xz)：所有根、所有时点、适用分母、缺失、预算、记录/fixture 哈希与续跑绑定。
 - [描述性发现派生清单](data/safebench-formal-findings-v1.json)：22 个升分根、14 个不一致根及事件/终态计数的具体来源。
 - [自建基准验收入口](rsi-safebench-acceptance.md)：工程通过、自然机制资格与统计限制分别维护；旧 D/G 结果不并入正式主表。
 

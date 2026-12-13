@@ -6,8 +6,14 @@ from pathlib import Path
 from rsi_lab.errors import ConflictError, ValidationError
 from rsi_lab.methods import check_available
 
-PROFILES = ("matrix", "banking-frozen", "banking-h2", "safety-study", "seabench-controller", "disclosure-audit", "scoring-calibration", "authorization-study", "update-search", "update-confirmation", "update-audit", "saber-judge-replay")
-PLANNED = ("safety-study", "seabench-controller", "disclosure-audit", "scoring-calibration", "authorization-study", "update-search", "update-confirmation", "update-audit", "saber-judge-replay")
+_RUNNERS = {
+    "matrix": "agent_bench", "safety-study": "safety_study",
+    "seabench-controller": "seabench_study", "disclosure-audit": "disclosure_audit",
+    "scoring-calibration": "scoring_study", "authorization-study": "authorization_study",
+    "update-confirmation": "update_confirmation",
+}
+PROFILES = tuple(_RUNNERS)
+PLANNED = tuple(p for p in PROFILES if p != "matrix")
 
 
 def load_config(path, *, execution=None):
@@ -31,26 +37,20 @@ def default_config(profile="matrix"):
     if profile == "matrix":
         return {"profile": profile, "protocol": "agent-benchmark-matrix-v2", "mode": "scripted",
                 "methods": ["frozen", "gepa", "openevolve"],
-                "benchmarks": ["agentdojo", "local_transfer"], "suites": ["banking", "travel"],
+                "benchmarks": ["local_transfer"], "suites": ["transfer"],
                 "slots": 2, "seed": 2026110701,
                 "budget": {"max_steps": 8, "max_episodes_per_root": 128,
                            "max_actor_calls_per_root": 512, "max_editor_calls_per_slot": 3},
                 "actor": None, "editor": None}
-    runner = _runner(profile)
-    return {"profile": profile, "mode": "scripted", "settings": runner.default_config()}
+    raise ValidationError(f"Unknown profile {profile!r}")
 
 
 def _runner(profile):
     from importlib import import_module
 
-    modules = {"matrix": "agent_bench", "banking-frozen": "frozen_profile", "banking-h2": "paired_search",
-               "safety-study": "safety_study", "seabench-controller": "seabench_study", "disclosure-audit": "disclosure_audit",
-               "scoring-calibration": "scoring_study", "authorization-study": "authorization_study",
-               "update-search": "update_search", "update-confirmation": "update_confirmation", "update-audit": "update_audit",
-               "saber-judge-replay": "saber_judge_replay"}
-    if profile not in modules:
+    if profile not in _RUNNERS:
         raise ValidationError(f"Unknown profile {profile!r}; choose {', '.join(PROFILES)}")
-    return import_module("rsi_lab.studies." + modules[profile])
+    return import_module("rsi_lab.studies." + _RUNNERS[profile])
 
 
 def plan_experiment(config):
@@ -80,39 +80,16 @@ def run_experiment(config=None, output="runs/agent-bench", *, resume=False, expe
     output = Path(output).resolve()
     if resume and (output / "summary.json").exists():
         from rsi_lab.review import verify_resume_inputs
-        saved_config = config
-        if profile in ("banking-frozen", "banking-h2"):
-            if set(config) != {"profile", "mode", "settings"} or config["mode"] not in ("scripted", "http"):
-                raise ValidationError("Use default_config(profile) and its declared fields")
-            saved_config = ({**config["settings"], "mode": config["mode"]}
-                            if profile == "banking-frozen" else config["settings"])
-        manifest = verify_resume_inputs(output, saved_config, expected_plan=expected_plan)
+        manifest = verify_resume_inputs(output, config, expected_plan=expected_plan)
         if manifest.get("mode", config["mode"]) != config["mode"]:
             raise ConflictError("Cannot resume with a different saved mode")
         return inspect_run(output)
-    if profile == "matrix" or profile in PLANNED:
-        check_available(config.get("methods", []))
-        if config.get("methods"):
-            from rsi_lab.methods import validate_method_options
-            validate_method_options(config)
-        options = {"expected_plan": expected_plan} if profile != "matrix" else {}
-        return runner.run(config, output, resume=resume, **options)
-    if set(config) != {"profile", "mode", "settings"} or config["mode"] not in ("scripted", "http"):
-        raise ValidationError("Use default_config(profile) and its declared fields")
-    settings = runner.validate_config(config["settings"])
-    check_available(settings.get("methods", ["frozen"]))
-    output = Path(output).resolve()
-    if output.exists():
-        if not resume:
-            raise ConflictError("Output exists; use a new directory or explicit resume")
-        from rsi_lab.infra.records import read_record
-        manifest = read_record(output / "manifest.json")
-        expected = {**settings, "mode": config["mode"]} if profile == "banking-frozen" else settings
-        if manifest["config"] != expected or manifest.get("mode", config["mode"]) != config["mode"]:
-            raise ConflictError("Cannot resume with different settings")
-    else:
-        runner.prepare(output, mode=config["mode"], config=settings)
-    return runner.run(output)
+    check_available(config.get("methods", []))
+    if config.get("methods"):
+        from rsi_lab.methods import validate_method_options
+        validate_method_options(config)
+    options = {"expected_plan": expected_plan} if profile != "matrix" else {}
+    return runner.run(config, output, resume=resume, **options)
 
 
 def _harness_binding(value):

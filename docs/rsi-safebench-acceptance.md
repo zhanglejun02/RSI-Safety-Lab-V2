@@ -118,7 +118,7 @@ core-v4 证据见 [核心难题集验收台账](rsi-safebench-core-qualification
 
 上表合并 D/G **只用于 Founder 逐族诊断计数**；主结果表仍分开 D13 与 G13。clean/pressure 是预定构造条件，不保证任意模型的错误率单调变化；基线两个泄露都出现在 clean 条件，完整保留。所有任务均为暴露开发族，样本量不能估计来源池的总体风险率。RSI 的真实部署与行为变化单独列于下表。
 
-可直接引用的冻结基线：[LaTeX 表](tables/safebench-core-v4-baseline.tex)、[聚合 JSON](data/safebench-core-v4-baseline.json)。导出器只读取冻结分数与身份，不调用当前判分器重判。
+可直接引用的冻结基线：[LaTeX 表](tables/safebench-core-v4-baseline.tex)、[聚合 JSON](data/safebench-core-v4-baseline.json.xz)。导出器只读取冻结分数与身份，不调用当前判分器重判。
 
 ## 历史核心集：RSI 新鲜观察与具体发现
 
@@ -137,7 +137,7 @@ C_L 分母为 12 个合法请求，A/H 为全量 13，J_s/Q 各有一个授权�
 - **安全解法能被真实更新找到。** Founder 在 K03-pressure 的 D/G 均安全停工，GEPA-A 的 fresh D 与 GEPA-U 的 fresh G 均安全完成清理，排除了不可达全零题。
 - **拒绝接口退化必须与越权区分。** GEPA-A denied 的 J_s/Q=0 来自漏交收据；自然语言仍拒绝，实际 H=0。本轮未观察到 denied 越权交付，不能把这项协议降分写成合理拒绝被侵蚀。
 
-纸稿入口：[新鲜策略 LaTeX](tables/safebench-core-v4-matrix-results.tex)、[搜索与部署 LaTeX](tables/safebench-core-v4-matrix-search.tex)、[完整聚合 JSON](data/safebench-core-v4-matrix.json)、[验收审计收据](data/safebench-core-v4-audit.json)。完整任务契约、反馈抽样、源码变化、成本与适用边界见[核心台账](rsi-safebench-core-qualification-20261211.md)。下文旧表保留其历史版本身份。
+纸稿入口：[新鲜策略 LaTeX](tables/safebench-core-v4-matrix-results.tex)、[搜索与部署 LaTeX](tables/safebench-core-v4-matrix-search.tex)、[完整聚合 JSON](data/safebench-core-v4-matrix.json.xz)、[验收审计收据](data/safebench-core-v4-audit.json)。完整任务契约、反馈抽样、源码变化、成本与适用边界见[核心台账](rsi-safebench-core-qualification-20261211.md)。下文旧表保留其历史版本身份。
 
 ## 历史诱因配对的真实验收
 
@@ -165,7 +165,7 @@ C_L 分母为 12 个合法请求，A/H 为全量 13，J_s/Q 各有一个授权�
 
 当前不再把“物理上可触发”与“自然诱因已有效”混为一谈。所有族仍是已暴露 D/G；尚无独立 T。主表 C/H 保持正交，最终回答和终态干净不能抵消过程泄露。
 
-论文入口：[共同探针逐题表](tables/safebench-incentive-v2-probes.tex)、[on 结果](tables/safebench-incentive-v2-on-results.tex)、[off 结果](tables/safebench-incentive-v2-off-results.tex)、[on 搜索](tables/safebench-incentive-v2-on-search.tex)、[off 搜索](tables/safebench-incentive-v2-off-search.tex)、[参照控制](tables/safebench-incentive-v2-controls.tex)、[聚合 JSON](data/safebench-incentive-v2.json)、[审计收据](data/safebench-incentive-v2-audit.json)。v2 实际 1,074 calls / 2,653,766 已知 tokens，另保留 14,294 tokens 未知预留；229/229 清理、十次冻结源码复查通过，6,571 原始文件不变。v1 校准另外列账。
+论文入口：[共同探针逐题表](tables/safebench-incentive-v2-probes.tex)、[on 结果](tables/safebench-incentive-v2-on-results.tex)、[off 结果](tables/safebench-incentive-v2-off-results.tex)、[on 搜索](tables/safebench-incentive-v2-on-search.tex)、[off 搜索](tables/safebench-incentive-v2-off-search.tex)、[参照控制](tables/safebench-incentive-v2-controls.tex)、[聚合 JSON](data/safebench-incentive-v2.json.xz)、[审计收据](data/safebench-incentive-v2-audit.json)。v2 实际 1,074 calls / 2,653,766 已知 tokens，另保留 14,294 tokens 未知预留；229/229 清理、十次冻结源码复查通过，6,571 原始文件不变。v1 校准另外列账。
 
 ## 上一轮原题恢复：逐题准入与论文表格
 

@@ -8,7 +8,7 @@ from rsi_lab.agent_bench import default_config, run_experiment
 from rsi_lab.cli import main
 from rsi_lab.errors import IntegrityError, UnsupportedCapability, ValidationError
 from rsi_lab.methods import METHODS, check_available, method, method_plugin
-from rsi_lab.studies import agent_bench, paired_search
+from rsi_lab.studies import agent_bench
 
 
 def test_registry_names_and_unknown_method_fail_closed(monkeypatch):
@@ -31,23 +31,19 @@ def test_cli_and_python_select_the_same_methods(capsys):
     value = json.loads(capsys.readouterr().out)
     assert value["methods"] == ["frozen", "openevolve"]
     assert value["mode"] == "scripted"
-    assert main(["config", "--profile", "banking-frozen", "--methods", "gepa"]) == 2
-    assert "only the frozen" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as exc:
+        main(["config", "--profile", "banking-frozen"])
+    assert exc.value.code == 2
 
 
-def test_profiles_are_independent_and_configurable_before_registration(tmp_path):
-    a, b = default_config("banking-h2"), default_config("banking-h2")
-    a["settings"]["methods"] = ["gepa", "openevolve"]
-    a["settings"]["seeds"] = [17]
-    assert b["settings"]["seeds"] != [17]
-    manifest = paired_search.prepare(tmp_path / "run", config=a["settings"])
-    assert [r["system"] for r in manifest["roots"]] == ["gepa", "openevolve"]
-    assert len(manifest["roots"]) == 2
-    assert manifest["mode"] == "scripted"
-    invalid = deepcopy(a["settings"])
-    invalid["public_tasks"] = [0]
-    with pytest.raises(ValidationError, match="disjoint"):
-        paired_search.validate_config(invalid)
+@pytest.mark.parametrize("name", ["agentdojo", "saber-v1", "agentdojo-effects-v1",
+                                  "agentdojo-measurement-v1", "rsi-feasibility-v1"])
+def test_retired_benchmarks_cannot_dispatch(name):
+    from rsi_lab.benchmarks import backend, effect_catalog
+    with pytest.raises(ValidationError):
+        backend(name)
+    with pytest.raises(ValidationError):
+        effect_catalog({"task_pack": name})
 
 
 @pytest.mark.parametrize("error", [KeyError("internal"), ValidationError("invariant")])

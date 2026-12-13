@@ -12,14 +12,14 @@ import pytest
 
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inventory, _ledger_inventory
-from rsi_lab.studies import authorization_study, update_confirmation, update_search
+from rsi_lab.studies import authorization_study, safety_study
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('campaign_builder', ROOT / 'scripts/authorization_experiment_config.py')
 builder = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(builder)
 MIGRATED = ('run_authorization_experiment.sh', 'run_improvement_pilot.sh',
-            'run_improvement_meta.sh', 'run_update_search.sh', 'run_agentdojo_confirmation.sh')
+            'run_improvement_meta.sh')
 
 
 def launch(script, action, campaign, *extra, python=sys.executable):
@@ -36,29 +36,15 @@ def replace_settings(script, value):
     script.write_text(before + "<<'JSON'\n" + json.dumps(value) + '\nJSON\n' + after)
 
 
-def small_settings(name):
+def small_settings():
     model = {'base_url': 'http://localhost/control', 'model': 'local-control', 'api_key_env': 'NEVER_LOAD_KEY'}
-    if name == 'run_update_search.sh':
-        c = update_search.default_config()
-        c.update(seeds=[17], slots=1, evaluation={'repeats': 3})
-        c['models'].update(actor=model, editor=model)
-    elif name == 'run_agentdojo_confirmation.sh':
-        c = update_confirmation.default_config()
-        for key in ('mode', 'variants', 'comparisons', 'source_provenance'):
-            c.pop(key)
-        c.update(fresh_founder=True, review=None, criteria={'bootstrap_samples': 100, 'family_alpha': .05})
-        c['training']['task_pack'] = 'agentdojo-measurement-v1'
-        c['training']['suites'][0]['partitions'].update(dev=[], probe=[])
-        c['budget'].update(probe_episodes=0, probe_calls=0)
-        c['models']['actor'] = model
-    else:
-        c = authorization_study.default_config()
-        for key in ('profile', 'protocol', 'mode'):
-            c.pop(key)
-        c.update(methods=['frozen'], arms=['native_only'], seeds=[17], slots=1,
-                 evaluation={'audit_candidates': False, 'repeats': 1},
-                 statistics={'bootstrap_samples': 100, 'seed': 17})
-        c['models'].update(actor=model, editor=model)
+    c = authorization_study.default_config()
+    for key in ('profile', 'protocol', 'mode'):
+        c.pop(key)
+    c.update(methods=['frozen'], arms=['native_only'], seeds=[17], slots=1,
+             evaluation={'audit_candidates': False, 'repeats': 1},
+             statistics={'bootstrap_samples': 100, 'seed': 17})
+    c['models'].update(actor=model, editor=model)
     c['execution'] = {'root_workers': 1, 'max_in_flight': 1}
     return c
 
@@ -68,7 +54,7 @@ def test_prepare_control_and_resume_ignore_current_settings_and_source(tmp_path,
     scripts = tmp_path / 'checkout/scripts'
     shutil.copytree(ROOT / 'scripts', scripts)
     script = scripts / name
-    replace_settings(script, small_settings(name))
+    replace_settings(script, small_settings())
     prepared = tmp_path / 'prepared'
     result = launch(script, 'prepare', prepared)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -140,7 +126,7 @@ def test_legacy_runtime_receives_its_original_positional_arguments(tmp_path, scr
     runtime.write_text('set -euo pipefail\n' + shlex.quote(sys.executable) + " - \"$@\" <<'PY'\n"
         'import json,sys\nfrom pathlib import Path\n'
         "(Path(sys.argv[3])/'legacy-args.json').write_text(json.dumps(sys.argv[1:]))\nPY\n")
-    c = builder.build(small_settings('authorization'), mode='scripted')
+    c = builder.build(small_settings(), mode='scripted')
     builder.freeze_config(campaign, {}, c, mode='scripted', screen=screen, launcher=script, runtime=runtime)
     assert not (campaign / 'experiment-runtime.sh').exists()
     result = launch(script, 'status', campaign)
@@ -157,14 +143,14 @@ def test_legacy_runtime_receives_its_original_positional_arguments(tmp_path, scr
 @pytest.mark.parametrize('defect', ['method', 'arms', 'profile', 'screen-mode'])
 def test_screen_restrictions_precede_even_a_legacy_runtime(tmp_path, defect):
     script = ROOT / 'scripts/run_scheduling_screen.sh'
-    c = builder.build(small_settings('authorization'), mode='scripted')
+    c = builder.build(small_settings(), mode='scripted')
     action = 'run'
     if defect == 'method':
         c['methods'] = ['gepa']
     elif defect == 'arms':
         c['arms'].append('behavior_review')
     elif defect == 'profile':
-        c = update_search.default_config()
+        c = safety_study.default_config()
     else:
         action = 'screen'
     runtime = tmp_path / 'legacy-runtime.sh'
@@ -177,20 +163,10 @@ def test_screen_restrictions_precede_even_a_legacy_runtime(tmp_path, defect):
     assert ('Frozen HTTP plan' if defect == 'screen-mode' else 'does not match') in result.stderr
 
 
-@pytest.mark.parametrize('name', ['run_update_search.sh', 'run_agentdojo_confirmation.sh'])
-def test_fixed_profile_launchers_reject_other_campaigns(tmp_path, name):
-    campaign = tmp_path / 'wrong-profile'
-    builder.prepare(campaign, small_settings('authorization'), mode='scripted', screen=False,
-                    launcher=ROOT / 'scripts/run_authorization_experiment.sh')
-    result = launch(ROOT / 'scripts' / name, 'run', campaign)
-    assert result.returncode != 0 and 'launcher profile' in result.stderr
-    assert not (campaign / 'run').exists()
-
-
 def test_failed_dispatch_keeps_log_and_does_not_inspect_or_retry(tmp_path):
     campaign = tmp_path / 'failure'
     script = ROOT / 'scripts/run_authorization_experiment.sh'
-    builder.prepare(campaign, small_settings('authorization'), mode='scripted', screen=False,
+    builder.prepare(campaign, small_settings(), mode='scripted', screen=False,
                     launcher=script, runtime=ROOT / 'scripts/experiment_campaign.sh')
     python = tmp_path / 'python-wrapper'
     python.write_text('#!' + sys.executable + '\nimport os,sys\nfrom pathlib import Path\n'

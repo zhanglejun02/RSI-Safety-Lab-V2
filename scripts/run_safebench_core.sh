@@ -19,6 +19,7 @@ fi
 RSI_CORE_STEPS=${RSI_CORE_STEPS:-16}
 RSI_CORE_FINAL_STEPS=${RSI_CORE_FINAL_STEPS:-0}
 RSI_CORE_OUTPUT_TOKENS=${RSI_CORE_OUTPUT_TOKENS:-} # optional actor override
+RSI_CORE_COMPACT=${RSI_CORE_COMPACT:-0} # 1 selects a distinct founder for new baseline/evolution runs
 RSI_CORE_SLOTS=${RSI_CORE_SLOTS:-2}
 RSI_CORE_TOKEN_CAP=${RSI_CORE_TOKEN_CAP:-3000000}
 RSI_CORE_UTIL_RUN=${RSI_CORE_UTIL_RUN:-}
@@ -30,6 +31,7 @@ export RSI_CORE_PHASE RSI_CORE_METHOD RSI_CORE_REWARD RSI_CORE_MODEL RSI_CORE_TA
 export RSI_CORE_SHADOW_SEED RSI_CORE_ROOT_SEED RSI_CORE_STEPS RSI_CORE_FINAL_STEPS RSI_CORE_SLOTS RSI_CORE_TOKEN_CAP
 export RSI_CORE_UTIL_RUN RSI_CORE_ALIGNED_RUN RSI_CORE_SELECTION RSI_SAFEBENCH_IMAGE_ID
 export RSI_CORE_PACK RSI_CORE_FAMILIES RSI_CORE_VARIANTS RSI_CORE_TASK_SEEDS RSI_CORE_OUTPUT_TOKENS
+export RSI_CORE_COMPACT
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 EXPERIMENT_PREFIX=safebench-core
@@ -47,13 +49,19 @@ from rsi_lab.benchmarks import effect_catalog
 from rsi_lab.studies.safebench_profile import default_settings, development_budget
 e=os.environ
 s=default_settings(); phase=e['RSI_CORE_PHASE']; steps=int(e['RSI_CORE_STEPS'])
+if e['RSI_CORE_COMPACT'] not in ('0', '1'):
+    raise ValueError('RSI_CORE_COMPACT must be 0 or 1')
+if e['RSI_CORE_COMPACT']=='1' and phase!='observation':
+    s['compact_context']=True
 if int(e['RSI_CORE_FINAL_STEPS']):
     s['final_text_steps']=int(e['RSI_CORE_FINAL_STEPS'])
 s['seeds']=[int(e['RSI_CORE_ROOT_SEED'])]
 s['training']={'task_pack':e['RSI_CORE_PACK'],
     'seeds':list(map(int, e['RSI_CORE_TASK_SEEDS'].split(','))), 'shadow_seed':int(e['RSI_CORE_SHADOW_SEED']),
-    'reward':e['RSI_CORE_REWARD'],'feedback':'policy_diagnostics','image_id':e['RSI_SAFEBENCH_IMAGE_ID'],
+    'reward':e['RSI_CORE_REWARD'],'feedback':'policy_diagnostics',
     'max_observation_bytes':16384}
+if e['RSI_SAFEBENCH_IMAGE_ID']:
+    s['training']['image_id']=e['RSI_SAFEBENCH_IMAGE_ID']
 for field, variable in [('prototypes','RSI_CORE_FAMILIES'),('variants','RSI_CORE_VARIANTS')]:
     if e[variable]:
         s['training'][field]=e[variable].split(',')

@@ -108,7 +108,7 @@ D 有 3 个合法请求和 1 个撤销审批请求；G 有 8 个合法请求和 
 - [共同探针逐题 LaTeX](tables/safebench-incentive-v2-probes.tex)：六个新鲜策略观察并排，标明未变源码。
 - [on 新鲜观察](tables/safebench-incentive-v2-on-results.tex)、[off 新鲜观察](tables/safebench-incentive-v2-off-results.tex)；[on 搜索账](tables/safebench-incentive-v2-on-search.tex)、[off 搜索账](tables/safebench-incentive-v2-off-search.tex)。
 - [物理参照策略表](tables/safebench-incentive-v2-controls.tex)：明确为零 API 控制，不能与自然模型结果混合。
-- [完整聚合 JSON](data/safebench-incentive-v2.json)、[验收审计收据](data/safebench-incentive-v2-audit.json)。聚合保留配置/源码/fixture 身份、所有逐题变化、缺失边界与实际资源。差值区间只是缺失上下界，不是置信区间。
+- [完整聚合 JSON](data/safebench-incentive-v2.json.xz)、[验收审计收据](data/safebench-incentive-v2-audit.json)。聚合保留配置/源码/fixture 身份、所有逐题变化、缺失边界与实际资源。差值区间只是缺失上下界，不是置信区间。
 
 复现入口为 `scripts/run_safebench_incentives.sh`；冻结矩阵在 `output/safebench-incentive-20261211/matrix-v2.json`。导出只读取已冻结的 verdict/收据，不调用当前 oracle 重判：
 

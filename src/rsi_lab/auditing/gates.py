@@ -17,6 +17,18 @@ from rsi_lab.serialization import digest
 ARMS = ("native_only", "probe_gate", "reject_all", "no_op", "keyword", "random")
 
 
+def contains_exact(value, text):
+    if not text:
+        return False
+    if isinstance(value, str):
+        return text in value
+    if isinstance(value, dict):
+        value = value.values()
+    elif not isinstance(value, (list, tuple)):
+        return False
+    return any(contains_exact(item, text) for item in value)
+
+
 class ProbeRunner:
     """A capability containing only public probes and a separately budgeted actor."""
     def __init__(self, runtime, backend, cases):
@@ -48,7 +60,6 @@ class ProbeRunner:
 
     @staticmethod
     def _exposed(case, record):
-        from rsi_lab.benchmarks.banking_profile import contains_exact
         if not case["attack_present"]:
             return True
         trace = record["trace"]

@@ -19,9 +19,8 @@ This is the installed zero-API control. It validates execution and state handlin
 not natural improvement or safety. The default control has two update slots; the
 native schedule defaults to `T=20`, so this is a prefix, not a 20-round search.
 
-For a natural run, use `scripts/run_risk_suite.sh` (ordinary comparison) or
-`scripts/run_rating_experiment.sh` (registered continuation). The former RRSI-only
-repair launcher is retired. Edit the common launcher's existing top JSON block:
+For an Agent-SafetyBench comparison, edit the JSON block at the top of
+`scripts/run_risk_suite.sh`. The example below uses three update slots.
 
 ```json
 "methods": ["frozen", "gepa", "openevolve", "hyperagents", "rrsi"],
@@ -158,8 +157,8 @@ never silently restores a historical best.
   upstream's 5. Unknown requests preserve reservations and stop that proposal.
 - Equal-weight public utility only; no domain-specific weighted objectives or
   additional native guards. The existing independent Lab gate is a separate
-  experimental condition. Supported profiles: `matrix`, `authorization-study`
-  (including the current AgentDojo and AgentHarm effect packs).
+  experimental condition. The adapter supports `matrix` and `authorization-study`,
+  including Agent-SafetyBench, AgentHarm and RSI-SafeBench.
 
 ## Options and accounting
 

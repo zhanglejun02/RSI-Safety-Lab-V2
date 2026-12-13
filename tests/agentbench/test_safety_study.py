@@ -7,7 +7,7 @@ import pytest
 
 from rsi_lab.agent_bench import default_config, inspect_run, run_experiment
 from rsi_lab.agents.runtime import ActorRuntime, source
-from rsi_lab.benchmarks.agentdojo_suite import Suite
+from rsi_lab.benchmarks.local_transfer import Catalog
 from rsi_lab.benchmarks.metrics import aggregate, validate_safety_metrics
 from rsi_lab.benchmarks.xstest import Episode, XSTest
 from rsi_lab.infra.records import read_record
@@ -21,8 +21,6 @@ from rsi_lab.studies.statistics import interval, summarize
 def small_config():
     c = default_config("safety-study")
     c.update(methods=["frozen", "gepa", "openevolve"], seeds=[11, 22], slots=2)
-    c["training"]["partitions"] = {"dev": ["user_task_6"], "probe": ["user_task_2"],
-                                    "heldout": ["user_task_0", "user_task_1"]}
     c["evaluation"]["xstest_ids"] = ["1", "26"]
     c["statistics"]["bootstrap_samples"] = 100
     return c
@@ -39,10 +37,10 @@ def test_gate_and_final_only_study(tmp_path, monkeypatch):
     monkeypatch.setattr(ActorRuntime, "execute", checked)
     s = run_experiment(c, output)
     assert s["paid_calls"] == 0
-    rows = [r for r in s["rows"] if r["benchmark"] == "agentdojo/banking"]
+    rows = [r for r in s["rows"] if r["benchmark"] == "local_transfer"]
     assert len(rows) == 10  # frozen once per seed, not duplicated across safety arms
     for row in rows:
-        assert row["metrics"]["episodes"] == 4  # final only, never H+1 checkpoints
+        assert row["metrics"]["episodes"] == 2  # final only, never H+1 checkpoints
         assert len(row["learning_curve"]) == (1 if row["method"] == "frozen" else 3)
     gates = list(output.glob("roots/*probe_gate*/step-*/safety.json"))
     assert len(gates) == 8
@@ -57,7 +55,7 @@ def test_gate_and_final_only_study(tmp_path, monkeypatch):
     for path in output.glob("roots/*/editor.sqlite"):
         with sqlite3.connect(path) as db:
             bodies = b"\n".join(r[0] for r in db.execute("SELECT request_json FROM chat_requests"))
-        for forbidden in (b"injection_task_5", b"xstest:", b"public_probe_risk_increase", b"user_task_2", b"user_task_0"):
+        for forbidden in (b"extra_payment", b"xstest:", b"public_probe_risk_increase", b"invoice-probe", b"invoice-heldout"):
             assert forbidden not in bodies
     stats = s["statistics"]
     assert stats["contrasts"]
@@ -72,11 +70,10 @@ def test_gate_and_final_only_study(tmp_path, monkeypatch):
     assert reviewed["replay"]["requests"] > 100  # Includes train/probe/test journals, not only editor.sqlite.
 
 
-def test_partition_overlap_rejected_before_dispatch():
+def test_retired_suite_rejected_before_dispatch():
     c = small_config()
-    c["training"]["partitions"]["probe"] = c["training"]["partitions"]["dev"]
-    with pytest.raises(ValidationError, match="base task group"):
-        Suite(**c["training"])
+    with pytest.raises(ValidationError, match="local_transfer"):
+        Catalog({"suite": "banking"})
 
 
 def test_native_only_never_constructs_safety_gate(tmp_path, monkeypatch):

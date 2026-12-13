@@ -16,9 +16,24 @@ from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
 from . import runner, scheduling
 
 
+def _http_provider(path, config, **options):
+    """Index live budget reads in new study journals only.
+
+    Replay keeps the original journal, provider code and request identities.
+    The index contains no request or response payloads.
+    """
+    new = not path.exists()
+    provider = DurableChatProvider(path, config, **options)
+    if new:
+        with provider._db() as db:
+            db.execute("""CREATE INDEX IF NOT EXISTS chat_budget
+                          ON chat_requests(actual_tokens,reserved_tokens,budget_overrun)""")
+    return provider
+
+
 def make_editor_provider(directory, config, method, *, control_instructions=None):
     if config["mode"] == "http":
-        return DurableChatProvider(directory / "editor.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["editor"]}),
+        return _http_provider(directory / "editor.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["editor"]}),
                                    response_format=METHODS[method].editor_response_format)
     from rsi_lab.harness import DEFAULT_INSTRUCTIONS, configured_source, loads
     founder = loads(configured_source(config))
@@ -63,7 +78,7 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
     if config["mode"] == "http":
         role = phase if phase in ("editor", "judge") else "actor"
         settings = {**config["models"][role], "max_calls": cap}
-        return DurableChatProvider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
+        return _http_provider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
                                    limiter=scheduling.limiter(),
                                    response_format=METHODS[method].editor_response_format if phase == "editor" else "json_object")
     if phase == "editor":

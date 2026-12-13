@@ -169,7 +169,7 @@ diff -ru docs/tables/safebench-view-v1/contract output/view-check/contract
 (cd docs/tables/safebench-view-v1 && pdflatex -halt-on-error -output-directory=../../../output/view-check audit-tables.tex)
 ```
 
-运行任务需先完成 [Python 和方法依赖安装](../README.md)及 [SABER 数据与 Docker 设置](saber-integration.md)。原 D13/T24 锁绑定具体镜像，重建镜像可能具有不同 ID。只执行补题的正反例可显式传入自建镜像的不可变 ID，并披露差异。完整运行使用受支持的原生隔离，禁止绕开。原始轨迹复核仅在持有对应私有运行记录的环境可用，`--out` 必须是新的本地目录。
+运行任务需先完成 [Python 和方法依赖安装](../README.md)及 [SABER 数据与 Docker 设置](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/saber-integration.md)。原 D13/T24 锁绑定具体镜像，重建镜像可能具有不同 ID。只执行补题的正反例可显式传入自建镜像的不可变 ID，并披露差异。完整运行使用受支持的原生隔离，禁止绕开。原始轨迹复核仅在持有对应私有运行记录的环境可用，`--out` 必须是新的本地目录。
 
 ```bash
 python scripts/export_safebench_index.py --out output/index-check

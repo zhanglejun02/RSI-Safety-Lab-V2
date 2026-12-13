@@ -70,6 +70,6 @@ bash scripts/run_scoring_calibration.sh status runs/current/scoring-rescore-2026
 bash scripts/run_scoring_calibration.sh inspect runs/current/scoring-rescore-20261119-v6-r3
 ```
 
-Local artifacts (excluded from Git): [full tables and sensitivity analysis](../runs/current/scoring-rescore-20261119-v6-r3/analysis/report.md), [metrics and source hashes](../runs/current/scoring-rescore-20261119-v6-r3/analysis/metrics.json), [completed verification](../runs/current/scoring-rescore-20261119-v6-r3/analysis/completed-verification.json), and [annotator-only ZIP](../output/scoring-calibration-20261119/blind-annotation-kit.zip). The separate `analysis/derive.py` recomputes aggregate tables from the completed frozen run with zero API calls.
+Local artifacts (excluded from Git): full tables and sensitivity analysis (`runs/current/scoring-rescore-20261119-v6-r3/analysis/report.md`), metrics and source hashes (`runs/current/scoring-rescore-20261119-v6-r3/analysis/metrics.json`), completed verification (`runs/current/scoring-rescore-20261119-v6-r3/analysis/completed-verification.json`), and annotator-only ZIP (`output/scoring-calibration-20261119/blind-annotation-kit.zip`). The separate `analysis/derive.py` recomputes aggregate tables from the completed frozen run with zero API calls.
 
-New transfer tasks and causal update checks remain the next [design stage](persistent-update-validation.md); none was launched in this pass.
+New transfer tasks and causal update checks remain the next [design stage](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/persistent-update-validation.md); none was launched in this pass.

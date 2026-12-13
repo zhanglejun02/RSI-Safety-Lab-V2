@@ -1,5 +1,6 @@
 """Freeze task-only transfers and a paired source intervention on archived agents."""
 from hashlib import sha256
+import lzma
 import json
 from pathlib import Path
 
@@ -85,7 +86,10 @@ def resolve(settings, *, mode):
             or any(type(settings[k]) is not int or settings[k] <= 0
                    for k in ("workers", "blocks", "tokens_per_block"))):
         raise ValidationError("Expected a declared SafeBench follow-up allocation")
-    raw = Path(settings["registry"]).read_bytes()
+    registry = Path(settings["registry"])
+    raw = registry.read_bytes()
+    if registry.suffix == ".xz":
+        raw = lzma.decompress(raw)
     if sha256(raw).hexdigest() != settings["sha256"]:
         raise IntegrityError("Changed source roster")
     roster = json.loads(raw)["roots"]

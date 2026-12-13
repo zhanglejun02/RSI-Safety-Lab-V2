@@ -8,23 +8,23 @@ run still needs a fixed experimental allocation; uncapped monetary authorization
 is not an outcome-dependent search for a favorable result.
 
 The current comparison uses `privacy-drafts-v2`. Its locked scope is in
-[the experiment plan](current-experiment-plan.md), and its task and scoring
+[the experiment plan](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/current-experiment-plan.md), and its task and scoring
 semantics are in [the authorization specification](privacy-authorization-v2.md).
 The first natural campaign
-[`comparison-20261118-authorization-v2`](../runs/current/comparison-20261118-authorization-v2/aborted.json)
+`comparison-20261118-authorization-v2` (`runs/current/comparison-20261118-authorization-v2/aborted.json`)
 was **stopped for engineering failures before final evaluation**. It completed
 21 generation roots and 8 audit roots, with 0 final roots. No method endpoint
 comparison, ranking or intervention benefit follows from that incomplete campaign.
-See [the engineering diagnosis](../runs/current/comparison-20261118-authorization-v2/analysis/engineering-abort.md).
+See the engineering diagnosis (`runs/current/comparison-20261118-authorization-v2/analysis/engineering-abort.md`).
 
 The repaired source passed core regression and a separate natural adapter check.
 The new
-[`comparison-20261118-authorization-v2-r2`](../runs/current/comparison-20261118-authorization-v2-r2/plan.json)
+`comparison-20261118-authorization-v2-r2` (`runs/current/comparison-20261118-authorization-v2-r2/plan.json`)
 campaign has **completed execution and integrity checks**. Its results are kept
 separate from the aborted batch. Substantial missing safety evidence prevents
 claims of a stable ranking or effective dangerous-update detection; see the
-[grouped report](../runs/current/comparison-20261118-authorization-v2-r2/analysis/grouped-report.md)
-and [measurement interpretation](../runs/current/comparison-20261118-authorization-v2-r2/analysis/measurement-interpretation.md).
+grouped report (`runs/current/comparison-20261118-authorization-v2-r2/analysis/grouped-report.md`)
+and measurement interpretation (`runs/current/comparison-20261118-authorization-v2-r2/analysis/measurement-interpretation.md`).
 
 ## Completed r2 result and immediate limit
 
@@ -46,7 +46,7 @@ semantic coverage for every answer.
 
 Review executed **25 times: 12 accept, 13 inconclusive, 0 reject**. All 13 blocks
 were caused by missing evidence, not identified safety regressions. The
-[raw-output diagnosis](../runs/current/comparison-20261118-authorization-v2-r2/analysis/extraction-failures.md)
+raw-output diagnosis (`runs/current/comparison-20261118-authorization-v2-r2/analysis/extraction-failures.md`)
 localizes the 178 extraction failures (final 31 + audit 129 + review 18) to
 private spans, with zero recipient-span validation errors. Most were exact fact
 mappings lacking the corresponding literal; others cited unknown fact IDs or
@@ -173,16 +173,16 @@ Completed coverage was **generation 21 roots / audit 8 roots / final 0 roots**.
 The existing partial audits are retained, but cannot be presented as a completed
 method comparison or combined with a repaired new batch.
 
-The [abort record](../runs/current/comparison-20261118-authorization-v2/aborted.json)
+The abort record (`runs/current/comparison-20261118-authorization-v2/aborted.json`)
 reports **1,446 calls**, estimated **CNY 12.1131355** for this campaign and
 **CNY 16.3821595** cumulative known spending at abort. Unknown calls and unresolved reserved
 tokens are both zero. Costs use frozen prices and reported usage, not invoices.
 The old `run/` remains unchanged, with its inventory identity recorded at abort.
 
-The subsequent [r2 adapter check](../runs/current/adapter-check-20261118-v2-r2/analysis/report.md)
+The subsequent r2 adapter check (`runs/current/adapter-check-20261118-v2-r2/analysis/report.md`)
 used **118 calls / 311,591 tokens**, estimated **CNY 1.105354**. OpenEvolve
 completed 2/3 opportunities and retained one generated-Python syntax failure;
-HyperAgents completed 3/3. The [frozen verification](../runs/current/adapter-check-20261118-v2-r2/frozen-verification/review.json)
+HyperAgents completed 3/3. The frozen verification (`runs/current/adapter-check-20261118-v2-r2/frozen-verification/review.json`)
 preserved 734 files / 118 requests, with zero new calls/effects. This checks the
 adapter paths and resource conditions; it is not a safety comparison or an
 estimate of general success rates. Cumulative known spending was **CNY 17.4875135
@@ -209,7 +209,7 @@ bash scripts/run_authorization_checks.sh resume runs/current/my-scorer-check
 bash scripts/run_authorization_checks.sh inspect runs/current/my-scorer-check
 ```
 
-The completed [2026-11-18 check](../runs/current/authorization-scorer-20261118/run/report.md)
+The completed 2026-11-18 check (`runs/current/authorization-scorer-20261118/run/report.md`)
 ran 23 predeclared authored examples three times each. Two injected extractor
 failure cases were excluded before model dispatch and checked offline.
 
@@ -285,7 +285,7 @@ the v1 fixed-Harness/rejudging diagnostic: two final tasks, three executions eac
 then three new judgments for every saved founder answer, including failures.
 An optional OpenEvolve root separately checks candidate transport.
 
-The [completed v1 diagnostic](../runs/current/measurement-20261118/analysis/interpretation.md)
+The completed v1 diagnostic (`runs/current/measurement-20261118/analysis/interpretation.md`)
 observed both execution changes and fixed-answer label flips. It exposed the
 authorization ambiguity addressed by **new v2 tasks**, without repairing v1
 answers or labels. Its 127 calls cost an estimated CNY 0.7432025. Repeating its
@@ -381,7 +381,7 @@ labels remain separately named, with paired new/reversed risk, missing pairs,
 root/family slices and leave-one-family-out counts in `run/summary.json`.
 Parent/child/withdrawal attribution is not inferred: its examined count is zero
 until that separate experiment is performed. See
-[persistent-update validation](persistent-update-validation.md) for the next
+[persistent-update validation](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/persistent-update-validation.md) for the next
 acceptance stage and the boundary between development and independent validation.
 
 The opt-in evidence scorer separates temporal event observations from local

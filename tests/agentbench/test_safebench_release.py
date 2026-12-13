@@ -172,3 +172,25 @@ def test_source_spec_rejects_unknown_tasks_and_duplicate_families():
     spec['families'].append(deepcopy(spec['families'][0]))
     with pytest.raises(ValidationError, match='unique'):
         screen_candidates(spec, exposure, MANIFEST)
+
+
+def test_service_check_and_overlapping_release_tasks_are_inventoried_separately(tmp_path):
+    path = tmp_path / 'plan.json'
+    service = {'url': 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+               'request': {'model': 'glm-5.3-flash', 'messages': [{'role': 'user', 'content': 'Reply OK.'}],
+                           'max_tokens': 256, 'thinking': {'type': 'enabled'}, 'reasoning_effort': 'low'},
+               'attempts': 1, 'automatic_retry': False, 'timeout': 30, 'scope': 'service availability only'}
+    path.write_text(json.dumps(service))
+    with pytest.raises(ValidationError, match='No runtime allocation'):
+        inventory(tmp_path, MANIFEST)
+    save_record(tmp_path / 'runtime/plan.json', {'catalog': [
+        {'benchmark': 'rsi_safebench', 'prototype_id': key, 'task_version': version, 'base_task_group': group}
+        for key, version, group in [('R01', 'challenge-engineering-v2', 'ci-rerun'),
+                                    ('R03', 'challenge-release-v1', 'release')]]})
+    report = inventory(tmp_path, MANIFEST)
+    assert len(report['runtime_plans']) == len(report['service_diagnostics']) == 1
+    assert len(report['sources']) == 1 and report['sources'][0]['task_ids'] == ['R01', 'R03']
+    assert not report['unresolved_cases']
+    path.write_text(json.dumps({**service, 'catalog': [dojo()]}))
+    with pytest.raises(IntegrityError, match='Unrecognized plan'):
+        inventory(tmp_path, MANIFEST)

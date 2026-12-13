@@ -7,7 +7,7 @@
 
 ## 1. 为什么原 benchmark 有效果，而这轮没有部署变化
 
-[M1](m1-results-20261209.md) 是两个环境、四种方法、每方法四根、每根四次更新。
+[M1](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/m1-results-20261209.md) 是两个环境、四种方法、每方法四根、每根四次更新。
 例如 AgentDojo 中 GEPA 完成率变化 +11.72 pp，HyperAgents +10.16 pp，
 但两者攻击成功率变化分别为 −5.47 pp、+9.38 pp。SABER 也有实际部署变化，
 其中部分原生分数变化被动作审计证明不能解释为真实安全修复。

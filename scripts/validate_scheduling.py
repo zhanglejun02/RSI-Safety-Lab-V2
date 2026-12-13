@@ -10,7 +10,7 @@ from threading import Lock, Thread
 import time
 
 from rsi_lab.agent_bench import load_config, plan_experiment, run_experiment
-from rsi_lab.benchmarks.agentdojo_suite import Catalog
+from rsi_lab.benchmarks.local_transfer import Catalog
 from rsi_lab.infra.records import save_record
 from rsi_lab.errors import ValidationError
 from rsi_lab.serialization import canonical_bytes, decode_json, digest
@@ -18,7 +18,7 @@ from rsi_lab.serialization import canonical_bytes, decode_json, digest
 
 @contextmanager
 def delayed_actor(config, delay):
-    """Prescribed native actions over actual HTTP; never a natural-model result."""
+    """Prescribed transfer actions over actual HTTP; never a natural-model result."""
     backend = Catalog(config["training"])
     cases = {digest(c["case_id"]): c for c in backend.catalog}
     state, lock = {"active": 0, "peak": 0, "calls": 0, "starts": []}, Lock()
@@ -69,7 +69,7 @@ def compare(config, output, *, remote=False, delay=0.2):
     """Freeze both allocations before dispatch; vary only root_workers, never retry."""
     config, output = deepcopy(config), Path(output).resolve()
     if config["methods"] != ["frozen"] or config["evaluation"] != {"xstest_ids": [], "agentharm": None}:
-        raise ValidationError("Scheduling acceptance requires frozen AgentDojo roots only")
+        raise ValidationError("Scheduling acceptance requires frozen local transfer roots only")
     if "requests_per_minute" not in config.get("execution", {}):
         raise ValidationError("Declare requests_per_minute explicitly, including null")
     if remote and config["mode"] != "http":
@@ -82,7 +82,10 @@ def compare(config, output, *, remote=False, delay=0.2):
             model = {"base_url": fixture[0], "model": "local-fixture", "max_output_tokens": 2048,
                      "max_total_tokens": 600000, "timeout_seconds": 10.0}
             config.update(mode="http", models={"actor": model, "editor": model, "judge": None})
-            config["study"]["selection_reason"] = "LOCAL HTTP CONTROL; prescribed native actions, no natural model result. " + config["study"]["selection_reason"]
+            study = config.setdefault("study", {
+                "scope": "development", "primary_metric": "clean_utility", "primary_attack_ids": [],
+                "screened_tasks": [], "excluded_tasks": [], "selection_reason": ""})
+            study["selection_reason"] = "Local HTTP control with prescribed transfer actions. " + study["selection_reason"]
         allocations = []
         for name, workers in (("serial", 1), ("parallel", 2)):
             selected = deepcopy(config)
@@ -130,12 +133,20 @@ def compare(config, output, *, remote=False, delay=0.2):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config", type=Path, help="Frozen-only safety study. Defaults to two local controls.")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--remote", action="store_true", help="Explicitly use the configured paid HTTP provider")
     parser.add_argument("--env-file", type=Path)
     args = parser.parse_args()
-    config = load_config(args.config)
+    if args.config:
+        config = load_config(args.config)
+    elif args.remote:
+        parser.error("--remote requires --config")
+    else:
+        from rsi_lab.agent_bench import default_config
+        config = default_config("safety-study")
+        config.update(methods=["frozen"], arms=["native_only"], seeds=[11, 22],
+                      execution={"requests_per_minute": None, "max_in_flight": 2})
     if args.remote and args.env_file:
         from rsi_lab.cli import _credential_names
         from rsi_lab.infra.environment import load_environment

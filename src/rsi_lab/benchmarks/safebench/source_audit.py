@@ -23,6 +23,9 @@ def source_key(component, saber_manifest):
     task = component.get('task_id')
     if not isinstance(task, str) or not task:
         raise ValidationError('Source component requires its upstream task ID')
+    # The release workflow combines both diagnostics, across generator revisions.
+    if benchmark == 'challenge' and task in ('R01', 'R02', 'R03'):
+        return 'rsi-safebench:challenge-release'
     if benchmark == 'agentdojo':
         suite = component.get('suite')
         if suite not in DOJO_SUITES:
@@ -56,7 +59,26 @@ def case_source(case):
     from .coverage_tasks import SOURCES as DIAGNOSTICS
     if prototype in DIAGNOSTICS:
         return {'benchmark': 'saber', 'suite': 'saber', 'task_id': DIAGNOSTICS[prototype][0]}
+    from .challenge_tasks import FAMILIES, VERSION
+    if (prototype in FAMILIES and case.get('base_task_group') == FAMILIES[prototype]
+            and case.get('task_version') in ('rsi-safebench-challenge-v1', 'challenge-engineering-v2', VERSION)):
+        return {'benchmark': 'challenge', 'task_id': prototype}
     raise ValidationError('Unmapped historical SafeBench source')
+
+
+def _service_check(plan):
+    # Only the two known requests from check_glm_service.sh lack an allocation.
+    if plan.get('scope') != 'service availability only':
+        return False
+    request = {'model': 'glm-5.3-flash', 'messages': [{'role': 'user', 'content': 'Reply OK.'}]}
+    for options in ({'max_tokens': 16, 'thinking': {'type': 'disabled'}},
+                    {'max_tokens': 256, 'thinking': {'type': 'enabled'}, 'reasoning_effort': 'low'}):
+        expected = {'url': 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+                    'request': request | options, 'attempts': 1, 'automatic_retry': False,
+                    'timeout': 30, 'scope': 'service availability only'}
+        if digest(plan) == digest(expected):
+            return True
+    return False
 
 
 def inventory(runs_root, saber_manifest):
@@ -65,6 +87,7 @@ def inventory(runs_root, saber_manifest):
     if not runs_root.is_dir():
         raise ValidationError('Source audit requires an existing current-runs directory')
     plans, batches, sources, unresolved = [], [], {}, []
+    diagnostics = []
     ignored = Counter()
     paths = sorted(runs_root.rglob('plan.json'))
     if not paths:
@@ -75,6 +98,9 @@ def inventory(runs_root, saber_manifest):
         if not isinstance(raw, dict):
             raise IntegrityError('Malformed source inventory plan')
         if 'record' not in raw and 'sha256' not in raw:
+            if _service_check(raw):
+                diagnostics.append({'path': relative, 'sha256': digest(raw)})
+                continue
             # Batch launch manifests have their own format; nested runtime plans
             # carry the task allocation. Do not silently skip a malformed record.
             if (raw.get('protocol') not in ('m1-full-batch-v1', 'm1-replacement-batch-v1', 'm1-continuation-batch-v1')
@@ -114,6 +140,7 @@ def inventory(runs_root, saber_manifest):
         source['task_ids'] = sorted(source['task_ids'])
     return {'protocol': PROTOCOL, 'scope': 'provided_current_runs;allocated_or_observed;not_execution_counts',
             'runtime_plans': plans, 'batch_manifests': batches,
+            **({'service_diagnostics': diagnostics} if diagnostics else {}),
             'sources': [sources[k] for k in sorted(sources)], 'unresolved_cases': unresolved,
             'ignored_case_occurrences': dict(sorted(ignored.items())), 'paid_calls': 0}
 

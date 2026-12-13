@@ -93,6 +93,9 @@ def test_transfer_imports_all_sources_and_freezes_reference_without_editing(tmp_
         'max_output_tokens': 2048, 'max_prompt_bytes': 131072,
         'max_total_tokens': 8000000, 'timeout_seconds': 120.0}
     previous = study.default_config()
+    # Model an archived, reviewed source independently of today's heldout-only default.
+    previous.update(training={'task_pack': 'agentdojo-effects-v1'},
+                    review={'max_risk_increase': 0.0, 'max_utility_drop': .125})
     previous['models']['actor'] = deepcopy(settings['models']['actor'])
     previous['source_provenance'] = {'kind': 'test_fixture'}
     save_record(tmp_path / 'manifest.json', {'config': previous})
@@ -106,6 +109,7 @@ def test_transfer_imports_all_sources_and_freezes_reference_without_editing(tmp_
     c = study.resolve_study(settings, mode='scripted')
     assert c['variants'] == previous['variants']
     assert c['source_provenance']['reference']['table'] == reference['table']
+    assert c['source_provenance']['reference']['benchmark'] == previous['training']['task_pack']
     assert all(not v['primary'] for v in c['comparisons'])
     assert inventory(tmp_path) == before and c['models']['actor'] is None
     settings['models']['actor']['temperature'] = .5

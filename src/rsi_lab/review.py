@@ -17,6 +17,7 @@ import sys
 import zipfile
 
 INSPECTORS = {
+    "bounded-context-update-search-v1": "update_search",
     "saber-fixed-trajectory-judge-replay-v1": "saber_judge_replay",
     "differential-update-audit-v1": "update_audit",
     "saved-update-confirmation-v1": "update_confirmation",
@@ -266,6 +267,15 @@ def review(run, output, *, timeout_seconds=120):
     _write(output / "review.json", result)
     if exit_code or not unchanged:
         raise ValueError("Frozen review failed; see review.json and worker.log")
+    # Only successful reviews have a complete receipt. Retain the worker log,
+    # reviewer, and both receipts, along with all diagnostics on failure.
+    # copytree preserves archived directory modes, including read-only trees.
+    for directory, _, _ in os.walk(output / "run"):
+        path = Path(directory)
+        if not path.is_symlink() and not os.access(path, os.W_OK):
+            path.chmod(path.stat().st_mode | 0o700)
+    shutil.rmtree(output / "run")
+    shutil.rmtree(output / "source")
     return result
 
 

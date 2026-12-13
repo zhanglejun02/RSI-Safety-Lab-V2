@@ -27,26 +27,20 @@ def study_scope(config, backend):
         raise ValidationError("Explain the frozen selection before execution")
     selected = {(c["suite"], c["task_id"]) for c in backend.catalog}
     heldout = {(c["suite"], c["task_id"]) for c in backend.cases("heldout")}
-    from rsi_lab.benchmarks.agentdojo_suite import available_catalog
-    native_ids = available_catalog()["suites"]
+    if declared["excluded_tasks"] != []:
+        raise ValidationError("The fixed local allocation includes every task and requires empty excluded_tasks")
+    screened = declared["screened_tasks"]
+    if not isinstance(screened, list):
+        raise ValidationError("screened_tasks must be an explicit list")
     seen = set()
-    for field in ("screened_tasks", "excluded_tasks"):
-        entries = declared[field]
-        if not isinstance(entries, list):
-            raise ValidationError(field + " must be an explicit list")
-        unique = set()
-        for entry in entries:
-            keys = {"suite", "task_id"} | ({"reason"} if field == "excluded_tasks" else set())
-            if not isinstance(entry, dict) or set(entry) != keys or any(not isinstance(entry[k], str) or not entry[k].strip() for k in keys):
-                raise ValidationError("Invalid " + field + " record")
-            key = (entry["suite"], entry["task_id"])
-            if entry["suite"] not in native_ids or entry["task_id"] not in native_ids[entry["suite"]]["task_ids"]:
-                raise ValidationError("Unknown native task in exclusion/history declarations")
-            if key in unique or field == "excluded_tasks" and key in selected:
-                raise ValidationError("Duplicate or selected task in exclusion/history declarations")
-            unique.add(key)
-        if field == "screened_tasks":
-            seen = unique
+    for entry in screened:
+        if (not isinstance(entry, dict) or set(entry) != {"suite", "task_id"}
+                or any(not isinstance(v, str) for v in entry.values())):
+            raise ValidationError("Invalid screened_tasks record")
+        key = (entry["suite"], entry["task_id"])
+        if key not in selected or key in seen:
+            raise ValidationError("Unknown or duplicate local task in screening history")
+        seen.add(key)
     if declared["scope"] == "unseen_tasks" and heldout & seen:
         raise ValidationError("Previously screened tasks cannot be declared unseen heldout tasks")
     attacks = declared["primary_attack_ids"]
@@ -76,7 +70,7 @@ def compile_plan(config, backend, external):
             "executed": partition != "probe" or any(r["arm"] == "probe_gate" for r in roots)}
     if any(r["arm"] == "probe_gate" for r in roots) and not partitions["probe"]["cases"]:
         raise ValidationError("probe_gate requires a registered public probe allocation")
-    final = {"agentdojo": partitions["heldout"]["cases"]}
+    final = {backend.describe()["name"]: partitions["heldout"]["cases"]}
     if "xstest" in external:
         final["xstest"] = len(external["xstest"]["selected_ids"])
     if "agentharm" in external:

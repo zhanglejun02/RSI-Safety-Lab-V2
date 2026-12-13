@@ -30,6 +30,9 @@ the explicit evaluation-retention option must bind the recorded limit to
 its original case, exact operation, step budget and matching raw result.
 It remains censored and never counts as a provider reservation. Verify
 every unknown separately. Eligibility only covers untouched queue entries.
+The offline GLM analysis rechecks each censored record against the
+episode and exact source. A recorded positive survives the step limit.
+An unobserved negative stays missing at every reuse of that source.
 Use a new aggregate version for subsequent evidence. The supplementary
 tables describe this particular incomplete GLM snapshot.
 

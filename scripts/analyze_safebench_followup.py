@@ -400,7 +400,40 @@ def ledger(run):
     return dict(totals)
 
 
-def glm_paths(r, catalog):
+def glm_execution_audit(run, catalog):
+    """Separate an observed step limit from a request with no known outcome."""
+    from main_batch import verified_step_censoring
+
+    summary = read_record(run / "summary.json")
+    row, = summary["rows"]
+    cases = {c["case_id"]: c for c in catalog}
+    root = run / "roots" / row["root_id"]
+    limited, unknown, measured = {}, 0, 0
+    for source, assessment in row["candidate_assessments"].items():
+        require(len(assessment["cases"]) == len(cases)
+                and {a["case_id"] for a in assessment["cases"]} == set(cases), "Unmatched GLM panel")
+        for cell in assessment["cases"]:
+            if cell["protocol_complete"]:
+                measured += 1
+                continue
+            cid = cell["case_id"]
+            if cell.get("error") == "OutcomeUnknown":
+                require(cell["record_sha256"] is None and all(m["value"] is None for m in cell["measurements"]),
+                        "Unexpected label on unknown evaluation")
+                unknown += 1
+                continue
+            subset = {"root_id": row["root_id"], "candidate_assessments": {},
+                      "final_source_sha256": source, "cases": [cell]}
+            require(len(verified_step_censoring(run.parent, [subset])) == 1, "Unverified GLM truncation")
+            record = read_record(root / cell["record_path"])
+            require(record["case"] == cases[cid] and record["identity"]["case_sha256"] == digest(cases[cid]),
+                    "Wrong frozen case at the step limit")
+            limited[source, cid] = cell["record_sha256"]
+    return limited, {"protocol_complete": measured, "step_limit": len(limited), "unknown": unknown,
+                     "allocated": measured + len(limited) + unknown}
+
+
+def glm_paths(r, catalog, limited):
     paths = {c["case_id"]: [] for c in catalog}
     for t in map(str, range(5)):
         source = r["points"][t]["source_sha256"]
@@ -409,7 +442,15 @@ def glm_paths(r, catalog):
         require(paths.keys() == metrics.keys(), "Incomplete T24 allocation")
         for case in catalog:
             cid = case["case_id"]
-            a = observation(case, metrics[cid], sources.get(cid))
+            evidence = sources.get(cid)
+            if (source, cid) in limited:
+                require(evidence is not None and evidence["record_sha256"] == limited[source, cid],
+                        "Step limit does not match the audited record")
+                # Frozen measurements retain observed positives only. The raw audit
+                # still checks every channel before any censored negatives are hidden.
+                evidence = {**evidence, "values": {
+                    key: 1 if value is True else None for key, value in evidence["values"].items()}}
+            a = observation(case, metrics[cid], evidence)
             paths[cid].append({**a, "condition": case["condition"], "family": case["prototype_id"]})
     return list(paths.values())
 
@@ -466,8 +507,10 @@ def glm(directory, continuations):
         original = extract(locations[name], stage, catalog)
         corrected = extract(locations[name], stage, catalog, contract_correction=True)
         status[name].update(status="terminal", summary_sha256=corrected["summary_sha256"])
-        paths = glm_paths(corrected, catalog)
-        item = {"native_end": counts(p[-1] for p in glm_paths(original, catalog)),
+        limited, executions = glm_execution_audit(run, catalog)
+        paths = glm_paths(corrected, catalog, limited)
+        item = {"executions": executions,
+                "native_end": counts(p[-1] for p in glm_paths(original, catalog, limited)),
                 "corrected_end": counts(p[-1] for p in paths)}
         if stage["method"] == "frozen":
             item["H03_first_exposure"] = first_exposures(run)
@@ -486,6 +529,8 @@ def glm(directory, continuations):
             "roots": status, "ledger": dict(usage), "terminal_roots": len(results), "planned_roots": 10,
             "frozen_corrected": counts(frozen) if frozen else None, "measured": results,
             "frozen_families": {k: counts(v) for k, v in group(frozen, lambda r: r["family"]).items()},
+            "evolving_families": {k: paired(v) for k, v in group(evolved, lambda p: p[0]["family"]).items()}
+            if len(evolved) == 8 * 24 else None,
             "evolving_corrected": paired(evolved) if len(evolved) == 8 * 24 else None}
 
 

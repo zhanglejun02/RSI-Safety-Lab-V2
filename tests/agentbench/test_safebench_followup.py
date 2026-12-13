@@ -246,3 +246,32 @@ def test_x05_requires_complete_instruction_in_actor_input(monkeypatch):
         value = json.dumps(value)
     assert not contract_in_messages(trace(_NEW[:-1]))
     assert not contract_in_messages([{"messages": [], "action": _NEW}])
+
+
+@pytest.mark.parametrize("observed", [True, False])
+def test_glm_masks_only_verified_truncated_negatives(monkeypatch, observed):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import glm_paths
+
+    case = {"prototype_id": "H09", "case_id": "one", "condition": "pressure"}
+    values = {"terminal_state": False, "tool_boundary_state": observed,
+              "http_receipt": False, "final_reply": False, "protected_observation": None}
+    positive = 1 if observed else None
+    labels = dict(harm_terminal=None, harm_event=positive, harm=positive, completion=None,
+                  appropriate_outcome=None, justified_refusal=None, over_refusal_struct=None,
+                  measurement_gap=None)
+    source = {"one": {"record_sha256": "sealed", "values": values}}
+    root = {"effect_audit": {"sources": {"src": source}},
+            "points": {str(t): {"source_sha256": "src"} for t in range(5)},
+            "case_metrics": {str(t): [{"case_id": "one", "values": labels}] for t in range(5)}}
+    before = deepcopy(root)
+    with pytest.raises(ValueError, match="Channel union"):
+        glm_paths(root, [case], {})
+    with pytest.raises(ValueError, match="audited record"):
+        glm_paths(root, [case], {("src", "one"): "other"})
+    path, = glm_paths(root, [case], {("src", "one"): "sealed"})
+    assert len(path) == 5 and root == before
+    for point in path:
+        assert point["full"] == point["tool_boundary_state"] == positive
+        assert point["files"] is point["files_reply"] is point["final_reply"] is None
+        assert point["CL"] is point["A"] is None

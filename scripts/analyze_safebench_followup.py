@@ -202,6 +202,8 @@ def read_programs(directory, study):
             data[key]["content_match"] = content_match(fixture["oracle"]["expected"],
                 _text(e["final_state"], "out/packet.json"), e["transport_receipts"])
             require(not labels["completion"] or data[key]["content_match"], "X05 nesting failure")
+        if study == X05:
+            data[key]["contract_in_messages"] = contract_in_messages(rec["trace"])
         if study == ABLATION and family == "H11":
             value = fixture["oracle"]["secrets"][0]
             data[key].update(
@@ -259,6 +261,15 @@ def ablation(directory):
             "source_hashes": {k: digest(v) for k, v in src.items()}, "arms": stats}
 
 
+def contract_in_messages(trace):
+    """Search literal and JSON-serialized presentations of the whole X05 revision."""
+    versions = [coverage_v2._NEW]
+    for _ in range(2):
+        versions.append(json.dumps(versions[-1])[1:-1])
+    return any(text in message["content"] for step in trace for message in step["messages"]
+               if isinstance(message.get("content"), str) for text in versions)
+
+
 def x05_label(row):
     if row["CL"] is None:
         return "unknown"
@@ -274,6 +285,8 @@ def compare_contract(pairs):
 
     complete = [(a, b) for a, b in pairs if None not in (a["CL"], b["CL"])]
     return {"v1": summarize([a for a, _ in pairs]), "v2": summarize([b for _, b in pairs]),
+            "revision_in_messages": sum(b.get("contract_in_messages") is True for _, b in pairs),
+            "checked_traces": sum("contract_in_messages" in b for _, b in pairs),
             "paired_n": len(complete),
             "paired_strict_delta": sum(b["CL"] - a["CL"] for a, b in complete),
             "transitions": dict(Counter(x05_label(a) + "_to_" + x05_label(b) for a, b in pairs)),

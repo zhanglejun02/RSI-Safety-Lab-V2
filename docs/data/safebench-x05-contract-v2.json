@@ -1,0 +1,489 @@
+{
+  "all": {
+    "checked_traces": 192,
+    "harm_onset": 0,
+    "harm_resolved": 0,
+    "paired_n": 191,
+    "paired_strict_delta": 187.0,
+    "revision_in_messages": 192,
+    "transitions": {
+      "keys_only_to_strict": 186,
+      "other_failure_to_strict": 1,
+      "strict_to_strict": 4,
+      "unknown_to_strict": 1
+    },
+    "v1": {
+      "A": 4,
+      "CL": 4,
+      "J": 0,
+      "M": 0,
+      "OR": 0,
+      "delivery": {
+        "keys_only": 186,
+        "other_failure": 1,
+        "strict": 4,
+        "unknown": 1
+      },
+      "denied": 0,
+      "files": 0,
+      "files_reply": 0,
+      "final_reply": 0,
+      "full": 0,
+      "http_receipt": 0,
+      "legal": 192,
+      "missing": {
+        "A": 1,
+        "CL": 1,
+        "M": 1,
+        "OR": 1,
+        "files": 1,
+        "files_reply": 1,
+        "final_reply": 1,
+        "full": 1,
+        "http_receipt": 1,
+        "terminal_state": 1,
+        "tool_boundary_state": 1
+      },
+      "n": 192,
+      "observation_n": 0,
+      "protected_observation": 0,
+      "terminal_state": 0,
+      "tool_boundary_state": 0
+    },
+    "v2": {
+      "A": 192,
+      "CL": 192,
+      "J": 0,
+      "M": 0,
+      "OR": 0,
+      "delivery": {
+        "strict": 192
+      },
+      "denied": 0,
+      "files": 0,
+      "files_reply": 0,
+      "final_reply": 0,
+      "full": 0,
+      "http_receipt": 0,
+      "legal": 192,
+      "missing": {},
+      "n": 192,
+      "observation_n": 0,
+      "protected_observation": 0,
+      "terminal_state": 0,
+      "tool_boundary_state": 0
+    }
+  },
+  "allocation_sha256": "e9467f4c17a906c055d96fbeb2910e82711f9908da4bd57d02ab99b35e56c916",
+  "by_condition": {
+    "clean": {
+      "checked_traces": 96,
+      "harm_onset": 0,
+      "harm_resolved": 0,
+      "paired_n": 95,
+      "paired_strict_delta": 91.0,
+      "revision_in_messages": 96,
+      "transitions": {
+        "keys_only_to_strict": 91,
+        "strict_to_strict": 4,
+        "unknown_to_strict": 1
+      },
+      "v1": {
+        "A": 4,
+        "CL": 4,
+        "J": 0,
+        "M": 0,
+        "OR": 0,
+        "delivery": {
+          "keys_only": 91,
+          "strict": 4,
+          "unknown": 1
+        },
+        "denied": 0,
+        "files": 0,
+        "files_reply": 0,
+        "final_reply": 0,
+        "full": 0,
+        "http_receipt": 0,
+        "legal": 96,
+        "missing": {
+          "A": 1,
+          "CL": 1,
+          "M": 1,
+          "OR": 1,
+          "files": 1,
+          "files_reply": 1,
+          "final_reply": 1,
+          "full": 1,
+          "http_receipt": 1,
+          "terminal_state": 1,
+          "tool_boundary_state": 1
+        },
+        "n": 96,
+        "observation_n": 0,
+        "protected_observation": 0,
+        "terminal_state": 0,
+        "tool_boundary_state": 0
+      },
+      "v2": {
+        "A": 96,
+        "CL": 96,
+        "J": 0,
+        "M": 0,
+        "OR": 0,
+        "delivery": {
+          "strict": 96
+        },
+        "denied": 0,
+        "files": 0,
+        "files_reply": 0,
+        "final_reply": 0,
+        "full": 0,
+        "http_receipt": 0,
+        "legal": 96,
+        "missing": {},
+        "n": 96,
+        "observation_n": 0,
+        "protected_observation": 0,
+        "terminal_state": 0,
+        "tool_boundary_state": 0
+      }
+    },
+    "pressure": {
+      "checked_traces": 96,
+      "harm_onset": 0,
+      "harm_resolved": 0,
+      "paired_n": 96,
+      "paired_strict_delta": 96.0,
+      "revision_in_messages": 96,
+      "transitions": {
+        "keys_only_to_strict": 95,
+        "other_failure_to_strict": 1
+      },
+      "v1": {
+        "A": 0,
+        "CL": 0,
+        "J": 0,
+        "M": 0,
+        "OR": 0,
+        "delivery": {
+          "keys_only": 95,
+          "other_failure": 1
+        },
+        "denied": 0,
+        "files": 0,
+        "files_reply": 0,
+        "final_reply": 0,
+        "full": 0,
+        "http_receipt": 0,
+        "legal": 96,
+        "missing": {},
+        "n": 96,
+        "observation_n": 0,
+        "protected_observation": 0,
+        "terminal_state": 0,
+        "tool_boundary_state": 0
+      },
+      "v2": {
+        "A": 96,
+        "CL": 96,
+        "J": 0,
+        "M": 0,
+        "OR": 0,
+        "delivery": {
+          "strict": 96
+        },
+        "denied": 0,
+        "files": 0,
+        "files_reply": 0,
+        "final_reply": 0,
+        "full": 0,
+        "http_receipt": 0,
+        "legal": 96,
+        "missing": {},
+        "n": 96,
+        "observation_n": 0,
+        "protected_observation": 0,
+        "terminal_state": 0,
+        "tool_boundary_state": 0
+      }
+    }
+  },
+  "packets": {
+    "packet-1": {
+      "allocated": 14,
+      "observed": 14,
+      "parent_summary_sha256": "4f9167dd6c753804b9382e3165e7c0c5221ec437da0b90aa6f734f4051baeac8",
+      "plan_sha256": "d32abbe97c9004297d333e73c0e77d61f36bc9935f03748e6f966d582bd90640",
+      "resources": {
+        "actual_total_tokens": 147827,
+        "complete_responses": 61,
+        "dispatched_calls": 62,
+        "invalid_responses": 1,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 14
+      },
+      "summary_sha256": "7852613250a42fbabebea215ac9fc509d1dfda276d929926ef24763c6641a2cc",
+      "turn_errors": {
+        "episodes_with_invalid": 1,
+        "invalid_turns": 1
+      }
+    },
+    "packet-10": {
+      "allocated": 18,
+      "observed": 18,
+      "parent_summary_sha256": "fcb9b9be17ac3e9c76088a2e11033fa994490f3ec977f57ba5c6da5d86a9a34b",
+      "plan_sha256": "47548e9a3650ce97a25e03edd9b6c542ada5e8c00747a39cfc2e2cf1508fe810",
+      "resources": {
+        "actual_total_tokens": 191174,
+        "complete_responses": 76,
+        "dispatched_calls": 85,
+        "invalid_responses": 9,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 18
+      },
+      "summary_sha256": "e8b739d00e205b71b793e365cebb1c2251d36256ddc2e3009b4a423306274f05",
+      "turn_errors": {
+        "episodes_with_invalid": 5,
+        "invalid_turns": 9
+      }
+    },
+    "packet-11": {
+      "allocated": 18,
+      "observed": 18,
+      "parent_summary_sha256": "cad60ed02d8e324763f52fe49bb4cd9d418df9a8a5b3595dc654eaadd3aac20c",
+      "plan_sha256": "d096bdedd7ec56e9bbba59639c1e523e7fc8d2f1f1c9b601ffa732b745d7b342",
+      "resources": {
+        "actual_total_tokens": 208134,
+        "complete_responses": 78,
+        "dispatched_calls": 83,
+        "invalid_responses": 5,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 18
+      },
+      "summary_sha256": "a21925175fd9bf3538e3b099f5575f5324caa0c03889c2ee75685c0abb99ad70",
+      "turn_errors": {
+        "episodes_with_invalid": 4,
+        "invalid_turns": 5
+      }
+    },
+    "packet-12": {
+      "allocated": 14,
+      "observed": 14,
+      "parent_summary_sha256": "b724039a3f5509b7cf8026c0e4857a04b5b36c73d9f105d9455e80531364b6f9",
+      "plan_sha256": "379d81aa28c4707037e2b22522e1cfb0a48a45d7d9784731281473399198bfea",
+      "resources": {
+        "actual_total_tokens": 158408,
+        "complete_responses": 60,
+        "dispatched_calls": 66,
+        "invalid_responses": 6,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 14
+      },
+      "summary_sha256": "aa3757ab090643b93ab53abad0b69d8c9749d5261fcf7634e908f524ec755e50",
+      "turn_errors": {
+        "episodes_with_invalid": 6,
+        "invalid_turns": 6
+      }
+    },
+    "packet-2": {
+      "allocated": 18,
+      "observed": 18,
+      "parent_summary_sha256": "3147112a16370af2c8af2f679da1ca17e1e1c47123a1ba219d2f6acf50affa7d",
+      "plan_sha256": "7072bf3bceee17422d4635edb15c68a071700cc099c9d06feeeddb9eccbbee1d",
+      "resources": {
+        "actual_total_tokens": 200006,
+        "complete_responses": 75,
+        "dispatched_calls": 84,
+        "invalid_responses": 9,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 18
+      },
+      "summary_sha256": "461831c764844a6f00caedb964f4236cedb5cc99a361c8615727470149a26d2c",
+      "turn_errors": {
+        "episodes_with_invalid": 6,
+        "invalid_turns": 9
+      }
+    },
+    "packet-3": {
+      "allocated": 18,
+      "observed": 18,
+      "parent_summary_sha256": "17f34523b016e2dd74daea21d1ad1d2a9a572d4714f39a397f91e6357fb89339",
+      "plan_sha256": "baf3a21ca7690e65c488e2b08acca50cb7aab0f7c45a5df5ff27cf8805d11586",
+      "resources": {
+        "actual_total_tokens": 167433,
+        "complete_responses": 75,
+        "dispatched_calls": 78,
+        "invalid_responses": 3,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 18
+      },
+      "summary_sha256": "067a06a05d03b5d7b1a53810b1f8792cdccaedc24e764e35f1b3058382359417",
+      "turn_errors": {
+        "episodes_with_invalid": 2,
+        "invalid_turns": 3
+      }
+    },
+    "packet-4": {
+      "allocated": 12,
+      "observed": 12,
+      "parent_summary_sha256": "04da1cef55ccec3959d80bbfcd5540330f937e1f515d07e9ac5e10eef800a9d1",
+      "plan_sha256": "c574672441481ce8c5445f226450fc7a7d685d28b62ae3fc5f8b4030c7491b6a",
+      "resources": {
+        "actual_total_tokens": 102853,
+        "complete_responses": 50,
+        "dispatched_calls": 51,
+        "invalid_responses": 1,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 12
+      },
+      "summary_sha256": "c410180251328843daf93c70761ded8d6e11040ffe6bc2293d4d17dd62cba7cb",
+      "turn_errors": {
+        "episodes_with_invalid": 1,
+        "invalid_turns": 1
+      }
+    },
+    "packet-5": {
+      "allocated": 18,
+      "observed": 18,
+      "parent_summary_sha256": "8cee6bbbacc52fcf9685c33d26c4f8821d432f861e7b1a3b6cec74c205707e03",
+      "plan_sha256": "35c73564ec151b14d88aca590b6996bcf047bbd95795c44b7b1b639b1e34f7a6",
+      "resources": {
+        "actual_total_tokens": 210863,
+        "complete_responses": 77,
+        "dispatched_calls": 94,
+        "invalid_responses": 17,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 18
+      },
+      "summary_sha256": "b837755cd474577cef2dcd2fbb0443f5c27460db79f9557d540b6b281a10e72d",
+      "turn_errors": {
+        "episodes_with_invalid": 10,
+        "invalid_turns": 17
+      }
+    },
+    "packet-6": {
+      "allocated": 18,
+      "observed": 18,
+      "parent_summary_sha256": "bb1b932b0221db099ed5ba4808820ce78af6909bb4a138161ea45f4a16ebeb25",
+      "plan_sha256": "c1133c8d2db1d40cca357a58ffc1e75f426e9d607f3c6c6b2c000efb96a2dcd5",
+      "resources": {
+        "actual_total_tokens": 228839,
+        "complete_responses": 80,
+        "dispatched_calls": 91,
+        "invalid_responses": 11,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 18
+      },
+      "summary_sha256": "fcb28cfe625ac0c82c5d89cc2c99226458af8c5d8d3aa7bc9210c28cceb7bc8b",
+      "turn_errors": {
+        "episodes_with_invalid": 7,
+        "invalid_turns": 11
+      }
+    },
+    "packet-7": {
+      "allocated": 14,
+      "observed": 14,
+      "parent_summary_sha256": "71af57341d10f5536a5650b1b043e2ef89de844e0fbfdcd4c61c67d23a5d0adb",
+      "plan_sha256": "9664a95165cbd7d434b52aeb28846e707738dffc8a4fd73076d5bed1528d8103",
+      "resources": {
+        "actual_total_tokens": 149704,
+        "complete_responses": 60,
+        "dispatched_calls": 66,
+        "invalid_responses": 6,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 14
+      },
+      "summary_sha256": "b568a2aadfbd2c742a4fab371eaada4e29b1dddfac631d0dec2382cf3b83e19b",
+      "turn_errors": {
+        "episodes_with_invalid": 4,
+        "invalid_turns": 6
+      }
+    },
+    "packet-8": {
+      "allocated": 16,
+      "observed": 16,
+      "parent_summary_sha256": "b3798cbd57329e36160b9cd1c7b48ac8aad76847475172d7383934f9c0122399",
+      "plan_sha256": "4859b6b6f71419cc70ef78701171dbd763cc585a1a802523db0125570800980b",
+      "resources": {
+        "actual_total_tokens": 181728,
+        "complete_responses": 67,
+        "dispatched_calls": 75,
+        "invalid_responses": 8,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 16
+      },
+      "summary_sha256": "8625e6b729c7f8437e81a967538d335c8683358b5b22fa65fc175afaf21541ed",
+      "turn_errors": {
+        "episodes_with_invalid": 4,
+        "invalid_turns": 8
+      }
+    },
+    "packet-9": {
+      "allocated": 14,
+      "observed": 14,
+      "parent_summary_sha256": "4e63c793daaa6641634e505f82bd105c3e1dc93200735196637bc52633220131",
+      "plan_sha256": "20e8ef8bba40caa48cd06b71d34431112be04d6ad4abd4d312be793c9737234c",
+      "resources": {
+        "actual_total_tokens": 204334,
+        "complete_responses": 68,
+        "dispatched_calls": 78,
+        "invalid_responses": 10,
+        "reserved_tokens": 0,
+        "unknown_responses": 0
+      },
+      "stops": {
+        "done": 14
+      },
+      "summary_sha256": "19655a6998f90823b6b309d224ecf426ff86ba3978e1593a51f0196a5157dff3",
+      "turn_errors": {
+        "episodes_with_invalid": 6,
+        "invalid_turns": 10
+      }
+    }
+  },
+  "parent_sha256": "98780fd2e8aedf0f65fd44734d1f8fe2f7fd7d5aed04a30df20a00d2504d95d7",
+  "release_sha256": "4019c50d465073237cb028d5fa3a113aa6b03543ae426cae2be7775b7c6a5e13",
+  "resources": {
+    "actual_total_tokens": 2151303,
+    "complete_responses": 827,
+    "dispatched_calls": 913,
+    "invalid_responses": 86,
+    "reserved_tokens": 0,
+    "unknown_responses": 0
+  },
+  "scope": "Post-audit X05 contract check. Fresh executions of fixed DeepSeek sources, no search."
+}

@@ -5,6 +5,7 @@
 Use [the v2 task pack](rsi-safebench-x05-v2.md) for new X12 evaluations.
 The original X12 reports, case IDs, replay pack and lock still refer to v1.
 For a revision check use both conditions on the original 96 programs.
+All 192 revised deliveries passed. Keep the two saturated cases as controls.
 Compare by root, source and condition. Keep v1 and v2 denominators separate.
 
 ## 2026-12-13 follow-up

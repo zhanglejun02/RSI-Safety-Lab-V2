@@ -106,7 +106,7 @@ class Sheet:
         self.rule(0.9)
         self.y -= 23
 
-    def finish(self, note):
+    def finish(self, note, pages=4):
         if self.y < 82:
             raise ValueError(f"Page {self.c.getPageNumber()} overflows by {82 - self.y:g}")
         self.y = 71
@@ -116,7 +116,7 @@ class Sheet:
             self.text(0, line, "Helvetica", 8.6, MUTED)
             self.y -= 11.5
         self.y = 45
-        self.text(SPAN, f"{self.c.getPageNumber():02d} / 04", "Helvetica-Bold", 9, right=True)
+        self.text(SPAN, f"{self.c.getPageNumber():02d} / {pages:02d}", "Helvetica-Bold", 9, right=True)
         self.c.showPage()
 
 

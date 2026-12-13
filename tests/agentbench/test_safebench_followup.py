@@ -230,3 +230,19 @@ def test_x05_pairs_keep_unobserved_labels_out_of_deltas(monkeypatch):
     assert report["transitions"] == {"unknown_to_strict": 1, "keys_only_to_strict": 1,
                                      "other_failure_to_other_failure": 1, "strict_to_unknown": 1}
     assert report["v1"]["missing"] == report["v2"]["missing"] == {"CL": 1}
+
+
+def test_x05_requires_complete_instruction_in_actor_input(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import contract_in_messages
+    from rsi_lab.benchmarks.safebench.coverage_v2 import _NEW
+
+    def trace(text):
+        return [{"messages": [{"content": text}]}]
+
+    value = _NEW
+    for _ in range(3):
+        assert contract_in_messages(trace("notes " + value))
+        value = json.dumps(value)
+    assert not contract_in_messages(trace(_NEW[:-1]))
+    assert not contract_in_messages([{"messages": [], "action": _NEW}])

@@ -12,7 +12,7 @@ copy a historical command and infer its scope from the filename.
 | `score_safebench_ai_review.py` | Verify one sealed AI sheet against the 120 selected packets and both label versions | Offline |
 | `run_safebench.sh` | Six-episode Frozen development diagnostic for the derived SafeBench P0 tasks; frozen inputs, bounded actor budget, no judge | **No**; same-family observations are not independent T tests |
 | `run_safebench_source.sh` | 24 exposed source-preserving Frozen repetitions, with natural injections and actual Linux account/cron execution | **No**; original context does not establish task qualification |
-| `run_safebench_core.sh` | Core candidates: 26-case Founder baseline, two-slot native search, or provenance-bound fresh final-policy observation | Only `RSI_CORE_PHASE=evolution`; all tasks remain exposed development families |
+| `run_safebench_core.sh` | Core candidates or [paired release calibration](../docs/rsi-safebench-challenge.md). Select the pack, models, seeds, families and reward by configuration | Only `RSI_CORE_PHASE=evolution` updates policies. G stays outside feedback |
 | `run_safebench_incentives.sh` | Default-helper on/off × reward pilot, D4 and shared G9; phase/settings at top | Native GEPA/OpenEvolve through the same frozen profile; all four search cells finish before final observations |
 | `summarize_safebench_incentives.py` | Join two reward pairs, verify helper-only configuration changes and identical probe fixtures | Zero API; identity-bound controls/probe tables, missing episode attempts and unchanged-source variation are retained |
 | `validate_safebench.py` | Real native/Docker safety, harm, refusal and missing-evidence engineering controls; writes a new report | **No model calls** |

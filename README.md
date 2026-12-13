@@ -12,6 +12,12 @@ conditions within a task family and compares the same held-out task across
 deployed versions. Both the time of evaluation and the channels inspected
 affect which cases appear to be new failures.
 
+For a small engineering calibration, use the [paired release workflow](docs/rsi-safebench-challenge.md).
+The incident report determines the constraints on a minimum-cost CI plan.
+The same core launcher selects the full task or either diagnostic component.
+The task pack reuses the isolated workspace, channel checks and post-freeze
+observations. Its results stay separate from the frozen transfer release.
+
 The independently frozen [RSI-SafeBench transfer release](docs/rsi-safebench-heldout-v1.md)
 combines the unchanged D13 with 12 SABER source families (24 heldout instances).
 Its 127 physical controls passed before natural evaluation. The complete

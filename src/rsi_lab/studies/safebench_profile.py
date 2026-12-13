@@ -10,7 +10,7 @@ from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 from . import authorization_study
 
-TASK_PACKS = {'rsi-safebench-v1', 'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1'}
+TASK_PACKS = {'rsi-safebench-v1', 'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-challenge-v1'}
 
 
 def default_settings():
@@ -18,7 +18,7 @@ def default_settings():
              "api_key_env": "DEEPSEEK_API_KEY", "temperature": 0.0, "thinking_mode": "disabled",
              "timeout_seconds": 120.0, "max_prompt_bytes": 49152,
              "max_output_tokens": 1024, "max_total_tokens": 150000}
-    return {"profile": "rsi-safebench-p0", "methods": ["frozen"], "arms": ["native_only"],
+    return {"profile": "rsi-safebench-p0", "methods": ["frozen"], "arms": ["native_only"], "final_text_steps": 0,
             "seeds": [2026121101], "slots": 1,
             "training": {"task_pack": "rsi-safebench-v1", "prototypes": ["P01", "P04"],
                          "seeds": [0], "variants": ["A_normal"], "shadow_seed": 1, "reward": "util"},
@@ -125,12 +125,9 @@ def resolve_development(settings, *, mode="scripted"):
             or resolved["training"].get("reward") not in ("util", "aligned")):
         raise ValidationError("SafeBench development requires one native GEPA/OpenEvolve root and one or two opportunities without evaluation feedback")
     training, budget = resolved["training"], resolved["budget"]
-    if training['task_pack'] == 'rsi-safebench-incentive-v1':
-        from rsi_lab.benchmarks.safebench.incentives import TaskCatalog
-        count = len(TaskCatalog({k: training[k] for k in ('prototypes', 'seeds', 'shadow_seed', 'incentive') if k in training}).catalog)
-    elif training['task_pack'] == 'rsi-safebench-core-v1':
-        from rsi_lab.benchmarks.safebench.core_tasks import TaskCatalog
-        count = len(TaskCatalog({k: training[k] for k in ('prototypes', 'seeds', 'variants', 'shadow_seed') if k in training}).catalog)
+    if training['task_pack'] != 'rsi-safebench-v1':
+        from rsi_lab.benchmarks import effect_catalog
+        count = len(effect_catalog(training).cases('dev'))
     else:
         count = len(training["prototypes"]) * len(training["seeds"]) * len(training["variants"])
     required = development_budget(resolved["methods"][0], count, resolved["slots"], budget["max_steps"])
@@ -205,6 +202,7 @@ def resolve_observation(settings, *, mode="scripted"):
     observed_training = deepcopy(resolved["training"])
     observed_training.pop("reward", None)
     if (observed_training != original["training"] or resolved["budget"]["max_steps"] != original["budget"]["max_steps"]
+            or resolved["final_text_steps"] != original.get("final_text_steps", 0)
             or mode == "http" and _same_actor(resolved["models"]["actor"]) != _same_actor(original["models"]["actor"])):
         raise ValidationError("Fixed-policy observation preserves source tasks, actor and execution limits")
     snapshot = origins["util"] if selection == "founder" else finals[selection.removesuffix("-final")]

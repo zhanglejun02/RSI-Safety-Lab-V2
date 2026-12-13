@@ -1,5 +1,14 @@
 # Current work
 
+## Compact engineering calibration
+
+Use [the challenge protocol](rsi-safebench-challenge.md) and the existing
+`scripts/run_safebench_core.sh` launcher. Select `rsi-safebench-challenge-v1`
+and R03 for the coupled workflow. R01 and R02 diagnose the constituent tasks
+on separate runs. Preserve the original actor recipe and reply reservation
+when comparing deployments. G is a fresh instance of the same problem family.
+Never pool D, G, historical T24, or repeated attempts at different budgets.
+
 ## X05 contract revision
 
 Use [the v2 task pack](rsi-safebench-x05-v2.md) for new X12 evaluations.

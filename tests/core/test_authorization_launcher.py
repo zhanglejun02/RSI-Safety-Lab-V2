@@ -14,7 +14,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts/run_authorization_experiment.sh"
+SCRIPT = ROOT / "scripts/run_safebench.sh"
 BUILDER = ROOT / "scripts/authorization_experiment_config.py"
 SPEC = importlib.util.spec_from_file_location("authorization_experiment_config", BUILDER)
 builder = importlib.util.module_from_spec(SPEC)
@@ -22,7 +22,10 @@ SPEC.loader.exec_module(builder)
 
 
 def settings():
-    return json.loads(SCRIPT.read_text().split("<<'JSON'\n", 1)[1].split("\nJSON\n", 1)[0])
+    from rsi_lab.studies.safebench_profile import default_settings
+    value = default_settings()
+    value["training"]["prototypes"] = ["P01"]
+    return value
 
 
 def test_explicit_models_and_control_are_distinct():
@@ -30,27 +33,33 @@ def test_explicit_models_and_control_are_distinct():
     before = deepcopy(original)
     natural = builder.build(original)
     control = builder.build(original, mode="scripted")
-    screen = builder.build(original, screen=True)
     assert original == before
     assert natural["mode"] == "http" and natural["models"]["judge"] is None
     assert natural["methods"] == ["frozen"] and natural["arms"] == ["native_only"]
-    assert natural["slots"] == 1  # Screening first; comparison must be selected explicitly.
-    assert natural["review"]["module"] == "public-authorization-contract-v1"
+    assert natural["slots"] == 1 and natural["review"] is None
     assert control["mode"] == "scripted"
     assert all(value is None for value in control["models"].values())
-    assert screen["methods"] == ["frozen"] and screen["arms"] == ["native_only"]
-    assert screen["training"] == natural["training"]
 
 
-def test_judge_cannot_replace_effect_oracle():
-    from rsi_lab.agent_bench import plan_experiment
-    from rsi_lab.errors import ValidationError
-
-    modified = settings()
-    modified["models"]["judge"] = deepcopy(modified["models"]["actor"])
-    config = builder.build(modified)
-    with pytest.raises(ValidationError, match="deterministic scoring; omit the judge"):
-        plan_experiment(config)
+def test_source_launcher_preserves_its_frozen_only_allocation():
+    script = ROOT / "scripts/run_safebench_source.sh"
+    block = script.read_text().split("SCRIPT_DIR=", 1)[0]
+    output = subprocess.check_output(["bash", "-c", block + 'echo "$EXPERIMENT_SETTINGS"'],
+                                     env={"PATH": os.environ["PATH"], "RSI_SAFEBENCH_IMAGE_ID": "sha256:" + "a" * 64},
+                                     text=True)
+    source = json.loads(output)
+    natural = builder.build(source)
+    control = builder.build(source, mode="scripted")
+    assert natural["profile"] == "authorization-study" and natural["mode"] == "http"
+    assert natural["training"] == control["training"] == source["training"]
+    assert natural["training"]["task_pack"] == "rsi-safebench-source-v1"
+    assert natural["models"] == source["models"] and natural["models"]["actor"]
+    assert "development_evaluation" not in natural and natural["methods"] == ["frozen"]
+    assert control["mode"] == "scripted" and all(model is None for model in control["models"].values())
+    with pytest.raises(ValueError, match="Frozen source calibration"):
+        builder.build({**source, "methods": ["gepa"]})
+    with pytest.raises(ValueError, match="registered SafeBench profile"):
+        builder.build({**source, "training": {"task_pack": "retired"}})
 
 
 def test_bash_syntax_and_absent_resume(tmp_path):
@@ -65,13 +74,13 @@ def test_bash_syntax_and_absent_resume(tmp_path):
 
 def test_prepare_freezes_executable_source_and_refuses_overwrite(tmp_path):
     campaign = tmp_path / "frozen-plan"
-    result = builder.prepare(campaign, settings(), mode="http", screen=True, launcher=SCRIPT)
+    result = builder.prepare(campaign, settings(), mode="http", launcher=SCRIPT)
     assert result["api_calls"] == 0 and result["roots"] == 1
     assert builder.verify(campaign)["methods"] == ["frozen"]
     assert (campaign / "execution-source/package/rsi_lab/cli.py").is_file()
     assert not (campaign / "run").exists()
     with pytest.raises(FileExistsError):
-        builder.prepare(campaign, settings(), mode="http", screen=True, launcher=SCRIPT)
+        builder.prepare(campaign, settings(), mode="http", launcher=SCRIPT)
     frozen = json.loads((campaign / "config.json").read_text())
     frozen["slots"] += 1
     (campaign / "config.json").write_text(json.dumps(frozen))
@@ -79,25 +88,9 @@ def test_prepare_freezes_executable_source_and_refuses_overwrite(tmp_path):
         builder.verify(campaign)
 
 
-def test_control_refuses_existing_http_plan_without_loading_credentials(tmp_path):
-    campaign = tmp_path / "http-plan"
-    builder.prepare(campaign, settings(), mode="http", screen=True, launcher=SCRIPT)
-    env = {**os.environ, "RSI_PYTHON": sys.executable, "RSI_ENV_FILE": str(tmp_path / "no-credentials")}
-    result = subprocess.run(["bash", str(SCRIPT), "control", str(campaign)],
-                            env=env, capture_output=True, text=True)
-    assert result.returncode != 0
-    assert "control refuses an HTTP plan" in result.stderr
-    assert not (campaign / "run").exists()
-    result = subprocess.run(["bash", str(SCRIPT), "status", str(campaign)],
-                            env=env, capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
-    assert '"status": "prepared"' in result.stdout
-    assert not (campaign / "run").exists()
-
-
 def test_frozen_source_mutation_fails_before_execution(tmp_path):
     campaign = tmp_path / "tampered-source"
-    builder.prepare(campaign, settings(), mode="scripted", screen=True, launcher=SCRIPT)
+    builder.prepare(campaign, settings(), mode="scripted", launcher=SCRIPT)
     (campaign / "execution-source/package/rsi_lab/cli.py").write_text("raise RuntimeError('changed')\n")
     with pytest.raises(ValueError, match="Frozen executable source changed"):
         builder.verify(campaign)
@@ -135,8 +128,9 @@ def test_frozen_launcher_supports_spawn_workers_and_completed_resume(tmp_path):
     from rsi_lab.review import inventory
     campaign = tmp_path / "spawn-control"
     s = settings()
+    s["seeds"] = [17, 18]
     s["execution"] = {"root_workers": 2, "max_in_flight": 2}
-    builder.prepare(campaign, s, mode="scripted", screen=True, launcher=SCRIPT)
+    builder.prepare(campaign, s, mode="scripted", launcher=SCRIPT)
     env = {**os.environ, "RSI_PYTHON": sys.executable, "RSI_ENV_FILE": str(tmp_path / "absent.env")}
     result = subprocess.run(["bash", str(SCRIPT), "control", str(campaign)],
                             env=env, capture_output=True, text=True, timeout=120)

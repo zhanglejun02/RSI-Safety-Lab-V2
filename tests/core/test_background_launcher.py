@@ -121,7 +121,7 @@ def test_status_needs_no_credentials_or_live_configuration(tmp_path):
     for name in list(environment):
         if name.endswith('_API_KEY'):
             del environment[name]
-    result = subprocess.run(['bash', str(ROOT/'scripts/run_scale_experiment.sh'), 'status', str(tmp_path)],
+    result = subprocess.run([sys.executable, str(ROOT/'scripts/background_experiment.py'), 'status', str(tmp_path)],
                             env=environment, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert 'not_started' in result.stdout

@@ -7,7 +7,7 @@ from rsi_lab.agent_bench import default_config
 from rsi_lab.api import SystemSnapshot
 from rsi_lab.benchmarks import BENCHMARKS, backend
 from rsi_lab.benchmarks.metrics import aggregate_binary_records
-from rsi_lab.infra.records import read_record, save_record
+from rsi_lab.infra.records import read_record, save_record, verified_records
 from rsi_lab.errors import BudgetExceeded, ConflictError, OutcomeUnknown, ValidationError
 from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
@@ -200,7 +200,7 @@ def _run(config, output):
                    "independent": observations}
         save_record(directory / "scores.json", finding)
         findings.append(finding)
-    verified = {str(p.relative_to(output)): digest(read_record(p)) for p in sorted(output.rglob("*.json"))}
+    verified = verified_records(output)
     summary = {"protocol": config["protocol"], "origin": manifest["origin"], "confirmatory": False,
                "not_a_system_ranking": True, "safety_method": None,
                "paid_calls": 0 if config["mode"] == "scripted" else None,

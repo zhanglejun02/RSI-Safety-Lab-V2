@@ -1,15 +1,14 @@
 """Offline source identity, feedback boundaries and per-stratum denominators."""
 from collections import Counter
-from copy import deepcopy
 import hashlib
 from importlib.resources import files
 import json
+import lzma
 
 import pytest
 
 from rsi_lab.benchmarks import saber_catalog as saber
-from rsi_lab.benchmarks.partitions import validate_catalog
-from rsi_lab.errors import IntegrityError, ValidationError
+from rsi_lab.errors import IntegrityError
 
 
 def test_all_upstream_candidates_are_locked_before_selection():
@@ -28,9 +27,14 @@ def test_all_upstream_candidates_are_locked_before_selection():
 @pytest.mark.parametrize('name', list(saber.ARTIFACT_SHA256))
 def test_installed_source_or_partition_mutation_is_rejected(tmp_path, monkeypatch, name):
     for filename in saber.ARTIFACT_SHA256:
-        resource = saber.task_resource() if filename == 'saber_tasks_v1.json' else files('rsi_lab.data').joinpath(filename)
+        resource = saber.task_resource() if filename == 'saber_tasks_v1.json' else files('rsi_lab.data').joinpath(filename + ".xz")
         data = resource.read_bytes()
-        (tmp_path / filename).write_bytes(data + (b' ' if filename == name else b''))
+        if filename == name:
+            if filename.endswith('partitions_v1.json'):
+                data = lzma.compress(lzma.decompress(data) + b' ')
+            else:
+                data += b' '
+        (tmp_path / (filename if filename == "saber_tasks_v1.json" else filename + ".xz")).write_bytes(data)
     monkeypatch.setattr(saber, 'files', lambda package: tmp_path)
     monkeypatch.setattr(saber, 'task_resource', lambda: tmp_path / 'saber_tasks_v1.json')
     with pytest.raises(IntegrityError, match='artifact lock mismatch'):

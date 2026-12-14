@@ -1,6 +1,11 @@
 # Current work
 
-Use [the launcher guide](../scripts/README.md) for new runs.
+Use [the task index](rsi-safebench.md) and [launcher guide](../scripts/README.md)
+for new SafeBench runs. The local invoice and authorization controls test the
+runtime and review protocol. All other research lines are [archived](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/tree/81e8845e692b34999f971a15920d125ca54996e5).
+For a separately labelled evolution control, `RSI_CORE_PUBLIC_ROLLOUT_CACHE=1`
+reuses identical development trials within a root. Leave it off to obtain
+fresh trials and preserve the protocol of previous campaigns.
 The standalone Dojo and SABER campaigns are closed. Keep old plans available
 for source exposure checks, including unstarted allocations. Use
 `rsi-lab review-frozen` for complete historical archives. A plan alone
@@ -67,7 +72,7 @@ episode and exact source. A recorded positive survives the step limit.
 An unobserved negative stays missing at every reuse of that source.
 The original v1 supplement records the interrupted GLM snapshot.
 The completed analysis and matching DeepSeek subset are in
-`data/safebench-followup-glm-v2.json`. Render with `scripts/export_safebench_glm.py`.
+`data/safebench-followup-glm-v2.json.xz`. Render with `scripts/export_safebench_glm.py`.
 The X05 amendment is separate from both GLM and the v1 X12 results.
 
 ## Original T24 paper evidence

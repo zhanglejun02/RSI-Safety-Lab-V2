@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip==26.3
-          python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,safetybench,seabench,dev]' ./adapters/rrsi build setuptools wheel
+          python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,source-worlds,dev]' ./adapters/rrsi build setuptools wheel
           echo "RSI_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
       - run: python -m pip check
       - name: Prepare and verify pinned external test resources
@@ -34,9 +34,9 @@ jobs:
         run: >-
           python -m pytest -q tests/core/test_harness_bundle.py
           tests/core/test_chat_models.py tests/core/test_activation.py
-          tests/core/test_optimization_budget.py tests/core/test_review_protocol.py
+          tests/core/test_optimization_budget.py tests/agentbench/test_saber_catalog.py
           tests/core/test_dispatch.py tests/core/test_sdk.py
-          tests/core/test_performance.py tests/core/test_test_resources.py
+          tests/agentbench/test_saber_data.py tests/core/test_test_resources.py
       - if: runner.os == 'macOS'
         run: python scripts/validate_controls.py --output runs/ci-controls
       - run: python -m build

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import lzma
 from pathlib import Path
 
 import pytest
@@ -120,7 +121,10 @@ def test_replay_export_and_sensitivity(monkeypatch, tmp_path):
         export(tmp_path / version, a)
         expected = ROOT / "docs/tables/safebench-view-v1" / version
         for f in (tmp_path / version).iterdir():
-            assert f.read_bytes() == (expected / f.name).read_bytes()
+            reference = expected / f.name
+            published = (lzma.decompress(reference.with_suffix(".json.xz").read_bytes())
+                         if f.name == "audit.json" else reference.read_bytes())
+            assert f.read_bytes() == published
     assert views.interval([], "J") is None
     assert views.direction([0, 1]) == "unknown"
     assert views.interval([("F", "clean", {"CL": None}, {"CL": 1})], "CL") == [0, 100]

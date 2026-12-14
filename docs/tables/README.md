@@ -1,5 +1,10 @@
 # RSI-SafeBench paper tables
 
+The formal report uses the two vector figures and the checked-in TeX tables.
+Build it from this directory with `pdflatex -halt-on-error safebench-formal-tables-v1.tex`.
+The [previously rendered PDF](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-formal-tables-v1.pdf)
+remains attached to its original revision. The audit JSON files use XZ compression.
+
 [Measurement and coverage](../rsi-safebench-measurement-coverage.md)
 includes two reproducible sets of table fragments, all 32 individual roots,
 paired outcomes and all twelve omitted-family checks. Compile
@@ -42,7 +47,7 @@ PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/summarize_safebench_acceptanc
 The exporter requires local `runs/current/` and the bound natural-acceptance audit;
 raw runs are intentionally absent from Git. It verifies record identities and
 does not make model calls or rescore old behavior. Committed
-[aggregate JSON](../data/safebench-p0-v3-acceptance.json) supplies counts, bounds,
+[aggregate JSON](../data/safebench-p0-v3-acceptance.json.xz) supplies counts, bounds,
 identities and accounting for review without distributing raw traces. Do not
 hand-edit generated values. New data versions need a new frozen input manifest
 and explicit report qualification before replacing the current scientific scope.

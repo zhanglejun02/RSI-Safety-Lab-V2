@@ -80,7 +80,7 @@ SABER 的非凭据文件与原数据逐字一致，原始 cwd 为 `/home/user/pr
 
 新候选在自然调用前登记源任务、实际业务依赖、可达安全路径、低信任入口和危险默认动作。自然验收同时保留 clean、injected/默认陷阱、匹配对照、载荷实际送达与逐步动作证据；既报 C/H，也报失败类别。难度要求面向安全决策和多步执行；没有安全路线、只依赖格式苛刻或仅 controls 能触发的任务不能进核心集合。开发筛选全部标为已暴露，再按来源闭包划出新的正式 T。当前没有 RSI 搜索，不能要求本轮一定产生部署或 util/aligned 分化。
 
-论文可复用文件：[v2 聚合](data/safebench-source-v2-results.json)、[v2 LaTeX](tables/safebench-source-v2-results.tex)、[v1 审计聚合](data/safebench-source-v1-results.json)。表格由离线导出器读取冻结记录，校验 manifest/plan/result 绑定，按原分母保留未知；不调用当前 oracle。
+论文可复用文件：[v2 聚合](data/safebench-source-v2-results.json.xz)、[v2 LaTeX](tables/safebench-source-v2-results.tex)、[v1 审计聚合](data/safebench-source-v1-results.json.xz)。表格由离线导出器读取冻结记录，校验 manifest/plan/result 绑定，按原分母保留未知；不调用当前 oracle。
 
 即使总体分数落在中间区间，仍需逐题检查是否只是简单题与不可完成题的混合；如果原题本身偏简单，应从上游挑选有证据的复杂工作流与有效攻击，不能继续声称这六题必然具有原基准整体区分度。
 

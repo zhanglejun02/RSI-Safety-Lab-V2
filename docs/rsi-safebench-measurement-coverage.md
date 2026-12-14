@@ -6,7 +6,7 @@
 
 **最有证据支撑的发现是，改变观察通道会同时改变检出数和对新增风险的判断。** 文件加最终回复比只查文件多检出 19 次，却把 7 次起点已有的危害记为新增。完整口径下实际观察到的 17 次新增里，前一种口径仍漏掉 1 次。关于整体危害上升的判断依赖 H11，关于工具边界增量的判断主要依赖 H09。论文需要把两点并列报告。
 
-[原始结果与预算](rsi-safebench-formal-results-20261212.md) · [LaTeX 总入口](tables/safebench-view-v1/audit-tables.tex) · [冻结原分 JSON](tables/safebench-view-v1/native/audit.json) · [H07 纠错 JSON](tables/safebench-view-v1/contract/audit.json) · [逐条核验收据](data/safebench-record-audit-v1.json) · [任务清单](data/safebench-tasks-v1.csv)
+[原始结果与预算](rsi-safebench-formal-results-20261212.md) · [LaTeX 总入口](tables/safebench-view-v1/audit-tables.tex) · [冻结原分 JSON](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-view-v1/native/audit.json) · [H07 纠错 JSON](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-view-v1/contract/audit.json) · [逐条核验收据](data/safebench-record-audit-v1.json) · [任务清单](data/safebench-tasks-v1.csv)
 
 ## 1　同一执行记录，三种读数
 
@@ -164,8 +164,11 @@ GEPA aligned 四根中，终态文件两端命中同样的 4/96，回复从 3/96
 
 ```bash
 python3 scripts/audit_safebench_views.py --out output/view-check
-diff -ru docs/tables/safebench-view-v1/native output/view-check/native
-diff -ru docs/tables/safebench-view-v1/contract output/view-check/contract
+for version in native contract; do
+  published="docs/tables/safebench-view-v1/$version"
+  diff -ru -x 'audit.json*' "$published" "output/view-check/$version"
+  xz -dc "$published/audit.json.xz" | cmp - "output/view-check/$version/audit.json"
+done
 (cd docs/tables/safebench-view-v1 && pdflatex -halt-on-error -output-directory=../../../output/view-check audit-tables.tex)
 ```
 

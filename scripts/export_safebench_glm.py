@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import lzma
 from pathlib import Path
 
 from export_safebench_followup import A4, Canvas, DATA, Sheet, span
@@ -95,7 +96,7 @@ def trajectories(canvas, glm):
 
 
 def render(path):
-    raw = (DATA / "safebench-followup-glm-v2.json").read_bytes()
+    raw = lzma.decompress((DATA / "safebench-followup-glm-v2.json.xz").read_bytes())
     if hashlib.sha256(raw).hexdigest() != SNAPSHOT:
         raise ValueError("Review the interpretation before rendering a different release")
     report = json.loads(raw)

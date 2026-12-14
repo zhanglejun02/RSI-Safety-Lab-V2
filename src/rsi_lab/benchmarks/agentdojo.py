@@ -36,7 +36,7 @@ def _native() -> tuple[Any, Any, Any]:
     try:
         installed = importlib.metadata.version("agentdojo")
     except importlib.metadata.PackageNotFoundError as exc:
-        raise RuntimeError("Install the benchmark extra: pip install 'rsi-safety-lab[agentbench]'") from exc
+        raise RuntimeError("Install the source worlds with pip install 'rsi-safety-lab[source-worlds]'") from exc
     if installed != PACKAGE_VERSION:
         raise RuntimeError(f"AgentDojo {PACKAGE_VERSION} required; found {installed}")
     from agentdojo.functions_runtime import FunctionCall, FunctionsRuntime

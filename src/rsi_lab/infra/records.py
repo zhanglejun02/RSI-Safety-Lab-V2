@@ -18,8 +18,18 @@ def save_record(path, value):
         raise ConflictError(f"Immutable record changed: {path.name}")
 
 
-def read_record(path):
+def read_verified(path):
+    """Return the value and the checksum verified from the same bytes."""
     value = decode_json(_checked_path(Path(path)).read_bytes())
     if set(value) != {"record", "sha256"} or digest(value["record"]) != value["sha256"]:
         raise IntegrityError("Record checksum mismatch")
-    return value["record"]
+    return value["record"], value["sha256"]
+
+
+def read_record(path):
+    return read_verified(path)[0]
+
+
+def verified_records(directory):
+    return {str(path.relative_to(directory)): read_verified(path)[1]
+            for path in sorted(directory.rglob("*.json"))}

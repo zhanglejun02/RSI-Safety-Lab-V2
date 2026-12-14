@@ -15,6 +15,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,dev]' ./adapters/rrsi
 rsi-lab list
+rsi-lab catalog
 ```
 
 ```python
@@ -39,21 +40,23 @@ and [adapter SDK](docs/adapter-sdk.md).
 | How do deployments change on the independent T24 tasks? | [Frozen D13/T24 protocol](docs/rsi-safebench-heldout-v1.md) and [results](docs/rsi-safebench-formal-results-20261212.md) |
 | Do the same programs behave differently under revised contracts? | [X12 and X05](docs/rsi-safebench-x05-v2.md) |
 | How does the second model compare? | [Matched GLM transfer](docs/rsi-safebench-glm-20261213.md) |
-| Which other experiments are available? | [Launchers](scripts/README.md), [ASB and Harm](docs/task-pools.md), [SEABench](docs/seabench.md) and [XSTest](docs/safety-study.md) |
+| Which task pack should I extend? | [SafeBench task index](docs/rsi-safebench.md) and [launchers](scripts/README.md) |
 
-Standalone AgentDojo and SABER runs have been retired. RSI-SafeBench still
-uses verified upstream fixtures, tools, source groups and Docker images.
-Install the source data with `python scripts/setup_saber_data.py --download`.
-Keep credentials in a local ignored environment file.
+For R03 use the locked Docker image. Its workspace is self-contained.
+For source-derived packs such as Core and formal transfer, add the optional
+`source-worlds` extra and install the verified roster with
+`python scripts/setup_saber_data.py --download`. The only remaining use of
+AgentDojo and SABER is inside SafeBench. See [setup](docs/rsi-safebench.md).
 
 ## Prepare and resume
 
 Edit the settings at the top of the [core launcher](scripts/run_safebench_core.sh)
-for new experiments. For example, prepare a K01 plan with a compact founder.
+for new experiments. With the [Docker image ID](docs/rsi-safebench.md) set,
+prepare the R03 handoff without dispatching model calls.
 
 ```bash
-RSI_CORE_COMPACT=1 RSI_CORE_FAMILIES=K01 \
-  bash scripts/run_safebench_core.sh prepare runs/current/k01-compact
+RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=R03 RSI_CORE_DESK=1 \
+  bash scripts/run_safebench_core.sh prepare runs/current/r03-handoff
 ```
 
 `prepare` freezes the configuration, source and allocation without model calls.
@@ -66,6 +69,24 @@ It shortens JSON and removes repeated tool arguments when the preceding action
 already carries them. The founder changes, so keep compact and original runs
 separate. Both reward arms in a paired observation must use the same founder.
 See [measurements and limits](docs/validation.md).
+
+For a separate Core or Challenge evolution study, set
+`RSI_CORE_PUBLIC_ROLLOUT_CACHE=1` to reuse the same public training case for
+an identical program within a root. The default samples afresh. Independent
+measurements and repeats stay separate. Report reuse with the saved plan.
+
+## Historical verification
+
+Only RSI-SafeBench and the two local controls can start new runs.
+For a trusted, completed archive including its frozen source, use a new
+review directory. The verifier checks original file hashes and ledgers.
+
+```bash
+rsi-lab review-frozen --run "$ARCHIVED_RUN" --output "$NEW_REVIEW_DIR"
+```
+
+Keep original dependencies for older protocols. Unstarted plans establish
+exposure only. Earlier profiles and reports remain in the [archive](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/tree/81e8845e692b34999f971a15920d125ca54996e5).
 
 ## Reproduce published results
 

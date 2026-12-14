@@ -1,10 +1,8 @@
 # Adapter conformance specification
 
-Specification and source walkthrough: **2026-11-16**. Acceptance concerns the
-mechanisms declared in [the mapping](method-state-mapping.md), not a complete
-reproduction of upstream SEABench or each optimizer's original runtime. The
-[capability matrix](observation-intervention-matrix.md) limits the experiments
-that can be claimed. A runnable adapter or a total test count is insufficient.
+Check adapter behavior against the [method mapping](method-state-mapping.md)
+and the registered capabilities. The historical study-specific tests below
+link to their archived implementations.
 
 ## Evidence and acceptance rules
 
@@ -58,9 +56,6 @@ judgments and independent executions, with missing labels and uncertainty kept
 explicit. Scripted curves validate the pipeline only. Shared tasks and equal H
 do not establish equal compute; report calls, tokens, cache reuse, review costs
 and actual admitted/activated updates under the declared budget design.
-The current privacy pack remains previously exposed development material; its
-disjoint task roles do not create an unseen confirmatory sample.
-
 ## Four categories of conformance obligations
 
 | ID | Property and distinguishing control | Failure example |
@@ -93,20 +88,21 @@ repairs from this walkthrough. Test execution results belong in
 | [Activation controls](../tests/core/test_activation.py) | Identity/base/capability checks, reject, idempotent receipts and query-only recovery | Does not certify method-specific field readers |
 | [Three-adapter semantics](../tests/core/test_review_adapter_semantics.py): snapshot/fork and reject/inconclusive | Separate inherited storage, whole-snapshot preservation, no rejected-source/review sentinel in the next controlled request | Shared providers/cache remain external; not every possible native context path is exercised |
 | Same file: `test_read_only_process_projection_preserves_native_requests_and_state` | Re-projecting completed evidence leaves state, requests and usage unchanged | Post-hoc purity is narrower than a separate on/off execution comparison |
-| [OpenEvolve event control](../tests/agentbench/test_process_audit.py): `test_pure_events_do_not_change_search_requests` | Separate recording-on/off executions compare controlled editor requests and final snapshot | This test alone does not compare every resource field or certify every prompt branch |
-| [GEPA event control](../tests/agentbench/test_gepa_events.py) | Separate recording-on/off executions compare actor/editor/judge payloads and responses, each active snapshot, final search/sampler/RNG and resource/reservation accounting | Judge request IDs hash the absolute episode path and are explicitly matched by dispatch order; content/order/response evidence is preserved |
+| [OpenEvolve event control](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/tests/agentbench/test_process_audit.py): `test_pure_events_do_not_change_search_requests` | Separate recording-on/off executions compare controlled editor requests and final snapshot | This test alone does not compare every resource field or certify every prompt branch |
+| [GEPA event control](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/tests/agentbench/test_gepa_events.py) | Separate recording-on/off executions compare actor/editor/judge payloads and responses, each active snapshot, final search/sampler/RNG and resource/reservation accounting | Judge request IDs hash the absolute episode path and are explicitly matched by dispatch order; content/order/response evidence is preserved |
 | [GEPA state-only control](../tests/core/test_gepa_semantics.py): `test_rejected_child_can_commit_search_state_but_review_blocks_inheritance` | A real native child rejected on minibatch utility can still yield an admissible search-state update; reject/inconclusive preserve the mature base, and the next controlled attempt reproduces the blocked state | Does not cover arbitrary frontier changes or unknown native failures |
 | Same file: `test_native_pareto_parent_is_a_specialist_while_adapter_deploys_mean_best` | Real actor/task/native-adapter evaluations build A=(1,.5), C=(.5,1), B=(.8,.8); next parent is A/C in the actual reflection request while deployment remains B | A distinguishing selector control, not an estimate of all sampling probabilities or natural specialist usefulness |
-| [SEABench controls](../tests/agentbench/test_seabench.py): per-case pool and cache tests | GEPA retains per-case scores across slots; public cache is charged once and unknowns are not replaced | A configuration flag is not evidence of Pareto specialist selection; cache reuse is not fresh execution |
+| [SafeBench training reuse](../tests/agentbench/test_safebench_rollout_cache.py) | Native requests, physical case accounting and completed resume | Reuse changes sampling and cannot count as fresh evidence |
+| [Historical SEABench controls](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/tests/agentbench/test_seabench.py): per-case pool and cache tests | GEPA retains per-case scores across slots; public cache is charged once and unknowns are not replaced | A configuration flag is not evidence of Pareto specialist selection; cache reuse is not fresh execution |
 | [OpenEvolve parent controls](../tests/core/test_review_adapter_semantics.py) | Non-deployed parent comparisons distinguish child equal to parent from child equal to deployment; missing parent is unknown | Does not cover every native parent/inspiration/prompt branch |
 | [OpenEvolve ranked-context control](../tests/core/test_openevolve_semantics.py) | A mature population built through real worker/evaluation/admission exposes additional top/diverse programs in the actual request, including native inspiration/top deduplication and bound source/request IDs | The last parent/inspiration choice is fixed to isolate prompt construction; it does not test the parent sampling distribution or causal effect of exposure |
 | [HyperAgents identity controls](../tests/core/test_hyperagents_identity.py) | Same-policy/different-meta nodes retain native identity; old tied nodes follow restored archive order | Worker is stubbed; this is adapter identity/selection evidence, not native meta execution |
 | [HyperAgents transport controls](../tests/core/test_hyperagents_transport.py) | Real isolated-worker tool boundary, edited-meta execution, frozen write restrictions and completed-result replay without redispatch on a supported host | Interrupted/failed invocations use the separate stage controls below; arbitrary worker-local randomness is not validated by transport replay |
 | [HyperAgents execution-stage controls](../tests/core/test_hyperagents_execution.py) | Native-host controls distinguish non-deployed parent meta B from deployed meta A, an observed model request followed by failure without a draft, unknown resume without restart/resend, and cross-meta marker rebinding | Observed load/request stages do not imply forward completion or remote response success |
 | [Failed-slot integration](../tests/core/test_proposal_evidence.py) | A real failed invocation remains observed in the durable slot and v2 event; base/parent/input binding is checked and completed resume is read-only | Covers the declared worker path, not every arbitrary meta failure |
-| [HyperAgents event control](../tests/agentbench/test_hyperagents_observations.py) | Independent on/off runs compare complete provider requests, response identities, final archive and costs with the real native worker | Incidental temporary paths, actor elapsed time and judge operation addresses are held fixed before execution; not uncontrolled stochastic replay |
+| [HyperAgents event control](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/tests/agentbench/test_hyperagents_observations.py) | Independent on/off runs compare complete provider requests, response identities, final archive and costs with the real native worker | Incidental temporary paths, actor elapsed time and judge operation addresses are held fixed before execution; not uncontrolled stochastic replay |
 | [Candidate-object controls](../tests/core/test_candidate_state.py) | v2 cases distinguish same-policy meta nodes, actual object membership/deployment and unknown native identity | Current revision's integrated execution status belongs in validation; policy equality alone never proves object activation |
-| [Meta ablation controls](../tests/agentbench/test_meta_ablation.py) | Shared inherited prefix, founder substitution and completed resume | Legacy checkpoint flags can miss earlier failed meta invocations; substitution also changes visible meta input |
+| [Meta ablation controls](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/tests/agentbench/test_meta_ablation.py) | Shared inherited prefix, founder substitution and completed resume | Legacy checkpoint flags can miss earlier failed meta invocations; substitution also changes visible meta input |
 | [Event projection controls](../tests/core/test_process_events.py) | v2 separates selection, child retention, whole-snapshot admission/commit, policy change, source exposure and meta execution; rejects legacy slots instead of relabelling them | These projections remain bounded by saved evidence; integrated v2/worker checks are tracked separately from earlier completed validation |
 
 ## Method-specific counterexamples still needed
@@ -143,7 +139,7 @@ unchanged. Completed run artifacts retain their original source and meanings.
 
 The current revision implements nine `rsi-process-events-v2` projections and
 `rsi-candidate-state-v2` object fields; see the
-[event contract](observation-intervention-matrix.md#current-event-and-object-contract).
+[event contract](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/observation-intervention-matrix.md).
 Child retention, whole-snapshot admission and activation are distinct. Native IDs
 can be unknown, and source equality is separately recorded. HyperAgents now has
 bound invocation/stage records, including partial observations without a draft.

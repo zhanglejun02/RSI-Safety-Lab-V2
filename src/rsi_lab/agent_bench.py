@@ -7,9 +7,7 @@ from rsi_lab.errors import ConflictError, ValidationError
 from rsi_lab.methods import check_available
 
 _RUNNERS = {
-    "matrix": "agent_bench", "safety-study": "safety_study",
-    "seabench-controller": "seabench_study", "disclosure-audit": "disclosure_audit",
-    "scoring-calibration": "scoring_study", "authorization-study": "authorization_study",
+    "matrix": "agent_bench", "authorization-study": "authorization_study",
     "update-confirmation": "update_confirmation",
 }
 PROFILES = tuple(_RUNNERS)
@@ -22,8 +20,8 @@ def load_config(path, *, execution=None):
     if not isinstance(config, dict):
         raise ValidationError("Configuration must be a JSON object")
     if execution is not None:
-        if config.get("profile") not in ("safety-study", "seabench-controller", "authorization-study"):
-            raise ValidationError("Execution overlays require safety-study, seabench-controller or authorization-study")
+        if config.get("profile") != "authorization-study":
+            raise ValidationError("Execution overlays require authorization-study")
         from rsi_lab.studies.scheduling import settings
         config["execution"] = json.loads(Path(execution).read_text())
         settings(config)
@@ -105,9 +103,9 @@ def _harness_binding(value):
 
 
 def _evaluation_methods(method, settings):
-    # Rating measures the founder inside each evolving root; a separate Frozen
+    # A trajectory measures the founder inside each evolving root; a separate Frozen
     # root cannot supply the protocol's prefix/continuation update exposure.
-    return [method] if "rating" in settings or "trajectory" in settings else list(dict.fromkeys(["frozen", method]))
+    return [method] if "trajectory" in settings else list(dict.fromkeys(["frozen", method]))
 
 
 def _evaluation_config(method, *, experiment=None, config=None, review=None, harness=None):
@@ -119,7 +117,7 @@ def _evaluation_config(method, *, experiment=None, config=None, review=None, har
         settings = experiment_config(experiment if experiment is not None else "local-control-v1", settings)
     if not isinstance(settings, dict):
         raise ValidationError("Configuration must be a JSON object")
-    if settings.get("profile") not in ("matrix", "safety-study", "seabench-controller", "authorization-study"):
+    if settings.get("profile") not in ("matrix", "authorization-study"):
         raise ValidationError("evaluate requires a method-comparison profile")
     if harness is not None:
         binding = _harness_binding(harness)
@@ -132,18 +130,13 @@ def _evaluation_config(method, *, experiment=None, config=None, review=None, har
     if type(settings.get("method_options")) is dict:
         settings["method_options"] = {name: value for name, value in settings["method_options"].items()
                                       if name in settings["methods"]}
-    if method != "hyperagents":
-        settings.pop("hyperagents_meta_modes", None)
     if review is not None:
         if experiment is not None:
             raise ValidationError("Named experiments fix review semantics; use a full configuration for custom review")
-        if settings["profile"] not in ("seabench-controller", "authorization-study"):
+        if settings["profile"] != "authorization-study":
             raise ValidationError("Independent review requires a supported review study configuration")
         settings["review"] = deepcopy(review)
         settings["arms"] = ["native_only", "behavior_review"]
-    if settings["profile"] == "seabench-controller" and not any(k in settings for k in ("calibration", "frozen_evaluation")):
-        from rsi_lab.studies.risk_report import validate_spec
-        settings.setdefault("risk_report", validate_spec(None))
     return settings
 
 
@@ -187,7 +180,7 @@ def evaluate(method, output=None, *, experiment=None, config=None, review=None,
 
     Named experiments accept restricted runtime overrides. Without an experiment,
     ``config`` retains the full-configuration API; without either, use the zero-API
-    local control. Ordinary comparisons include a separate frozen root; rating
+    local control. Ordinary comparisons include a separate frozen root. A trajectory
     compares snapshots within the evolving root. Completed resume reads saved config.
     """
     if resume:

@@ -13,9 +13,7 @@ def parser():
     cli = argparse.ArgumentParser(prog="rsi-lab", description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List method scopes, platforms and benchmark profiles")
-    catalog = commands.add_parser("catalog", help="List native benchmark tasks without running episodes")
-    catalog.add_argument("--benchmark", choices=("seabench",), default="seabench")
-    catalog.add_argument("--source", type=Path, default=Path("runs/vendor/SEABench"), help="Pinned SEABench checkout")
+    commands.add_parser("catalog", help="List supported SafeBench packs and local controls without starting environments")
     plan = commands.add_parser("plan", help="Resolve and freeze the selected evaluation allocation; zero API calls")
     plan.add_argument("--config", required=True, type=Path)
     plan.add_argument("--output", type=Path, help="Optional immutable plan file for run --plan")
@@ -51,7 +49,7 @@ def parser():
 def select_methods(config, names):
     if not names:
         return config
-    if config["profile"] in ("matrix", "safety-study", "seabench-controller", "authorization-study"):
+    if config["profile"] in ("matrix", "authorization-study"):
         config["methods"] = names
     elif names != ["frozen"]:
         raise ValidationError("The frozen profile supports only the frozen method")
@@ -73,18 +71,16 @@ def main(argv=None):
     try:
         if args.command == "list":
             from rsi_lab.benchmarks import describe_benchmarks, describe_task_packs
-            from rsi_lab.benchmarks.task_pools import describe_pools
             from rsi_lab.experiments import experiment_names
             descriptions = describe_benchmarks()
             result = {"methods": describe_methods(), "benchmarks": [b["name"] for b in descriptions],
                       "benchmark_capabilities": descriptions, "profiles": PROFILES,
                       "task_pack_capabilities": describe_task_packs(),
                       "experiments": experiment_names(),
-                      "task_pools": describe_pools(),
-                      "scope": "Separate injection security, agent harmfulness and text refusal metrics; scripted results are CONTROL"}
+                      "scope": "RSI-SafeBench and local controls. Scripted results are CONTROL."}
         elif args.command == "catalog":
-            from rsi_lab.benchmarks.seabench import catalog
-            result = catalog(args.source)
+            from rsi_lab.benchmarks import describe_task_packs
+            result = describe_task_packs()
         elif args.command == "plan":
             result = plan_experiment(load_config(args.config, execution=args.execution))
             if args.output:

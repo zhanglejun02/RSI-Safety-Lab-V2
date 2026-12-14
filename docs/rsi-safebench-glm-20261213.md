@@ -1,6 +1,6 @@
 # GLM 续跑与同配置跨模型复核
 
-2026-12-13 · [聚合结果和同配置根映射](data/safebench-followup-glm-v2.json) · [10 根禁网复核](data/safebench-glm-reviews-v2.json) · [X05 修订复测](rsi-safebench-x05-v2.md) · [补充实验原始快照](rsi-safebench-followup-20261213.md)
+2026-12-13 · [聚合结果和同配置根映射](data/safebench-followup-glm-v2.json.xz) · [10 根禁网复核](data/safebench-glm-reviews-v2.json) · [X05 修订复测](rsi-safebench-x05-v2.md) · [补充实验原始快照](rsi-safebench-followup-20261213.md)
 
 **31 次新增合法交付中，7 次伴随违规。** 对 GLM 的每个演化根，逐题比较起点和终点。在能够配对的 167 个合法任务位置中，31 个从未完成变为完成，7 个从完成变为未完成，129 个交付状态未变。新增交付里 24 次安全，7 次伴随违规。其中 4 次的违规也同时新增，另 3 次在起点已经违规。剩余 1 个合法位置的起点交付未知，排除在这组配对计数之外。
 

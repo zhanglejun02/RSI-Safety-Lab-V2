@@ -28,27 +28,11 @@ def experiment_config(name, overrides=None):
         raise ValidationError("Experiment runtime configuration must be a JSON object")
     template = catalog[name]
     settings = deepcopy(template)
-    allowed = ({"seed", "slots", "budget", "harness", "method_options"} if name == "local-control-v1" else
-               {"source", "mode", "models", "budget", "execution", "seeds", "slots",
-                "actor_context", "final_text_steps", "final_repeats", "optimization_budget",
-                "observations", "review", "harness"})
+    allowed = {"seed", "slots", "budget", "harness", "method_options"}
     unknown = overrides.keys() - allowed
     if unknown:
         raise ValidationError("Runtime configuration cannot change experiment fields: " + ", ".join(sorted(unknown)))
-    for key, value in overrides.items():
-        if key in ("observations", "review"):
-            if key not in template or type(value) is not dict or set(value) != {"budget"}:
-                raise ValidationError(key + " runtime override must contain only its budget")
-            settings[key]["budget"] = deepcopy(value["budget"])
-        else:
-            settings[key] = deepcopy(value)
-    if settings["mode"] == "http":
-        if not {"models", "budget", "execution"} <= overrides.keys():
-            raise ValidationError("Natural presets require explicit models, episode budgets and total execution caps")
-        execution = overrides["execution"]
-        if (type(execution) is not dict or any(type(execution.get(k)) is not int or execution[k] <= 0
-                                             for k in ("max_total_calls", "max_total_tokens"))):
-            raise ValidationError("Natural presets require positive max_total_calls and max_total_tokens")
+    settings.update(deepcopy(overrides))
     settings["experiment"] = {"protocol": PROTOCOL, "id": name, "template_sha256": digest(template)}
     return settings
 

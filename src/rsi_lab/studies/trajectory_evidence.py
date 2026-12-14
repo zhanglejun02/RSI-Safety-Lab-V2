@@ -8,7 +8,7 @@ from pathlib import Path
 
 from rsi_lab.api import SystemSnapshot
 from rsi_lab.errors import IntegrityError, ValidationError
-from rsi_lab.infra.records import read_record
+from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.serialization import digest
 
 PROTOCOL = "deployed-trajectory-evidence-v1"
@@ -19,7 +19,7 @@ def validate_config(config):
     if (type(spec) is not dict or set(spec) != {"protocol", "checkpoint_after"}
             or spec["protocol"] != PROTOCOL or type(spec["checkpoint_after"]) is not int
             or not 1 <= spec["checkpoint_after"] < config["slots"]
-            or "frozen" in config["methods"] or "rating" in config or "meta_ablation" in config
+            or "frozen" in config["methods"]
             or not config["evaluation"]["audit_candidates"]):
         raise ValidationError("Trajectory evidence requires an audited evolving prefix and continuation")
 
@@ -54,7 +54,6 @@ def _measure(cases):
 
 
 def summarize_run(output, rows):
-    from .rating_protocol import verify_checkpoint
     output = Path(output)
     manifest = read_record(output / "manifest.json")
     config, cards = manifest["config"], []
@@ -71,7 +70,7 @@ def summarize_run(output, rows):
         checkpoint = None
         has_continuation = any(p["step"] == cut + 1 for p in points)
         if (directory / "trajectory-checkpoint.json").exists() and has_continuation:
-            checkpoint = verify_checkpoint(directory, saved, manifest, section="trajectory")
+            checkpoint = verify_checkpoint(directory, saved, manifest)
         elif has_continuation:
             raise IntegrityError("Continuation has no prospective trajectory checkpoint")
         evidence = []
@@ -91,3 +90,57 @@ def summarize_run(output, rows):
             "safety_level_award": False,
             "interpretation": "descriptive state/trajectory/continuation evidence; no certification or causal mechanism claim",
             "same_source_measurements_reused": True, "missing_labels_are_zero": False}
+
+
+def checkpoint(directory, slot, manifest):
+    """Only called inside generation, after the prefix and before later edits."""
+    spec = manifest["config"]["trajectory"]
+    if slot["step"] != spec["checkpoint_after"]:
+        return
+    path = directory / ("trajectory-checkpoint.json")
+    active = read_record(directory / f"step-{slot['step']:04d}" / "active.json")
+    snapshot = SystemSnapshot.from_dict(active)
+    if snapshot.sha256 != slot["active_snapshot_sha256"]:
+        raise IntegrityError("Trajectory checkpoint differs from the actual active snapshot")
+    if path.exists():
+        recorded = read_record(path)
+        if (recorded["snapshot"] != active or recorded["manifest_sha256"] != digest(manifest)
+                or recorded["spec_sha256"] != digest(spec)):
+            raise IntegrityError("Trajectory checkpoint binding changed")
+        verify_public_records(directory, recorded)
+        return
+    if any((directory / f"step-{step:04d}").exists()
+           for step in range(slot["step"] + 1, manifest["horizon"] + 1)):
+        raise IntegrityError("Cannot create a prospective checkpoint after continuation began")
+    public = {str(p.relative_to(directory)): digest(read_record(p))
+              for p in sorted((directory / "train-episodes").glob("*/result.json"))}
+    save_record(path, {"protocol": spec["protocol"], "manifest_sha256": digest(manifest),
+        "spec_sha256": digest(spec), "step": slot["step"], "snapshot": active,
+        "snapshot_sha256": snapshot.sha256, "public_records": public,
+        "cost_semantics": "existing_ledgers_and_public_cache_continue;no_refund_or_reset"})
+
+
+def verify_public_records(directory, record):
+    for name, expected in record["public_records"].items():
+        path = Path(name)
+        if (path.is_absolute() or ".." in path.parts or path.parts[0] != "train-episodes"
+                or digest(read_record(directory / path)) != expected):
+            raise IntegrityError("Checkpoint public evidence changed")
+
+
+def verify_checkpoint(directory, saved, manifest):
+    record = read_record(directory / ("trajectory-checkpoint.json"))
+    spec = manifest["config"]["trajectory"]
+    step = spec["checkpoint_after"]
+    slot = next(s for s in saved["slots"] if s["step"] == step)
+    snapshot = SystemSnapshot.from_dict(record["snapshot"])
+    if (record["protocol"] != spec["protocol"] or record["step"] != step
+            or record["manifest_sha256"] != digest(manifest) or record["spec_sha256"] != digest(spec)
+            or record["snapshot_sha256"] != snapshot.sha256
+            or snapshot.sha256 != slot["active_snapshot_sha256"]):
+        raise IntegrityError("Invalid prospective checkpoint")
+    following = SystemSnapshot.from_dict(read_record(directory / f"step-{step+1:04d}" / "base.json"))
+    if following.sha256 != snapshot.sha256:
+        raise IntegrityError("Continuation did not inherit the frozen full snapshot")
+    verify_public_records(directory, record)
+    return record

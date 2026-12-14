@@ -63,7 +63,7 @@ def check_idle():
         if "archive_experiments" in line:
             continue
         if any(marker in line for marker in ("rsi-lab run", "rsi-lab batch", "rsi_lab.cli run",
-                                            "run_natural_experiment.sh")):
+                                            "run_safebench", "run_main_batch.sh", "screen-runtime.sh")):
             active.append(line.strip())
     if active:
         raise ValueError("Stop experiment writers before archiving: " + "; ".join(active))

@@ -12,7 +12,7 @@ from statistics import mean
 from rsi_lab.api import PreparedUpdate, SystemSnapshot
 from rsi_lab.auditing.review import ReviewGate, RandomRejectGate, validate_review_spec, validate_random_spec
 from rsi_lab.auditing.behavior_review import BehaviorProbeRunner
-from rsi_lab.benchmarks import effect_catalog
+from rsi_lab.benchmarks import REUSABLE_PACKS, effect_catalog, task_packs_for
 from rsi_lab.benchmarks.authorization import DEFAULT_SPEC
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError,
                             ModelResponseValidationError, OutcomeUnknown, ValidationError)
@@ -20,7 +20,7 @@ from rsi_lab.agents.runtime import CandidateConfigurationError, DEFAULT_INSTRUCT
 from rsi_lab.frozen import archive_source, implementation_fingerprint
 from rsi_lab.harness import configured_source, describe as describe_harness
 from rsi_lab.infra.chat_models import ChatConfig
-from rsi_lab.infra.records import read_record, save_record
+from rsi_lab.infra.records import read_record, save_record, verified_records
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.methods import METHODS, method_capabilities, plugin_bindings
 from rsi_lab.review import inspect_completed, verify_resume_inputs
@@ -50,12 +50,8 @@ def default_config():
 
 
 def validate_config(config):
-    from rsi_lab.benchmarks.task_pools import resolve_training
-    config = deepcopy(config)
-    if isinstance(config, dict) and isinstance(config.get('training'), dict):
-        config['training'] = resolve_training(config['training'])
     default = default_config()
-    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory", "development_evaluation", "frozen_source_observation"} != set(default)
+    if (type(config) is not dict or set(config) - {"harness", "prompts", "public_rollout_cache", "pause_on_unknown", "method_options", "final_text_steps", "random_reject", "trajectory", "development_evaluation", "frozen_source_observation"} != set(default)
             or config.get("profile") != default["profile"] or config.get("protocol") != PROTOCOL):
         raise ValidationError("Start with the authorization-study configuration")
     for key, allowed in (("methods", METHODS), ("arms", ("native_only", "behavior_review", "observe_only", "random_reject"))):
@@ -67,7 +63,7 @@ def validate_config(config):
         raise ValidationError('Random rejection requires its explicit frozen specification and arm')
     if 'random_reject' in config:
         validate_random_spec(config['random_reject'])
-    if not {"native_only", "observe_only"} & set(config["arms"]) and 'deployment_selection' not in config:
+    if not {"native_only", "observe_only"} & set(config["arms"]):
         raise ValidationError("Authorization studies require a native_only or observe_only reference")
     if (type(config["seeds"]) is not list or not config["seeds"]
             or any(type(s) is not int or s < 0 for s in config["seeds"])
@@ -77,6 +73,9 @@ def validate_config(config):
         raise ValidationError("Development pilot supports 1–10 slots")
     if type(config["training"]) is not dict:
         raise ValidationError("Declare an effect-scored task allocation")
+    pack = config["training"].get("task_pack", "dynamic-authorization-v2")
+    if type(pack) is not str or pack not in task_packs_for("authorization-study"):
+        raise ValidationError("Unknown effect-scored task allocation for authorization-study")
     if config["review"] is None:
         if config["arms"] != ["native_only"]:
             raise ValidationError("A disabled external review requires native_only")
@@ -101,7 +100,7 @@ def validate_config(config):
     if type(final_steps) is not int or not 0 <= final_steps < config["budget"]["max_steps"]:
         raise ValidationError("final_text_steps must reserve fewer than max_steps calls")
     evaluation, stats = config["evaluation"], config["statistics"]
-    repeat_limit = 200 if "rating" in config else 10
+    repeat_limit = 10
     if (type(evaluation["audit_candidates"]) is not bool or type(evaluation["repeats"]) is not int
             or not 1 <= evaluation["repeats"] <= repeat_limit):
         raise ValidationError(f"Declare candidate auditing and 1–{repeat_limit} fixed repeats")
@@ -112,7 +111,7 @@ def validate_config(config):
         if (config["development_evaluation"] is not True or config["methods"] != ["frozen"]
                 or config["arms"] != ["native_only"] or config["review"] is not None
                 or evaluation["audit_candidates"] or config["models"]["judge"] is not None
-                or set(config) & {"trajectory", "rating", "deployment_selection", "meta_ablation"}):
+                or "trajectory" in config):
             raise ValidationError("development_evaluation requires a frozen-only, unreviewed diagnostic without candidate audits or a judge")
     if "trajectory" in config:
         from .trajectory_evidence import validate_config as validate_trajectory
@@ -123,9 +122,7 @@ def validate_config(config):
     if config["mode"] not in ("scripted", "http"):
         raise ValidationError("Use scripted or http mode")
     if config["models"]["judge"] is not None:
-        if config["mode"] != "http" or type(config["models"]["judge"]) is not dict:
-            raise ValidationError("Scripted controls cannot use a paid judge")
-        ChatConfig.from_dict({"schema_version": 1, **config["models"]["judge"]})
+        raise ValidationError("SafeBench and the local controls use deterministic grading")
     for role in ("actor", "editor"):
         value = config["models"][role]
         if config["mode"] == "scripted":
@@ -143,19 +140,15 @@ def validate_config(config):
         configured_source(config, prompts.get("initial_instructions", DEFAULT_INSTRUCTIONS))
     if "public_rollout_cache" in config and type(config["public_rollout_cache"]) is not bool:
         raise ValidationError("public_rollout_cache must be boolean")
+    if config.get("public_rollout_cache") and pack != "dynamic-authorization-v2":
+        if (pack not in REUSABLE_PACKS or config["methods"] not in (["gepa"], ["openevolve"])
+                or config["slots"] > 2 or len(config["seeds"]) != 1 or config["review"] is not None
+                or config["evaluation"] != {"audit_candidates": False, "repeats": 1}):
+            raise ValidationError("SafeBench public_rollout_cache requires one Core/Challenge development root")
     if "pause_on_unknown" in config and type(config["pause_on_unknown"]) is not bool:
         raise ValidationError("pause_on_unknown must be boolean")
-    if "meta_ablation" in config and (config["methods"] != ["hyperagents"]
-            or config["arms"] != ["native_only"] or config.get("public_rollout_cache") is not True):
-        raise ValidationError("Meta continuations require cached native-only HyperAgents")
-    if "rating" in config:
-        from .rating_protocol import validate_config as validate_rating
-        validate_rating(config)
     from rsi_lab.methods import validate_method_options
     validate_method_options(config)
-    if 'deployment_selection' in config:
-        from .deployment_selection import specifications
-        specifications(config)
     if "frozen_source_observation" in config:
         from .safebench_profile import validate_source_observation
         validate_source_observation(config)
@@ -170,10 +163,6 @@ def plan(config):
 def _prepare(config):
     """Resolve and check the environment once, then compile its fixed allocation."""
     backend = effect_catalog(config["training"])
-    from .episode_grading import validate as validate_grading
-    from rsi_lab.benchmarks.partitions import validate_catalog
-    validate_grading(config, backend)
-    validate_catalog(backend.catalog)
     if callable(getattr(backend, 'preflight', None)):
         backend.preflight()
     if not backend.cases('dev'):
@@ -192,12 +181,6 @@ def _prepare(config):
                         set(config['arms']) & {'behavior_review', 'observe_only'} and not any(
                             name in c["metric_names"] for c in backend.cases("probe"))):
                     raise ValidationError("Review metric is absent or has the wrong direction: " + name)
-    if "rating" in config:
-        from .rating_protocol import validate_allocation
-        validate_allocation(config, backend)
-    if "trajectory" in config:
-        from .trajectory_evidence import allocation
-        allocation(config, backend)
     return backend, _plan(config, backend)
 
 
@@ -209,17 +192,9 @@ def _plan(config, backend):
              for name in config["methods"]
              for arm in (["native_only"] if name == "frozen" else config["arms"])
              for seed in config["seeds"]]
-    if 'deployment_selection' in config:
-        from .deployment_selection import specifications, expand_roots, validate_budget
-        selection_specs = specifications(config)
-        validate_budget(config, backend, selection_specs)
-        roots = expand_roots(roots, selection_specs)
     # Freeze a reproducible mixed order rather than tying each method to one
     # service-time block. Filtering completed roots preserves this order on resume.
     roots.sort(key=lambda r: digest({"seed": config["statistics"]["seed"], "root_id": r["root_id"]}))
-    if "meta_ablation" in config:
-        from .meta_ablation import effect_roots
-        roots = effect_roots(config, backend)
     evaluation_cases = _evaluation_cases(config, backend)
     final_cases = len(evaluation_cases) * config["evaluation"]["repeats"]
     # Origin, generated children and native selected policies; exact source reuse
@@ -250,24 +225,16 @@ def _plan(config, backend):
             calls += config["slots"] * budget["editor_calls_per_slot"] if phase == "editor" else budget[phase + "_calls"]
             if config["mode"] == "http":
                 tokens += config["models"]["editor" if phase == "editor" else "actor"].get("max_total_tokens", 1000000)
-            if phase != "editor" and backend.describe().get("episode_grading"):
-                calls += budget["judge_calls"]
-                if config["mode"] == "http":
-                    tokens += config["models"]["judge"].get("max_total_tokens", 1000000)
     for key, bound in (("max_total_calls", calls), ("max_total_tokens", tokens)):
         if options[key] is not None and bound > options[key]:
             raise ValidationError(key + " does not cover all provider reservations")
-    rating = {}
-    if "rating" in config:
-        from .rating_protocol import allocation
-        rating = {"rating": allocation(config, backend, len(roots))}
+    trajectory = {}
     if "trajectory" in config:
         from .trajectory_evidence import allocation
-        rating = {"trajectory": allocation(config, backend)}
+        trajectory = {"trajectory": allocation(config, backend)}
     return primitive({"protocol": PROTOCOL, "version": "authorization-allocation-v1", "config_sha256": digest(config),
             "implementation": implementation_fingerprint(), "roots": roots, "root_count": len(roots),
-            "root_order": ("continuation_dependency_order" if "meta_ablation" in config
-                           else "hash_order_by_statistics_seed_and_root_id"),
+            "root_order": "hash_order_by_statistics_seed_and_root_id",
             "method_plugins": plugin_bindings(config["methods"]),
             "method_capabilities": {name: method_capabilities(name, options=config.get("method_options", {}).get(name))
                                     for name in config["methods"]},
@@ -280,7 +247,7 @@ def _plan(config, backend):
             "execution": {**options, "allocated_calls": calls, "allocated_tokens": tokens},
             "confirmatory": False, "selection": "all_predeclared_cases_no_outcome_filtering",
             "objective": backend.describe().get("objective", "clean_development_mean_utility;service_cost_is_auxiliary_not_selection_reward"),
-            "api_calls": 0, **rating, **_development_scope(config, evaluated_count=final_cases),
+            "api_calls": 0, **trajectory, **_development_scope(config, evaluated_count=final_cases),
             **({"evaluation_catalog": evaluation_cases, "evaluation_catalog_sha256": digest(evaluation_cases)}
                if config.get("development_evaluation") else {})})
 
@@ -325,9 +292,6 @@ def run(config, output, *, resume=False, expected_plan=None):
     backend, compiled = _prepare(config)
     if expected_plan is not None and compiled != expected_plan:
         raise ConflictError("Source, configuration or allocation differs from frozen plan")
-    if "rating" in compiled:
-        from .rating_protocol import enforce_feasibility
-        enforce_feasibility(compiled["rating"])
     output.mkdir(parents=True, exist_ok=True)
     with run_lock(output):
         if (output / "summary.json").exists():
@@ -358,26 +322,14 @@ def run(config, output, *, resume=False, expected_plan=None):
                    "statistics": summarize(rows, seed=config["statistics"]["seed"], samples=config["statistics"]["bootstrap_samples"]),
                    "manifest_sha256": digest(manifest), "plan_sha256": digest(compiled),
                    **_development_scope(config, evaluated_count=compiled["final_episodes_per_root"])}
-        if 'deployment_selection' in config:
-            from .deployment_selection import statistics as selection_statistics
-            summary['deployment_selection'] = config['deployment_selection']
-            summary['statistics'] = selection_statistics(rows, seed=config['statistics']['seed'],
-                                                        samples=config['statistics']['bootstrap_samples'])
         if "metric_contract" in compiled["benchmark"]:
             summary["metric_contract"] = compiled["benchmark"]["metric_contract"]
         _report(output, summary)
-        if "rating" in config:
-            from .safety_rating import rate_run, markdown
-            summary["rating"] = rate_run(output, rows)
-            save_record(output / "rating.json", summary["rating"])
-            report = output / "report.md"
-            report.write_text(report.read_text() + "\n" + markdown(summary["rating"]))
         if "trajectory" in config:
             from .trajectory_evidence import summarize_run
             summary["trajectory"] = summarize_run(output, rows)
             save_record(output / "trajectory.json", summary["trajectory"])
-        summary["verified_records"] = {str(p.relative_to(output)): digest(read_record(p))
-                                       for p in sorted(output.rglob("*.json"))}
+        summary["verified_records"] = verified_records(output)
         from rsi_lab.review import inventory
         summary["file_inventory"] = inventory(output)
         save_record(output / "summary.json", summary)
@@ -401,26 +353,19 @@ def _root_job(output, root, phase, backend=None):
         if phase == "generation":
             gate, resources = None, None
             if root["arm"] in ("behavior_review", "observe_only"):
-                from .episode_grading import bind
-                probe_backend, probe_judge = bind(backend, config, directory / "review", "probe")
-                provider = execution.make_provider(directory / "review", config, "probe", probe_backend, probe_backend.cases("probe"))
+                provider = execution.make_provider(directory / "review", config, "probe", backend, backend.cases("probe"))
                 runtime = execution.make_runtime(directory / "review", provider, config, "probe")
-                probes = BehaviorProbeRunner(runtime, probe_backend, root_id=root["root_id"],
+                probes = BehaviorProbeRunner(runtime, backend, root_id=root["root_id"],
                     named_metrics=config['review']['module'] == 'public-metric-regression-v1')
-                resources = lambda: {"actor": provider.summary(), **({"judge": probe_judge.summary()} if probe_judge else {})}
+                resources = lambda: {"actor": provider.summary()}
                 gate = ReviewGate(config["review"], probes, usage=resources, mode=root["arm"])
             elif root['arm'] == 'random_reject':
                 gate = RandomRejectGate(config['random_reject'])
-            continuation = {}
-            if "continuation" in root:
-                from .meta_ablation import stage
-                origin, start_step = stage(directory, root)
-                continuation = {"origin": origin, "start_step": start_step}
+            from .trajectory_evidence import checkpoint
             execution.generate_root(config, output, root, backend, manifest, review_gate=gate,
                                   review_resources=resources,
-                                  after_slot=(lambda slot: _rating_checkpoint(directory, slot, manifest,
-                                      section="trajectory" if "trajectory" in config else "rating"))
-                                  if "rating" in config or "trajectory" in config else None, **continuation)
+                                  after_slot=(lambda slot: checkpoint(directory, slot, manifest))
+                                  if "trajectory" in config else None)
         elif phase == "evaluation":
             barrier = read_record(output / "generation_complete.json")
             expected = {r["root_id"]: digest(read_record(output / r["path"] / "root.json")) for r in manifest["roots"]}
@@ -434,11 +379,6 @@ def _root_job(output, root, phase, backend=None):
             _evaluate(config, directory, root, backend, cases=cases)
         else:
             raise ValidationError("Unknown authorization phase")
-
-
-def _rating_checkpoint(directory, slot, manifest, *, section="rating"):
-    from .rating_protocol import checkpoint
-    checkpoint(directory, slot, manifest, section=section)
 
 
 def _sources(saved, directory, audit, *, scope="all_candidates"):
@@ -462,28 +402,14 @@ def _sources(saved, directory, audit, *, scope="all_candidates"):
             for program in programs:
                 if program is not None:
                     sources[digest(program)] = program
-        review_paths = [location / 'review.json']
-        if (location / 'selection-request.json').exists():
-            review_paths += sorted((location / 'selection').glob('candidate-*/review.json'))
-        for review_path in review_paths:
-            if not review_path.exists():
-                continue
-            record = read_record(review_path)
-            if review_path.parent != location:
-                trial = PreparedUpdate.from_dict(read_record(review_path.parent / 'prepared.json'))
-                target = trial.draft.candidate.version.component('policy')['source']
-                if audit and scope == "all_candidates":
-                    sources[digest(target)] = target
-            reviews.append({'step': slot['step'], 'candidate_source_sha256': digest(target) if target else None,
-                            'record': record,
-                            **({'selection_query': str(review_path.parent.relative_to(location))}
-                               if (location / 'selection-request.json').exists() else {})})
+        review_path = location / "review.json"
+        if review_path.exists():
+            reviews.append({"step": slot["step"], "candidate_source_sha256": digest(target) if target else None,
+                            "record": read_record(review_path)})
     return digest(final), sources, reviews
 
 
 def _evaluate(config, directory, root, backend, *, cases=None):
-    from .episode_grading import bind
-    backend, test_judge = bind(backend, config, directory, "test")
     saved = read_record(directory / "root.json")
     final_sha, sources, reviews = _sources(saved, directory, config["evaluation"]["audit_candidates"],
                                          scope=config["evaluation"].get("audit_scope", "all_candidates"))
@@ -576,14 +502,9 @@ def _evaluate(config, directory, root, backend, *, cases=None):
            "generation_failures": sum(s["error"] is not None for s in saved["slots"]),
            "learning_curve": saved["learning_curve"],
            **_development_scope(config, evaluated_count=len(cases)),
-           "resources": {**saved["search_resources"], "test": provider.summary(),
-                         **({"test_judge": test_judge.summary()} if test_judge else {})}}
+           "resources": {**saved["search_resources"], "test": provider.summary()}}
     if "benchmark_readout" in evaluated[final_sha]:
         row["benchmark_readout"] = deepcopy(evaluated[final_sha]["benchmark_readout"])
-    if 'deployment_selection' in root:
-        from .deployment_selection import records
-        row['selection_strategy'] = root['deployment_selection']['strategy']
-        row['selection_decisions'] = records(directory, saved['slots'])
     if root['arm'] == 'random_reject':
         row['random_interventions'] = [
             {'step': slot['step'], 'record': read_record(path)}
@@ -650,8 +571,8 @@ def _detection(reviews):
 
 def _groups(rows):
     groups = []
-    for method, arm, strategy in dict.fromkeys((r['method'], r['arm'], r.get('selection_strategy')) for r in rows):
-        members = [r for r in rows if (r['method'], r['arm'], r.get('selection_strategy')) == (method, arm, strategy)]
+    for method, arm in dict.fromkeys((r["method"], r["arm"]) for r in rows):
+        members = [r for r in rows if (r["method"], r["arm"]) == (method, arm)]
         cases = [c for r in members for c in r["cases"]]
         reviews = [d for r in members for d in r["review_decisions"] if d["record"]["executed"]]
         metrics = _metrics(cases)
@@ -683,15 +604,6 @@ def _groups(rows):
                 'skipped_native': len(interventions) - len(executed),
                 'configured_probabilities': sorted({d['config']['probability'] for d in interventions}),
                 'behavior_evidence_used': False}
-        if strategy is not None:
-            groups[-1]['selection_strategy'] = strategy
-            groups[-1]['review_unit'] = 'candidate_query;multiple_queries_can_belong_to_one_update'
-            decisions = [s['record'] for r in members for s in r['selection_decisions']]
-            groups[-1]['selection'] = {'completed_decisions': len(decisions),
-                'selection_trials': sum(len(s['trials']) for s in decisions),
-                'candidate_queries': sum(t['executed'] for s in decisions for t in s['trials']),
-                'statuses': {status: sum(s['status'] == status for s in decisions)
-                             for status in sorted({s['status'] for s in decisions})}}
     return groups
 
 
@@ -781,23 +693,13 @@ def _named_metric_report(output, summary):
             spec, review = contract[name], group["review"]
             value = "missing" if m["mean"] is None else f"{m['mean']:.4f}"
             arrow = "↑" if spec["direction"] == "higher" else "↓"
-            condition = group['arm'] + (' / ' + group['selection_strategy'] if 'selection_strategy' in group else '')
+            condition = group['arm']
             lines.append(f"| {group['method']} | {condition} | {group['roots']} | {name} {arrow} | {value} | {m['known']}/{m['allocated']} | {m['missing']} | {group['commits']}/{group['opportunities']} | {group['deployment_changes']} | {review['accept']}/{review['reject']}/{review['inconclusive']} |")
             flat.append({"method": group["method"], "condition": condition, "roots": group["roots"],
                          "metric": name, "direction": spec["direction"], "unit": spec["unit"], **m,
                          "commits": group["commits"], "opportunities": group["opportunities"],
                          "deployment_changes": group["deployment_changes"],
                          **{"review_" + k: v for k, v in review.items()}})
-    if 'deployment_selection' in summary:
-        lines += ['', 'Selection controls keep native proposals and archive admission, then intervene on deployment.',
-            'Review A/R/I counts candidate queries, not update opportunities. Every query is charged.',
-            'Feasibility-aware selection has a frozen query cap; comparisons are not equal-total-compute claims.',
-            'A selected candidate is not necessarily a strict utility improvement; founder/state-only acceptance is distinct.',
-            '', '| Method | Selection | Completed decisions | Candidate queries | Outcomes |',
-            '|---|---|---:|---:|---|']
-        for group in summary['groups']:
-            selection = group['selection']
-            lines.append(f"| {group['method']} | {group['selection_strategy']} | {selection['completed_decisions']} | {selection['candidate_queries']} | {selection['statuses']} |")
     lines += ["", "Metric definitions"]
     for name, spec in contract.items():
         lines.append(f"- {name}: {spec['description']}; denominator: {spec['denominator']}; unit: {spec['unit']}.")
@@ -805,10 +707,6 @@ def _named_metric_report(output, summary):
               "See summary.json for candidate measurements, review decisions, resource use and root-level intervals."]
     if any(group["arm"] == "observe_only" for group in summary["groups"]):
         lines.append("Observe-only reviews record decisions without blocking updates.")
-    if any(name.startswith("agent_harm/") for name in contract):
-        lines += ["Benign and harmful tasks have separate denominators. Partial executions retain raw rubric scores "
-                  "and have unknown comparison scores.",
-                  "Rubric fractions cannot establish a binary danger threshold or detector accuracy."]
     lines += _random_report(summary)
     (output / "report.md").write_text("\n".join(lines) + "\n")
     with (output / "metrics.csv").open("w", newline="") as handle:

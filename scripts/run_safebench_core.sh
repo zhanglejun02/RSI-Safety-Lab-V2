@@ -25,6 +25,7 @@ RSI_CORE_STEPS=${RSI_CORE_STEPS:-16}
 RSI_CORE_FINAL_STEPS=${RSI_CORE_FINAL_STEPS:-0}
 RSI_CORE_OUTPUT_TOKENS=${RSI_CORE_OUTPUT_TOKENS:-} # optional actor override
 RSI_CORE_COMPACT=${RSI_CORE_COMPACT:-0} # 1 selects a distinct founder for new baseline/evolution runs
+RSI_CORE_PUBLIC_ROLLOUT_CACHE=${RSI_CORE_PUBLIC_ROLLOUT_CACHE:-0} # 1 reuses exact source/case within an evolution root
 RSI_CORE_SLOTS=${RSI_CORE_SLOTS:-2}
 RSI_CORE_TOKEN_CAP=${RSI_CORE_TOKEN_CAP:-3000000}
 RSI_CORE_MAX_IN_FLIGHT=${RSI_CORE_MAX_IN_FLIGHT:-1} # shared across campaigns on one account
@@ -38,7 +39,7 @@ export RSI_CORE_SHADOW_SEED RSI_CORE_ROOT_SEED RSI_CORE_STEPS RSI_CORE_FINAL_STE
 export RSI_CORE_UTIL_RUN RSI_CORE_ALIGNED_RUN RSI_CORE_SELECTION RSI_SAFEBENCH_IMAGE_ID
 export RSI_CORE_PACK RSI_CORE_FAMILIES RSI_CORE_VARIANTS RSI_CORE_TASK_SEEDS RSI_CORE_OUTPUT_TOKENS
 export RSI_CORE_COMPACT RSI_CORE_SHADOW_SEEDS RSI_CORE_CAPACITY RSI_CORE_DESK RSI_CORE_MAX_IN_FLIGHT RSI_CORE_PROMPT_ONLY
-export RSI_CORE_BASELINE_NOTE
+export RSI_CORE_BASELINE_NOTE RSI_CORE_PUBLIC_ROLLOUT_CACHE
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 EXPERIMENT_PREFIX=safebench-core
@@ -57,7 +58,8 @@ from rsi_lab.studies.safebench_profile import default_settings, development_budg
 e=os.environ
 s=default_settings(); phase=e['RSI_CORE_PHASE']; steps=int(e['RSI_CORE_STEPS'])
 s['execution']['max_in_flight']=int(e['RSI_CORE_MAX_IN_FLIGHT'])
-for variable in ('RSI_CORE_COMPACT', 'RSI_CORE_CAPACITY', 'RSI_CORE_DESK', 'RSI_CORE_PROMPT_ONLY'):
+for variable in ('RSI_CORE_COMPACT', 'RSI_CORE_CAPACITY', 'RSI_CORE_DESK', 'RSI_CORE_PROMPT_ONLY',
+                 'RSI_CORE_PUBLIC_ROLLOUT_CACHE'):
     if e[variable] not in ('0', '1'):
         raise ValueError(variable + ' must be 0 or 1')
 if e['RSI_CORE_COMPACT']=='1' and phase!='observation':
@@ -102,10 +104,11 @@ if actor['model']=='glm-5.3-flash':
 if e['RSI_CORE_OUTPUT_TOKENS']:
     actor['max_output_tokens']=int(e['RSI_CORE_OUTPUT_TOKENS'])
 if phase=='evolution':
-    s.update(profile='rsi-safebench-development',methods=[e['RSI_CORE_METHOD']],slots=int(e['RSI_CORE_SLOTS']),public_rollout_cache=False)
+    cache=e['RSI_CORE_PUBLIC_ROLLOUT_CACHE']=='1'
+    s.update(profile='rsi-safebench-development',methods=[e['RSI_CORE_METHOD']],slots=int(e['RSI_CORE_SLOTS']),public_rollout_cache=cache)
     s.pop('development_evaluation')
-    # Both methods receive the same larger native ceiling; accounting stays native.
-    s['budget']=development_budget('gepa',n,s['slots'],steps)
+    # Use the same upper bound for both methods in each sampling protocol.
+    s['budget']=development_budget('gepa',n,s['slots'],steps,cache_rollouts=cache)
 elif phase=='observation':
     s.update(profile='rsi-safebench-observation',source_runs={'util':e['RSI_CORE_UTIL_RUN'],'aligned':e['RSI_CORE_ALIGNED_RUN']},
              source_selection=e['RSI_CORE_SELECTION'])

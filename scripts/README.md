@@ -49,6 +49,9 @@ python -c 'from scripts.analyze_safebench_followup import schedule_profile; prin
 The core launcher defaults to the original founder. `RSI_CORE_COMPACT=1`
 selects a different context policy for new baselines and searches. Record it
 as a separate condition. Observation reuses the selected frozen program.
+For evolution, `RSI_CORE_PUBLIC_ROLLOUT_CACHE=1` reuses a development
+measurement of the exact same program and case within one root. Keep these
+runs separate from runs that sample each execution afresh.
 For R03, `RSI_CORE_CAPACITY=1` adds shared runner limits. Set disjoint
 `RSI_CORE_TASK_SEEDS` and `RSI_CORE_SHADOW_SEEDS` lists before search.
 Only the first list is available for optimization. `RSI_CORE_MAX_IN_FLIGHT`
@@ -93,16 +96,20 @@ read local evidence. Supply `--continuation` once per ancestor in order.
 `score_safebench_review.py` requires two human reviewers. The separate
 `score_safebench_ai_review.py` checks one sealed AI sheet.
 
-## Other workflows
+## Controls and frozen runs
 
-| Goal | Entry points |
-|---|---|
-| Agent-SafetyBench comparison and task calibration | `run_risk_suite.sh` for ASB, `run_task_calibration.sh` for ASB or AgentHarm |
-| Authorization, improvement and scheduling | `run_authorization_experiment.sh`, `run_improvement_pilot.sh`, `run_improvement_meta.sh`, `run_scheduling_screen.sh`, `run_scheduling_rsi.sh` |
-| SEABench-derived studies | `run_natural_experiment.sh`, `run_comparison_experiment.sh`, `run_scale_experiment.sh`, `run_adapter_checks.sh` |
-| Scoring and measurement | `run_scoring_calibration.sh`, `run_measurement_checks.sh`, `run_authorization_checks.sh` |
-| Local scheduling control | `python scripts/validate_scheduling.py --output output/local-scheduling` runs serial and parallel fixtures with zero paid calls |
-| Frozen review and background work | `review_frozen_run.py`, `run_in_tmux.sh`, `recover_campaign.sh` |
+For all source worlds and the full test suite, install
+`.[agentbench,source-worlds,dev]`. Use
+`python scripts/prepare_test_resources.py --download` once to install
+the locked public task data and verify source provenance. Omit `--download`
+for offline checks. The script never starts Docker. Use
+`python scripts/validate_controls.py --output runs/current/local-controls`
+for a scripted matrix of installed methods and a completed-resume check.
+
+Use `rsi-lab review-frozen --run RUN --output REVIEW` to verify completed
+historical experiments from their original source archives. Use a new
+review directory outside the run. `run_in_tmux.sh` and `recover_campaign.sh`
+support background execution and explicit recovery.
 
 Keep credentials in local environment files. `check_glm_service.sh` makes
 a live model request. It is excluded from offline validation.

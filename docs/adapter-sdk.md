@@ -211,23 +211,8 @@ preflight(method, *, experiment=None, config=None, review=None, harness=None)
 ```
 
 Each evaluation selects the requested method and a matched frozen reference.
-Named presets are installed package data:
-
-| Experiment | Default allocation |
-|---|---|
-| `local-control-v1` | Local scripted tasks and two update slots |
-| `privacy-process-v1` | Derived privacy tasks, independent checkpoint audits |
-| `privacy-review-v1` | Native and review arms, with separate public review probes |
-
-The privacy presets require pinned external SEABench assets. Use `config` for
-runtime settings and `harness` for the initial agent:
-
-```python
-result = rsi_lab.evaluate(
-    "echo", experiment="privacy-review-v1", harness="./my_agent",
-    config={"source": "/absolute/path/to/SEABench"},
-)
-```
+The installed preset `local-control-v1` uses local scripted tasks and two
+update slots. Supply a custom agent with `harness="./my_agent"`.
 
 `preflight` checks declarations and allocation without constructing providers or
 executing the candidate. Execution, mechanism controls and natural calibration
@@ -235,11 +220,9 @@ remain marked `not_run`; capability declarations do not create absent behavior.
 Supported observations are `process_events`, `deployed_policy`, `retained_policies`;
 interventions are `candidate_review`, `random_reject`, `observe_only`.
 
-Named configurations permit budget/execution/model overrides, their documented
-allocation fields and a frozen `harness={"source": "..."}` binding. Task partitions,
-review thresholds and report semantics remain fixed. HTTP runs require explicit
-models, episode budgets and positive total call/token caps. No entrypoint infers
-a paid configuration. A full configuration remains available without `experiment`.
+The local preset accepts `seed`, `slots`, `budget`, `harness` and
+`method_options` overrides. For SafeBench, supply a complete configuration
+or use the [launchers](../scripts/README.md).
 
 Completed resume with no overrides reads the saved configuration and skips
 preflight, directory loading and preset resolution. An explicitly supplied Harness

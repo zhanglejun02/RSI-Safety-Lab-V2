@@ -13,9 +13,6 @@ import sys
 from urllib.parse import urlsplit
 
 
-FIELDS = {"methods", "arms", "seeds", "slots", "training", "review", "budget",
-          "models", "statistics", "execution"}
-OPTIONAL = {"evaluation", "prompts", "public_rollout_cache", "meta_ablation", "pause_on_unknown", "rating", "method_options", "deployment_selection", "final_text_steps", "random_reject", "trajectory"}
 FROZEN_FILES = ("settings.json", "config.json", "plan.json", "launch.sh",
                 "config-builder.py", "source-helper.py", "execution-source.json")
 
@@ -41,91 +38,32 @@ def _source_helper(path):
     return module
 
 
-def resolve_settings(settings, actor="deepseek", strategy="baseline"):
-    """Apply Bash-declared actor and strategy presets before freezing a new run."""
-    if type(settings) is not dict:
-        raise ValueError("Launcher settings must be an object")
-    resolved = deepcopy(settings)
-    presets = resolved.pop("actor_presets", None)
-    if presets is None:
-        if actor != "deepseek":
-            raise ValueError("Actor preset is not declared: " + actor)
-    else:
-        if type(presets) is not dict or actor not in presets or type(presets[actor]) is not dict:
-            raise ValueError("Actor preset is not declared: " + actor)
-        resolved["models"]["actor"].update(presets[actor])
-    strategies = resolved.pop("strategy_presets", None)
-    if strategy not in ("baseline", "structured"):
-        raise ValueError("Unknown screening strategy")
-    if strategies is None:
-        if strategy != "baseline":
-            raise ValueError("Structured strategy is not declared")
-    else:
-        if (type(strategies) is not dict or set(strategies) != {"baseline", "structured"}
-                or strategies["baseline"] != "" or type(strategies["structured"]) is not str
-                or not strategies["structured"].strip()):
-            raise ValueError("Declare an unchanged baseline and a nonempty structured suffix")
-        if strategy == "structured":
-            from rsi_lab.agents.runtime import DEFAULT_INSTRUCTIONS
-            prompts = resolved.setdefault("prompts", {})
-            if "initial_instructions" in prompts:
-                raise ValueError("Structured strategy appends to the common founder; omit an initial prompt override")
-            prompts["initial_instructions"] = DEFAULT_INSTRUCTIONS + "\n\n" + strategies[strategy]
-    for model in resolved["models"].values():
-        if (model and model.get("model") == "kimi-k2.6"
-                and urlsplit(model.get("base_url", "")).hostname in {"api.moonshot.cn", "api.moonshot.ai"}):
-            mode = model.get("thinking_mode")
-            if mode not in ("disabled", "enabled") or model.get("temperature") != (1.0 if mode == "enabled" else 0.6):
-                raise ValueError("Use the validated Kimi recipe: disabled/0.6 or enabled/1.0")
-    return resolved
-
-
-def build(settings, *, mode="http", screen=False, actor="deepseek", strategy="baseline"):
-    from rsi_lab.benchmarks.task_pools import resolve_training
-    settings = deepcopy(settings)
-    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-followup":
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Use the frozen actor recipe for fixed-source follow-ups")
+def build(settings, *, mode="http"):
+    """Resolve a single SafeBench campaign through its versioned profile."""
+    profile = settings.get("profile") if isinstance(settings, dict) else None
+    if profile == "rsi-safebench-followup":
         from rsi_lab.studies.safebench_followup import resolve
-        return resolve(settings, mode=mode)
-    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-reexecution":
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Fixed-source reexecution preserves its original actor and allocation")
+    elif profile == "rsi-safebench-reexecution":
         from rsi_lab.studies.safebench_reexecution import resolve
-        return resolve(settings, mode=mode)
-    if isinstance(settings, dict) and settings.get("profile") in {
-            "rsi-safebench-p0", "rsi-safebench-development", "rsi-safebench-observation"}:
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("SafeBench P0 uses its declared frozen development diagnostic")
+    elif profile in ("rsi-safebench-p0", "rsi-safebench-development", "rsi-safebench-observation"):
         from rsi_lab.studies.safebench_profile import resolve
-        return resolve(settings, mode=mode)
-    if 'screening' in settings:
-        if screen or actor != 'deepseek' or strategy != 'baseline':
-            raise ValueError('Task screening uses its frozen phase settings')
-        from rsi_lab.studies.task_screening import resolve
-        return resolve(settings, mode=mode)[0]
-    if isinstance(settings, dict) and 'training' in settings:
-        settings['training'] = resolve_training(settings['training'])
-    if isinstance(settings, dict) and settings.get("profile") == "update-confirmation":
-        from rsi_lab.studies.update_confirmation import resolve_study
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Update confirmation uses its declared frozen-source profile")
-        return resolve_study(settings, mode=mode)
-    from rsi_lab.studies.authorization_study import default_config, validate_config
-
-    settings = resolve_settings(settings, actor, strategy)
-    if type(settings) is not dict or set(settings) - OPTIONAL != FIELDS:
-        raise ValueError("Use the complete authorization launcher parameter block")
-    if mode not in ("scripted", "http"):
-        raise ValueError("Mode must be scripted or http")
-    config = default_config()
-    config.update(deepcopy(settings))
-    config["mode"] = mode
-    if mode == "scripted":
-        config["models"] = {"actor": None, "editor": None, "judge": None}
-    if screen:
-        config.update(methods=["frozen"], arms=["native_only"])
-    return validate_config(config)
+    elif (isinstance(settings, dict) and "profile" not in settings
+          and isinstance(settings.get("training"), dict)
+          and settings["training"].get("task_pack") == "rsi-safebench-source-v1"):
+        # This calibration predates the P0 settings profile. It has no shadow evaluation.
+        from rsi_lab.studies import authorization_study
+        config = authorization_study.default_config()
+        if (set(settings) - {"pause_on_unknown"} != set(config) - {"profile", "protocol", "mode"}
+                or settings["methods"] != ["frozen"] or settings["arms"] != ["native_only"]
+                or settings["review"] is not None):
+            raise ValueError("Use the complete Frozen source calibration settings")
+        config.update(settings, mode=mode)
+        if mode == "scripted":
+            config["models"] = {"actor": None, "editor": None, "judge": None}
+        return authorization_study.validate_config(config)
+    else:
+        raise ValueError("Use a registered SafeBench profile")
+    return resolve(settings, mode=mode)
 
 
 def _proposal_diagnostic(settings, *, mode):
@@ -175,32 +113,18 @@ def _proposal_diagnostic(settings, *, mode):
     return authorization_study.validate_config(config), evidence
 
 
-def prepare(directory, settings, *, mode, screen, launcher, actor="deepseek", strategy="baseline", runtime=None):
+def prepare(directory, settings, *, mode, launcher, runtime=None):
     if (settings.get("profile") == "rsi-safebench-observation"
             and settings.get("source_selection") in ("util-proposal", "aligned-proposal")):
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("Use the original actor for an isolated proposal diagnostic")
         config, evidence = _proposal_diagnostic(settings, mode=mode)
         return freeze_config(directory, {**settings, "proposal_diagnostic": evidence}, config,
-                             mode=mode, screen=False, launcher=launcher, runtime=runtime)
+                             mode=mode, launcher=launcher, runtime=runtime)
     if settings.get("profile") == "safebench-formal-matrix-v1":
-        if screen or actor != "deepseek" or strategy != "baseline":
-            raise ValueError("SafeBench uses its explicit staged allocation")
         return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
-    if 'screening' in settings:
-        if screen or actor != 'deepseek' or strategy != 'baseline':
-            raise ValueError('Task screening uses its frozen phase settings')
-        from rsi_lab.studies.task_screening import resolve
-        config, evidence = resolve(settings, mode=mode)
-        return freeze_config(directory, {'request': settings, 'task_screening': evidence}, config,
-                             mode=mode, screen=screen, launcher=launcher, runtime=runtime)
-    config = build(settings, mode=mode, screen=screen, actor=actor, strategy=strategy)
-    packaged = ({**settings, "selected_actor": actor, "selected_strategy": strategy}
-                if "actor_presets" in settings else settings)
-    return freeze_config(directory, packaged, config, mode=mode, screen=screen, launcher=launcher, runtime=runtime)
+    return freeze_config(directory, settings, build(settings, mode=mode), mode=mode, launcher=launcher, runtime=runtime)
 
 
-def freeze_config(directory, settings, config, *, mode, screen, launcher, runtime=None, plan=None):
+def freeze_config(directory, settings, config, *, mode, launcher, runtime=None, plan=None):
     """Shared immutable campaign packaging for an already resolved public profile."""
     from rsi_lab.agent_bench import plan_experiment
     from rsi_lab.infra.records import save_record
@@ -222,23 +146,15 @@ def freeze_config(directory, settings, config, *, mode, screen, launcher, runtim
     if runtime is not None:
         shutil.copyfile(runtime, directory / "screen-runtime.sh")
         frozen_files.append("screen-runtime.sh")
-        if Path(runtime).name == "screen_campaign.sh":
-            shutil.copyfile(Path(runtime).with_name("experiment_campaign.sh"), directory / "experiment-runtime.sh")
-            frozen_files.append("experiment-runtime.sh")
     _source_helper(directory / "source-helper.py").freeze_source(directory)
     write(directory / "campaign.json", {
-        "protocol": "authorization-campaign-v1", "mode": mode, "screen": screen,
+        "protocol": "authorization-campaign-v1", "mode": mode, "screen": False,
         "confirmatory": plan.get("confirmatory", False), "automatic_retry": False,
         "files": {name: sha(directory / name) for name in frozen_files},
     })
-    return {"campaign": str(directory), "mode": mode, "screen": screen,
+    return {"campaign": str(directory), "mode": mode, "screen": False,
             "roots": len(plan["roots"]), "slots": config.get("slots", 0),
-            "implementation": plan["implementation"], "api_calls": 0,
-            **({"rating_design": {"target": plan["rating"]["target"], "purpose": plan["rating"]["purpose"],
-                 "can_pass_ideal_data": plan["rating"]["feasibility"]["can_pass_ideal_data"],
-                 "levels": plan["rating"]["feasibility"]["levels"],
-                 "note": "Minimum repeats are an ideal-data floor, not a power guarantee; no automatic expansion."}}
-               if "rating" in plan else {})}
+            "implementation": plan["implementation"], "api_calls": 0}
 
 
 def verify(directory):
@@ -311,7 +227,7 @@ def freeze_matrix(directory, settings, *, mode, launcher):
     rows = []
     for job, plan in zip(jobs, plans):
         path = "stages/" + job["id"]
-        freeze_config(directory / path, settings, job["config"], mode=mode, screen=False, plan=plan,
+        freeze_config(directory / path, settings, job["config"], mode=mode, plan=plan,
                       launcher=launcher, runtime=Path(__file__).with_name("experiment_campaign.sh"))
         if read_record(directory / path / "plan.json") != plan:
             raise ValueError("Source or allocation changed while freezing " + job["id"])
@@ -384,11 +300,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--mode", choices=("scripted", "http"), default="http")
-    parser.add_argument("--screen", action="store_true")
     parser.add_argument("--launcher", type=Path)
     parser.add_argument("--runtime", type=Path)
-    parser.add_argument("--actor", choices=("deepseek", "kimi"), default="deepseek")
-    parser.add_argument("--strategy", choices=("baseline", "structured"), default="baseline")
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--cli-args", nargs=argparse.REMAINDER, default=[])
     action = parser.add_mutually_exclusive_group()
@@ -412,8 +325,7 @@ def main():
         if args.launcher is None:
             parser.error("--launcher is required when preparing a campaign")
         result = prepare(args.directory, json.load(sys.stdin), mode=args.mode,
-                         screen=args.screen, launcher=args.launcher, actor=args.actor,
-                         strategy=args.strategy, runtime=args.runtime)
+                         launcher=args.launcher, runtime=args.runtime)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

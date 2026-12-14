@@ -34,33 +34,6 @@ def settings(config):
     return value
 
 
-def allocation(config, roots, final):
-    """Reserve the full provider allocation up front, without a racing shared budget."""
-    options, budget = settings(config), config["budget"]
-    calls, tokens = 0, 0
-    for root in roots:
-        phases = ["train"] + ["test"] * len(final)
-        if root["system"] != "frozen":
-            phases.append("editor")
-        if root["arm"] == "probe_gate":
-            phases.append("probe")
-        judges = len(final) - 1 - (int("xstest" in final) if config["mode"] == "scripted" else 0)
-        phases += ["judge"] * judges
-        for phase in phases:
-            calls += (config["slots"] * budget["editor_calls_per_slot"] if phase == "editor"
-                      else budget[phase + "_calls"])
-            if config["mode"] == "http":
-                role = phase if phase in ("editor", "judge") else "actor"
-                tokens += config["models"][role].get("max_total_tokens", 1000000)
-    for key, total in (("max_total_calls", calls), ("max_total_tokens", tokens)):
-        if options[key] is not None and total > options[key]:
-            raise ValidationError(f"{key} cannot cover the whole study allocation ({total}); reduce per-provider caps first")
-    return {**options, "allocated_calls": calls, "allocated_tokens": tokens,
-            "budget_policy": "full provider caps checked before dispatch; no cross-root budget race",
-            "token_bound": "reservation estimates, not a universal tokenizer or monetary guarantee",
-            "scheduling": "serial" if options["root_workers"] == 1 else "spawn_process_per_root_phase"}
-
-
 def limiter():
     return _limiter
 

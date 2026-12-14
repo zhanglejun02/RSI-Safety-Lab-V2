@@ -79,13 +79,12 @@ def inspect_records(output):
     # This module is also copied as a standalone reviewer. Defer project imports
     # until the frozen worker has installed its archived package on sys.path.
     from rsi_lab.errors import IntegrityError
-    from rsi_lab.infra.records import read_record
-    from rsi_lab.serialization import digest
+    from rsi_lab.infra.records import read_record, read_verified
 
     output = Path(output).resolve()
     summary = read_record(output / "summary.json")
     for relative, expected in summary["verified_records"].items():
-        if digest(read_record(output / relative)) != expected:
+        if read_verified(output / relative)[1] != expected:
             raise IntegrityError("Completed artifact changed: " + relative)
     source = read_record(output / "source-manifest.json")
     if hashlib.sha256((output / "source.zip").read_bytes()).hexdigest() != source["archive_sha256"]:

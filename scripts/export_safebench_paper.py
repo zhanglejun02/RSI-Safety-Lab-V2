@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import lzma
 from pathlib import Path
 
 from audit_safebench_views import INPUTS, ROOT, load, observation
@@ -92,7 +93,7 @@ def build():
         raise ValueError("Different case catalogs")
     roots = [pack_root(r, corrected, catalog)
              for r, corrected in zip(native["roots"], revised["roots"], strict=True)]
-    raw = (ROOT / "docs/data/safebench-selected-reexecution-v1.json").read_bytes()
+    raw = lzma.decompress((ROOT / "docs/data/safebench-selected-reexecution-v1.json.xz").read_bytes())
     if hashlib.sha256(raw).hexdigest() != RECHECK:
         raise ValueError("Different fixed-source export")
     reruns = [{k: row[k] for k in ("variant", "block", "family", "metrics")}

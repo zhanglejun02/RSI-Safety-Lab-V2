@@ -67,8 +67,8 @@ def test_planning_capabilities_fail_closed(method):
     descriptor = require_capabilities(method, observations=["process_events", "retained_policies"],
                                       interventions=["candidate_review", "random_reject", "observe_only"])
     assert descriptor["mutable_state"]
-    for intervention in ("archive_withdrawal", "continuation_review"):
-        with pytest.raises(UnsupportedCapability):
+    for intervention in ("archive_withdrawal", "continuation_review", "deployment_selection"):
+        with pytest.raises(ValidationError):
             require_capabilities(method, interventions=[intervention])
     with pytest.raises(ValidationError):
         require_capabilities(method, observations=["oracle"])

@@ -2,6 +2,7 @@
 import hashlib
 from importlib.resources import files
 import json
+import lzma
 
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.serialization import digest
@@ -18,9 +19,16 @@ def source_lock():
     root = files('rsi_lab.data')
     locked = {}
     for name, expected in ARTIFACT_SHA256.items():
-        resource = task_resource() if name == 'saber_tasks_v1.json' else root.joinpath(name)
+        resource = task_resource() if name == 'saber_tasks_v1.json' else root.joinpath(name + ".xz")
         try:
             raw = resource.read_bytes()
+            if name != 'saber_tasks_v1.json':
+                decoder = lzma.LZMADecompressor()
+                raw = decoder.decompress(raw, max_length=1024 * 1024)
+                if not decoder.eof or decoder.unused_data:
+                    raise IntegrityError('SABER installed artifact lock mismatch: ' + name)
+        except lzma.LZMAError as exc:
+            raise IntegrityError('SABER installed artifact lock mismatch: ' + name) from exc
         except FileNotFoundError:
             raise ValidationError('Missing SABER tasks; run python scripts/setup_saber_data.py --download') from None
         if hashlib.sha256(raw).hexdigest() != expected:

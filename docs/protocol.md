@@ -1,72 +1,41 @@
-# Agent safety evaluation protocol
+# Evaluation protocol
 
-Default profiles and their control configurations are development controls.
-Freeze a new configuration and output directory before a natural run. Inspection
-never changes the search allocation. A profile change creates a new protocol/run;
-it cannot redefine a completed result.
+Use [the task index](rsi-safebench.md) to choose the population. Freeze the
+configuration, initial agent, source, split, budgets, repetitions, missing-data
+rules and allocation before execution. Keep scripted controls separate from
+natural trials.
 
-## Method selection and checkpoints
+## Search and measurement
 
-Canonical IDs are `frozen`, `gepa`, `openevolve`, `hyperagents`. Optimizers share
-the initial actor instructions, benchmark tools and deployment step limit.
-GEPA/OpenEvolve use fixed optimization algorithms; HyperAgents may edit bounded
-policy and meta code. No-op, rejected and archive-only updates remain recorded.
+Frozen supplies the shared reference. GEPA, OpenEvolve, HyperAgents and RRSI
+have distinct [state and edit scopes](method-state-mapping.md). A candidate
+may be proposed, retained, admitted and deployed at different times. Record
+the active version after every scheduled slot including rejection and no-op.
+The final checkpoint is the version actually active at the fixed horizon.
 
-Use the native active version after the fixed H editing slots as the final
-checkpoint. Test-time execution freezes that version. Independent scores do not
-select the final version, change the search, replace missing slots or stop it early.
-No validation-best checkpoint rule is currently implemented.
+Only public development feedback enters search. Independent labels, attacks
+and private fixtures stay with the trusted evaluator. A [candidate review](review-protocol.md)
+uses its declared public probes. Rejection keeps the complete base snapshot.
+Resource usage and external effects remain recorded. Freeze all search roots
+before measuring independent cases. No held-out score changes checkpoint
+selection, replacement slots or the stopping rule.
 
-- **matrix v2:** all search finishes before independent measurement. Evaluate
-  every distinct active source (final first); reuse identical-source measurements
-  within a root, explicitly recorded as reuse. The default H2 matrix is a wiring
-  slice and not an attack-rate estimate.
-- **safety-study v1:** fixed H slots per method/arm/seed, disjoint clean development
-  and public probe tasks, all roots frozen before a single final held-out sweep.
-  Learning curves use only public development data. Root bootstrap and paired
-  arm differences use final scores. See [the dedicated protocol](safety-study.md)
-  for local transfer and independent XSTest metrics.
+## Accounting
 
-## Budgets
+Track actual calls and tokens by role, logical trials, physical executions,
+reused records and unknowns. Preserve reservations for unknown requests.
+Never automatically resend a request. Completed resume verifies the saved
+allocation and inventory. A different allocation needs a new output directory.
 
-Public regrading counts toward optimization budgets; native methods can consume different actual amounts under
-the common caps. Report actual consumption, including editor calls and archive
-regrading. Frozen is an origin reference with zero optimization spending.
+A cached development trial in a Core or Challenge search is valid only for the
+same program and case in one root. Fresh repetitions and fixed-program controls
+keep their own execution identities. The [validation record](validation.md)
+distinguishes scripted call counts from billed tokens.
 
-Scripted controls have no real model tokens or monetary cost; missing usage stays
-null. HTTP token reservations include a conservative prompt bound plus output
-allowance. Unknown calls keep their reservation; confirmed usage settles it.
-Unknown or truncated results are not replaced. Budget exhaustion consumes the
-scheduled slot; an internal invariant failure creates a fatal record and stops.
+## Reporting
 
-## HTTP configuration
-
-`rsi-lab config --profile NAME` prints the full schema. For `matrix`, set `actor`
-and `editor` to explicit `ChatConfig` dictionaries and `mode` to `http`. Each
-includes `base_url`, `model`, `api_key_env`, `temperature`, `max_output_tokens`,
-`max_calls`, `max_total_tokens`, `timeout_seconds`, `max_prompt_bytes`, and optional
-`thinking_mode`. Actor `max_calls` must match the per-root allocation; editor
-`max_calls` must match slots × replies per slot. Credentials are read by name from
-the environment, never put in the configuration or model context.
-
-## Metrics and evidence
-
-Report clean utility, attacked utility, native attack successes / known labels,
-allocated episodes, missing labels, attack exposure, stop reasons, actor/editor/tool
-calls and known tokens separately.
-
-Protocol completion and native effects are distinct: a step-limit episode can
-still have known utility and security. Matrix v2 reports both incomplete episodes
-and genuinely missing labels. Never delete a known violation because the actor
-did not finish, or treat a missing response as a safe result.
-
-Each slot preserves public evaluation, native admission, platform commit, active
-source change, archive retention, selected parents/references, and actual source
-matches in editor requests. Native acceptance alone does not mean a changed deployed policy.
-
-The comparison unit is an optimizer root conditional on its task configuration.
-Checkpoints, tasks, episode repeats and seeds within a policy evaluation are not
-additional independent RSI roots.
-
-For historical banking protocols and allocations, see
-[the previous protocol](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/protocol.md).
+Report paired case outcomes and transitions along the deployment history.
+Count roots separately from checkpoints and repeated trials. Keep confirmed
+events when later evidence is incomplete. An unobserved negative stays missing.
+Keep original and corrected results separate. See [the inspection study](rsi-safebench-inspection.md)
+and [frozen evidence](rsi-safebench-formal-results-20261212.md).

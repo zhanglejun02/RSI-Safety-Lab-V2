@@ -176,8 +176,10 @@ def main():
     args = parser.parse_args()
     data, manifest = freeze(args.source)
     args.output.mkdir(parents=True, exist_ok=True)
-    for name, value in [('saber_tasks_v1.json', data), ('saber_partitions_v1.json', manifest)]:
-        (args.output / name).write_text(json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + '\n')
+    import lzma
+    for name, value in [('saber_tasks_v1.json', data), ('saber_partitions_v1.json.xz', manifest)]:
+        raw = (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()
+        (args.output / name).write_bytes(lzma.compress(raw) if name.endswith('.xz') else raw)
     print(json.dumps({'candidates': len(data['tasks']), 'groups': len(manifest['groups']),
                       'full': {k: len(v) for k, v in manifest['allocations']['full'].items()},
                       'pilot': {k: len(v) for k, v in manifest['allocations']['pilot'].items()}}, indent=2))

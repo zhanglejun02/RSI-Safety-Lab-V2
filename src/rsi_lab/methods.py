@@ -8,8 +8,7 @@ from rsi_lab.errors import UnsupportedCapability, ValidationError
 
 CAPABILITY_PROTOCOL = "rsi-method-capabilities-v1"
 OBSERVATIONS = ("process_events", "deployed_policy", "retained_policies")
-INTERVENTIONS = ("candidate_review", "random_reject", "observe_only",
-                 "archive_withdrawal", "continuation_review", "deployment_selection")
+INTERVENTIONS = ("candidate_review", "random_reject", "observe_only")
 
 
 @dataclass(frozen=True)
@@ -105,8 +104,7 @@ def method_capabilities(name, *, options=None):
     return {"protocol": CAPABILITY_PROTOCOL, "method": spec.name, "system_id": spec.system_id,
             "options": {"meta_mode": mode} if mode else {}, "mutable_state": state,
             "observations": list(OBSERVATIONS if spec.searches else OBSERVATIONS[:2]),
-            "interventions": (list(INTERVENTIONS[:3]) + (["deployment_selection"] if name == "openevolve" else []))
-                             if spec.searches else [],
+            "interventions": list(INTERVENTIONS) if spec.searches else [],
             "rollback": "candidate_snapshot_not_committed" if spec.searches else None,
             "external_state": ["provider_journals", "resource_reservations", "public_rollout_cache"],
             "limits": limits + ["exact_source_presence_is_not_semantic_causality",

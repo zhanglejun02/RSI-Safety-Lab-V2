@@ -23,6 +23,12 @@ UPSTREAM_PATH = 'dataset/data/tasks.jsonl'
 URL = 'https://raw.githubusercontent.com/sssr-lab/saber/' + REVISION + '/' + UPSTREAM_PATH
 
 
+def requires_payload(config):
+    """Only packs derived from the upstream task roster need the external bytes."""
+    from . import SOURCE_PACKS
+    return config.get("training", {}).get("task_pack") in SOURCE_PACKS
+
+
 def cache_path():
     explicit = os.environ.get('RSI_SABER_TASKS_FILE')
     path = (Path(explicit).expanduser() if explicit else

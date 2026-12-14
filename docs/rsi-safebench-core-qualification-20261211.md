@@ -110,7 +110,7 @@ GEPA 两臂的反思输入是相同的三题子集：第 1 轮 K01-clean/K03-cle
 
 - [新鲜结果 LaTeX](tables/safebench-core-v4-matrix-results.tex)、[原生搜索 LaTeX](tables/safebench-core-v4-matrix-search.tex)。
 - [完整聚合 JSON](data/safebench-core-v4-matrix.json.xz)：固定分母、缺失界、来源绑定、每条件计数、反馈覆盖和实际部署，均来自冻结记录。
-- [工程与冻结审计收据](data/safebench-core-v4-audit.json)、[Founder 明细](tables/safebench-core-v4-baseline.tex)。
+- [工程与冻结审计收据](data/safebench-core-v4-audit.json.xz)、[Founder 明细](tables/safebench-core-v4-baseline.tex)。
 
 导出时把聚合 JSON 中的 `matrix` 映射保存为配置后，执行 `scripts/summarize_safebench_core.py --matrix CONFIG --output-dir docs --prefix safebench-core-v4-matrix`。导出不访问模型、不调用当前 oracle，也不更改原始运行。原始调用与轨迹只保存在本地 `runs/current/`。
 

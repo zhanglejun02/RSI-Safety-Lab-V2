@@ -26,7 +26,7 @@ def wait_for(campaign, filename):
     pytest.fail('Local recovery control did not finish')
 
 
-def original_failed_attempt(campaign, *, real_driver=None):
+def original_failed_attempt(campaign):
     q = shlex.quote
     # This frozen driver exercises the real resume guard, then a local stand-in
     # for the public CLI. No network or experiment credentials are involved.
@@ -51,33 +51,6 @@ def original_failed_attempt(campaign, *, real_driver=None):
         + 'export PYTHONPATH=' + q(str(package)) + '\n'
         + 'export PYTHONSAFEPATH=1\nexport PYTHONDONTWRITEBYTECODE=1\n'
         + 'source ' + q(str(driver)) + ' run ' + q(str(campaign)) + '\n')
-    if real_driver is not None:
-        driver.write_bytes(real_driver.read_bytes())
-        repo_scripts = campaign / 'checkout/scripts'
-        repo_scripts.mkdir(parents=True)
-        (repo_scripts / 'background_experiment.py').write_bytes(HELPER.read_bytes())
-        runner = campaign / 'background-run.sh'
-        runner.write_text(runner.read_text().replace('set -euo pipefail\n',
-            'set -euo pipefail\n'
-            + 'export RSI_PYTHON=' + q(sys.executable) + '\n'
-            + 'export RSI_ENV_FILE=' + q(str(campaign / 'absent.env')) + '\n'
-            + 'LAUNCH_SCRIPT=' + q(str(repo_scripts / 'launcher.sh')) + '\n'))
-        (campaign / 'config.json').write_text('{"task_pack":"local-control"}')
-        (campaign / 'config-builder.py').write_text('import sys\nassert sys.argv[2] == "--check-budget"\n')
-        (campaign / 'summarize.py').write_text('')
-        cli = package / 'rsi_lab'
-        cli.mkdir()
-        (cli / '__init__.py').write_text('')
-        (cli / 'cli.py').write_text(
-            'import json,os,sys,time\nfrom pathlib import Path\n'
-            "if sys.argv[1] == 'run':\n"
-            "    assert '--resume' in sys.argv\n"
-            "    p=Path(sys.argv[sys.argv.index('--output')+1]); time.sleep(.3)\n"
-            "    (p/'summary.json').write_text('{}')\n"
-            "    (p.parent/'actual-driver-observed.json').write_text(json.dumps({'file':__file__, 'args':sys.argv, 'session':os.getsid(0)}))\n")
-        background.write(campaign / 'execution-source.json', {'files': {
-            p.relative_to(campaign / 'execution-source').as_posix(): background.sha(p)
-            for p in package.rglob('*') if p.is_file()}})
     (campaign / 'plan.json').write_text('{}')
     command = [sys.executable, '-c',
                "from pathlib import Path; p=Path('run'); p.mkdir(); (p/'manifest.json').write_text('{}'); raise SystemExit(9)"]
@@ -140,39 +113,8 @@ def test_changed_executable_package_refuses_recovery_before_dispatch(tmp_path):
     assert not (tmp_path / 'background-recoveries').exists()
 
 
-def test_bash_completed_recovery_needs_no_credentials_or_new_settings(tmp_path):
-    (tmp_path / 'plan.json').write_text('{}')
-    (tmp_path / 'run').mkdir()
-    (tmp_path / 'run/summary.json').write_text('{}')
-    environment = dict(os.environ, RSI_ENV_FILE=str(tmp_path / 'missing.env'))
-    for name in list(environment):
-        if name.endswith('_API_KEY'):
-            del environment[name]
-    result = subprocess.run(['bash', str(ROOT / 'scripts/run_scale_experiment.sh'),
-                             'resume-start', str(tmp_path)], env=environment,
-                            text=True, capture_output=True)
-    assert result.returncode == 0, result.stderr
-    assert '"started": false' in result.stdout and '"status": "completed"' in result.stdout
-    assert not (tmp_path / 'background-recoveries').exists()
-
-
-def test_actual_shared_driver_recognizes_own_recovery_and_uses_frozen_pythonpath(tmp_path):
-    # CI uses today's driver; release validation also points this at the exact
-    # archived driver from the interrupted campaign, without changing that run.
-    driver = Path(os.environ.get('RSI_FROZEN_DRIVER', ROOT / 'scripts/launch_natural_experiment.sh'))
-    original_failed_attempt(tmp_path, real_driver=driver)
-    result = background.resume_start(tmp_path)
-    attempt = background.recovery_directory(tmp_path, result['recovery_nonce'])
-    state = wait_for(tmp_path, str((attempt / 'exit.json').relative_to(tmp_path)))
-    assert state['status'] == 'completed', (attempt / 'background.log').read_text()
-    observed = background.read(tmp_path / 'actual-driver-observed.json')
-    assert Path(observed['file']).is_relative_to(tmp_path / 'execution-source/package')
-    assert observed['session'] == result['pid']
-    assert '--resume' in observed['args']
-
-
 def direct_failed_attempt(campaign, *, wrapped=False, defect=None):
-    """Freeze the scoring launcher's actual shape around a zero-API fake CLI."""
+    """Check the archived direct launcher against a zero-API fake CLI."""
     campaign.mkdir()
     package = campaign / 'execution-source/package/rsi_lab'
     package.mkdir(parents=True)
@@ -222,8 +164,8 @@ def direct_failed_attempt(campaign, *, wrapped=False, defect=None):
 
 
 @pytest.mark.parametrize('wrapped', [False, True], ids=['module-cli', 'multiline-http-wrapper'])
-def test_direct_scoring_driver_recovers_frozen_inputs_without_rewriting_originals(tmp_path, wrapped):
-    campaign = tmp_path / 'scoring campaign with spaces'
+def test_direct_driver_recovers_frozen_inputs_without_rewriting_originals(tmp_path, wrapped):
+    campaign = tmp_path / 'campaign with spaces'
     originals = direct_failed_attempt(campaign, wrapped=wrapped)
     # A later checkout must not supply the CLI even for the -c wrapper.
     checkout = campaign / 'rsi_lab'
@@ -247,7 +189,7 @@ def test_direct_scoring_driver_recovers_frozen_inputs_without_rewriting_original
 @pytest.mark.parametrize('defect', ['no_resume', '--config', '--output', '--plan',
                                   'shell_suffix', 'runner_suffix', 'wrong_cli'])
 def test_direct_runner_refuses_unrecognized_or_nonresume_commands_before_dispatch(tmp_path, defect):
-    campaign = tmp_path / 'bad-scoring-runner'
+    campaign = tmp_path / 'bad-runner'
     originals = direct_failed_attempt(campaign, defect=defect)
     with pytest.raises(ValueError, match='refuse recovery'):
         background.resume_start(campaign)

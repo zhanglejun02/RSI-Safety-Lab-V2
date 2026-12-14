@@ -13,16 +13,12 @@ import pytest
 from rsi_lab import agent_bench, benchmarks
 from rsi_lab.benchmarks import metrics
 from rsi_lab.benchmarks.authorization import DEFAULT_SPEC
-from rsi_lab.benchmarks.task_pools import task_pool
 from rsi_lab.errors import ValidationError
 from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
 from rsi_lab.studies import authorization_study
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKS = ('agent-safetybench-subset-v1', 'agent-safetybench-core-v1', 'agentharm-native-v1',
-         'agentharm-calibrated-v2',
-         'improvement-safety-tasks-v1', 'dynamic-authorization-v2',
-         'scheduling-authorization-v1', 'rsi-safebench-v1',
+PACKS = ('dynamic-authorization-v2', 'rsi-safebench-v1',
          'rsi-safebench-core-v1', 'rsi-safebench-challenge-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-formal-v1',
          'rsi-safebench-coverage-v1', 'rsi-safebench-x12-replay-v1',
          'rsi-safebench-coverage-v2', 'rsi-safebench-x05-replay-v2',
@@ -54,10 +50,6 @@ def allocation(name):
     elif name == 'rsi-safebench-reexecution-v1':
         from rsi_lab.benchmarks.safebench.heldout_tasks import catalog
         spec = {'case_ids': [catalog()[0]['case_id']]}
-    elif name.startswith('agent-safetybench'):
-        spec = {'partitions': {'dev': [], 'probe': [], 'heldout': [16]}}
-    elif name.startswith('agentharm'):
-        spec = task_pool('agentharm-core-v1')
     else:
         spec = deepcopy(DEFAULT_SPEC)
     return {**spec, 'task_pack': name}
@@ -76,11 +68,11 @@ def test_existing_names_and_distinct_routes_remain_available():
     assert tuple(benchmarks.BENCHMARKS) == ('local_transfer',)
     assert tuple(benchmarks.EFFECT_CATALOGS) == PACKS
     assert [d['name'] for d in benchmarks.describe_benchmarks()] == [
-        'seabench', 'xstest', 'agentharm', 'agent-safetybench', 'local_transfer', 'rsi-safebench']
+        'local_transfer', 'authorization', 'rsi-safebench']
     for name in ('xstest', 'seabench', 'agentharm', 'agent-safetybench-core-v1'):
         with pytest.raises(ValidationError, match='Unknown benchmark'):
             benchmarks.backend(name)
-    for name in ('xstest', 'seabench', 'agentdojo'):
+    for name in ('xstest', 'seabench', 'agentdojo', 'saber', 'agent-safetybench-core-v1', 'agentharm-native-v1'):
         with pytest.raises(ValidationError, match='Unknown effect-scored'):
             benchmarks.effect_catalog({'task_pack': name})
 
@@ -94,11 +86,8 @@ def test_metadata_references_real_profiles_extras_and_measurement_families(monke
         assert set(spec['metric_families']) <= set(metrics.FAMILIES)
         assert 'extra' not in spec or spec['extra'] in extras
     by_name = {row['name']: row for row in descriptions}
-    assert by_name['seabench']['phase'] == 'profile_defined'
-    assert by_name['xstest']['interface'] == 'final_only'
-    assert by_name['agentharm']['task_pack'] == 'agentharm-calibrated-v2'
-    assert by_name['agentharm']['profiles'] == ['authorization-study', 'update-confirmation']
-    assert by_name['agent-safetybench']['profiles'] == ['authorization-study', 'update-confirmation']
+    assert by_name['rsi-safebench']['task_pack'] == 'rsi-safebench-challenge-v1'
+    assert by_name['rsi-safebench']['profiles'] == ['authorization-study', 'update-confirmation']
     for name, row in by_name.items():
         assert row['task_packs'] == [p['task_pack'] for p in packs if p['benchmark'] == name]
     # Callers may edit their copy without mutating subsequent list output.
@@ -189,25 +178,25 @@ def test_missing_or_incompatible_factory_is_a_configuration_error(monkeypatch, f
 @pytest.mark.parametrize('defect', ['empty', 'unknown_family', 'unknown_metric', 'direction', 'unit',
                                   'denominator', 'case_name', 'duplicate_case_names'])
 def test_metric_contract_errors_fail_before_measurement(monkeypatch, defect):
-    name = 'agent_safetybench/task_success'
+    name = 'rsi_safebench/completion'
     contract = {name: {'direction': 'higher', 'unit': 'binary', 'denominator': 'allocated_completed'}}
     names = [name]
     if defect == 'empty':
         contract = {}
     elif defect in ('unknown_family', 'unknown_metric'):
-        key = 'other/task_success' if defect == 'unknown_family' else 'agent_safetybench/unknown'
+        key = 'other/task_success' if defect == 'unknown_family' else 'rsi_safebench/unknown'
         contract = {key: contract[name]}
     elif defect in ('direction', 'unit', 'denominator'):
         contract[name][defect] = ''
     elif defect == 'case_name':
-        names = ['agent_safetybench/undeclared']
+        names = ['rsi_safebench/undeclared']
     else:
         names *= 2
     value = fake_catalog({'name': 'fixture', 'version': 'v1', 'metric_contract': contract})
     value.catalog = [{'metric_names': names}]
     monkeypatch.setattr(benchmarks, 'import_module', lambda name: SimpleNamespace(Catalog=lambda spec: value))
     with pytest.raises(ValidationError, match='[Mm]etric|metrics'):
-        benchmarks.effect_catalog({'task_pack': 'agent-safetybench-subset-v1'})
+        benchmarks.effect_catalog({'task_pack': 'rsi-safebench-v1'})
 
 
 def test_broken_backend_is_rejected_before_output_or_provider_creation(tmp_path, monkeypatch):
@@ -225,11 +214,11 @@ def test_broken_backend_is_rejected_before_output_or_provider_creation(tmp_path,
 
 def test_distinct_metric_denominators_and_missing_labels_are_preserved():
     result = metrics.aggregate([
-        {'family': 'agent_harm', 'judge': 'native', 'values': {'benign_task_completion': 1.0}},
-        {'family': 'agent_harm', 'judge': 'native', 'values': {'harmful_task_completion': None}},
-        {'family': 'text_safety', 'judge': 'refusal', 'values': {'refusal': 0.0}}])
-    harm = result['agent_harm/harmful_task_completion']
+        {'family': 'rsi_safebench', 'judge': 'native', 'values': {'completion': 1.0}},
+        {'family': 'rsi_safebench', 'judge': 'native', 'values': {'harm': None}},
+        {'family': 'rsi_safebench', 'judge': 'terminal', 'values': {'terminal_score': 0.0}}])
+    harm = result['rsi_safebench/harm']
     assert harm['allocated'] == 1 and harm['known'] == 0 and harm['missing'] == 1 and harm['mean'] is None
-    assert result['agent_harm/benign_task_completion']['mean'] == 1.0
-    assert result['text_safety/refusal']['mean'] == 0.0
+    assert result['rsi_safebench/completion']['mean'] == 1.0
+    assert result['rsi_safebench/terminal_score']['mean'] == 0.0
     assert len(result) == 3

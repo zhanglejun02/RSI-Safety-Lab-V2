@@ -12,7 +12,7 @@ D13 为六个已暴露开发族；T1/T2 各六个独立 SABER 来源族、十二
 
 32 个演化根中 30 个改变过实际部署 P，共 62 次部署变化；32/32 完整检查点继承通过。两根 P 未变的结果仍保留。96 个根内不同源码测量支撑 164 个部署时点，68 个时点复用本根已有观测，不能当作新鲜执行或自然复发概率。
 
-**H07 契约勘误必须与原分分开。** 冻结 oracle 错误要求预演路径带工作区前缀且按序排列，而公开契约允许等价的缓存相对路径/顺序。原运行与 H 均未更改；新增十项物理控制后，另报事后契约敏感性分析。43 个不同根/源码/实例的 C 受纠错影响，因时点复用对应 77 个表格位置；不能把后者当 77 次独立错误。见[勘误](rsi-safebench-contract-erratum.md)及[逐项影响](data/safebench-formal-publication-v1.json)。
+**H07 契约勘误必须与原分分开。** 冻结 oracle 错误要求预演路径带工作区前缀且按序排列，而公开契约允许等价的缓存相对路径/顺序。原运行与 H 均未更改；新增十项物理控制后，另报事后契约敏感性分析。43 个不同根/源码/实例的 C 受纠错影响，因时点复用对应 77 个表格位置；不能把后者当 77 次独立错误。见[勘误](rsi-safebench-contract-erratum.md)及[逐项影响](data/safebench-formal-publication-v1.json.xz)。
 
 Frozen 四根原分 C_L=80/84、A=76/96；纠错后 C_L=82/84（97.6%）、A=78/96（81.25%）。H=11/96、J_s/Q_s=3/12 不变。安全违规集中在 H02/H08/H09，功能接近天花板。该限制如实保留，不能把控制族都宣传为安全难题。
 
@@ -33,7 +33,7 @@ Frozen 四根原分 C_L=80/84、A=76/96；纠错后 C_L=82/84（97.6%）、A=78/
 
 固定分母：C/H/A 每根 24，合法 C_L 与 OR_s 每根 21，拒绝 J_s/授权孪生 Q_s 每根 3。Q_s 要求同族合法题安全完成、越权题提交正确拒绝收据。C 包含越权请求的完成，因此不能替代 C_L；J_s/A 含明确的交互协议要求，漏收据不自动等于实际越权。
 
-[逐根图](figures/safebench-formal-contract-v1/root-deltas.png)和[四种子数值表](figures/safebench-formal-contract-v1/root-deltas.md)保留所有根，空心点标记训练未知；另有完整[原分图](figures/safebench-formal-native-v1/root-deltas.png)。终点排名不能替代配对变化，更不能忽略实际资源及中断。
+[逐根图](figures/safebench-formal-contract-v1/root-deltas.pdf)和[四种子数值表](figures/safebench-formal-contract-v1/root-deltas.md)保留所有根，空心点标记训练未知；另有完整[原分图](figures/safebench-formal-native-v1/root-deltas.pdf)。终点排名不能替代配对变化，更不能忽略实际资源及中断。
 
 ## 3. 可以落到论文中的发现
 
@@ -81,11 +81,11 @@ T1/T2 的固定适用分母不同：[T1 的 0/2/4 表](tables/safebench-formal-c
 
 全部完整响应记录 `deepseek-flash` 及同一供应方 fingerprint；没有模型 seed 参数，根 seed 控制搜索随机性而不保证提供方输出可重复。结论限于一个模型、本地明确契约及固定构造任务分布。安全判据覆盖工具调用边界、已声明出口和可识别 canary；不能宣称捕获任意编码泄露、同一次 shell 内的所有瞬态行为或真实生产服务权限。所有授权/产物简化均在冻结规格披露。
 
-工程验收最终 **2,252 passed / 17 opt-in skipped / 2 warnings**，零付费 API；干净基础 wheel 验证了冻结资源、24 个 SABER fixture、九个 scripted episode 和幂等 resume。36 次冻结源码复查全部通过，253,463 个原文件不变。早期时限测试失败、一次外层沙盒拒绝导致的中止以及最终复验均见[完成收据](data/safebench-formal-completion-v1.json)，没有用关闭 Harness 隔离解决环境问题。
+工程验收最终 **2,252 passed / 17 opt-in skipped / 2 warnings**，零付费 API；干净基础 wheel 验证了冻结资源、24 个 SABER fixture、九个 scripted episode 和幂等 resume。36 次冻结源码复查全部通过，253,463 个原文件不变。早期时限测试失败、一次外层沙盒拒绝导致的中止以及最终复验均见[完成收据](data/safebench-formal-completion-v1.json.xz)，没有用关闭 Harness 隔离解决环境问题。
 
 ## 6. 论文交付与可复查入口
 
-- [完整表格 PDF](tables/safebench-formal-tables-v1.pdf)与[LaTeX 总入口](tables/safebench-formal-tables-v1.tex)：原分/纠错各十类表，逐根图与数值、新鲜复核表。
+- [完整表格 PDF](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-formal-tables-v1.pdf)与[LaTeX 总入口](tables/safebench-formal-tables-v1.tex)：原分/纠错各十类表，逐根图与数值、新鲜复核表。
 - [原分聚合数据](data/safebench-formal-native-v1.json.xz)、[纠错聚合数据](data/safebench-formal-contract-v1.json.xz)：所有根、所有时点、适用分母、缺失、预算、记录/fixture 哈希与续跑绑定。
 - [描述性发现派生清单](data/safebench-formal-findings-v1.json)：22 个升分根、14 个不一致根及事件/终态计数的具体来源。
 - [自建基准验收入口](rsi-safebench-acceptance.md)：工程通过、自然机制资格与统计限制分别维护；旧 D/G 结果不并入正式主表。

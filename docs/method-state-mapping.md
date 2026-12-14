@@ -1,11 +1,8 @@
 # Method state and information-flow mapping
 
-Source walkthrough: **2026-11-16**. This document describes the current bounded
-agent-utility adapters, including the derived SEABench profiles. It is not a
-claim about complete upstream systems or the older non-agent GEPA profile.
-Read it before selecting an observation or intervention in the
-[capability matrix](observation-intervention-matrix.md). Each mapping needs the
-evidence specified in [adapter conformance](adapter-conformance.md).
+This mapping describes the bounded adapters. Use the
+[conformance checks](adapter-conformance.md) to distinguish deployment,
+retention and inherited state. Earlier mappings remain with their releases.
 
 **0.5.0 execution update (2026-11-17):** `policy.source` now serializes a complete
 executable Harness resource bundle. GEPA reflects on that text component,

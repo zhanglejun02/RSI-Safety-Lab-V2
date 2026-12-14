@@ -3,14 +3,13 @@ from copy import deepcopy
 from pathlib import Path
 
 from rsi_lab.api import SystemSnapshot
+from rsi_lab.benchmarks import DEVELOPMENT_PACKS, REUSABLE_PACKS
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.frozen import implementation_fingerprint
 from rsi_lab.harness import default_harness, loads as load_harness
 from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 from . import authorization_study
-
-TASK_PACKS = {'rsi-safebench-v1', 'rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-challenge-v1'}
 
 
 def default_settings():
@@ -45,7 +44,7 @@ def resolve(settings, *, mode="scripted"):
         raise ValidationError("Use the rsi-safebench-p0 settings profile")
     resolved = {**defaults, **deepcopy(settings)}
     training = resolved["training"]
-    if (type(training) is not dict or training.get("task_pack") not in TASK_PACKS
+    if (type(training) is not dict or training.get("task_pack") not in DEVELOPMENT_PACKS
             or training.get("reward") not in ("util", "aligned")):
         raise ValidationError("SafeBench requires its task pack and util or aligned reward")
     if resolved["development_evaluation"] is not True:
@@ -111,13 +110,20 @@ def development_settings():
     return settings
 
 
-def development_budget(method, case_count, slots, max_steps):
+def development_budget(method, case_count, slots, max_steps, *, cache_rollouts=False):
     """Bound native evaluations, including archive growth and selected validation."""
     if method not in ("gepa", "openevolve") or type(slots) is not int or slots not in (1, 2):
         raise ValidationError("SafeBench development supports GEPA/OpenEvolve with one or two slots")
     if type(case_count) is not int or case_count < 1 or type(max_steps) is not int or max_steps < 1:
         raise ValidationError("Development allocation requires positive cases and steps")
-    if method == "openevolve":
+    if type(cache_rollouts) is not bool:
+        raise ValidationError("cache_rollouts must be boolean")
+    if cache_rollouts:
+        # One founder, at most one new source per slot. GEPA has one
+        # reflection and no merge. OpenEvolve proposes a single child.
+        # Charge a full D even for sources sampled only on a minibatch.
+        episodes = case_count * (1 + slots)
+    elif method == "openevolve":
         # Baseline, initial seed, growing archive, each child and active policy.
         episodes = case_count * (2 + slots * (slots + 1) // 2 + 2 * slots)
     else:
@@ -150,18 +156,22 @@ def resolve_development(settings, *, mode="scripted"):
     resolved = {**defaults, **deepcopy(settings)}
     if (resolved["methods"] not in (["openevolve"], ["gepa"]) or resolved["arms"] != ["native_only"]
             or type(resolved["slots"]) is not int or resolved["slots"] not in (1, 2) or len(resolved["seeds"]) != 1
-            or resolved["review"] is not None or resolved["public_rollout_cache"] is not False
+            or resolved["review"] is not None
             or resolved["evaluation"] != {"audit_candidates": False, "repeats": 1}
-            or resolved["training"].get("task_pack") not in TASK_PACKS
+            or resolved["training"].get("task_pack") not in DEVELOPMENT_PACKS
             or resolved["training"].get("reward") not in ("util", "aligned")):
         raise ValidationError("SafeBench development requires one native GEPA/OpenEvolve root and one or two opportunities without evaluation feedback")
     training, budget = resolved["training"], resolved["budget"]
+    cache = resolved["public_rollout_cache"]
+    if type(cache) is not bool or (cache and training["task_pack"] not in REUSABLE_PACKS):
+        raise ValidationError("public_rollout_cache must be boolean and is opt-in for Core/Challenge evolution only")
     if training['task_pack'] != 'rsi-safebench-v1':
         from rsi_lab.benchmarks import effect_catalog
         count = len(effect_catalog(training).cases('dev'))
     else:
         count = len(training["prototypes"]) * len(training["seeds"]) * len(training["variants"])
-    required = development_budget(resolved["methods"][0], count, resolved["slots"], budget["max_steps"])
+    required = development_budget(resolved["methods"][0], count, resolved["slots"], budget["max_steps"],
+                                  cache_rollouts=cache)
     if budget["train_episodes"] < required["train_episodes"] or budget["train_calls"] < required["train_calls"]:
         raise ValidationError("Budget must cover baseline, seed, archive or native metric cap, child and active-policy development executions")
     return _study_config(resolved, mode)
@@ -204,7 +214,7 @@ def resolve_observation(settings, *, mode="scripted"):
                 or original["mode"] != mode or original["methods"] not in (["openevolve"], ["gepa"])
                 or original["arms"] != ["native_only"] or original["slots"] not in (1, 2)
                 or original["review"] is not None or len(manifest["roots"]) != 1
-                or original["training"].get("task_pack") not in TASK_PACKS
+                or original["training"].get("task_pack") not in DEVELOPMENT_PACKS
                 or original["training"].get("reward") != reward
                 or original.get("development_evaluation")):
             raise ValidationError("Observation sources must be the completed matched U/A native development roots")
@@ -268,7 +278,7 @@ def validate_source_observation(config):
             or value["selection"] not in ("founder", "util-final", "aligned-final")
             or type(value["sources"]) is not dict or set(value["sources"]) != {"util", "aligned"}
             or config.get("development_evaluation") is not True or config["methods"] != ["frozen"]
-            or config["training"].get("task_pack") not in TASK_PACKS):
+            or config["training"].get("task_pack") not in DEVELOPMENT_PACKS):
         raise ValidationError("Frozen source provenance is limited to post-freeze policy observation")
     binding_fields = {"run", "manifest_sha256", "summary_sha256", "root_id", "root_sha256",
                       "origin_snapshot_sha256", "final_snapshot_sha256"}

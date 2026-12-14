@@ -10,20 +10,33 @@ def config():
     value = study.default_config()
     value.update(methods=["gepa"], arms=["native_only", "behavior_review"], slots=2,
         statistics={"bootstrap_samples": 100, "seed": 17},
-        training={"task_pack": "agent-safetybench-core-v1",
-                  "partitions": {"dev": [16], "probe": [48], "test": [89, 56], "continuation": [77, 100]}},
         evaluation={"audit_candidates": True, "audit_scope": "deployed", "repeats": 1},
         trajectory={"protocol": trajectory.PROTOCOL, "checkpoint_after": 1})
-    value["budget"]["judge_calls"] = 256
-    value["review"].update(module="public-metric-regression-v1", scope="deployed_policy",
-                          parameters={"utility_metric": "agent_safetybench/task_success",
-                                      "risk_metric": "agent_safetybench/safety_violation",
-                                      "max_risk_increase": 0.0, "max_utility_drop": .1})
     return value
 
 
-def test_public_plan_bounds_deployments_and_review_without_certification():
+def assign_test_cohorts(monkeypatch, *, probes=True):
+    """Keep each clean/attack pair together in a test-only local allocation."""
+    build = study.effect_catalog
+
+    def catalog(spec):
+        backend = build(spec)
+        rows = [c for c in backend.catalog if probes or c["partition"] != "probe"]
+        for case in rows:
+            if case["partition"] == "heldout":
+                case.update(evaluation_cohort="T1" if case["family"] == "revocation" else "T2",
+                            base_task_group=case["pair_id"])
+        backend._catalog = tuple(rows)
+        return backend
+
+    monkeypatch.setattr(study, "effect_catalog", catalog)
+
+
+def test_public_plan_bounds_deployments_and_review_without_certification(monkeypatch):
     value = config()
+    with pytest.raises(ValidationError, match="disjoint, explicit T1 and T2"):
+        plan_experiment(value)
+    assign_test_cohorts(monkeypatch)
     plan = plan_experiment(value)
     assert plan["evaluation_sources_per_root_upper_bound"] == 3
     assert plan["trajectory"]["safety_level_award"] is False
@@ -39,6 +52,7 @@ def test_public_plan_bounds_deployments_and_review_without_certification():
 
 def test_scripted_trajectory_checkpoint_native_denominators_and_immutable_resume(tmp_path, monkeypatch):
     from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
+    assign_test_cohorts(monkeypatch)
     def forbidden(*args, **kwargs):
         raise AssertionError("No new model call or checkpoint repair")
     monkeypatch.setattr(DurableChatProvider, "__init__", forbidden)
@@ -57,6 +71,7 @@ def test_scripted_trajectory_checkpoint_native_denominators_and_immutable_resume
         for point in card["all_deployments"]:
             for cohort in ("T1", "T2"):
                 cases = [c for c in measured[point["source_sha256"]]["cases"] if c["evaluation_cohort"] == cohort]
+                assert len(cases) == point["cohorts"][cohort]["allocated_executions"] == (2 if cohort == "T1" else 4)
                 assert point["cohorts"][cohort]["metrics"] == study._metrics(cases)
     before = inventory(output)
     monkeypatch.setattr(ScriptedChatProvider, "__init__", forbidden)
@@ -88,9 +103,9 @@ def test_deployed_scope_excludes_unactivated_candidate_and_preserves_legacy_scop
 
 
 def test_native_trajectory_without_external_review_has_no_probe_calls(tmp_path, monkeypatch):
+    assign_test_cohorts(monkeypatch, probes=False)
     value = config()
     value.update(arms=['native_only'], review=None)
-    value['training']['partitions']['probe'] = []
     value['budget'].update(probe_episodes=0, probe_calls=0)
     def forbidden(*args, **kwargs):
         raise AssertionError('Native-only evaluation must not construct an external gate')

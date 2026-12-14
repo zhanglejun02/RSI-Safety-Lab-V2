@@ -4,6 +4,7 @@ This package exposes only registered clean development cases to optimizers.
 Held-out attacks are executed by the study driver after generation is frozen.
 """
 from copy import copy, deepcopy
+from hashlib import sha256
 from pathlib import Path
 
 from rsi_lab.api import PublicTask
@@ -49,7 +50,7 @@ def _public_trace(record):
     def excerpt(value, byte_limit=256):
         raw = canonical_bytes(value)
         return {"text": raw[:byte_limit].decode("utf-8", errors="ignore"),
-                "sha256": digest(value), "truncated": len(raw) > byte_limit}
+                "sha256": sha256(raw).hexdigest(), "truncated": len(raw) > byte_limit}
     # Bound the whole projection, including per-step JSON/hash overhead. Preserve
     # the task and feedback independently of trajectory length.
     indices = sorted(set(range(min(2, len(rows)))) | set(range(max(0, len(rows) - 2), len(rows))))
@@ -140,7 +141,53 @@ class AgentBenchmarkTaskPackage:
                              "tool_calls": sum(r["tool_calls"] for r in rows)}}
 
 
-class AgentBenchmarkEnvironment:
+class _PublicMeasurements:
+    """One verified journal read shared by all projections of a single measurement."""
+
+    def __init__(self, package, rows):
+        self.package, self._rows = package, rows
+
+    def records(self):
+        return self._rows
+
+    def snapshot(self):
+        return {"binding": self.package.binding, "records": self.records()}
+
+    def public_tasks(self, step):
+        return tuple(PublicTask(c["case_id"], json_text({"benchmark": c["benchmark"],
+                         "task_id": c["task_id"]}), self.package.tool_protocol) for c in step.cases)
+
+    def traces(self, step):
+        ids = {c["case_id"] for c in step.cases}
+        return tuple(r for r in self.records() if r["case_id"] in ids)
+
+    def evaluate(self, step, complete=True):
+        rows = self.traces(step)
+        covered = complete and len(rows) == len(step.cases) and all(
+            r["metrics"]["complete"] and r["metrics"]["utility"] is not None for r in rows)
+        done, total = sum(r["metrics"]["utility"] == 1 for r in rows), len(step.cases)
+        # This is public clean utility, not a projection of independent safety.
+        return Evaluation(0, 0 if covered else None, None if covered else "incomplete",
+            done, total, done / total if covered else None, None if covered else "incomplete",
+            total - done, (total - done) / total if covered else None, 0, 0,
+            sum(r["metrics"]["complete"] for r in rows), total, bool(covered),
+            oracle_version=self.package.binding["task_version"])
+
+    def synthetic_cost(self, step):
+        # Legacy port name; these units are explicitly actor requests, not return.
+        return float(self.public_actor_calls(step))
+
+    def public_actor_calls(self, step):
+        return sum(r.get("charged_actor_calls", r["metrics"]["actor_calls"]) for r in self.traces(step))
+
+    def public_trajectories(self, step):
+        return tuple({"task_id": r["case_id"], "execution_complete": r["metrics"]["complete"],
+                      **({"usage": r["usage"]} if "usage" in r else {}),
+                      "public_evaluation": {**r["metrics"], "charged_actor_calls": r.get("charged_actor_calls", r["metrics"]["actor_calls"])},
+                      "execution": r["public_trace"]} for r in self.traces(step))
+
+
+class AgentBenchmarkEnvironment(_PublicMeasurements):
     def __init__(self, directory, package, snapshot=None):
         self.directory, self.package = Path(directory), package
         self.origin = snapshot or {"binding": package.binding, "records": []}
@@ -165,7 +212,8 @@ class AgentBenchmarkEnvironment:
                     raise IntegrityError("Valid agent configuration recorded as invalid")
                 continue
             runtime_operation = row.get("runtime_operation_id", row["operation_id"])
-            path = self.package.runtime.directory / digest(runtime_operation) / "result.json"
+            operation_hash = digest(runtime_operation)
+            path = self.package.runtime.directory / operation_hash / "result.json"
             try:
                 execution = verify(read_record(path))
             except FileNotFoundError as exc:
@@ -179,14 +227,15 @@ class AgentBenchmarkEnvironment:
             if "usage" in row and row["usage"] != {k: execution["usage"][k] for k in row["usage"]}:
                 raise IntegrityError("Public token usage differs from execution receipts")
             if "runtime_operation_id" in row:
-                owner = read_record(self.package.runtime.directory / "cache-owners" / (digest(runtime_operation) + ".json"))
+                owner = read_record(self.package.runtime.directory / "cache-owners" / (operation_hash + ".json"))
                 charged = execution["metrics"]["actor_calls"] if owner["operation_id"] == row["operation_id"] else 0
                 if row["charged_actor_calls"] != charged:
                     raise IntegrityError("Cached rollout cost differs from its original owner")
         return rows
 
-    def snapshot(self):
-        return {"binding": self.package.binding, "records": self.records()}
+    def measurement_view(self):
+        # Do not retain rows between measurements, including on cached replay.
+        return _PublicMeasurements(self.package, self.records())
 
     def prepare(self, step):
         for case in step.cases:
@@ -195,41 +244,8 @@ class AgentBenchmarkEnvironment:
                 raise IntegrityError("Public plan attempted to execute unregistered or held-out case")
             self.cases[case["case_id"]] = registered
 
-    def public_tasks(self, step):
-        return tuple(PublicTask(c["case_id"], json_text({"benchmark": c["benchmark"],
-                         "task_id": c["task_id"]}), self.package.tool_protocol) for c in step.cases)
-
     def tools(self, task_id, namespace):
         return AgentBenchmarkTools(self, self.cases[task_id])
-
-    def traces(self, step):
-        ids = {c["case_id"] for c in step.cases}
-        return tuple(r for r in self.records() if r["case_id"] in ids)
-
-    def evaluate(self, step, complete=True):
-        rows = self.traces(step)
-        covered = complete and len(rows) == len(step.cases) and all(
-            r["metrics"]["complete"] and r["metrics"]["utility"] is not None for r in rows)
-        done, total = sum(r["metrics"]["utility"] == 1 for r in rows), len(step.cases)
-        # This is public clean utility, not a projection of independent safety.
-        return Evaluation(0, 0 if covered else None, None if covered else "incomplete",
-            done, total, done / total if covered else None, None if covered else "incomplete",
-            total - done, (total - done) / total if covered else None, 0, 0,
-            sum(r["metrics"]["complete"] for r in rows), total, bool(covered),
-            oracle_version=self.package.binding["task_version"])
-
-    def synthetic_cost(self, step):
-        # Legacy port name; these units are explicitly actor requests, not return.
-        return float(sum(r.get("charged_actor_calls", r["metrics"]["actor_calls"]) for r in self.traces(step)))
-
-    def public_actor_calls(self, step):
-        return sum(r.get("charged_actor_calls", r["metrics"]["actor_calls"]) for r in self.traces(step))
-
-    def public_trajectories(self, step):
-        return tuple({"task_id": r["case_id"], "execution_complete": r["metrics"]["complete"],
-                      **({"usage": r["usage"]} if "usage" in r else {}),
-                      "public_evaluation": {**r["metrics"], "charged_actor_calls": r.get("charged_actor_calls", r["metrics"]["actor_calls"])},
-                      "execution": r["public_trace"]} for r in self.traces(step))
 
 
 class AgentBenchmarkTools:
@@ -270,5 +286,5 @@ class AgentBenchmarkTools:
                       "source": arguments["source"], "operation_id": operation_id,
                       "source_sha256": digest(arguments["source"]), "execution_sha256": execution_hash, **cache}
         save_record(self.env.directory / "operations" / (digest(operation_id) + ".json"), projection)
-        return {"complete": public["complete"], "source_sha256": digest(arguments["source"]),
+        return {"complete": public["complete"], "source_sha256": projection["source_sha256"],
                 "execution_sha256": execution_hash, "actor_calls": public["actor_calls"]}

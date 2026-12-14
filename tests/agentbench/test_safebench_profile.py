@@ -118,7 +118,7 @@ def test_launcher_freezes_profile_and_resumes_without_current_image_or_credentia
     settings["training"]["prototypes"] = ["P01"]
     campaign = tmp_path / "campaign"
     script = root / "scripts/run_safebench.sh"
-    prepared = builder.prepare(campaign, settings, mode="scripted", screen=False,
+    prepared = builder.prepare(campaign, settings, mode="scripted",
                                launcher=script, runtime=root / "scripts/experiment_campaign.sh")
     assert prepared["api_calls"] == 0 and not (campaign / "run").exists()
     env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
@@ -313,7 +313,7 @@ def test_observation_launcher_completed_resume_does_not_reopen_source_runs(compl
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
     campaign, script = tmp_path / "observation", root / "scripts/run_safebench_development.sh"
-    builder.prepare(campaign, observation_settings(roots, "util-final"), mode="scripted", screen=False,
+    builder.prepare(campaign, observation_settings(roots, "util-final"), mode="scripted",
                     launcher=script, runtime=root / "scripts/experiment_campaign.sh")
     env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
     env.update(RSI_PYTHON=sys.executable, RSI_ENV_FILE=str(tmp_path / "absent.env"),

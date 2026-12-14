@@ -126,6 +126,9 @@ class PublicTaskEvaluator:
     def _measure(self, adapter, env, candidate, receipt_batches, operation_id):
         if len(receipt_batches) != len(self.plan.rounds):
             raise IntegrityError("Public receipt count does not match the registered suite")
+        measurement_view = getattr(env, "measurement_view", None)
+        if callable(measurement_view):
+            env = measurement_view()
         outcomes, trajectories, model_calls, units = [], [], 0, 0.0
         for index, (step, receipts) in enumerate(zip(self.plan.rounds, receipt_batches)):
             tasks = env.public_tasks(step)

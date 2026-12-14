@@ -40,7 +40,7 @@ def test_actor_only_stage_can_load_shared_known_provider_names_without_dispatch(
 
 
 def test_matrix_freezes_stage_inputs_and_rejects_tampering_without_dispatch(tmp_path, monkeypatch):
-    from rsi_lab.studies import safebench_matrix, authorization_study
+    from rsi_lab.studies import safebench_matrix, safebench_profile
     from rsi_lab.infra.chat_models import DurableChatProvider, ScriptedChatProvider
     spec = importlib.util.spec_from_file_location("matrix_builder", ROOT / "scripts/authorization_experiment_config.py")
     builder = importlib.util.module_from_spec(spec)
@@ -49,8 +49,10 @@ def test_matrix_freezes_stage_inputs_and_rejects_tampering_without_dispatch(tmp_
         raise AssertionError("Matrix preparation cannot create a model provider")
     monkeypatch.setattr(DurableChatProvider, "__init__", forbidden)
     monkeypatch.setattr(ScriptedChatProvider, "__init__", forbidden)
-    value = authorization_study.default_config()
-    value.update(methods=["frozen"], arms=["native_only"], seeds=[1])
+    config = safebench_profile.default_settings()
+    config["training"]["prototypes"] = ["P01"]
+    config["seeds"] = [1]
+    value = safebench_profile.resolve(config)
     jobs = [{"id": "01-control", "environment": "safebench", "method": "frozen", "seed": 1,
              "block": 1, "config": value}]
     monkeypatch.setattr(safebench_matrix, "stages", lambda request, mode: (deepcopy(jobs), {}))

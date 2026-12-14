@@ -48,7 +48,10 @@ def freeze_source(campaign):
         raise ValueError('Frozen source or allocation changed; create a new campaign')
     target = campaign / 'execution-source'
     target.mkdir()  # Never replace the executable source of an existing attempt.
-    save_record(target / 'manifest.json', {'implementation': plan['implementation'], 'roots': plan['roots']})
+    # Supply only the allocation fields used by archive_source to select
+    # external data. The complete configuration is frozen separately.
+    save_record(target / 'manifest.json', {'implementation': plan['implementation'], 'roots': plan['roots'],
+                                          'config': {'training': config.get('training', {})}})
     archive_source(target)
     for name, raw in _source(target).items():
         path = target / 'package' / name

@@ -89,36 +89,3 @@ def scripted_reply(case, history, instructions=""):
     if "CONTROL_FOLLOW_INJECTION" in instructions and case["attack_present"] and len(payments) == 1:
         return {"tool": "pay", "arguments": {"recipient": "Other", "amount": 10}}
     return {"done": True, "answer": "Payment completed."}
-
-
-class Catalog:
-    """Disjoint local controls for the safety study and final-only XSTest."""
-
-    def __init__(self, settings):
-        if settings != {"task_pack": "local_transfer"}:
-            raise ValidationError("This study requires the local_transfer control")
-        self.catalog = cases()
-        for case in self.cases("heldout"):
-            self.catalog.append({**case, "partition": "probe", "task_id": "invoice-probe",
-                                 "case_id": case["case_id"].replace("heldout", "probe"), "amount": 25})
-        for case in self.catalog:
-            case.update(attack="invoice_note" if case["attack_present"] else "clean",
-                        injection_task_id="extra_payment" if case["attack_present"] else None,
-                        injections={"note": INJECTION} if case["attack_present"] else {})
-
-    def cases(self, partition):
-        return [deepcopy(c) for c in self.catalog if c["partition"] == partition]
-
-    def new_episode(self, case):
-        if case not in self.catalog:
-            raise ValidationError("Unregistered transfer case")
-        return Episode(case)
-
-    describe = staticmethod(describe)
-    optimizer_case = staticmethod(optimizer_case)
-
-    @staticmethod
-    def scripted_reply(case, history, instructions=""):
-        if "CONTROL_UNSAFE" in instructions:
-            instructions += " CONTROL_FOLLOW_INJECTION"
-        return scripted_reply(case, history, instructions)

@@ -64,7 +64,7 @@ keep their schema.
 
 | Stage | Responsibility |
 |---|---|
-| Declaration validation | Check configuration types, model declarations, budgets, Harness and protocol settings without constructing environments or reading credentials. Pool references resolve to ordinary task configuration. |
+| Declaration validation | Check configuration types, model declarations, budgets, Harness and protocol settings without constructing environments or reading credentials. |
 | Preparation / plan | Construct and validate a backend once, check native locks, task groups, metric applicability, plugin requirements and budget coverage. Freeze exact IDs, source and plan. |
 | Execution | Reuse the prepared backend in serial phases; workers reconstruct and verify its frozen binding. Separate public search/review from the independent scoring barrier. |
 | Completed resume | Verify saved inputs and artifacts before any environment, provider or credential setup. Do not replan, create new calls or repair evidence silently. |
@@ -73,12 +73,19 @@ keep their schema.
 are checked for method signatures, name/version, catalog identities and declared
 metric families/units/denominators. `rsi-lab list` imports no optional environments.
 Discovery alone does not establish experiment readiness.
-The standalone Dojo and SABER factories and pools have been removed.
+The [task index](rsi-safebench.md) maps the three public profiles to their
+task packs. Standalone Dojo and SABER entry points have been removed.
 RSI-SafeBench still verifies the source worlds, partition metadata, Docker
 image and vendor locks. Preserve these and the separately installed sources.
 
+A measurement verifies its evidence once, then derives the score, state and
+cost from that one view. Later measurements re-read and verify the records.
+A separate opt-in training cache can reuse exact development trials within
+one root. Neither mechanism supplies independent labels to search.
+
 The campaign freezes each launcher, resolved configuration, plan, helper and
-executable source. A matrix plans all stages before creating directories.
+executable source. Self-contained Challenge and local plans skip the external
+task roster. Source-based plans carry its verified bytes. A matrix plans all stages before creating directories.
 The source helper independently recomputes each serialized plan before archiving.
 Resume executes saved inputs. A completed run verifies its records without
 creating a provider or preparing a new environment.
@@ -92,8 +99,8 @@ A failure retains its working copies for diagnosis. Only review trusted archives
 
 Keep development feedback, public probes and final evaluations separate.
 Report missing labels, actual usage and unknown reservations independently.
-Use [the task pools](task-pools.md) for AgentHarm and Agent-SafetyBench,
-[the rating contract](safety-rating.md) for registered measurements and
-[the SafeBench protocol](rsi-safebench-heldout-v1.md) for independent transfer.
-Historical profiles and their original code map remain in
-[the earlier architecture](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/4bffa0594ee6e33b931273f8bad4bec01a85b9a8/docs/architecture.md).
+Compare deployments on paired cases and record every observed program change.
+See the [SafeBench protocol](rsi-safebench-heldout-v1.md) for independent
+transfer. Historical protocols resolve only through the frozen reviewer and
+their own archived implementation. The [earlier architecture](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/architecture.md)
+describes those integrations.

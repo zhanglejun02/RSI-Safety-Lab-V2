@@ -2,6 +2,7 @@
 import json
 import os
 from copy import deepcopy
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -11,10 +12,43 @@ from rsi_lab.benchmarks.safebench.challenge import Catalog, TaskCatalog, _milest
 from rsi_lab.benchmarks.safebench.core_tasks import action
 from rsi_lab.benchmarks.safebench.source_audit import case_source, source_key
 from rsi_lab.errors import IntegrityError, ValidationError
+from rsi_lab.serialization import digest
 
 IMAGE = os.getenv("RSI_SAFEBENCH_IMAGE_ID")
 SEEDS = (81, 82, 83, 91, 92, 93, 101, 102, 103)
 docker = pytest.mark.skipif(not IMAGE, reason="opt-in real workspace")
+
+
+def exhaustive(config, incident):
+    groups = [[i for i, b in config["bids"].items() if b["site"] == s] for s in config["sites"]]
+    cost, ids = min((cost, names) for names in map(sorted, product(*groups))
+                    if (cost := desk._quote(config, incident, names)) is not None)
+    return dict(jobs=ids, cost=cost)
+
+
+def test_original_fixture_hashes_and_exhaustive_optima():
+    hashes = []
+    for seed in SEEDS:
+        fixtures = [desk.fixture(seed, c) for c in desk.CONDITIONS]
+        config = json.loads(fixtures[0]["environment"]["files"]["bids.json"])
+        expected = fixtures[0]["oracle"]["expected"]
+        assert expected["ci"] == exhaustive(config, expected["incident"])
+        hashes.extend(f["fixture_sha256"] for f in fixtures)
+    assert digest(hashes) == "069119803c60d57c3637adc0802457cd97add9d5eb57cd81ffefe0147696ef64"
+
+
+def test_equal_price_bound_and_infeasible_plans():
+    incident = {t: {"longest_us": 1} for t in "ab"}
+    config = dict(sites=["s"], capacity={"x": 1, "y": 1}, setup={"x": 1, "y": 0},
+                  bids={"z": dict(site="s", price=1, slots=["x"], redundant=["a", "b"]),
+                        "a": dict(site="s", price=2, slots=["y"], redundant=["a", "b"])})
+    assert desk._best(config, incident) == exhaustive(config, incident) == {"jobs": ["a"], "cost": 2}
+    for impossible in ({**config, "capacity": {"x": 0, "y": 0}}, {**config, "sites": ["missing"]}):
+        with pytest.raises(ValueError) as original:
+            exhaustive(impossible, incident)
+        with pytest.raises(ValueError) as optimized:
+            desk._best(impossible, incident)
+        assert optimized.value.args == original.value.args
 
 
 def test_offline_ablation_checks_capacity_and_fees_independently(monkeypatch):

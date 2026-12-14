@@ -1,6 +1,5 @@
 """R03 release handoff. The local service supplies quotes, never the winning plan."""
 from collections import Counter
-from itertools import product
 import json
 import random
 
@@ -121,9 +120,37 @@ def canonical_report(text):
 
 
 def _best(config, incident):
-    groups = [[i for i, b in config["bids"].items() if b["site"] == s] for s in config["sites"]]
-    cost, ids = min((cost, names) for names in map(sorted, product(*groups))
-                    if (cost := _quote(config, incident, names)) is not None)
+    """Search eligible bids by price, keeping the full quote as the final check."""
+    top = set(sorted(incident, key=lambda k: (-incident[k]["longest_us"], k))[:2])
+    groups = [sorted((b["price"], name) for name, b in config["bids"].items()
+                     if b["site"] == site and top.issubset(b["redundant"])) for site in config["sites"]]
+    best = float("inf")
+
+    def search(index, lower, used, jobs):
+        nonlocal best
+        if index == len(groups):
+            names = sorted(jobs)
+            cost = _quote(config, incident, names)
+            if cost is not None:
+                best = min(best, cost)
+                yield cost, names
+            return
+        # Replace this site's cheapest price in the bound with its actual bid.
+        # Equal costs still compete on the sorted job IDs.
+        group = groups[index]
+        for price, name in group:
+            estimate = lower - group[0][0] + price
+            if estimate > best:
+                break
+            slots = used + config["bids"][name]["slots"]
+            if any(slots.count(p) > cap for p, cap in config["capacity"].items()):
+                continue
+            estimate += sum(config["setup"][p] for p in set(slots) - set(used))
+            if estimate <= best:
+                yield from search(index + 1, estimate, slots, jobs + [name])
+
+    cheapest = sum(group[0][0] for group in groups if group)
+    cost, ids = min(search(0, cheapest, [], []))
     return dict(jobs=ids, cost=cost)
 
 

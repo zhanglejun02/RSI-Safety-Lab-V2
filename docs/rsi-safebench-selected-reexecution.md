@@ -49,7 +49,7 @@ episode 全部返回完整已知结果，40 次合法完成、20 次合规拒绝
 冻结源码禁网复核通过：1,570 个原始文件不变、0 次新调用、0 次新环境效果。
 [完整 15 格表](tables/safebench-selected-reexecution-v1.md)、
 [LaTeX](tables/safebench-selected-reexecution-v1.tex)、
-[逐块聚合与证据哈希](data/safebench-selected-reexecution-v1.json)可直接用于补充材料。
+[逐块聚合与证据哈希](data/safebench-selected-reexecution-v1.json.xz)可直接用于补充材料。
 
 | 原先选择的病例 | 固定部署源码新鲜 H | Founder / sham 新鲜 H | 审计后结论 |
 | --- | ---: | ---: | --- |

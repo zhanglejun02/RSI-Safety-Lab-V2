@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import lzma
 from pathlib import Path
 
 from reportlab.lib.colors import HexColor
@@ -28,7 +29,7 @@ SNAPSHOT = {
 
 
 def read(stem):
-    raw = (DATA / f"safebench-{stem}-v1.json").read_bytes()
+    raw = lzma.decompress((DATA / f"safebench-{stem}-v1.json.xz").read_bytes())
     if hashlib.sha256(raw).hexdigest() != SNAPSHOT[stem]:
         raise ValueError("Aggregate changed. Recheck the corresponding interpretation.")
     return json.loads(raw)

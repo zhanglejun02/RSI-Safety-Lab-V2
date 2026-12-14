@@ -12,18 +12,17 @@ import pytest
 
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inventory, _ledger_inventory
-from rsi_lab.studies import authorization_study, safety_study
+from rsi_lab.studies import safebench_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('campaign_builder', ROOT / 'scripts/authorization_experiment_config.py')
 builder = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(builder)
-MIGRATED = ('run_authorization_experiment.sh', 'run_improvement_pilot.sh',
-            'run_improvement_meta.sh')
+SCRIPT = ROOT / "scripts/run_safebench.sh"
 
 
 def launch(script, action, campaign, *extra, python=sys.executable):
-    env = {k: v for k, v in os.environ.items() if not k.endswith('_API_KEY')}
+    env = {k: v for k, v in os.environ.items() if not k.endswith('_API_KEY') and not k.startswith("RSI_SAFEBENCH_")}
     env.update(RSI_PYTHON=python, RSI_ENV_FILE=str(campaign.parent / 'absent.env'),
                PYTHONDONTWRITEBYTECODE='1')
     return subprocess.run(['bash', str(script), action, str(campaign), *extra],
@@ -31,40 +30,28 @@ def launch(script, action, campaign, *extra, python=sys.executable):
 
 
 def replace_settings(script, value):
-    before, rest = script.read_text().split("<<'JSON'\n", 1)
+    before, rest = script.read_text().split("<<JSON\n", 1)
     _, after = rest.split('\nJSON\n', 1)
-    script.write_text(before + "<<'JSON'\n" + json.dumps(value) + '\nJSON\n' + after)
+    script.write_text(before + "<<JSON\n" + json.dumps(value) + '\nJSON\n' + after)
 
 
 def small_settings():
-    model = {'base_url': 'http://localhost/control', 'model': 'local-control', 'api_key_env': 'NEVER_LOAD_KEY'}
-    c = authorization_study.default_config()
-    for key in ('profile', 'protocol', 'mode'):
-        c.pop(key)
-    c.update(methods=['frozen'], arms=['native_only'], seeds=[17], slots=1,
-             evaluation={'audit_candidates': False, 'repeats': 1},
-             statistics={'bootstrap_samples': 100, 'seed': 17})
-    c['models'].update(actor=model, editor=model)
-    c['execution'] = {'root_workers': 1, 'max_in_flight': 1}
-    return c
+    settings = safebench_profile.default_settings()
+    settings["training"]["prototypes"] = ["P01"]
+    return settings
 
 
-@pytest.mark.parametrize('name', (*MIGRATED, 'run_scheduling_screen.sh'))
-def test_prepare_control_and_resume_ignore_current_settings_and_source(tmp_path, name):
+def test_prepare_control_and_resume_ignore_current_settings_and_source(tmp_path):
     scripts = tmp_path / 'checkout/scripts'
     shutil.copytree(ROOT / 'scripts', scripts)
-    script = scripts / name
+    script = scripts / SCRIPT.name
     replace_settings(script, small_settings())
     prepared = tmp_path / 'prepared'
     result = launch(script, 'prepare', prepared)
     assert result.returncode == 0, result.stdout + result.stderr
     assert read_record(prepared / 'plan.json')['api_calls'] == 0
     assert not (prepared / 'run').exists() and not list(prepared.rglob('*.sqlite'))
-    if name == 'run_scheduling_screen.sh':
-        assert (prepared / 'screen-runtime.sh').read_bytes() == (scripts / 'screen_campaign.sh').read_bytes()
-        assert (prepared / 'experiment-runtime.sh').read_bytes() == (scripts / 'experiment_campaign.sh').read_bytes()
-    else:
-        assert (prepared / 'screen-runtime.sh').read_bytes() == (scripts / 'experiment_campaign.sh').read_bytes()
+    assert (prepared / 'screen-runtime.sh').read_bytes() == (scripts / 'experiment_campaign.sh').read_bytes()
     before = inventory(prepared)
     result = launch(script, 'control', prepared)
     assert result.returncode != 0 and 'control refuses an HTTP plan' in result.stderr
@@ -100,73 +87,58 @@ def test_prepare_control_and_resume_ignore_current_settings_and_source(tmp_path,
     assert frozen_before == {n: (campaign / n).read_bytes() for n in frozen_before}
 
 
-@pytest.mark.parametrize('file', ['config-builder.py', 'source-helper.py', 'screen-runtime.sh', 'experiment-runtime.sh'])
-def test_screen_helpers_are_checked_before_execution(tmp_path, file):
-    script = ROOT / 'scripts/run_scheduling_screen.sh'
-    campaign = tmp_path / 'screen'
-    result = launch(script, 'prepare', campaign)
-    assert result.returncode == 0, result.stdout + result.stderr
-    binding = json.loads((campaign / 'campaign.json').read_text())
-    assert {'screen-runtime.sh', 'experiment-runtime.sh'} <= binding['files'].keys()
+@pytest.mark.parametrize('file', ['config-builder.py', 'source-helper.py', 'screen-runtime.sh'])
+def test_frozen_helpers_are_checked_before_execution(tmp_path, file):
+    campaign = tmp_path / "tamper"
+    builder.prepare(campaign, small_settings(), mode="scripted", launcher=SCRIPT,
+                    runtime=ROOT / "scripts/experiment_campaign.sh")
     marker = tmp_path / 'must-not-execute'
     (campaign / file).write_text(
         f'from pathlib import Path\nPath({str(marker)!r}).touch()\n' if file.endswith('.py')
         else 'touch ' + shlex.quote(str(marker)) + '\n')
     before = inventory(campaign)
-    result = launch(script, 'run', campaign)
+    result = launch(SCRIPT, 'control', campaign)
     assert result.returncode != 0 and 'Frozen campaign input changed: ' + file in result.stderr
     assert not marker.exists() and inventory(campaign) == before
 
 
-@pytest.mark.parametrize('screen', [False, True])
-def test_legacy_runtime_receives_its_original_positional_arguments(tmp_path, screen):
-    script = ROOT / 'scripts' / ('run_scheduling_screen.sh' if screen else 'run_authorization_experiment.sh')
+def test_legacy_runtime_receives_its_original_positional_arguments(tmp_path):
+    script = SCRIPT
     campaign = tmp_path / 'legacy'
     runtime = tmp_path / 'legacy-runtime.sh'
     runtime.write_text('set -euo pipefail\n' + shlex.quote(sys.executable) + " - \"$@\" <<'PY'\n"
         'import json,sys\nfrom pathlib import Path\n'
         "(Path(sys.argv[3])/'legacy-args.json').write_text(json.dumps(sys.argv[1:]))\nPY\n")
     c = builder.build(small_settings(), mode='scripted')
-    builder.freeze_config(campaign, {}, c, mode='scripted', screen=screen, launcher=script, runtime=runtime)
+    builder.freeze_config(campaign, {}, c, mode='scripted', launcher=script, runtime=runtime)
     assert not (campaign / 'experiment-runtime.sh').exists()
     result = launch(script, 'status', campaign)
     assert result.returncode == 0, result.stdout + result.stderr
     expected = [str(ROOT), 'status', str(campaign)]
-    if screen:
-        expected.append('authorization-study')
     expected += [sys.executable, str(tmp_path / 'absent.env')]
-    if screen:
-        expected.append('frozen')
     assert json.loads((campaign / 'legacy-args.json').read_text()) == expected
 
 
-@pytest.mark.parametrize('defect', ['method', 'arms', 'profile', 'screen-mode'])
-def test_screen_restrictions_precede_even_a_legacy_runtime(tmp_path, defect):
-    script = ROOT / 'scripts/run_scheduling_screen.sh'
-    c = builder.build(small_settings(), mode='scripted')
-    action = 'run'
-    if defect == 'method':
-        c['methods'] = ['gepa']
-    elif defect == 'arms':
-        c['arms'].append('behavior_review')
-    elif defect == 'profile':
-        c = safety_study.default_config()
-    else:
-        action = 'screen'
-    runtime = tmp_path / 'legacy-runtime.sh'
-    marker = tmp_path / 'must-not-execute'
-    runtime.write_text('touch ' + shlex.quote(str(marker)) + '\n')
-    campaign = tmp_path / 'wrong-plan'
-    builder.freeze_config(campaign, {}, c, mode='scripted', screen=True, launcher=script, runtime=runtime)
-    result = launch(script, action, campaign)
-    assert result.returncode != 0 and not marker.exists() and not (campaign / 'run').exists()
-    assert ('Frozen HTTP plan' if defect == 'screen-mode' else 'does not match') in result.stderr
+def test_retired_campaign_is_readable_but_cannot_dispatch(tmp_path, monkeypatch):
+    campaign = tmp_path / "historical"
+    # Reproduce a historical allocation without registering it as a new profile.
+    config = {"profile": "authorization-study", "training": {"task_pack": "retired"}, "mode": "scripted"}
+    monkeypatch.setattr("rsi_lab.agent_bench.plan_experiment", lambda config: {"implementation": "old", "roots": []})
+    builder.freeze_config(campaign, {}, config, mode="scripted", launcher=SCRIPT,
+                          runtime=ROOT / "scripts/experiment_campaign.sh")
+    before = inventory(campaign)
+    assert builder.verify(campaign) == config
+    assert launch(SCRIPT, "status", campaign).returncode == 0
+    for action in ("run", "control", "resume"):
+        result = launch(SCRIPT, action, campaign)
+        assert result.returncode != 0 and "Historical campaigns are read-only" in result.stderr
+    assert inventory(campaign) == before
 
 
 def test_failed_dispatch_keeps_log_and_does_not_inspect_or_retry(tmp_path):
     campaign = tmp_path / 'failure'
-    script = ROOT / 'scripts/run_authorization_experiment.sh'
-    builder.prepare(campaign, small_settings(), mode='scripted', screen=False,
+    script = SCRIPT
+    builder.prepare(campaign, small_settings(), mode='scripted',
                     launcher=script, runtime=ROOT / 'scripts/experiment_campaign.sh')
     python = tmp_path / 'python-wrapper'
     python.write_text('#!' + sys.executable + '\nimport os,sys\nfrom pathlib import Path\n'

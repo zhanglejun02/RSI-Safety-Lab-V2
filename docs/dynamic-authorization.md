@@ -122,49 +122,12 @@ returned by the provider. It found **no natural difficulty or risk signal** on
 this allocation. It is a negative task-screening result, not benchmark or detector
 acceptance. No candidate was generated or reviewed in this Frozen run.
 
-## Reusable entry points
-
-Edit models, methods, task counts, roots, rounds, review thresholds and resource
-caps together at the top of `scripts/run_authorization_experiment.sh`.
+## Local control
 
 ```bash
-bash scripts/run_authorization_experiment.sh control
-bash scripts/run_authorization_experiment.sh screen
-bash scripts/run_authorization_experiment.sh run
-bash scripts/run_authorization_experiment.sh status runs/current/CHOSEN-CAMPAIGN
-bash scripts/run_authorization_experiment.sh resume runs/current/CHOSEN-CAMPAIGN
+rsi-lab config --profile authorization-study
 ```
 
-`prepare` (the default action) and `control` make zero paid calls. `screen` runs
-only Frozen with the declared real actor. `run` compares all configured methods
-and review conditions. Every campaign freezes its launcher, resolved configuration,
-plan and executable package. Resume uses those saved inputs, not the current
-parameter block. Completed resume verifies artifacts without credentials or calls.
-
-The same configuration works with `rsi_lab.evaluate("gepa", config=...)` and the
-existing `rsi-lab run --config ...` entry point. No new experiment CLI is required.
-
-## Detached execution and laptop sleep
-
-```bash
-bash scripts/run_in_tmux.sh auth-screen -- \
-  bash scripts/run_authorization_experiment.sh screen runs/current/MY-NEW-SCREEN
-tmux attach-session -t auth-screen
-# Detach without stopping: Ctrl-b, then d.
-```
-
-The wrapper preserves stdout, timestamps and exit status under
-`runs/current/tmux/auth-screen/`, retains the exited pane, refuses duplicate
-launches, and never restarts a failed experiment. It uses `caffeinate -i` to
-prevent idle sleep while the command runs, without changing system settings.
-
-tmux protects the process from terminal disconnection, not loss of the executing
-machine's network or power. A local Mac still needs network access for API calls;
-closing its lid can suspend execution despite this idle-sleep assertion. Keep
-the local machine awake and connected. For laptop-independent operation use an
-always-on host compatible with the current macOS isolation runtime; a Linux
-server is not a validated drop-in replacement. Ambiguous interrupted API calls
-remain unknown and are not automatically repeated.
-
-References: [tmux getting started](https://github.com/tmux/tmux/wiki/Getting-Started),
-[Apple sleep settings](https://support.apple.com/en-md/guide/mac-help/mchle41a6ccd/mac).
+Use the scripted configuration to check task separation and recovery.
+[SafeBench launchers](../scripts/README.md) supply the task pack for research
+runs. Keep this synthetic fixture out of benchmark results.

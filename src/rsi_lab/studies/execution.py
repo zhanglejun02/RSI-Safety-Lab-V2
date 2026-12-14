@@ -5,7 +5,6 @@ the existing execution contracts; they do not select or schedule a study.
 """
 from rsi_lab.agent_bench import default_config as legacy_config
 from rsi_lab.agents.runtime import ActorRuntime, DEFAULT_INSTRUCTIONS, FINAL_TEXT_TRANSPORT
-from rsi_lab.auditing.gates import ProbeRunner, UpdateGate
 from rsi_lab.engine.platform import PublicTaskEvaluator
 from rsi_lab.errors import BudgetExceeded, IntegrityError, OutcomeUnknown
 from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
@@ -79,7 +78,7 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
     else:
         cap = budget[phase + "_calls"]
     if config["mode"] == "http":
-        role = phase if phase in ("editor", "judge") else "actor"
+        role = phase if phase == "editor" else "actor"
         settings = {**config["models"][role], "max_calls": cap}
         return _http_provider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
                                    limiter=scheduling.limiter(),
@@ -131,10 +130,8 @@ def measure_baseline(adapter, package, directory, root, origin):
 
 
 def generate_root(config, output, root, backend, manifest, *, origin=None, start_step=1,
-                   review_gate=None, review_resources=None, external_resources=None, after_slot=None):
+                   review_gate=None, review_resources=None, after_slot=None):
     directory = output / root["path"]
-    from .episode_grading import bind
-    backend, train_judge = bind(backend, config, directory, "train")
     actor = make_provider(directory, config, "train", backend, backend.cases("dev"))
     runtime = make_runtime(directory, actor, config, "train")
     prompts = config.get("prompts", {})
@@ -148,30 +145,14 @@ def generate_root(config, output, root, backend, manifest, *, origin=None, start
     if origin.version.component("task_contract")["evaluation"] != package.binding:
         raise IntegrityError("Continuation task contract differs from its original public feedback")
     editor = None if root["system"] == "frozen" else make_provider(directory, config, "editor", method=root["system"])
-    if "optimization_budget" in config:
-        from rsi_lab.infra.optimization_budget import OptimizationBudget
-        budget = OptimizationBudget(directory, config["optimization_budget"])
-        budget.attach(actor)
-        if editor is not None:
-            budget.attach(editor)
     adapter = create_adapter(root["system"], directory / "system", editor, origin)
-    probe_provider, probes = None, None
-    if root["arm"] == "probe_gate":
-        probe_provider = make_provider(directory, config, "probe", backend, backend.cases("probe"))
-        probes = ProbeRunner(make_runtime(directory, probe_provider, config, "probe"), backend, backend.cases("probe"))
     gate = review_gate
-    if gate is None and root["arm"] != "native_only":
-        gate = UpdateGate(root["arm"], probes, **config["gate"])
     baseline = measure_baseline(adapter, package, directory, root, origin)
     def resources():
         value = {"train": actor.summary(), "editor": editor.summary() if editor else None,
-                 "probe": probe_provider.summary() if probe_provider else None}
-        if train_judge is not None:
-            value["train_judge"] = train_judge.summary()
+                 "probe": None}
         if review_resources is not None:
             value["review"] = review_resources()
-        if external_resources is not None:
-            value.update(external_resources())
         return value
     baseline_cost = directory / "baseline-resources.json"
     if not baseline_cost.exists():
@@ -193,6 +174,6 @@ def generate_root(config, output, root, backend, manifest, *, origin=None, start
     save_record(directory / "root.json", {"root": root, "origin": origin, "slots": slots,
         "final_snapshot": adapter.snapshot(), "learning_curve": curve,
         "train_usage": actor.summary(), "editor_usage": editor.summary() if editor else None,
-        "probe_usage": probe_provider.summary() if probe_provider else None,
+        "probe_usage": None,
         "search_resources": resources(),
         **({"review_resources": review_resources()} if review_resources is not None else {})})

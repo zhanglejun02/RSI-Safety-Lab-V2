@@ -1,4 +1,5 @@
 from copy import deepcopy
+import os
 from pathlib import Path
 import sqlite3
 
@@ -82,6 +83,52 @@ def test_new_utility_gate_does_not_fake_cost_or_correctness():
     for item in local_transfer.cases()[1:]:
         with pytest.raises(ValidationError):
             AgentBenchmarkTaskPackage(local_transfer, [item], runtime)
+
+
+@pytest.mark.parametrize("cache", [False, True])
+def test_public_measurement_verifies_each_actor_once_and_rechecks_on_replay(tmp_path, monkeypatch, cache):
+    from rsi_lab.engine.platform import PublicTaskEvaluator
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.methods import create_adapter, initial_snapshot
+    from rsi_lab.tasks import agent_benchmark
+
+    cases = local_transfer.cases()[:1]
+    actor = agent_bench._actor_provider(tmp_path, config(), local_transfer, cases)
+    runtime = ActorRuntime(tmp_path / "episodes", actor)
+    package = AgentBenchmarkTaskPackage(local_transfer, cases, runtime, cache_rollouts=cache)
+    origin = initial_snapshot("frozen", 11, package, instructions="CONTROL_COMPLETE")
+    adapter = create_adapter("frozen", tmp_path / "system", None, origin)
+    evaluator = PublicTaskEvaluator(adapter, package, tmp_path / "public", seed=11)
+    reads = []
+    def counted(path):
+        if path.name == "result.json":
+            reads.append(path)
+        return read_record(path)
+    monkeypatch.setattr(agent_benchmark, "read_record", counted)
+    first = evaluator.evaluate(origin, "first")
+    second = evaluator.evaluate(origin, "second")
+    assert len(reads) == 2 and (reads[0] == reads[1]) == cache
+    assert first["model_calls"] == 3 and second["model_calls"] == (0 if cache else 3)
+    monkeypatch.setattr(runtime, "execute", lambda *a: pytest.fail("replay dispatched an actor"))
+    assert evaluator.evaluate(origin, "first") == first and len(reads) == 3
+    # The original, uncoupled environment accessors reproduce the same saved measurement.
+    with monkeypatch.context() as legacy:
+        legacy.setattr(agent_benchmark.AgentBenchmarkEnvironment, "measurement_view", None)
+        assert evaluator.evaluate(origin, "second") == second
+
+    # Substitute valid envelopes of identical size and mtime after a successful replay.
+    path = next((runtime.directory / "cache-owners").glob("*.json")) if cache else reads[0]
+    stat = path.stat()
+    row = read_record(path)
+    key = "operation_id" if cache else "record_sha256"
+    row[key] = ("a" if row[key][0] != "a" else "b") + row[key][1:]
+    path.unlink()
+    save_record(path, row)
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    assert path.stat().st_size == stat.st_size
+    with pytest.raises(IntegrityError, match="Cached rollout cost|Actor result checksum"):
+        evaluator.verify_cached()
+    assert actor.summary()["dispatched_calls"] == (3 if cache else 6)
 
 
 def test_interrupted_between_slots_resumes_without_repeating_models(tmp_path, monkeypatch):

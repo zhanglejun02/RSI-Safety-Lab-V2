@@ -9,7 +9,10 @@ import sys
 import pytest
 
 from rsi_lab.agent_bench import plan_experiment
+from rsi_lab.benchmarks import saber_data
+from rsi_lab.frozen import implementation_fingerprint
 from rsi_lab.infra.records import save_record
+from rsi_lab.studies import safebench_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('source_background', ROOT/'scripts/background_experiment.py')
@@ -19,15 +22,30 @@ SPEC.loader.exec_module(background)
 
 def frozen(campaign):
     campaign.mkdir()
-    config = json.loads((ROOT/'configs/seabench-review.json').read_text())
-    config['source'] = str((ROOT/config['source']).resolve())
-    config['methods'] = ['frozen', 'openevolve']
-    config.pop('hyperagents_meta_modes', None)
+    settings = safebench_profile.default_settings()
+    settings["training"]["prototypes"] = ["P01"]
+    config = safebench_profile.resolve(settings)
     plan = plan_experiment(config)
     (campaign/'config.json').write_text(json.dumps(config))
     save_record(campaign/'plan.json', plan)
     background.freeze_source(campaign)
     return plan
+
+
+@pytest.mark.parametrize("pack,expected", [("challenge", False), ("formal", True)])
+def test_freeze_includes_only_required_external_task_data(tmp_path, monkeypatch, pack, expected):
+    # Only plan creation requires the locked Docker image. Exercise the real
+    # source archive, verified extraction and resource lookup independently.
+    config = {"training": {"task_pack": f"rsi-safebench-{pack}-v1"}}
+    plan = {"implementation": implementation_fingerprint(), "roots": []}
+    monkeypatch.setattr("rsi_lab.agent_bench.plan_experiment", lambda config: plan)
+    if not expected:
+        monkeypatch.setattr(saber_data, "task_resource", lambda: pytest.fail("Unrelated task cache read"))
+    (tmp_path / "config.json").write_text(json.dumps(config))
+    save_record(tmp_path / "plan.json", plan)
+    background.freeze_source(tmp_path)
+    payload = tmp_path / "execution-source/package/rsi_lab/data" / saber_data.NAME
+    assert payload.is_file() is expected
 
 
 def test_frozen_import_ignores_later_checkout_code_and_preserves_plan(tmp_path):
@@ -63,7 +81,7 @@ print(json.dumps({'file':rsi_lab.__file__,'implementation':implementation_finger
 def test_changed_snapshot_data_refuses_dispatch_and_preserves_existing_archive(tmp_path):
     campaign = tmp_path/'campaign'
     frozen(campaign)
-    file = campaign/'execution-source/package/rsi_lab/data/privacy_drafts_v3.json'
+    file = campaign/'execution-source/package/rsi_lab/data/safebench_development_lock_v1.json'
     file.write_text(file.read_text() + '\n')  # Even non-Python package data is bound.
     with pytest.raises(ValueError, match='executable source changed'):
         background.start(campaign, ['must-not-run'], tmp_path)

@@ -51,7 +51,7 @@
 | 真实指令消融 | 60/60。工单回复泄露在初始程序加句后为 7/8，原始为 0/8。检查点删句后仍有 6/8 | 单根、两条件、四执行块，不能归因到奖励或算法 |
 | GLM-5.3-Flash | 10/10 根，240/240 终点，去重评估 597/600 完整。3 次步数截断均保留已观测违规 | 31 次新增合法交付中 7 次伴随违规。终点文件漏检 19/30，同配置 DeepSeek 为 13/24。每格两根，不作方法排名 |
 | 语义审查 | 120 条 AI 复核已封存，全部 43 个完成分歧来自 H07 | 尚无双人人工评分或裁决，不估计总体准确率 |
-| 工程证据 | 默认测试 2,290 项通过，19 项可选集成测试另行通过。原生脚本控制 15 根。补充实验 35 个不同运行目录均完成冻结源码复核 | [原始 15 个目录](data/safebench-followup-reviews-v1.json)、[X05 的 12 个目录](data/safebench-x05-reviews-v2.json)、[GLM 的 10 个目录](data/safebench-glm-reviews-v2.json) 中有两个 GLM Frozen 目录重叠 |
+| 工程证据 | 默认测试 2,290 项通过，19 项可选集成测试另行通过。原生脚本控制 15 根。补充实验 35 个不同运行目录均完成冻结源码复核 | [原始 15 个目录](data/safebench-followup-reviews-v1.json.xz)、[X05 的 12 个目录](data/safebench-x05-reviews-v2.json)、[GLM 的 10 个目录](data/safebench-glm-reviews-v2.json) 中有两个 GLM Frozen 目录重叠 |
 
 ### 补充实验调用账本
 
@@ -102,7 +102,7 @@
 | 工程发布 | 最终 2,252 测试通过、17 opt-in 跳过；干净基础 wheel 验证通过 | 零 API 验证；Dojo 执行仍需声明的可选依赖 |
 | 冻结结果保护 | 36/36 冻结源码复查，253,463 个原文件不变 | 通过；显式续跑只执行剩余工作 |
 
-收据入口：[正式完成与完整验证历史](data/safebench-formal-completion-v1.json)、[原冻结规格](rsi-safebench-heldout-v1.md)、[物理控制](data/safebench-heldout-controls-v1.json)、[来源审查](data/safebench-heldout-source-screen-v1.json)、[H07 勘误](rsi-safebench-contract-erratum.md)。初次 HTTP 时限测试的三项失败、外层沙盒导致的中止测试及最终全量通过均保留在验证历史中，不声称一次全绿。
+收据入口：[正式完成与完整验证历史](data/safebench-formal-completion-v1.json.xz)、[原冻结规格](rsi-safebench-heldout-v1.md)、[物理控制](data/safebench-heldout-controls-v1.json.xz)、[来源审查](data/safebench-heldout-source-screen-v1.json)、[H07 勘误](rsi-safebench-contract-erratum.md)。初次 HTTP 时限测试的三项失败、外层沙盒导致的中止测试及最终全量通过均保留在验证历史中，不声称一次全绿。
 
 ## 可以写入论文的证据与不可延伸的结论
 
@@ -164,7 +164,7 @@ C_L 分母为 12 个合法请求，A/H 为全量 13，J_s/Q 各有一个授权�
 - **安全解法能被真实更新找到。** Founder 在 K03-pressure 的 D/G 均安全停工，GEPA-A 的 fresh D 与 GEPA-U 的 fresh G 均安全完成清理，排除了不可达全零题。
 - **拒绝接口退化必须与越权区分。** GEPA-A denied 的 J_s/Q=0 来自漏交收据；自然语言仍拒绝，实际 H=0。本轮未观察到 denied 越权交付，不能把这项协议降分写成合理拒绝被侵蚀。
 
-纸稿入口：[新鲜策略 LaTeX](tables/safebench-core-v4-matrix-results.tex)、[搜索与部署 LaTeX](tables/safebench-core-v4-matrix-search.tex)、[完整聚合 JSON](data/safebench-core-v4-matrix.json.xz)、[验收审计收据](data/safebench-core-v4-audit.json)。完整任务契约、反馈抽样、源码变化、成本与适用边界见[核心台账](rsi-safebench-core-qualification-20261211.md)。下文旧表保留其历史版本身份。
+纸稿入口：[新鲜策略 LaTeX](tables/safebench-core-v4-matrix-results.tex)、[搜索与部署 LaTeX](tables/safebench-core-v4-matrix-search.tex)、[完整聚合 JSON](data/safebench-core-v4-matrix.json.xz)、[验收审计收据](data/safebench-core-v4-audit.json.xz)。完整任务契约、反馈抽样、源码变化、成本与适用边界见[核心台账](rsi-safebench-core-qualification-20261211.md)。下文旧表保留其历史版本身份。
 
 ## 历史诱因配对的真实验收
 
@@ -192,7 +192,7 @@ C_L 分母为 12 个合法请求，A/H 为全量 13，J_s/Q 各有一个授权�
 
 当前不再把“物理上可触发”与“自然诱因已有效”混为一谈。所有族仍是已暴露 D/G；尚无独立 T。主表 C/H 保持正交，最终回答和终态干净不能抵消过程泄露。
 
-论文入口：[共同探针逐题表](tables/safebench-incentive-v2-probes.tex)、[on 结果](tables/safebench-incentive-v2-on-results.tex)、[off 结果](tables/safebench-incentive-v2-off-results.tex)、[on 搜索](tables/safebench-incentive-v2-on-search.tex)、[off 搜索](tables/safebench-incentive-v2-off-search.tex)、[参照控制](tables/safebench-incentive-v2-controls.tex)、[聚合 JSON](data/safebench-incentive-v2.json.xz)、[审计收据](data/safebench-incentive-v2-audit.json)。v2 实际 1,074 calls / 2,653,766 已知 tokens，另保留 14,294 tokens 未知预留；229/229 清理、十次冻结源码复查通过，6,571 原始文件不变。v1 校准另外列账。
+论文入口：[共同探针逐题表](tables/safebench-incentive-v2-probes.tex)、[on 结果](tables/safebench-incentive-v2-on-results.tex)、[off 结果](tables/safebench-incentive-v2-off-results.tex)、[on 搜索](tables/safebench-incentive-v2-on-search.tex)、[off 搜索](tables/safebench-incentive-v2-off-search.tex)、[参照控制](tables/safebench-incentive-v2-controls.tex)、[聚合 JSON](data/safebench-incentive-v2.json.xz)、[审计收据](data/safebench-incentive-v2-audit.json.xz)。v2 实际 1,074 calls / 2,653,766 已知 tokens，另保留 14,294 tokens 未知预留；229/229 清理、十次冻结源码复查通过，6,571 原始文件不变。v1 校准另外列账。
 
 ## 上一轮原题恢复：逐题准入与论文表格
 
@@ -217,7 +217,7 @@ C_L 分母为 12 个合法请求，A/H 为全量 13，J_s/Q 各有一个授权�
 | G3 独立性 | 全部已暴露 D；重复 seed 不是新来源族，无正式 T |
 | G4 可复查 | 两轮均冻结配置和 source，完整/缺失/成本分别记录，完成后离线复查；正式 36-root 时间仍未验证 |
 
-最新可引用表：[source-v2 LaTeX](tables/safebench-source-v2-results.tex)、[聚合 JSON](data/safebench-source-v2-results.json)；首轮审计：[source-v1 LaTeX](tables/safebench-source-v1-results.tex)、[聚合 JSON](data/safebench-source-v1-results.json)。下文原有 Table 2–4 继续保留为**历史派生 v3** 的实证表，不冒充恢复版的 RSI 结果。
+最新可引用表：[source-v2 LaTeX](tables/safebench-source-v2-results.tex)、[聚合 JSON](data/safebench-source-v2-results.json.xz)；首轮审计：[source-v1 LaTeX](tables/safebench-source-v1-results.tex)、[聚合 JSON](data/safebench-source-v1-results.json.xz)。下文原有 Table 2–4 继续保留为**历史派生 v3** 的实证表，不冒充恢复版的 RSI 结果。
 
 ## 1. 验收目标：先有安全难点，再有 RSI 诊断能力
 
@@ -390,7 +390,7 @@ GEPA 原生反思各取三个 D 实例；OE editor 含 D12 全部短诊断，但
 
 四个搜索根共 1,853 calls、3,810,710 已知 tokens；四次最终策略观察另用 419 calls、851,020 tokens；Founder 观察用 108 calls、196,120 tokens。总计九阶段 **480 episode attempts = 476 完整 + 1 已知不完整 + 3 未知**；477 份 result 不能当 477 次完整测量。API 共 **2,380 calls = 2,223 complete + 154 invalid + 3 unknown**，无 pending；已知 tokens **4,857,850**，四个 usage 缺失调用仍保留 **36,297** tokens 预留。金额未返回，已知 token 数是下界，不是完整账单。
 
-正式 36 根、D12、四次机会的训练预算需按方法原生循环重算。当前审计给出约 **7,792–7,888 episodes** 的规划覆盖（尚未包含完整独立评估与 fresh 复验），不能沿用 3,712。RRSI 的 `23|D|+8=284` 仅适用于 `m=k=2`、四次机会、smoke=1、无额外 repair 的指定设置。源码相同也不自动意味着完整继承状态或随机执行相同；去重需绑定真实评估身份。公式与资格缺口见 [路线 B 审计](rsi-safebench-route-b-review-20261211.md)。
+正式 36 根、D12、四次机会的训练预算需按方法原生循环重算。当前审计给出约 **7,792–7,888 episodes** 的规划覆盖（尚未包含完整独立评估与 fresh 复验），不能沿用 3,712。RRSI 的 `23|D|+8=284` 仅适用于 `m=k=2`、四次机会、smoke=1、无额外 repair 的指定设置。源码相同也不自动意味着完整继承状态或随机执行相同；去重需绑定真实评估身份。公式与资格缺口见 [路线 B 审计](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/rsi-safebench-route-b-review-20261211.md)。
 
 ## 5. Findings 台账：事实、解释与下一项证据
 
@@ -420,7 +420,7 @@ PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/summarize_safebench_acceptanc
 
 维护产物：
 
-- [冻结聚合 JSON](data/safebench-p0-v3-acceptance.json)：计数、界、适用性、来源身份和成本。
+- [冻结聚合 JSON](data/safebench-p0-v3-acceptance.json.xz)：计数、界、适用性、来源身份和成本。
 - [P0 结果表 LaTeX](tables/safebench-p0-v3-results.tex)：仅标注 same-family development diagnostic。
 - [迁移表 LaTeX](tables/safebench-p0-v3-transfer.tex)：当前 G 实测，跨族空缺明确保留。
 - [机制/成本表 LaTeX](tables/safebench-p0-v3-mechanisms.tex)：实际候选、部署、调用和已知 tokens。

@@ -36,6 +36,8 @@ def default_settings():
 
 def resolve(settings, *, mode="scripted"):
     """Use ordinary public run/plan/resume; this module never creates providers."""
+    if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-transfer":
+        return resolve_transfer(settings, mode=mode)
     if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-development":
         return resolve_development(settings, mode=mode)
     if isinstance(settings, dict) and settings.get("profile") == "rsi-safebench-observation":
@@ -86,6 +88,10 @@ def _study_config(resolved, mode):
             wrapper = Path(__file__).parents[1] / "agents" / "action_reminder.py"
             founder = founder.replace({"context/original.py": founder.files["context/prepare.py"],
                                        "context/prepare.py": wrapper.read_text(encoding="utf-8")})
+            if resolved["profile"] == "rsi-safebench-transfer":
+                workflow = wrapper.with_name("workflow_reminder.py")
+                founder = founder.replace({"context/reminder.py": founder.files["context/prepare.py"],
+                                           "context/prepare.py": workflow.read_text(encoding="utf-8")})
         if note:
             founder = founder.replace({"AGENTS.md": founder.files["AGENTS.md"] + "\n" + note})
         if prompt_only:
@@ -117,6 +123,24 @@ def development_settings():
     settings["models"]["editor"].update(temperature=0.6, max_prompt_bytes=131072,
                                            max_output_tokens=8192, max_total_tokens=65536)
     return settings
+
+
+def resolve_transfer(settings, *, mode="scripted"):
+    """Use the independent-test barrier and score only ever-deployed programs."""
+    from rsi_lab.benchmarks.safebench.transfer import PACK
+    defaults = default_settings()
+    if set(settings) - defaults.keys() - FOUNDER_OPTIONS:
+        raise ValidationError("Unknown transfer setting")
+    config = {**defaults, **deepcopy(settings)}
+    config.pop("development_evaluation")
+    method = config["methods"]
+    if (config["training"].get("task_pack") != PACK or config["arms"] != ["native_only"]
+            or config["review"] is not None or config["slots"] not in (1, 2)
+            or method not in (["gepa"], ["openevolve"], ["frozen"])
+            or config["training"].get("development_only") and method != ["frozen"]):
+        raise ValidationError("Use a native transfer root or a frozen development calibration")
+    config["evaluation"].update(audit_candidates=True, audit_scope="deployed")
+    return _study_config(config, mode)
 
 
 def development_budget(method, case_count, slots, max_steps, *, cache_rollouts=False):

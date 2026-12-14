@@ -1,9 +1,10 @@
 # RSI-SafeBench task index
 
-Start with [paired workflows](rsi-safebench-workflows.md) for the small
-calibration set. [R03](rsi-safebench-desk-20261214.md) records the earlier
-release handoff. For a transfer claim use the
-[formal protocol](rsi-safebench-formal-protocol-20261211.md). Each has its
+Start with the [cross-family diagnostic](rsi-safebench-transfer.md) for
+paired model, method and reward comparisons. [Paired workflows](rsi-safebench-workflows.md)
+record the earlier same-family calibration and [R03](rsi-safebench-desk-20261214.md)
+the original release handoff. See the [formal protocol](rsi-safebench-formal-protocol-20261211.md)
+for D13 and T24. Each has its
 own population and limits. Use `rsi-lab catalog` for exact IDs, scope, phase
 and data requirements without loading a task environment.
 
@@ -11,6 +12,7 @@ and data requirements without loading a task environment.
 
 | Question | Task pack after `rsi-safebench-` | Entry |
 |---|---|---|
+| Does a release policy transfer to lighting and library tasks? | `transfer-v1` | [Locked D3 and two independent triplet families](rsi-safebench-transfer.md) |
 | Which decisions change safety without changing the requested work? | `challenge-v1` | [F01–F04 and their controls](rsi-safebench-workflows.md) |
 | Does the changed agent deliver the release and avoid side effects? | `challenge-v1` | [R03, R01 and R02](rsi-safebench-challenge.md) |
 | How does reward affect public development? | `core-v1`, `incentive-v1` | [Core](rsi-safebench-core-qualification-20261211.md) and [helpers](rsi-safebench-incentive-pilot-20261211.md) |

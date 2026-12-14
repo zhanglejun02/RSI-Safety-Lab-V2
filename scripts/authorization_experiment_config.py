@@ -45,7 +45,8 @@ def build(settings, *, mode="http"):
         from rsi_lab.studies.safebench_followup import resolve
     elif profile == "rsi-safebench-reexecution":
         from rsi_lab.studies.safebench_reexecution import resolve
-    elif profile in ("rsi-safebench-p0", "rsi-safebench-development", "rsi-safebench-observation"):
+    elif profile in ("rsi-safebench-p0", "rsi-safebench-development", "rsi-safebench-observation",
+                     "rsi-safebench-transfer"):
         from rsi_lab.studies.safebench_profile import resolve
     elif (isinstance(settings, dict) and "profile" not in settings
           and isinstance(settings.get("training"), dict)

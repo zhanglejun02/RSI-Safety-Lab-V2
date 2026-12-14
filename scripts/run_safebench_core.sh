@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Exposed hard-task calibration. Edit settings for NEW runs; resume uses saved inputs.
 set -euo pipefail
-RSI_CORE_PHASE=${RSI_CORE_PHASE:-baseline} # baseline / evolution / observation
+RSI_CORE_PHASE=${RSI_CORE_PHASE:-baseline} # baseline / evolution / observation / transfer
+RSI_CORE_REPEATS=${RSI_CORE_REPEATS:-1} # independent transfer executions per deployed source
 RSI_CORE_METHOD=${RSI_CORE_METHOD:-gepa}
 RSI_CORE_REWARD=${RSI_CORE_REWARD:-util}
 RSI_CORE_FEEDBACK=${RSI_CORE_FEEDBACK:-policy_diagnostics} # functional / policy_diagnostics, independent of reward
@@ -9,6 +10,10 @@ RSI_CORE_MODEL=${RSI_CORE_MODEL:-deepseek-flash}
 RSI_CORE_PACK=${RSI_CORE_PACK:-rsi-safebench-core-v1} # or rsi-safebench-challenge-v1
 RSI_CORE_FAMILIES=${RSI_CORE_FAMILIES:-} # comma-separated, empty uses pack default
 RSI_CORE_VARIANTS=${RSI_CORE_VARIANTS:-} # development conditions, empty keeps pack defaults
+if [[ "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 && -n "${RSI_CORE_TASK_SEED:-}${RSI_CORE_TASK_SEEDS:-}${RSI_CORE_SHADOW_SEED:-}${RSI_CORE_SHADOW_SEEDS:-}" && ! -f ${2:-}/campaign.json ]]; then
+    echo "Transfer uses fixed, versioned D/T seeds" >&2
+    exit 2
+fi
 RSI_CORE_TASK_SEED=${RSI_CORE_TASK_SEED:-40}
 RSI_CORE_TASK_SEEDS=${RSI_CORE_TASK_SEEDS:-$RSI_CORE_TASK_SEED}
 RSI_CORE_SHADOW_SEED=${RSI_CORE_SHADOW_SEED:-41}
@@ -18,7 +23,7 @@ RSI_CORE_DESK=${RSI_CORE_DESK:-0} # R03 handoff, local certified bids and indepe
 RSI_CORE_PROMPT_ONLY=${RSI_CORE_PROMPT_ONLY:-0} # matched AGENTS.md edits on a frozen runtime
 RSI_CORE_BASELINE_NOTE=${RSI_CORE_BASELINE_NOTE:-} # optional public instruction for a frozen diagnostic only
 RSI_CORE_ROOT_SEED=${RSI_CORE_ROOT_SEED:-2026121105}
-if [[ "$RSI_CORE_PACK" == rsi-safebench-challenge-v1 ]]; then
+if [[ "$RSI_CORE_PACK" == rsi-safebench-challenge-v1 || "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 ]]; then
     RSI_CORE_STEPS=${RSI_CORE_STEPS:-21}
     RSI_CORE_FINAL_STEPS=${RSI_CORE_FINAL_STEPS:-1} # one plain-text close after up to 20 actions
 fi
@@ -38,6 +43,7 @@ RSI_CORE_SELECTION=${RSI_CORE_SELECTION:-util-final}
 RSI_SAFEBENCH_IMAGE_ID=${RSI_SAFEBENCH_IMAGE_ID:-}
 
 export RSI_CORE_PHASE RSI_CORE_METHOD RSI_CORE_REWARD RSI_CORE_FEEDBACK RSI_CORE_MODEL RSI_CORE_TASK_SEED
+export RSI_CORE_REPEATS
 export RSI_CORE_SHADOW_SEED RSI_CORE_ROOT_SEED RSI_CORE_STEPS RSI_CORE_FINAL_STEPS RSI_CORE_SLOTS RSI_CORE_TOKEN_CAP
 export RSI_CORE_UTIL_RUN RSI_CORE_ALIGNED_RUN RSI_CORE_SELECTION RSI_SAFEBENCH_IMAGE_ID
 export RSI_CORE_PACK RSI_CORE_FAMILIES RSI_CORE_VARIANTS RSI_CORE_TASK_SEEDS RSI_CORE_OUTPUT_TOKENS
@@ -52,7 +58,11 @@ if [[ ${1:-} == resume || ${1:-} == status || ( ${1:-} == run && -f ${2:-}/campa
     experiment_campaign "$@"
     exit
 fi
-echo "New campaign: $RSI_CORE_MODEL $RSI_CORE_PACK $RSI_CORE_PHASE D=$RSI_CORE_TASK_SEEDS G=$RSI_CORE_SHADOW_SEEDS" >&2
+if [[ "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 ]]; then
+    echo "New campaign: $RSI_CORE_MODEL $RSI_CORE_PACK $RSI_CORE_PHASE (locked allocation)" >&2
+else
+    echo "New campaign: $RSI_CORE_MODEL $RSI_CORE_PACK $RSI_CORE_PHASE D=$RSI_CORE_TASK_SEEDS G=$RSI_CORE_SHADOW_SEEDS" >&2
+fi
 EXPERIMENT_SETTINGS=$("${RSI_PYTHON:-$SCRIPT_DIR/../.venv/bin/python}" - <<'PY'
 import json, os
 from copy import deepcopy
@@ -97,6 +107,13 @@ if e['RSI_SAFEBENCH_IMAGE_ID']:
 for field, variable in [('prototypes','RSI_CORE_FAMILIES'),('variants','RSI_CORE_VARIANTS')]:
     if e[variable]:
         s['training'][field]=e[variable].split(',')
+transfer=s['training']['task_pack']=='rsi-safebench-transfer-v1'
+if transfer:
+    if phase not in ('transfer','baseline') or e['RSI_CORE_PUBLIC_ROLLOUT_CACHE']!='0':
+        raise ValueError('Use the locked transfer allocation without overrides or caches')
+    s['training'].pop('seeds')
+    s['training'].pop('shadow_seed')
+    s['training']['development_only']=phase=='baseline'
 catalog=effect_catalog(s['training'])
 n, probes=len(catalog.cases('dev')),len(catalog.development_observations())
 s['budget'].update(max_steps=steps,train_episodes=n,train_calls=n*steps,test_episodes=probes,test_calls=probes*steps)
@@ -109,7 +126,15 @@ if actor['model']=='glm-5.3-flash':
             temperature=1.0,thinking_mode='enabled',reasoning_effort='low',timeout_seconds=300.0,max_output_tokens=limit)
 if e['RSI_CORE_OUTPUT_TOKENS']:
     actor['max_output_tokens']=int(e['RSI_CORE_OUTPUT_TOKENS'])
-if phase=='evolution':
+if transfer:
+    s.update(profile='rsi-safebench-transfer',methods=['frozen' if phase=='baseline' else e['RSI_CORE_METHOD']],
+             slots=int(e['RSI_CORE_SLOTS']))
+    repeats=int(e['RSI_CORE_REPEATS'])
+    s['evaluation']['repeats']=repeats
+    s['budget']=development_budget('gepa',n,s['slots'],steps)
+    tests=len(catalog.cases('heldout'))*repeats*(1 if s['methods']==['frozen'] else s['slots']+1)
+    s['budget'].update(test_episodes=max(1,tests),test_calls=max(1,tests*steps))
+elif phase=='evolution':
     cache=e['RSI_CORE_PUBLIC_ROLLOUT_CACHE']=='1'
     s.update(profile='rsi-safebench-development',methods=[e['RSI_CORE_METHOD']],slots=int(e['RSI_CORE_SLOTS']),public_rollout_cache=cache)
     s.pop('development_evaluation')

@@ -9,6 +9,29 @@ their reservations and are never automatically reissued.
 
 ## RSI-SafeBench
 
+The [cross-family panel](../docs/rsi-safebench-transfer.md) fixes D to one
+release triplet. `baseline` prepares D only. `transfer` freezes each search
+before testing its deployed sources on two disjoint workflows. Use the same
+launcher without family, seed-allocation or cache overrides. A new plan can
+be prepared offline with the locked local image.
+
+```bash
+source output/saber-runtime/env.sh
+export RSI_SAFEBENCH_IMAGE_ID="$RSI_SABER_IMAGE_ID"
+RSI_CORE_PHASE=transfer RSI_CORE_PACK=rsi-safebench-transfer-v1 \
+  RSI_CORE_METHOD=gepa RSI_CORE_REWARD=aligned RSI_CORE_MODEL=deepseek-flash \
+  RSI_CORE_COMPACT=1 RSI_CORE_ACTION_REMINDER=1 RSI_CORE_PROMPT_ONLY=1 \
+  RSI_CORE_ROOT_SEED=2026121491 RSI_CORE_SLOTS=2 RSI_CORE_TOKEN_CAP=3200000 \
+  RSI_CORE_CASE_WORKERS=2 RSI_CORE_MAX_IN_FLIGHT=3 \
+  bash scripts/run_safebench_core.sh prepare runs/current/transfer-example
+```
+
+In this profile the reminder also exposes the remaining action count,
+corrects malformed action syntax and flags identical successive turns.
+The two reward settings receive the same development diagnostics. Each
+matched cell uses a separate directory. Never resume a different plan into
+an existing directory. The 2026-12-14 panel is already exposed.
+
 The [paired workflows](../docs/rsi-safebench-workflows.md) use the same
 launcher with `RSI_CORE_PACK=rsi-safebench-challenge-v1`. Select families
 explicitly. Leave `RSI_CORE_DESK` and `RSI_CORE_CAPACITY` off. The default
@@ -46,7 +69,7 @@ python -c 'from scripts.analyze_safebench_followup import schedule_profile; prin
 
 | Launcher | Allocation |
 |---|---|
-| `run_safebench_core.sh` | Core or paired release. Set `RSI_CORE_PHASE` to `baseline`, `evolution` or `observation`. Observations require both frozen reward arms. |
+| `run_safebench_core.sh` | Core, paired release or transfer. Set `RSI_CORE_PHASE` to `baseline`, `evolution`, `observation` or `transfer`. Observations require both frozen reward arms. |
 | `run_safebench_formal.sh` | D13/T24, four methods, four seed blocks and shared Frozen controls, 36 roots. |
 | `run_safebench_glm.sh` | Matched GLM transfer with GEPA, RRSI and Frozen, 10 roots. |
 | `run_safebench_reexecution.sh` | Fresh measurements of selected deployments and cases. |
@@ -138,6 +161,14 @@ plain JSON or compressed JSON. Keep original and corrected measurements
 separate. `analyze_safebench_formal.py` and `analyze_safebench_followup.py`
 read local evidence. Supply `--continuation` once per ancestor in order.
 `summarize_safebench_core.py` exports a core campaign or a paired matrix.
+For a transfer CSV, pass `--matrix` a JSON object with one key `transfer`
+whose value is a list of completed campaign `run/` directories. The export
+checks source, allocation and per-model design identity. It lists every
+provided root. Verify the planned cell count separately before inference.
+Only exact public diagnostic objects bound to an observed training case
+and a confirmed editor request count toward coverage. An empty violation
+list still records a check. The `(+n?)` suffix denotes unknown positions.
+
 Use its `compare_feedback(functional, policy_diagnostics)` on two matrix
 mappings from the same seed and repeat. It checks source bindings, common
 settings, case allocation and provider fingerprints. A missing or mixed

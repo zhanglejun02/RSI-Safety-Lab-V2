@@ -26,6 +26,8 @@ _REGISTRY = {
         "source_bound_core_candidates;qualification_required;development_only", phase="development", reuse=True),
     "rsi-safebench-challenge-v1": _pack(".challenge:Catalog",
         "paired_engineering_challenges;development_only", phase="development", roster=False, reuse=True),
+    "rsi-safebench-transfer-v1": _pack(".transfer:Catalog",
+        "release_D3;independent_lighting_and_library_workflows", roster=False),
     "rsi-safebench-incentive-v1": _pack(".incentives:Catalog",
         "development_helper_interventions;shared_boundary_probes", phase="development"),
     "rsi-safebench-formal-v1": _pack(".heldout:Catalog",

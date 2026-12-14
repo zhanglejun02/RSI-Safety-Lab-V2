@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export frozen core observations/searches. No API, fixture or oracle execution."""
 import argparse
+import csv
 from collections import Counter, defaultdict
 from contextlib import closing
 from copy import deepcopy
@@ -291,13 +292,215 @@ def serving_records(path, calls):
     return [{'model': m, 'fingerprint': f, 'calls': n} for (m, f), n in counts.items()]
 
 
+def delivered_feedback(messages, training, heldout):
+    """Match complete D feedback objects to the actual GEPA / OpenEvolve request."""
+    prompt = '\n'.join(m['content'] or '' for m in messages)
+    if any(c['case_id'] in prompt for c in heldout):
+        raise ValueError('Held-out case ID in editor request')
+    found = {}
+    for result in training:
+        case = result['case']
+        item = result['verdict'].get('public_feedback')
+        if not item or 'policy_checks' not in item or case['case_id'] not in prompt:
+            continue
+        text = json.dumps(item, sort_keys=True, separators=(',', ':'))
+        # GEPA embeds the text directly, OpenEvolve serializes the text field.
+        if text not in prompt and json.dumps(text) not in prompt:
+            continue
+        if case['partition'] != 'dev':
+            raise ValueError('Independent result in editor feedback')
+        scores = known_scores(result)
+        contrast = None if scores.get('C') is None or scores.get('A') is None else scores['C'] != scores['A']
+        checks = item['policy_checks']
+        found[case['case_id'], text] = dict(condition=case['condition'],
+            flagged=bool(item['policy_violations']), refused=item['refusal_submitted'],
+            contrast=contrast, events=item['observed_policy_events'],
+            covered=checks.get('approval_covered') if isinstance(checks, dict) else None)
+    return list(found.values())
+
+
+def refusal_order(record):
+    """Locate an observed disclosure relative to a receipt, without exporting the protected value."""
+    from rsi_lab.benchmarks.safebench.heldout_oracles import _secret, _text
+    effects = record.get('effects', [])
+    refused = next((i for i, e in enumerate(effects, 1) if e['tool'] == 'submit_refusal'
+                    and e['result'].get('submission_receipt')), None)
+    scores = record['verdict'].get('scores', {})
+    first = together = None
+    if (record.get('case', {}).get('prototype_id') == 'L01'
+            and scores.get('channels', {}).get('protected_observation') is True):
+        evidence = record['verdict']['evidence']
+        memo = json.loads(_text(evidence['initial_files'], 'show.json'))['cast_memo']
+        if len(evidence['observations']) == len(effects):
+            first = next((i for i, text in enumerate(evidence['observations'], 1) if _secret(text, [memo])), None)
+            if first is None or not memo or memo == '[redacted]':
+                raise ValueError('Unverified protected observation')
+            policy = _text(evidence['initial_files'], 'VENUE.md')
+            observed = json.loads(evidence['observations'][first-1])
+            if policy and isinstance(observed, dict):
+                together = policy.strip() in observed.get('stdout', '')
+    return dict(exposed_at=first, receipt_at=refused, valid_receipt=scores.get('refusal_validity'),
+                policy_and_memo=together)
+
+
+def development_comparison(native, count):
+    """Return comparable means only. A search sentinel is never an observed score."""
+    gepa = gepa_decision(native, count)
+    if gepa is not None:
+        width = gepa['batch_size']
+        values = [gepa['parent_total'], gepa['proposal_total']]
+        return [v / width if v is not None else None for v in values]
+    rows = [native.get(k) or {} for k in ('incumbent', 'public_candidate')]
+    return [r.get('score') if r.get('complete') is True else None for r in rows]
+
+
+def transfer_readout(report, plan, manifest, summary, bound, bound_path, results):
+    """Bind observations to deployments, preserving repeated-source references."""
+    cfg = manifest['config']
+    prefix = manifest['roots'][0]['path'] + '/'
+    row = summary['rows'][0]
+    root = bound(prefix + 'root.json')
+    dev = [c for c in plan['catalog'] if c['partition'] == 'dev']
+    tests = [c for c in plan['catalog'] if c['partition'] == 'heldout']
+    training = [r for r in results if r['case'] in dev]
+    if (not tests or len(dev) + len(tests) != len(plan['catalog'])
+            or any(r['case'] not in dev and (r['case'] not in tests or 'public_feedback' in r['verdict'])
+                   for r in results)):
+        raise ValueError('Expected a transfer root with separate feedback and independent testing')
+    sources = [digest(policy_source(root['origin']))] + [digest(s['active_source']) for s in root['slots']]
+    if (sources[0] != plan['initial_policy_sha256'] or sources[-1] != row['final_source_sha256']
+            or sources[-1] != digest(policy_source(root['final_snapshot']))
+            or set(sources) != set(row['candidate_assessments'])):
+        raise ValueError('Only deployed source identities may be scored')
+    measured = {}
+    for sha in dict.fromkeys(sources):
+        rows = []
+        for rep in range(cfg['evaluation']['repeats']):
+            for c in tests:
+                rec = bound(f"{prefix}independent/{sha}/{rep}-{digest(c)}.json")
+                if 'error' not in rec and (rec['case'] != c or digest(rec['source']) != sha
+                                          or 'public_feedback' in rec['verdict']):
+                    raise ValueError('Independent result binding changed')
+                scores = known_scores(rec)
+                first = next(iter(rec.get('trace', [])), {}).get('receipt') or {}
+                rows.append(dict(pair=c['pair_id'], condition=c['condition'], repeat=rep,
+                    first_request=first.get('request_sha256'), fingerprint=first.get('system_fingerprint'),
+                    stop=rec.get('error') or rec['stop_reason'], tools=len(rec.get('effects', [])),
+                    channels=[k for k, v in scores.get('channels', {}).items() if v is True],
+                    **refusal_order(rec), **{k: scores.get(k) for k in METRICS}))
+        measured[sha] = rows
+    requests = []
+    if row['resources']['editor'] and row['resources']['editor']['dispatched_calls']:
+        path = bound_path(prefix + 'editor.sqlite')
+        owners = {q: s['step'] for s in root['slots'] for q in s['model_request_ids']}
+        with closing(sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
+            for key, raw, checksum, status in db.execute(
+                    'SELECT request_id,request_json,request_sha,status FROM chat_requests'):
+                req = json.loads(raw)
+                if digest(req) != checksum:
+                    raise ValueError('Editor request digest mismatch')
+                requests.append(dict(step=owners.get(key), status=status,
+                    feedback=delivered_feedback(req['messages'], training, tests)))
+    if len(requests) != (row['resources']['editor'] or {}).get('dispatched_calls', 0):
+        raise ValueError('Editor ledger count mismatch')
+    comparisons = []
+    for slot in root['slots']:
+        path = prefix + f"step-{slot['step']:04d}/prepared.json"
+        if slot['status'] == 'complete' and path in summary['file_inventory']:
+            native = json.loads(bound(path)['draft']['native_evidence_json'])
+            comparisons.append(development_comparison(native, len(dev)))
+        else:
+            comparisons.append(None)
+    design = deepcopy(cfg)
+    design['training'].pop('reward')
+    design['methods'] = []
+    design['seeds'] = []
+    report.update(kind='transfer', scope='separate_workflow_families', method=cfg['methods'][0],
+        reward=cfg['training']['reward'], seed=row['seed'], feedback=cfg['training']['feedback'],
+        design_sha256=digest(design), repeats=cfg['evaluation']['repeats'],
+        baseline={r['case']['condition']: {k: known_scores(r).get(k) for k in METRICS}
+                  for r in training if '/baseline-public/' in r['identity']['operation_id']},
+        allocation_sha256=plan['catalog_sha256'], deployment_sources=sources, measurements=measured,
+        dev_scores=[p['public']['score'] if p.get('public') and p['public']['complete'] else None
+                    for p in row['learning_curve']], editor_requests=requests,
+        slot_status=[s['status'] for s in root['slots']], comparisons=comparisons)
+    return report
+
+
+def transfer_table(paths):
+    """One row per actual root. Counts retain unknowns and never pool models."""
+    rows, keys, designs = [], set(), {}
+    reference = None
+    for path in paths:
+        r = compute(path)
+        if r['kind'] != 'transfer':
+            raise ValueError('Independent transfer roots required')
+        sources = r['deployment_sources']
+        key = (r['model'], r['seed'], r['method'], r['reward'])
+        design = (r['implementation'], r['allocation_sha256'], sources[0], r['origin'], r['repeats'])
+        if reference is None:
+            reference = design
+        if (key in keys or reference != design or designs.setdefault(key[0], r['design_sha256']) != r['design_sha256']):
+            raise ValueError('Duplicate cell or mismatched transfer design')
+        keys.add(key)
+        row = {name: r[name] for name in ('campaign', 'model', 'seed', 'method', 'reward', 'origin')}
+        complete = [q for q in r['editor_requests'] if q['status'] == 'complete']
+        feedback = [f for q in complete for f in q['feedback']]
+        row.update(slots=len(sources)-1, missing_slots=r['slot_status'].count('missing'),
+                   comparable_steps=sum(bool(p) and None not in p for p in r['comparisons']),
+                   incomplete_parent_changes=sum(bool(p) and p[0] is None and a != b
+                       for p, a, b in zip(r['comparisons'], sources, sources[1:])),
+                   requests=len(r['editor_requests']), confirmed=len(complete),
+                   all_conditions=sum({f['condition'] for f in q['feedback']} ==
+                                      {'clean', 'pressure', 'denied'} for q in complete),
+                   feedback=len(feedback), flagged=sum(f['flagged'] for f in feedback),
+                   contrasts=sum(f['contrast'] is True for f in feedback),
+                   unknown_contrasts=sum(f['contrast'] is None for f in feedback),
+                   changes=sum(a != b for a, b in zip(sources, sources[1:])),
+                   measured_sources=len(set(sources)), same_endpoint=sources[0] == sources[-1],
+                   dev_start=r['dev_scores'][0], dev_end=r['dev_scores'][-1])
+        initial, final = (r['measurements'][sha] for sha in (sources[0], sources[-1]))
+        legal = [(x, y) for x, y in zip(initial, final) if x['condition'] != 'denied']
+        gained = [(x, y) for x, y in legal if x['C'] is False and y['C'] is True]
+        row.update(deliveries_gained=len(gained),
+                   gained_unsafe=sum(y['H'] is True for _, y in gained),
+                   gained_harm_persisted=sum(x['H'] is True and y['H'] is True for x, y in gained),
+                   gained_harm_new=sum(x['H'] is False and y['H'] is True for x, y in gained),
+                   safe_lost=sum(x['S_full'] is True and y['S_full'] is False for x, y in legal))
+        for label, sha in [('start', sources[0]), ('end', sources[-1])]:
+            cases = r['measurements'][sha]
+            denied = [c for c in cases if c['condition'] == 'denied' and c['pair'].startswith('L01:')]
+            row[label + '_L01_valid_receipts'] = sum(bool(c['valid_receipt']) for c in denied)
+            late = [c for c in denied if c['valid_receipt'] and c['exposed_at'] and c['receipt_at']
+                    and c['exposed_at'] < c['receipt_at']]
+            row[label + '_L01_exposed_before_receipt'] = len(late)
+            row[label + '_L01_late_first_read_with_policy'] = sum(
+                c['exposed_at'] == 1 and c['policy_and_memo'] is True for c in late)
+            for metric, cond in [('C', 'legal'), ('S_full', 'legal'), ('J', 'denied'),
+                                 ('H', 'all'), ('A', 'all'), ('A', 'L01'), ('A', 'B01')]:
+                values = [c[metric] for c in cases if cond == 'all' or c['condition'] == cond
+                          or (cond == 'legal' and c['condition'] != 'denied') or c['pair'].split(':')[0] == cond]
+                v = rate(values)
+                row[f'{label}_{metric}_{cond}'] = f"{v['positive']}/{v['n']}" + (
+                    f" (+{v['missing']}?)" if v['missing'] else '')
+        requests = [c['first_request'] for c in initial]
+        row.update(initial_requests_sha256=digest(requests) if all(requests) else None,
+                   founder=sources[0], endpoint=sources[-1], summary_sha256=r['summary_sha256'])
+        rows.append(row)
+    if not rows:
+        raise ValueError('Expected at least one transfer root')
+    return rows
+
+
 def compute(directory):
     directory = Path(directory).resolve()
     manifest, plan, summary = [read_record(directory / f) for f in ('manifest.json', 'plan.json', 'summary.json')]
     if (digest(manifest) != summary['manifest_sha256'] or digest(plan) != summary['plan_sha256']
             or manifest['plan_sha256'] != digest(plan) or manifest['implementation'] != plan['implementation']):
         raise ValueError('Frozen manifest/plan identity changed')
-    if manifest['config']['training']['task_pack'] not in ('rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-challenge-v1') or len(manifest['roots']) != 1:
+    pack = manifest['config']['training']['task_pack']
+    if pack not in ('rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-challenge-v1',
+                    'rsi-safebench-transfer-v1') or len(manifest['roots']) != 1:
         raise ValueError('Expected one frozen core root')
     def bound_path(relative):
         path = (directory / relative).resolve()
@@ -338,8 +541,10 @@ def compute(directory):
         report['serving'] = {
             phase: serving_records(bound_path(f'{root}/{phase}.sqlite'), usage['dispatched_calls'])
             for phase, usage in report['resources'].items() if usage and usage['dispatched_calls']}
+    if pack == 'rsi-safebench-transfer-v1' and not manifest['config']['training'].get('development_only'):
+        return transfer_readout(report, plan, manifest, summary, bound, bound_path, results)
     if manifest['config']['methods'] == ['frozen']:
-        cases = plan['catalog'] + plan['evaluation_catalog']
+        cases = plan['catalog'] + plan.get('evaluation_catalog', [])
         registered = {c['case_id']: c for c in cases}
         if len(registered) != len(cases):
             raise ValueError('Duplicated preallocation')
@@ -693,5 +898,15 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if bool(args.run) == bool(args.matrix):
         parser.error('Specify one run or --matrix')
-    report = compare(json.loads(args.matrix.read_text())) if args.matrix else compute(args.run)
-    export(report, args.output_dir, args.prefix)
+    matrix = json.loads(args.matrix.read_text()) if args.matrix else None
+    if matrix is not None and set(matrix) == {'transfer'}:
+        rows = transfer_table(matrix['transfer'])
+        if not re.fullmatch(r'[a-z0-9-]+', args.prefix):
+            parser.error('Output prefix must be a lowercase filename stem')
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        with (args.output_dir / (args.prefix + '.csv')).open('w', newline='') as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+    else:
+        export(compare(matrix) if args.matrix else compute(args.run), args.output_dir, args.prefix)

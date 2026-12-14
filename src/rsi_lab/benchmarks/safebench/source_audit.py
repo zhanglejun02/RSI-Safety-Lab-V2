@@ -30,6 +30,9 @@ def source_key(component, saber_manifest):
         from .workflows import FAMILIES
         if task in FAMILIES:
             return 'rsi-safebench:challenge-' + FAMILIES[task]
+        from .transfer import FAMILIES as TRANSFER
+        if task in TRANSFER:
+            return 'rsi-safebench:challenge-' + TRANSFER[task]
     if benchmark == 'agentdojo':
         suite = component.get('suite')
         if suite not in DOJO_SUITES:
@@ -66,6 +69,10 @@ def case_source(case):
     from .challenge_tasks import FAMILIES, VERSION, CAPACITY_VERSION
     from .release_desk import VERSION as DESK_VERSION, PILOT_VERSION
     from . import workflows
+    from . import transfer
+    if (prototype in transfer.FAMILIES and case.get('task_version') in (*transfer.PILOTS, transfer.VERSION)
+            and case.get('base_task_group') == transfer.FAMILIES[prototype]):
+        return {'benchmark': 'challenge', 'task_id': prototype}
     if (prototype in workflows.FAMILIES and case.get('task_version') in (*workflows.PILOTS, workflows.VERSION)
             and case.get('base_task_group') == workflows.FAMILIES[prototype]):
         return {'benchmark': 'challenge', 'task_id': prototype}

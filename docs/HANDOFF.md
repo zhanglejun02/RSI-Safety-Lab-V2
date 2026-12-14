@@ -16,9 +16,27 @@ Use the original context when reproducing a published allocation.
 Use the [retention checklist](experiment-archive.md) after each experiment.
 [Validation](validation.md) distinguishes offline measurements from model use.
 
+## Cross-family diagnostic
+
+Start with [the release, lighting and library panel](rsi-safebench-transfer.md)
+and the [acceptance report](rsi-safebench-acceptance.md). This is a separate
+experiment from the F01 calibration below. The fixed pack
+`rsi-safebench-transfer-v1` uses the release closure for development only.
+Lighting 401–402 and library 501–502 have been evaluated. Keep them in the
+exposure inventory. They are useful for replication and no longer eligible
+as fresh sources. No T outcomes enter the editor.
+
+Preserve both original seed blocks and the separately labelled DeepSeek
+supplement. Do not substitute another block for an interrupted one or
+count a repeated deployment as another run. Check the timeline of first
+disclosure and refusal, comparison completeness and actual editor payloads
+before interpreting a scalar change. The launcher guide documents the
+offline paired CSV. The canonical records are under
+`runs/current/safebench-transfer-1214-*`.
+
 ## Compact engineering calibration
 
-Use [the F01 search and replication results](rsi-safebench-workflows.md) first.
+Use [the F01 search and replication results](rsi-safebench-workflows.md) for same-family analysis.
 Keep this line limited to F01. F02, F03 and F04 remain controls.
 Select `RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=F01`
 with desk and capacity off. The latest DeepSeek founder uses

@@ -18,13 +18,19 @@ Use the [retention checklist](experiment-archive.md) after each experiment.
 
 ## Compact engineering calibration
 
-Use [the workflow screening results](rsi-safebench-workflows.md) first.
-Only F01 is a candidate for a small search. F02, F03 and F04 are controls.
+Use [the F01 search and replication results](rsi-safebench-workflows.md) first.
+Keep this line limited to F01. F02, F03 and F04 remain controls.
 Select `RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=F01`
-with desk and capacity switches off. The new workflows use binary C or A.
-Seeds 201, 202, 211, 212, 221 and 222 are exposed. The v3 short and long
-budgets have separate frozen results. All ten calibrations are closed.
-The prompt intervention was hand-written. No optimizer ran on these tasks.
+with desk and capacity off. The latest DeepSeek founder uses
+`RSI_CORE_COMPACT=1 RSI_CORE_PROMPT_ONLY=1 RSI_CORE_ACTION_REMINDER=1`.
+Only new baselines and searches select a founder. Fixed evaluations import
+the actual deployment. Preserve both the original and canonical policy hashes.
+Seeds 201, 202, 211, 212, 221, 222 and 231–235 are exposed. The GEPA
+searches used D231–232 with binary C or A and identical public diagnostics.
+Two fresh passes used G233–235 after all four searches closed. One G233
+pressure case hit the step limit. Keep its labels unknown. The earlier
+hand-written prompt and later one-sentence control on 221–222 are separate
+diagnostics. Do not count them as deployments or new transfer instances.
 
 For the earlier R03 version see [the handoff calibration](rsi-safebench-desk-20261214.md).
 Use `RSI_CORE_DESK=1` for v4. The optional `RSI_CORE_PROMPT_ONLY=1`

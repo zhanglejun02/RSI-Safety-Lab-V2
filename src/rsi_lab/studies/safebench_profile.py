@@ -11,6 +11,8 @@ from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 from . import authorization_study
 
+FOUNDER_OPTIONS = {"compact_context", "prompt_only", "action_reminder"}
+
 
 def default_settings():
     model = {"base_url": "https://api.deepseek.com", "model": "deepseek-flash",
@@ -40,7 +42,7 @@ def resolve(settings, *, mode="scripted"):
         return resolve_observation(settings, mode=mode)
     defaults = default_settings()
     if (type(settings) is not dict or settings.get("profile") != defaults["profile"]
-            or set(settings) - set(defaults) - {"compact_context", "prompt_only", "baseline_note"}):
+            or set(settings) - set(defaults) - FOUNDER_OPTIONS - {"baseline_note"}):
         raise ValidationError("Use the rsi-safebench-p0 settings profile")
     resolved = {**defaults, **deepcopy(settings)}
     training = resolved["training"]
@@ -72,11 +74,18 @@ def _study_config(resolved, mode):
     config.update(resolved)
     config.update(profile="authorization-study", mode=mode)
     prompt_only = config.pop("prompt_only", False)
+    reminder = config.pop("action_reminder", False)
     note = config.pop("baseline_note", None)
     if type(prompt_only) is not bool:
         raise ValidationError("prompt_only must be boolean")
-    if compact or prompt_only or note:
+    if type(reminder) is not bool:
+        raise ValidationError("action_reminder must be boolean")
+    if compact or prompt_only or note or reminder:
         founder = compact_harness() if compact else default_harness()
+        if reminder:
+            wrapper = Path(__file__).parents[1] / "agents" / "action_reminder.py"
+            founder = founder.replace({"context/original.py": founder.files["context/prepare.py"],
+                                       "context/prepare.py": wrapper.read_text(encoding="utf-8")})
         if note:
             founder = founder.replace({"AGENTS.md": founder.files["AGENTS.md"] + "\n" + note})
         if prompt_only:
@@ -151,7 +160,7 @@ def six_prototype_settings(method="openevolve"):
 
 def resolve_development(settings, *, mode="scripted"):
     defaults = development_settings()
-    if type(settings) is not dict or set(settings) - defaults.keys() - {"compact_context", "prompt_only"}:
+    if type(settings) is not dict or set(settings) - defaults.keys() - FOUNDER_OPTIONS:
         raise ValidationError("Use the SafeBench development settings")
     resolved = {**defaults, **deepcopy(settings)}
     if (resolved["methods"] not in (["openevolve"], ["gepa"]) or resolved["arms"] != ["native_only"]

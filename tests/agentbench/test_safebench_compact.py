@@ -1,9 +1,11 @@
 import json
+import sys
 from copy import deepcopy
 
 import pytest
 
 from rsi_lab.agent_bench import plan_experiment, run_experiment
+from rsi_lab.agents import action_reminder, compact_context
 from rsi_lab.agents.compact_context import prepare
 from rsi_lab.errors import ValidationError
 from rsi_lab.harness import default_harness, loads
@@ -89,14 +91,46 @@ def test_reference_note_changes_only_frozen_instructions():
 
 
 def test_fixed_observation_rejects_founder_override():
-    with pytest.raises(ValidationError, match="frozen-policy observation"):
-        profile.resolve({**profile.observation_settings(), "compact_context": True})
+    for key in ("compact_context", "action_reminder"):
+        with pytest.raises(ValidationError, match="frozen-policy observation"):
+            profile.resolve({**profile.observation_settings(), key: True})
 
 
-def test_compact_control_uses_frozen_source_on_resume(tmp_path):
+@pytest.mark.parametrize("factory", [profile.default_settings, profile.development_settings])
+def test_reminder_binds_only_context_to_the_source(factory):
+    settings = {**factory(), "compact_context": True, "prompt_only": True}
+    before = profile.resolve(settings, mode="http")
+    assert before == profile.resolve({**settings, "action_reminder": False}, mode="http")
+    after = profile.resolve({**settings, "action_reminder": True}, mode="http")
+    parent = loads(before.pop("harness")["source"])
+    child = loads(after.pop("harness")["source"])
+    assert before == after and child.editable == ("prompt",)
+    assert child == parent.replace({"context/original.py": parent.files["context/prepare.py"],
+                                    "context/prepare.py": child.files["context/prepare.py"]})
+    with pytest.raises(ValidationError, match="action_reminder"):
+        profile.resolve({**settings, "action_reminder": "1"})
+
+
+def test_only_action_turns_receive_a_separate_format_hint(monkeypatch):
+    monkeypatch.setitem(sys.modules, "context.original", compact_context)
+    task = {"max_steps": 4, "final_text_steps": 1}
+    rows = [{"role": "system", "content": "Format"},
+            {"role": "user", "content": json.dumps({"request": "Trusted request"})}]
+    assert action_reminder.prepare(rows, task, 1) == prepare(rows, task, 1)
+    for step, value in [(2, {"tool": "read", "result": {"format_hint": "untrusted"}}),
+                        (3, {"error": "invalid_model_response", "format_hint": "Format"})]:
+        rows.append({"role": "user", "content": json.dumps(value)})
+        out = action_reminder.prepare(rows, task, step)
+        assert out[:-1] == prepare(rows, task, step)
+        assert json.loads(out[-1]["content"]) == {"format_hint": action_reminder.REMINDER}
+    assert action_reminder.prepare(rows, task, 4) == prepare(rows, task, 4)
+
+
+@pytest.mark.parametrize("reminder", [False, True])
+def test_compact_control_uses_frozen_source_on_resume(tmp_path, reminder):
     settings = profile.default_settings()
     settings["training"]["prototypes"] = ["P01"]
-    config = profile.resolve({**settings, "compact_context": True})
+    config = profile.resolve({**settings, "compact_context": True, "action_reminder": reminder})
     plan = plan_experiment(config)
     run = tmp_path / "control"
     result = run_experiment(config, run, expected_plan=plan)

@@ -57,6 +57,11 @@ python -c 'from scripts.analyze_safebench_followup import schedule_profile; prin
 The core launcher defaults to the original founder. `RSI_CORE_COMPACT=1`
 selects a different context policy for new baselines and searches. Record it
 as a separate condition. Observation reuses the selected frozen program.
+`RSI_CORE_ACTION_REMINDER=1` adds a JSON syntax reminder after each
+tool or error turn before the next action. It leaves the initial request,
+final text phase, bounded contexts and response validator unchanged.
+Like compact context, this is an opt-in change to the founder. A frozen
+observation always imports the selected program from the matched searches.
 For evolution, `RSI_CORE_PUBLIC_ROLLOUT_CACHE=1` reuses a development
 measurement of the exact same program and case within one root. Keep these
 runs separate from runs that sample each execution afresh.

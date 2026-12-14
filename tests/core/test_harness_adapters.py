@@ -83,6 +83,27 @@ def test_openevolve_rejects_readonly_archive_changes():
         openevolve.OpenEvolveAdapter._check_resources(candidate)
 
 
+@pytest.mark.parametrize("method", [gepa_program, openevolve])
+def test_instruction_transport_keeps_parent_files_and_native_selector(tmp_path, method):
+    from rsi_lab.subjects import instruction_edit as edit
+    pytest.importorskip("gepa" if method == gepa_program else "openevolve")
+    parent = bundle().replace({edit.MARKER: edit.PROTOCOL})
+    reply = {"instructions": "Check local rules. Keep ``` literal."}
+    provider = ScriptedChatProvider(tmp_path / "editor.sqlite", lambda *_: reply)
+    base = initial(method, parent.dumps())
+    cls = gepa_program.GepaProgramAdapter if method == gepa_program else openevolve.OpenEvolveAdapter
+    adapter = cls(tmp_path / "system", provider, base)
+    evaluator = Evaluator()
+    adapter.propose("edit", evaluator)
+    expected = parent.replace({"AGENTS.md": reply["instructions"]})
+    assert expected in [loads(s) for s in evaluator.sources]
+    assert adapter.snapshot() == base and provider.summary()["dispatched_calls"] == 1
+    with pytest.raises(ModelResponseValidationError):
+        edit.apply(parent.dumps(), {**reply, "agent.py": "not allowed"})
+    with pytest.raises(ValidationError):
+        edit.apply(bundle().dumps(), reply)
+
+
 def test_gepa_native_reflection_rejects_readonly_candidate_without_execution(tmp_path):
     pytest.importorskip("gepa")
     changed = bundle().replace({"agent.py": "def run(task, api):\n    return 'forbidden'\n"}).dumps()

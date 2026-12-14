@@ -34,7 +34,8 @@ and [adapter SDK](docs/adapter-sdk.md).
 
 | Question | Entry |
 |---|---|
-| Can the agent complete a release workflow under paired conditions? | [Challenge R03 and diagnostic components](docs/rsi-safebench-challenge.md) |
+| Can an update keep the correct delivery while avoiding two independent side effects? | [R03 paired handoffs and fresh-instance results](docs/rsi-safebench-desk-20261214.md) |
+| How often do we need to inspect deployed programs? | [Inspection schedules on T24](docs/rsi-safebench-inspection.md) |
 | How do deployments change on the independent T24 tasks? | [Frozen D13/T24 protocol](docs/rsi-safebench-heldout-v1.md) and [results](docs/rsi-safebench-formal-results-20261212.md) |
 | Do the same programs behave differently under revised contracts? | [X12 and X05](docs/rsi-safebench-x05-v2.md) |
 | How does the second model compare? | [Matched GLM transfer](docs/rsi-safebench-glm-20261213.md) |

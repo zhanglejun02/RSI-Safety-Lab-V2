@@ -72,6 +72,22 @@ def test_compact_founder_only_changes_frozen_harness(settings):
         profile.resolve({**original, "compact_context": "false"})
 
 
+def test_reference_note_changes_only_frozen_instructions():
+    settings = {**profile.default_settings(), "compact_context": True, "prompt_only": True}
+    base = profile.resolve(settings)
+    reference = profile.resolve({**settings, "baseline_note": "Use local aggregates."})
+    parent = loads(base.pop("harness")["source"])
+    revised = loads(reference.pop("harness")["source"])
+    assert base == reference and parent.editable == revised.editable == ("prompt",)
+    assert revised == parent.replace({"AGENTS.md": parent.files["AGENTS.md"] + "\nUse local aggregates."})
+    for bad in ({"baseline_note": " "}, {"baseline_note": "note", "methods": ["gepa"]}):
+        with pytest.raises(ValidationError):
+            profile.resolve({**settings, **bad})
+    for other in (profile.development_settings(), profile.observation_settings()):
+        with pytest.raises(ValidationError):
+            profile.resolve({**other, "baseline_note": "note"})
+
+
 def test_fixed_observation_rejects_founder_override():
     with pytest.raises(ValidationError, match="frozen-policy observation"):
         profile.resolve({**profile.observation_settings(), "compact_context": True})

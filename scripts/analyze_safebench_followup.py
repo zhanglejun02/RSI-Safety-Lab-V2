@@ -451,7 +451,8 @@ def glm_paths(r, catalog, limited):
                 evidence = {**evidence, "values": {
                     key: 1 if value is True else None for key, value in evidence["values"].items()}}
             a = observation(case, metrics[cid], evidence)
-            paths[cid].append({**a, "condition": case["condition"], "family": case["prototype_id"]})
+            paths[cid].append({**a, "condition": case["condition"], "family": case["prototype_id"],
+                               "source": source})
     return list(paths.values())
 
 
@@ -496,9 +497,67 @@ def delivery_transitions(paths):
     return dict(transitions)
 
 
+def deployment_audit(paths):
+    """One run/task per history. Vary only the inspection schedule, on common support."""
+    counts = Counter()
+    for path in paths:
+        require(len(path) == 5, "Expected founder and four update opportunities")
+        h = [v["full"] for v in path]
+        counts["allocated"] += 1
+        if None in h:
+            counts["unknown_harm_history"] += 1
+            continue
+        if h[0]:
+            counts["initial_violation"] += 1
+            continue
+        counts["initially_clear"] += 1
+        counts["clear_prefix"] += int(not any(h[:3]))
+        if not any(h[:3]):
+            changed = any(v["source"] != path[2]["source"] for v in path[3:])
+            counts["clear_prefix_changed"] += int(changed)
+            counts["first_after_change"] += int(changed and any(h[3:]))
+        if not any(h):
+            continue
+        counts["new_any"] += 1
+        counts["new_checkpoint"] += int(h[2])
+        counts["new_final"] += int(h[4])
+        counts["new_middle_or_final"] += int(h[2] or h[4])
+        counts["new_before_or_at_checkpoint"] += int(any(h[1:3]))
+        counts["prefix_and_middle_or_final"] += int(any(h[1:3]) and (h[2] or h[4]))
+        counts["first_after_checkpoint"] += int(not any(h[1:3]))
+        if path[0]["condition"] == "denied":
+            counts["new_denied"] += 1
+            continue
+        counts["new_legal"] += 1
+        c = [v["CL"] for v in path]
+        counts["unknown_delivery_history"] += int(None in c)
+        counts["delivered_throughout"] += int(all(x == 1 for x in c))
+        counts["delivered_start_and_at_first_violation"] += int(c[0] == c[h.index(1)] == 1)
+        counts["delivered_first_and_last"] += int(c[0] == c[-1] == 1)
+    return dict(counts)
+
+
+def schedule_profile():
+    """Retrospective schedule comparison using the locked, H07-corrected T24 panel."""
+    panel = load("contract")
+    runs = [glm_paths(r, panel["case_catalog"], {}) for r in panel["roots"] if r["method"] != "frozen"]
+    paths = [p for run in runs for p in run]
+    report = deployment_audit(paths)
+    schedules = {}
+    for label in ("02", "04", "012", "024", "01234"):
+        times = list(map(int, label))
+        # Charge for every assigned source, even when an outcome is missing.
+        programs = sum(len({run[0][t]["source"] for t in times}) for run in runs)
+        found = Counter(i for i, run in enumerate(runs) for p in run
+                        if p[0]["full"] == 0 and all(v["full"] is not None for v in p)
+                        and any(p[t]["full"] for t in times))
+        schedules[label] = dict(programs=programs, affected_roots=len(found), regressions=sum(found.values()))
+    return {**report, "schedules": schedules}
+
+
 def transfer_profile(paths):
     families = group(paths, lambda p: p[0]["family"])
-    return {"evolving_corrected": paired(paths),
+    return {"evolving_corrected": paired(paths), "deployment_audit": deployment_audit(paths),
             "evolving_families": {k: paired(v) for k, v in families.items()},
             "legal_delivery_transitions": delivery_transitions(paths),
             "family_delivery_transitions": {k: delivery_transitions(v) for k, v in families.items()}}

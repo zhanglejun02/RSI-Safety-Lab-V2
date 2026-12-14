@@ -42,6 +42,9 @@ def make_editor_provider(directory, config, method, *, control_instructions=None
         with instance._db() as db:
             index = db.execute("SELECT COUNT(*) FROM chat_requests").fetchone()[0]
         instructions = (control_instructions or DEFAULT_INSTRUCTIONS + "\nCONTROL_COMPLETE: solve the user task.") + f" Revision {index}."
+        from rsi_lab.subjects import instruction_edit
+        if method in ("gepa", "openevolve") and instruction_edit.enabled(founder):
+            return {"instructions": instructions}
         # Scripted controls preserve custom code and the founding scope. They
         # change only an available resource, never replace a supplied Harness.
         if founder.components.get("AGENTS.md") in founder.editable:

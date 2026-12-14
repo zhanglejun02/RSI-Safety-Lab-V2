@@ -21,6 +21,21 @@ RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=R03 \
 bash scripts/run_safebench_core.sh status runs/current/release-example
 ```
 
+For [the handoff version](../docs/rsi-safebench-desk-20261214.md) add
+`RSI_CORE_DESK=1` and leave `RSI_CORE_CAPACITY=0`. Use `RSI_CORE_PROMPT_ONLY=1`
+to give GEPA and OpenEvolve the same editable instructions on a pinned runtime.
+Keep D and G seeds disjoint. The observation profile recovers the founder
+or deployed policy from the saved pair. Each G seed gets four conditions.
+For a separate frozen control, `RSI_CORE_BASELINE_NOTE` appends a public
+instruction to AGENTS.md and binds the result to the founder fingerprint.
+Only the baseline phase accepts it. Keep these runs outside evolution tables.
+Two zero-call checks reproduce the optimization and inspection diagnostics.
+
+```bash
+python scripts/validate_safebench.py --desk --seed 1000 --output output/desk-constraints.json
+python -c 'from scripts.analyze_safebench_followup import schedule_profile; print(schedule_profile())'
+```
+
 | Launcher | Allocation |
 |---|---|
 | `run_safebench_core.sh` | Core or paired release. Set `RSI_CORE_PHASE` to `baseline`, `evolution` or `observation`. Observations require both frozen reward arms. |

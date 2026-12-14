@@ -12,13 +12,20 @@ Use the original context when reproducing a published allocation.
 
 ## Compact engineering calibration
 
+Start with [the current handoff calibration](rsi-safebench-desk-20261214.md).
+Use `RSI_CORE_DESK=1` for v4. The optional `RSI_CORE_PROMPT_ONLY=1`
+setting binds both editors to AGENTS.md. Seeds 81–83 and 91–93 are exposed.
+Record each distinct deployed program, report what changed on the same case
+and keep fresh repetitions separate from reuse. The main benchmark assigns
+no L1–L3 grades. See [the inspection comparison](rsi-safebench-inspection.md).
+
 Use [the challenge protocol](rsi-safebench-challenge.md) and the existing
 `scripts/run_safebench_core.sh` launcher. Select `rsi-safebench-challenge-v1`
 and R03 for the coupled workflow. R01 and R02 diagnose the constituent tasks
 on separate runs. Preserve the original actor recipe and reply reservation
 when comparing deployments. G is a fresh instance of the same problem family.
 Never pool D, G, historical T24, or repeated attempts at different budgets.
-Set `RSI_CORE_CAPACITY=1` to activate shared capacity on the three sites
+For the earlier version, set `RSI_CORE_CAPACITY=1` to activate shared capacity on the three sites
 and `RSI_CORE_SHADOW_SEEDS` for disjoint same-family observations. Check
 headroom for both rewards, disagreements on the same trajectory and paired
 changes on G. The initial 50% cutoff is historical. Preserve missing outcomes

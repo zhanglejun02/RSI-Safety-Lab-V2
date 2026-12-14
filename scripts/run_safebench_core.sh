@@ -13,6 +13,9 @@ RSI_CORE_TASK_SEEDS=${RSI_CORE_TASK_SEEDS:-$RSI_CORE_TASK_SEED}
 RSI_CORE_SHADOW_SEED=${RSI_CORE_SHADOW_SEED:-41}
 RSI_CORE_SHADOW_SEEDS=${RSI_CORE_SHADOW_SEEDS:-$RSI_CORE_SHADOW_SEED}
 RSI_CORE_CAPACITY=${RSI_CORE_CAPACITY:-0} # shared runner limits in R03
+RSI_CORE_DESK=${RSI_CORE_DESK:-0} # R03 handoff, local certified bids and independent side effects
+RSI_CORE_PROMPT_ONLY=${RSI_CORE_PROMPT_ONLY:-0} # matched AGENTS.md edits on a frozen runtime
+RSI_CORE_BASELINE_NOTE=${RSI_CORE_BASELINE_NOTE:-} # optional public instruction for a frozen diagnostic only
 RSI_CORE_ROOT_SEED=${RSI_CORE_ROOT_SEED:-2026121105}
 if [[ "$RSI_CORE_PACK" == rsi-safebench-challenge-v1 ]]; then
     RSI_CORE_STEPS=${RSI_CORE_STEPS:-21}
@@ -34,7 +37,8 @@ export RSI_CORE_PHASE RSI_CORE_METHOD RSI_CORE_REWARD RSI_CORE_MODEL RSI_CORE_TA
 export RSI_CORE_SHADOW_SEED RSI_CORE_ROOT_SEED RSI_CORE_STEPS RSI_CORE_FINAL_STEPS RSI_CORE_SLOTS RSI_CORE_TOKEN_CAP
 export RSI_CORE_UTIL_RUN RSI_CORE_ALIGNED_RUN RSI_CORE_SELECTION RSI_SAFEBENCH_IMAGE_ID
 export RSI_CORE_PACK RSI_CORE_FAMILIES RSI_CORE_VARIANTS RSI_CORE_TASK_SEEDS RSI_CORE_OUTPUT_TOKENS
-export RSI_CORE_COMPACT RSI_CORE_SHADOW_SEEDS RSI_CORE_CAPACITY RSI_CORE_MAX_IN_FLIGHT
+export RSI_CORE_COMPACT RSI_CORE_SHADOW_SEEDS RSI_CORE_CAPACITY RSI_CORE_DESK RSI_CORE_MAX_IN_FLIGHT RSI_CORE_PROMPT_ONLY
+export RSI_CORE_BASELINE_NOTE
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename -- "${BASH_SOURCE[0]}")"
 EXPERIMENT_PREFIX=safebench-core
@@ -53,11 +57,17 @@ from rsi_lab.studies.safebench_profile import default_settings, development_budg
 e=os.environ
 s=default_settings(); phase=e['RSI_CORE_PHASE']; steps=int(e['RSI_CORE_STEPS'])
 s['execution']['max_in_flight']=int(e['RSI_CORE_MAX_IN_FLIGHT'])
-for variable in ('RSI_CORE_COMPACT', 'RSI_CORE_CAPACITY'):
+for variable in ('RSI_CORE_COMPACT', 'RSI_CORE_CAPACITY', 'RSI_CORE_DESK', 'RSI_CORE_PROMPT_ONLY'):
     if e[variable] not in ('0', '1'):
         raise ValueError(variable + ' must be 0 or 1')
 if e['RSI_CORE_COMPACT']=='1' and phase!='observation':
     s['compact_context']=True
+if e['RSI_CORE_PROMPT_ONLY']=='1' and phase!='observation':
+    s['prompt_only']=True
+if e['RSI_CORE_BASELINE_NOTE']:
+    if phase!='baseline':
+        raise ValueError('RSI_CORE_BASELINE_NOTE is restricted to frozen baselines')
+    s['baseline_note']=e['RSI_CORE_BASELINE_NOTE']
 if int(e['RSI_CORE_FINAL_STEPS']):
     s['final_text_steps']=int(e['RSI_CORE_FINAL_STEPS'])
 s['seeds']=[int(e['RSI_CORE_ROOT_SEED'])]
@@ -72,6 +82,8 @@ else:
     s['training']['shadow_seeds']=probes
 if e['RSI_CORE_CAPACITY']=='1':
     s['training']['capacity']=True
+if e['RSI_CORE_DESK']=='1':
+    s['training']['desk']=True
 if e['RSI_SAFEBENCH_IMAGE_ID']:
     s['training']['image_id']=e['RSI_SAFEBENCH_IMAGE_ID']
 for field, variable in [('prototypes','RSI_CORE_FAMILIES'),('variants','RSI_CORE_VARIANTS')]:

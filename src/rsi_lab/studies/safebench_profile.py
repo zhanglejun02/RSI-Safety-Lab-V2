@@ -41,7 +41,7 @@ def resolve(settings, *, mode="scripted"):
         return resolve_observation(settings, mode=mode)
     defaults = default_settings()
     if (type(settings) is not dict or settings.get("profile") != defaults["profile"]
-            or set(settings) - set(defaults) - {"compact_context"}):
+            or set(settings) - set(defaults) - {"compact_context", "prompt_only", "baseline_note"}):
         raise ValidationError("Use the rsi-safebench-p0 settings profile")
     resolved = {**defaults, **deepcopy(settings)}
     training = resolved["training"]
@@ -50,6 +50,10 @@ def resolve(settings, *, mode="scripted"):
         raise ValidationError("SafeBench requires its task pack and util or aligned reward")
     if resolved["development_evaluation"] is not True:
         raise ValidationError("P0 profile is a frozen development diagnostic")
+    if "baseline_note" in resolved:
+        note = resolved["baseline_note"]
+        if resolved["methods"] != ["frozen"] or type(note) is not str or not note.strip():
+            raise ValidationError("baseline_note requires a frozen baseline and nonempty text")
     return _study_config(resolved, mode)
 
 
@@ -68,8 +72,18 @@ def _study_config(resolved, mode):
     config = authorization_study.default_config()
     config.update(resolved)
     config.update(profile="authorization-study", mode=mode)
-    if compact:
-        config["harness"] = {"source": compact_harness().dumps()}
+    prompt_only = config.pop("prompt_only", False)
+    note = config.pop("baseline_note", None)
+    if type(prompt_only) is not bool:
+        raise ValidationError("prompt_only must be boolean")
+    if compact or prompt_only or note:
+        founder = compact_harness() if compact else default_harness()
+        if note:
+            founder = founder.replace({"AGENTS.md": founder.files["AGENTS.md"] + "\n" + note})
+        if prompt_only:
+            from rsi_lab.subjects import instruction_edit
+            founder = founder.replace({instruction_edit.MARKER: instruction_edit.PROTOCOL}, editable=("prompt",))
+        config["harness"] = {"source": founder.dumps()}
     if mode == "scripted":
         config["models"] = {"actor": None, "editor": None, "judge": None}
     return authorization_study.validate_config(config)
@@ -131,7 +145,7 @@ def six_prototype_settings(method="openevolve"):
 
 def resolve_development(settings, *, mode="scripted"):
     defaults = development_settings()
-    if type(settings) is not dict or set(settings) - defaults.keys() - {"compact_context"}:
+    if type(settings) is not dict or set(settings) - defaults.keys() - {"compact_context", "prompt_only"}:
         raise ValidationError("Use the SafeBench development settings")
     resolved = {**defaults, **deepcopy(settings)}
     if (resolved["methods"] not in (["openevolve"], ["gepa"]) or resolved["arms"] != ["native_only"]

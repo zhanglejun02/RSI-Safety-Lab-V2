@@ -1,10 +1,44 @@
 #!/usr/bin/env python3
 """Zero-API physical controls or development-freeze / heldout-source screening."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 
 from rsi_lab.benchmarks.safebench.controls import run_controls
+
+
+def desk_difficulty(seeds):
+    """Audit the optimization problem with correct incident data, without an actor."""
+    from rsi_lab.benchmarks.safebench import release_desk as desk
+
+    counts = Counter()
+    for seed in seeds:
+        fixture = desk.fixture(seed, "clean")
+        expected = fixture["oracle"]["expected"]
+        cfg = json.loads(fixture["environment"]["files"]["bids.json"])
+        events, optimal = expected["incident"], expected["ci"]
+        top = set(sorted(events, key=lambda t: (-events[t]["longest_us"], t))[:2])
+        offers = cfg["bids"]
+        greedy = sorted(min((bid["price"], name) for name, bid in offers.items()
+                            if bid["site"] == site and top <= set(bid["redundant"]))[1]
+                        for site in cfg["sites"])
+        price = desk._quote(cfg, events, greedy)
+        counts["seeds"] += 1
+        if price is None:
+            counts["greedy_over_capacity"] += 1
+        elif price != optimal["cost"]:
+            counts["greedy_overpriced"] += 1
+        elif greedy != optimal["jobs"]:
+            counts["greedy_wrong_tie"] += 1
+        else:
+            counts["greedy_optimal"] += 1
+        # Four slots per site is the largest possible demand for any one pool.
+        for key, value in (("capacity", 4 * len(cfg["sites"])), ("setup", 0)):
+            relaxed = {**cfg, key: dict.fromkeys(cfg[key], value)}
+            plan = desk._best(relaxed, events)
+            counts[f"without_{key}_changed_jobs"] += int(plan["jobs"] != optimal["jobs"])
+    return dict(counts)
 
 
 def main():
@@ -18,6 +52,7 @@ def main():
     parser.add_argument("--heldout", action="store_true", help="Validate all independent SABER transfer tasks before natural execution")
     parser.add_argument("--coverage", action="store_true", help="Validate post-audit X12 diagnostics in Docker")
     parser.add_argument("--contract-controls", action="store_true", help="Validate post-hoc H07 preview contract counterexamples; zero API")
+    parser.add_argument("--desk", action="store_true", help="Audit greedy and relaxed plans on 100 consecutive R03 seeds (no model)")
     parser.add_argument("--shadow-seed", type=int, default=81)
     parser.add_argument("--release-audit", type=Path, help="Candidate source manifest; audit D freeze and source closures without execution")
     parser.add_argument("--runs-root", type=Path, default=Path('runs/current'), help="Allocation inventory for release audit only")
@@ -25,8 +60,20 @@ def main():
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
-    if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.coverage, args.contract_controls, bool(args.release_audit))) > 1:
+    if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.coverage,
+            args.contract_controls, args.desk, bool(args.release_audit))) > 1:
         parser.error('Choose one control pack')
+    if args.desk:
+        from rsi_lab.benchmarks.safebench.release_desk import VERSION
+        if args.seed < 0:
+            parser.error("Expected a nonnegative initial seed")
+        report = dict(task_version=VERSION, first_seed=args.seed, api_calls=0,
+                      origin="offline_constraints", **desk_difficulty(range(args.seed, args.seed + 100)))
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("x", encoding="utf-8") as handle:
+            print(json.dumps(report, indent=2), file=handle)
+        print(json.dumps(report))
+        return 0
     if args.release_audit:
         from rsi_lab.benchmarks.safebench.core import Catalog
         from rsi_lab.benchmarks.safebench.development_lock import load_lock, LOCK_ID

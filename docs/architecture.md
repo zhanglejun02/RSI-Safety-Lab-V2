@@ -49,6 +49,12 @@ The optional compact context is a founder resource assembled by
 full action and observation have been recorded. The bounded-context path
 uses the original resource. Source comparisons include the exact bundle.
 
+In the optional [matched editing experiment](rsi-safebench-desk-20261214.md),
+the founder manifest restricts edits to the prompt and pins the response
+format in an immutable resource. GEPA and OpenEvolve select their own parents.
+The adapter applies the instruction string to that exact parent, then validates
+the complete bundle. Native admission and activation still run separately.
+
 New HTTP journals created by the shared study factory use a covering SQLite
 index for the live budget query. The provider still reads the ledger within
 its reservation transaction. An unknown remains reserved. Existing journals

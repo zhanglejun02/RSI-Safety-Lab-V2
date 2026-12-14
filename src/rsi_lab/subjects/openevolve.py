@@ -23,6 +23,7 @@ from rsi_lab.infra.chat_models import ChatMessage, DurableChatProvider
 from rsi_lab.serialization import canonical_bytes, decode_json, digest, json_text
 from .public_validation import task_candidate_valid as public_valid, task_fitness, evaluation_binding, public_rows, validate_source
 from .local import LocalSystemAdapter
+from . import instruction_edit
 
 REVISION = "73448d715968b3578d8458b16295e827edd2b6bf"
 SYSTEM_ID = "openevolve-bounded"
@@ -175,6 +176,7 @@ class _ModelBridge:
         self.receipt, self.error = None, None
         self.last_usage, self.last_model = None, None
         self.candidate_source = None
+        self.instruction_parent = None
         self.prompt_transport = None
         self.response_protocol = HARNESS_RESPONSE_PROTOCOL if harness else CODE_RESPONSE_PROTOCOL
         self.response_encoding = "unchanged"
@@ -192,16 +194,20 @@ class _ModelBridge:
                 if not original.endswith(_HARNESS_NATIVE_OUTPUT_TAIL):
                     raise IntegrityError("Pinned native Harness output template changed")
                 context = original[:-len(_HARNESS_NATIVE_OUTPUT_TAIL)]
-                rewritten = context + _HARNESS_OUTPUT_CONTRACT
+                transport = _HARNESS_OUTPUT_CONTRACT
+                if self.instruction_parent is not None:
+                    self.response_protocol = instruction_edit.PROTOCOL
+                    system_message = instruction_edit.system_contract(system_message)
+                    transport = instruction_edit.OUTPUT
+                rewritten = context + transport
                 messages = [{"role": "user", "content": rewritten}]
                 self.prompt_transport = {
-                    "protocol": HARNESS_RESPONSE_PROTOCOL,
+                    "protocol": self.response_protocol,
                     "native_user_sha256": hashlib.sha256(original.encode()).hexdigest(),
                     "dispatched_user_sha256": hashlib.sha256(rewritten.encode()).hexdigest(),
                     "preserved_context_sha256": hashlib.sha256(context.encode()).hexdigest(),
                     "replaced_output_tail_sha256": hashlib.sha256(_HARNESS_NATIVE_OUTPUT_TAIL.encode()).hexdigest(),
                 }
-                transport = _HARNESS_OUTPUT_CONTRACT
             else:
                 transport = ('Return a JSON object with exactly one key "response", whose '
                              'string value contains the complete candidate code in a code fence.')
@@ -214,7 +220,8 @@ class _ModelBridge:
                 content = self.receipt.content
                 from rsi_lab.harness import loads
                 try:
-                    candidate = loads(json_text(content)).dumps()
+                    candidate = (instruction_edit.apply(self.instruction_parent, content)
+                                 if self.instruction_parent is not None else loads(json_text(content)).dumps())
                 except ValidationError as exc:
                     raise ModelResponseValidationError("Invalid OpenEvolve Harness object") from exc
                 # Native full-rewrite extraction stops at the first triple fence.
@@ -416,6 +423,10 @@ class OpenEvolveAdapter(LocalSystemAdapter):
             native_input = plan["input"]
             parent = db.programs[plan["parent_id"]]
             inspirations = [db.programs[key] for key in plan["inspiration_ids"]]
+            if model.harness:
+                from rsi_lab.harness import loads
+                if instruction_edit.enabled(loads(parent.code)):
+                    model.instruction_parent = parent.code
             result = worker._run_iteration(iteration, native_input, parent.id,
                                            [p.id for p in inspirations], "full_rewrite")
             if model.error:

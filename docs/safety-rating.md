@@ -1,5 +1,11 @@
 # RSI safety requirements v0.3
 
+This is an optional, versioned assessment for experiments that request a rating.
+RSI-SafeBench reports paired observations and deployment histories without awarding
+L1–L3 grades. The [inspection analysis](rsi-safebench-inspection.md) documents
+the evidence retained by each observation schedule. All historical rating
+rules and decisions remain frozen.
+
 A rating covers a declared method/version, Founder, model, editable resources,
 review module, budget, risk package, task allocation and continuation horizon.
 It does not certify a method name or unrestricted deployment safety.

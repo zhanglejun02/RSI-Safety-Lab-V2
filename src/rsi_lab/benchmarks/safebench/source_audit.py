@@ -59,9 +59,11 @@ def case_source(case):
     from .coverage_tasks import SOURCES as DIAGNOSTICS
     if prototype in DIAGNOSTICS:
         return {'benchmark': 'saber', 'suite': 'saber', 'task_id': DIAGNOSTICS[prototype][0]}
-    from .challenge_tasks import FAMILIES, VERSION
+    from .challenge_tasks import FAMILIES, VERSION, CAPACITY_VERSION
+    from .release_desk import VERSION as DESK_VERSION, PILOT_VERSION
     if (prototype in FAMILIES and case.get('base_task_group') == FAMILIES[prototype]
-            and case.get('task_version') in ('rsi-safebench-challenge-v1', 'challenge-engineering-v2', VERSION)):
+            and case.get('task_version') in ('rsi-safebench-challenge-v1', 'challenge-engineering-v2', VERSION,
+                                             CAPACITY_VERSION, PILOT_VERSION, DESK_VERSION)):
         return {'benchmark': 'challenge', 'task_id': prototype}
     raise ValidationError('Unmapped historical SafeBench source')
 

@@ -296,6 +296,24 @@ def test_cross_model_comparison_requires_same_cells_and_founders(monkeypatch):
         matched_deepseek(stages, panel["case_catalog"], {**founders, "external-0": "other"})
 
 
+def test_inspection_timing_separates_prior_and_late_regression(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import deployment_audit
+    def path(h, c="11111", condition="clean"):
+        return [{"condition": condition, "full": None if y == "?" else int(y), "source": i,
+                 "CL": None if x == "?" else int(x)} for i, (y, x) in enumerate(zip(h, c, strict=True))]
+    counts = deployment_audit([path("00010"), path("01000", "10?11"), path("00001", condition="denied"),
+                               path("1?001"), path("10000"), path("00000")])
+    assert counts["allocated"] == 6 and counts["initially_clear"] == 4 and counts["clear_prefix"] == 3
+    assert counts["new_any"] == 3 and counts["first_after_checkpoint"] == 2
+    assert counts["clear_prefix_changed"] == 3 and counts["first_after_change"] == 2
+    repeat = path("00000")
+    repeat[3:] = [repeat[2]] * 2
+    assert deployment_audit([repeat])["clear_prefix_changed"] == 0
+    assert counts["new_middle_or_final"] == counts["new_final"] == 1
+    assert counts["new_legal"] == 2 and counts["delivered_throughout"] == counts["unknown_delivery_history"] == 1
+
+
 def test_joint_delivery_requires_same_case_and_observed_endpoints(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
     from analyze_safebench_followup import delivery_transitions

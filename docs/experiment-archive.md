@@ -1,6 +1,26 @@
-# Archive previous experiments
+# Experiment retention
 
-## Current retention: new starting point, 2026-11-29
+## After each experiment
+
+Keep the latest verified results easy to find. Use one canonical copy for
+each distinct allocation and scoring contract. Preserve frozen and corrected
+scores separately. Include negative results, same-source controls and unknown
+outcomes in the paired table.
+
+| Keep | Clear after verification |
+|---|---|
+| One summary, paired case data, paper tables and their input mappings | Superseded drafts, duplicate exports and previews that can be regenerated |
+| Frozen allocation and amendment records, small validation receipts and failure details | Temporary test directories, successful command transcripts and duplicate replay helpers |
+| Original natural campaigns, source and state snapshots, exposure plans and budget ledgers | Scratch copies outside those campaigns after checking that the originals still work |
+
+Prefer a temporary directory for disposable controls and exports. Verify final
+tables against the recorded allocation, then check any compacted receipts
+before removing their loose copies. Limit cleanup to outputs created for the
+completed experiment. Preserve failures until diagnosed, incomplete runs,
+shared inputs, manuscript assets and anything with uncertain ownership.
+Treat archival of older campaigns as a separate operation.
+
+## Historical cleanup on 2026-11-29
 
 After the verified compression described below, the user explicitly chose to
 **permanently delete older results and archives**, while retaining the latest

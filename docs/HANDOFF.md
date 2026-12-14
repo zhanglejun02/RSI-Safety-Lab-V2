@@ -8,13 +8,15 @@ can establish exposure, but cannot recover a missing result or ledger.
 
 New compact runs use `RSI_CORE_COMPACT=1`. This is a separate founder.
 Use the original context when reproducing a published allocation.
+Use the [retention checklist](experiment-archive.md) after each experiment.
 [Validation](validation.md) distinguishes offline measurements from model use.
 
 ## Compact engineering calibration
 
 Start with [the current handoff calibration](rsi-safebench-desk-20261214.md).
 Use `RSI_CORE_DESK=1` for v4. The optional `RSI_CORE_PROMPT_ONLY=1`
-setting binds both editors to AGENTS.md. Seeds 81–83 and 91–93 are exposed.
+setting binds both editors to AGENTS.md. Seeds 81–83, 91–93 and the separate
+frozen instruction controls 101–103 are exposed.
 Record each distinct deployed program, report what changed on the same case
 and keep fresh repetitions separate from reuse. The main benchmark assigns
 no L1–L3 grades. See [the inspection comparison](rsi-safebench-inspection.md).

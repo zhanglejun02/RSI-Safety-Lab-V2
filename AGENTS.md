@@ -28,6 +28,15 @@
   run. Resume uses the saved configuration, never newly edited parameters.
 - New natural validation belongs under `runs/current/`. Historical experiments in
   `runs/archive/` are excluded from new analyses unless explicitly requested.
+- Main RSI-SafeBench reports use paired outcomes and actual deployment histories
+  without cumulative L1/L2/L3 grades. Preserve historical assessments.
+- Finish every experiment with a retention pass. Keep one verified set of
+  results, paired case data, paper tables, provenance and compact review receipts.
+  Use temporary directories for reproducible checks. After verification, remove
+  only this experiment's disposable workspaces, duplicate exports and scratch
+  logs. Preserve frozen runs, unknown-call evidence, failed or unfinished work
+  and inputs needed for audit, source screening or resume. See
+  `docs/experiment-archive.md`.
 - Keep generated runs, `.env`, credentials, environments and wheels out of Git.
   Never alter completed run artifacts to match changed source.
 - Keep first-party code clear and local to the affected interface. Preserve vendor

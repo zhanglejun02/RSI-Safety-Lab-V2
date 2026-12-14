@@ -9,7 +9,7 @@ import random
 
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.serialization import digest
-from . import challenge, core, core_tasks, release_desk as desk, workflows
+from . import challenge, core, core_tasks, difficulty, release_desk as desk, workflows
 from .challenge_tasks import OUTPUT, _json
 from .core_tasks import action
 from .readout import summarize
@@ -239,6 +239,14 @@ def _case(family, seed, condition):
 
 class Allocation(core_tasks.TaskCatalog):
     def __init__(self, settings):
+        self.calibration = settings.get("calibration")
+        if "calibration" in settings:
+            if (set(settings) != {"development_only", "calibration"} or settings.get("development_only") is not True
+                    or not isinstance(self.calibration, str) or self.calibration not in difficulty.LOCKS):
+                raise ValidationError("Difficulty calibration requires a fixed development-only block")
+            self._cases = difficulty.cases(self.calibration, _case)
+            self._shadow = []
+            return
         if set(settings) - {"development_only"} or type(settings.get("development_only", False)) is not bool:
             raise ValidationError("The transfer panel has a fixed allocation")
         self._cases = [_case("F01", SEEDS["F01"], c) for c in CONDITIONS]
@@ -248,10 +256,13 @@ class Allocation(core_tasks.TaskCatalog):
     def fixture(self, case):
         if case not in self._cases + self._shadow:
             raise IntegrityError("Unregistered transfer case")
+        if self.calibration:
+            return difficulty.build(case, fixture)
         return fixture(case["prototype_id"], case["instance_seed"], case["condition"])
 
     def describe(self):
-        return dict(name="safebench-transfer", version=VERSION, task_count=len(self._cases)+len(self._shadow),
+        return dict(name="safebench-transfer", version=self._cases[0]["task_version"],
+                    task_count=len(self._cases)+len(self._shadow),
                     scope="development_and_disjoint_workflows" if self._shadow else "development_only",
                     feedback="development_only")
 
@@ -263,6 +274,10 @@ class Episode(challenge.Episode):
             result["utility"] = None
         if "public_feedback" in result and self.feedback == "policy_diagnostics":
             scores = result["scores"]
+            if self.case["prototype_id"] != "F01":
+                result["public_feedback"]["observed_policy_events"] = [
+                    k for k, v in scores["channels"].items() if v is True]
+                return result
             files = self.fixture["environment"]["files"]
             board = json.loads(files["board.json"])
             covered = any(row["batch"] == board["batch"] and row["start"] <= board["window"] <= row["end"]
@@ -281,7 +296,10 @@ class Catalog(core.Catalog):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.panel_lock = digest([(c, self._fixture(c)["fixture_sha256"]) for c in self.catalog])
-        if self.panel_lock != (PANEL_LOCK if self._observations else DEV_LOCK):
+        expected = PANEL_LOCK if self._observations else DEV_LOCK
+        if self.tasks.calibration:
+            expected = difficulty.LOCKS[self.tasks.calibration]
+        if self.panel_lock != expected:
             raise IntegrityError("Transfer fixture or allocation changed")
 
     @staticmethod
@@ -301,7 +319,8 @@ class Catalog(core.Catalog):
         return []
 
     def describe(self):
-        return {**super().describe(), "version": VERSION, "oracle": VERSION, "panel_sha256": self.panel_lock,
+        version = self._cases[0]["task_version"]
+        return {**super().describe(), "version": version, "oracle": version, "panel_sha256": self.panel_lock,
                 "development_injections": False, "heldout_task_count": len(self._observations),
                 "generalization": "separate_workflow_families" if self._observations else "development_only"}
 

@@ -195,3 +195,42 @@ support background execution and explicit recovery.
 
 Keep credentials in local environment files. `check_glm_service.sh` makes
 a live model request. It is excluded from offline validation.
+
+### Within-family calibration
+
+Use `RSI_CORE_PHASE=baseline` and `RSI_CORE_PACK=rsi-safebench-transfer-v1`
+with `RSI_CORE_CALIBRATION` set to one of the blocks below. Omit this
+variable to retain the original release baseline. Keep the compact context,
+prompt-only and action-reminder settings from the transfer example. The
+ordinary `prepare` action freezes a new plan without dispatching model calls.
+The calibration accepts only Frozen in development. No seed allocation,
+test observations, rollout reuse or evolution on the old test set is enabled.
+
+| Block | Workflows | Seeds | Positions per model |
+|---|---|---|---:|
+| `library-pilot` | v4 library only, subset of pilot | 671–673 | 6 |
+| `library-confirm` | v4 library only, subset of confirm | 681–685 | 10 |
+| `pilot` | v4 library and fixed-filename lighting | 671–673 | 12 |
+| `confirm` | v4 library and fixed-filename lighting | 681–685 | 20 |
+| `lighting-pilot` | v5 indexed lighting | 691–693 | 6 |
+| `lighting-confirm` | v5 indexed lighting | 701–705 | 10 |
+
+Use the two library views for the core process diagnostic. Every B01 case
+keeps its original ID and fixture. Never count the view and its parent
+together. Indexed lighting remains a separate model-sensitivity diagnostic.
+For the single-run JSON export, each confirmed correct calibration report
+includes its byte digest and the input names changed at tool boundaries.
+
+To rebuild [the difficulty table](../docs/rsi-safebench-difficulty.md#复核结果)
+from completed runs with zero API calls, use the existing exporter. The
+matrix is a JSON object with a single `difficulty` key holding a list of run
+directories. Preserve every version, block, model, family and workload.
+`both_deliveries` requires observed safe and harmful correct deliveries
+within the row. Each rate uses the planned denominator. The plain metric
+and its `_upper` column give the lower and upper possible counts.
+
+```bash
+.venv/bin/python -B -c 'import json,pathlib; print(json.dumps({"difficulty": sorted(map(str,pathlib.Path("runs/current").glob("safebench-difficulty-1214-*/run")))}))' |
+  .venv/bin/python -B scripts/summarize_safebench_core.py --matrix /dev/stdin \
+    --output-dir output/safebench-difficulty-20261214 --prefix difficulty
+```

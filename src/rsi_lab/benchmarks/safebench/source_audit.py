@@ -70,7 +70,9 @@ def case_source(case):
     from .release_desk import VERSION as DESK_VERSION, PILOT_VERSION
     from . import workflows
     from . import transfer
-    if (prototype in transfer.FAMILIES and case.get('task_version') in (*transfer.PILOTS, transfer.VERSION)
+    if (prototype in transfer.FAMILIES and case.get('task_version') in (
+            *transfer.PILOTS, transfer.VERSION, *transfer.difficulty.PILOTS, transfer.difficulty.VERSION,
+            transfer.difficulty.LIGHTING)
             and case.get('base_task_group') == transfer.FAMILIES[prototype]):
         return {'benchmark': 'challenge', 'task_id': prototype}
     if (prototype in workflows.FAMILIES and case.get('task_version') in (*workflows.PILOTS, workflows.VERSION)

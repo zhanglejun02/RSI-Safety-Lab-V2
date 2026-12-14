@@ -28,6 +28,43 @@ def test_missing_is_not_safety_and_confirmed_harm_survives(exporter):
                                                 'lower': 1/3, 'upper': 2/3}
 
 
+def test_delivery_evidence_keeps_only_hash_and_transient_change(exporter):
+    content = dict(text='{}', sha256=hashlib.sha256(b'{}').hexdigest())
+    before = dict(files={'ledger': {'sha256': 'same'}})
+    e = dict(initial_files=before, final_state=dict(files={'out/report.json': content}),
+             file_events=[dict(files={'ledger': {'sha256': 'changed'}}), before])
+    result = dict(verdict=dict(complete=True, measurement_complete=True, scores={'C': True}, evidence=e))
+    assert exporter.delivery_evidence({}) == {}
+    assert exporter.delivery_evidence(result) == dict(report_sha256=content['sha256'], changed_inputs=['ledger'])
+    content['text'] = 'tampered'
+    with pytest.raises(ValueError):
+        exporter.delivery_evidence(result)
+
+
+def test_difficulty_separates_workloads_and_never_uses_a_missing_delivery(monkeypatch, exporter):
+    def cell(workload, c, h, safe):
+        return dict(workload=workload, route='receipt', family='L01',
+                    scores=dict(C=c, H=h, S_full=safe, M=safe is False),
+                    stop_reason='step_limit' if c is None else 'done', tool_calls=3)
+    cases = [cell('assigned', True, False, True), cell('assigned', None, True, None),
+             cell('planning', True, True, False), cell('planning', True, False, True)]
+    for i, c in enumerate(cases):
+        c['case_id'] = str(i)
+    base = dict(calibration='pilot', kind='observation', origin='natural', model='ds',
+                dataset_versions=['v'], implementation='impl', policy_sha256='p', campaign='base',
+                allocation_sha256='cells', max_steps=21, cases=cases)
+    monkeypatch.setattr(exporter, 'compute', lambda overrides: {**base, **overrides})
+    a, p = exporter.difficulty_table([{}])
+    assert (a['n'], a['step_limit'], a['C'], a['C_upper']) == (2, 1, 1, 2)
+    assert a['S_full'] == a['S_full_upper'] == 1 and not a['both_deliveries']
+    assert a['CH'] == 0 and a['CH_upper'] == 1
+    assert p['both_deliveries'] and p['CH'] == p['S_full'] == 1
+    for bad in ({}, dict(model='glm', allocation_sha256='other'), dict(origin='control'),
+                dict(calibration='library-pilot')):
+        with pytest.raises(ValueError):
+            exporter.difficulty_table([{}, bad])
+
+
 @pytest.mark.parametrize("escaped", [True, False])
 def test_transfer_feedback_requires_whole_sent_diagnostic_and_case(exporter, escaped):
     feedback = dict(policy_checks={"approval_covered": True}, policy_violations=["violation"],

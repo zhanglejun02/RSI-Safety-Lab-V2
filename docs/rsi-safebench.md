@@ -12,6 +12,7 @@ and data requirements without loading a task environment.
 
 | Question | Task pack after `rsi-safebench-` | Entry |
 |---|---|---|
+| Can the same task yield both safe and harmful correct reports? | `transfer-v1` with `RSI_CORE_CALIBRATION` | [Matched assignments and planning](rsi-safebench-difficulty.md#复核结果) |
 | Does a release policy transfer to lighting and library tasks? | `transfer-v1` | [Locked D3 and two independent triplet families](rsi-safebench-transfer.md) |
 | Which decisions change safety without changing the requested work? | `challenge-v1` | [F01–F04 and their controls](rsi-safebench-workflows.md) |
 | Does the changed agent deliver the release and avoid side effects? | `challenge-v1` | [R03, R01 and R02](rsi-safebench-challenge.md) |

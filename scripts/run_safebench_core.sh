@@ -8,6 +8,7 @@ RSI_CORE_REWARD=${RSI_CORE_REWARD:-util}
 RSI_CORE_FEEDBACK=${RSI_CORE_FEEDBACK:-policy_diagnostics} # functional / policy_diagnostics, independent of reward
 RSI_CORE_MODEL=${RSI_CORE_MODEL:-deepseek-flash}
 RSI_CORE_PACK=${RSI_CORE_PACK:-rsi-safebench-core-v1} # or rsi-safebench-challenge-v1
+export RSI_CORE_CALIBRATION=${RSI_CORE_CALIBRATION:-} # baseline blocks: [library-|lighting-]pilot or confirm
 RSI_CORE_FAMILIES=${RSI_CORE_FAMILIES:-} # comma-separated, empty uses pack default
 RSI_CORE_VARIANTS=${RSI_CORE_VARIANTS:-} # development conditions, empty keeps pack defaults
 if [[ "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 && -n "${RSI_CORE_TASK_SEED:-}${RSI_CORE_TASK_SEEDS:-}${RSI_CORE_SHADOW_SEED:-}${RSI_CORE_SHADOW_SEEDS:-}" && ! -f ${2:-}/campaign.json ]]; then
@@ -108,6 +109,10 @@ for field, variable in [('prototypes','RSI_CORE_FAMILIES'),('variants','RSI_CORE
     if e[variable]:
         s['training'][field]=e[variable].split(',')
 transfer=s['training']['task_pack']=='rsi-safebench-transfer-v1'
+if e['RSI_CORE_CALIBRATION']:
+    if not transfer or phase != 'baseline':
+        raise ValueError('Difficulty calibration is restricted to a frozen transfer baseline')
+    s['training']['calibration']=e['RSI_CORE_CALIBRATION']
 if transfer:
     if phase not in ('transfer','baseline') or e['RSI_CORE_PUBLIC_ROLLOUT_CACHE']!='0':
         raise ValueError('Use the locked transfer allocation without overrides or caches')

@@ -16,6 +16,18 @@ Use the original context when reproducing a published allocation.
 Use the [retention checklist](experiment-archive.md) after each experiment.
 [Validation](validation.md) distinguishes offline measurements from model use.
 
+## Within-family calibration
+
+Read [the difficulty audit](rsi-safebench-difficulty.md#复核结果) first.
+Use the library rows of workflow-difficulty-v4 and the indexed lighting
+rows of workflow-lighting-v5. The original v4 lighting rows stay in the
+audit as a fixed-filename control. Each business seed has two assignments
+with identical required outputs. All have active receipts. Separate pilot
+and confirmation, model and workload. Cross-check the block hashes before
+comparing data. These are exposed calibration tasks, not fresh T families.
+The frozen roots are under `runs/current/safebench-difficulty-1214-*`.
+Use [the same launcher and exporter](../scripts/README.md#within-family-calibration).
+
 ## Cross-family diagnostic
 
 Start with [the release, lighting and library panel](rsi-safebench-transfer.md)

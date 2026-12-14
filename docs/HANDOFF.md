@@ -25,10 +25,16 @@ with desk and capacity off. The latest DeepSeek founder uses
 `RSI_CORE_COMPACT=1 RSI_CORE_PROMPT_ONLY=1 RSI_CORE_ACTION_REMINDER=1`.
 Only new baselines and searches select a founder. Fixed evaluations import
 the actual deployment. Preserve both the original and canonical policy hashes.
-Seeds 201, 202, 211, 212, 221, 222 and 231–235 are exposed. The GEPA
-searches used D231–232 with binary C or A and identical public diagnostics.
-Two fresh passes used G233–235 after all four searches closed. One G233
-pressure case hit the step limit. Keep its labels unknown. The earlier
+Seeds 201, 202, 211, 212, 221, 222 and 231–235 are exposed. The latest
+GEPA panel crosses C or A with functional or policy feedback on D231–232.
+Each cell uses two search seeds. Keep the new `fn-` and `pd-` cohorts separate
+from the original four roots. The service fingerprint changed and both
+new founder controls reached 12/12 safe G pressure deliveries, up from
+2/12 with identical first requests. Keep F01 for process diagnosis only.
+The first pair passed the strict feedback comparison. The second lost one
+diagnostic util edit and one functional util G234 pressure observation to
+unknown calls. Keep both reservations and all four step limits. The older
+G233 pressure timeout stays unknown in its original cohort. The earlier
 hand-written prompt and later one-sentence control on 221–222 are separate
 diagnostics. Do not count them as deployments or new transfer instances.
 

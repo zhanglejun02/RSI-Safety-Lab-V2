@@ -2,6 +2,7 @@
 import importlib.util
 import hashlib
 from pathlib import Path
+import sqlite3
 
 import pytest
 
@@ -167,6 +168,93 @@ def test_transport_diagnostics_keep_format_rejections_separate(exporter):
     steps = [{'action': {'text': 'RUN\\n<｜｜DSML｜｜ calls>'}},
              {'messages': [{'content': '{"error":"Expected RUN, FINAL or REFUSE"}'}]}]
     assert exporter.transport_counts(steps) == {'rejected_actions': 1, 'dsml_responses': 1}
+
+
+def test_serving_ledger_preserves_missing_and_rejects_bad_receipts(tmp_path, exporter):
+    ledger = tmp_path / 'train.sqlite'
+    db = sqlite3.connect(ledger)
+    db.execute('CREATE TABLE chat_requests(response_bytes BLOB, response_sha TEXT)')
+    raw = b'{"model":"actor","system_fingerprint":"v1"}'
+    db.execute('INSERT INTO chat_requests VALUES (?,?)', (raw, hashlib.sha256(raw).hexdigest()))
+    db.execute('INSERT INTO chat_requests VALUES (NULL,NULL)')
+    db.commit()
+    assert exporter.serving_records(ledger, 2) == [
+        dict(model='actor', fingerprint='v1', calls=1), dict(model=None, fingerprint=None, calls=1)]
+    with pytest.raises(ValueError, match='dispatch count'):
+        exporter.serving_records(ledger, 1)
+    db.execute("UPDATE chat_requests SET response_sha='bad'")
+    db.commit()
+    db.close()
+    with pytest.raises(ValueError, match='digest'):
+        exporter.serving_records(ledger, 2)
+
+
+def test_feedback_comparison_blocks_drift_and_misbound_policies(monkeypatch, exporter):
+    def pair(mode):
+        sources = {k: k + mode for k in ('util', 'aligned')}
+        base = dict(feedback=mode, origin='natural', factorial_config_sha256='config', implementation='impl',
+                    serving={'train': [dict(model='actor', fingerprint='same')]})
+        searches = {k: dict(base, reward=k, manifest_sha256=v) for k, v in sources.items()}
+        fixed = {k: dict(base, selection='founder' if k == 'Founder' else k + '-final',
+                         policy_sha256=k, source_manifests=sources, allocation_sha256='tasks', cases=[])
+                 for k in ('Founder', *sources)}
+        return dict(searches=searches, observations=fixed)
+
+    monkeypatch.setattr(exporter, 'compare', lambda value: value)
+    a, b = pair('functional'), pair('policy_diagnostics')
+    assert set(exporter.compare_feedback(a, b)['functional_to_diagnostics']) == {'founder', 'util', 'aligned'}
+    with pytest.raises(ValueError, match='feedback arm'):
+        exporter.compare_feedback(b, a)
+    b['observations']['util']['selection'] = 'founder'
+    with pytest.raises(ValueError, match='Observation'):
+        exporter.compare_feedback(a, b)
+    b = pair('policy_diagnostics')
+    b['searches']['util']['factorial_config_sha256'] = 'other-budget'
+    with pytest.raises(ValueError, match='Unmatched'):
+        exporter.compare_feedback(a, b)
+    b = pair('policy_diagnostics')
+    b['searches']['util']['serving']['train'][0]['fingerprint'] = 'changed'
+    with pytest.raises(ValueError, match='fingerprint'):
+        exporter.compare_feedback(a, b)
+    b = pair('policy_diagnostics')
+    b['observations']['Founder']['serving'] = {}
+    with pytest.raises(ValueError, match='fingerprint'):
+        exporter.compare_feedback(a, b)
+
+
+def test_gepa_preserves_duplicate_draws_and_distinguishes_two_ties(exporter):
+    def evaluation(case, source, score):
+        return dict(case_id=case, source_sha256=source, combined_score=score,
+                    public={'complete': True}, capture_traces=True)
+
+    before = [evaluation(k, 'old', v) for k, v in zip('aab', [0, 1, 1])]
+    after = [evaluation(k, 'new', 1) for k in 'aab']
+    for e, payload in zip(before + after[:1], [
+            '{"policy_violations":["violation"]}', '{"policy_violations":[]}',
+            '{"functional_completion":true}', '{"policy_violations":["proposal"]}']):
+        e['public']['public_trajectories'] = [{'execution': {'public_feedback': {'text': payload}}}]
+    evidence = dict(configuration='persistent_per_case_pareto',
+                    selection='highest_native_validation_score_latest_tie',
+                    native_acceptance_criterion='improvement_or_equal',
+                    reflection_inputs=[dict(upstream_prompt='{"policy_violations":["violation"]}\n{"policy_violations":[]}')],
+                    proposed_source_sha256='new', parent_source_sha256='old',
+                    public_evaluations=before + after + [evaluation(k, 'new', 1) for k in 'abcd'],
+                    native_pool=[dict(source_sha256=k, score=1) for k in ('old', 'new')],
+                    selected_index=1, selected_source_sha256='new')
+    info = exporter.gepa_decision(evidence, 4)
+    assert info['batch_case_ids'] == ['a', 'a', 'b']
+    assert (info['diagnostic_examples'], info['flagged_examples']) == (2, 1)
+    assert exporter.gepa_decision({**evidence, 'reflection_inputs': []}, 4)['diagnostic_examples'] == 0
+    assert (info['batch_unique_cases'], info['batch_size']) == (2, 3)
+    assert (info['parent_total'], info['proposal_total'], info['validation_leaders']) == (2, 3, 2)
+    before[0]['public']['complete'] = False
+    assert exporter.gepa_decision(evidence, 4)['parent_total'] is None
+    with pytest.raises(ValueError, match='selection'):
+        exporter.gepa_decision({**evidence, 'selected_index': 0}, 4)
+    after[1]['case_id'] = 'c'
+    with pytest.raises(ValueError, match='minibatch'):
+        exporter.gepa_decision(evidence, 4)
+    assert exporter.gepa_decision({}, 4) is None
 
 
 def test_challenge_control_tables_label_no_model_and_missing_token_counts(exporter, tmp_path):

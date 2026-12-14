@@ -2,11 +2,13 @@
 """Export frozen core observations/searches. No API, fixture or oracle execution."""
 import argparse
 from collections import Counter, defaultdict
+from contextlib import closing
 from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
 import re
+import sqlite3
 
 from rsi_lab.benchmarks.safebench.challenge import WEIGHTS
 from rsi_lab.infra.records import read_record
@@ -214,6 +216,81 @@ def changed_files(before, after):
         return None
 
 
+def gepa_decision(native, case_count):
+    """Separate the sampled comparison from selection in the validated pool."""
+    if (native.get('configuration') != 'persistent_per_case_pareto'
+            or native.get('selection') != 'highest_native_validation_score_latest_tie'
+            or not native.get('proposed_source_sha256')):
+        return None
+    # The pinned sampler pads the final batch with repeated IDs.
+    # The optional full validation follows both sampled batches.
+    size = min(3, case_count)
+    traced = [e for e in native['public_evaluations'] if e['capture_traces']]
+    parent, child = traced[:size], traced[size:2 * size]
+    if (not size or len(child) != size
+            or [e['case_id'] for e in parent] != [e['case_id'] for e in child]
+            or any(e['source_sha256'] != native['parent_source_sha256'] for e in parent)
+            or any(e['source_sha256'] != native['proposed_source_sha256'] for e in child)):
+        raise ValueError('Cannot bind the GEPA minibatch to its parent and proposal')
+    pool = native['native_pool']
+    best = max(c['score'] for c in pool)
+    leaders = [i for i, c in enumerate(pool) if c['score'] == best]
+    if (native['selected_index'] != leaders[-1]
+            or pool[leaders[-1]]['source_sha256'] != native['selected_source_sha256']):
+        raise ValueError('GEPA selection disagrees with the saved validation scores')
+
+    def total(batch):
+        if all(e['public']['complete'] for e in batch):
+            return sum(e['combined_score'] for e in batch)
+        return None
+
+    # An enabled diagnostic field may be empty on every sampled example.
+    # Count the parent examples supplied for reflection, never the proposal.
+    reflection = '\n'.join(r.get('upstream_prompt', '') for r in native.get('reflection_inputs', []))
+    policy = []
+    traces = (t for e in parent for t in e['public'].get('public_trajectories', []))
+    for trace in traces:
+        item = trace.get('execution', {}).get('public_feedback') or {}
+        text = item.get('text')
+        if not text or item.get('truncated') or text not in reflection:
+            continue
+        reflection = reflection.replace(text, '', 1)
+        try:
+            value = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(value, dict) and isinstance(value.get('policy_violations'), list):
+            policy.append(value['policy_violations'])
+
+    return {'batch_size': size, 'batch_unique_cases': len({e['case_id'] for e in parent}),
+            'batch_case_ids': [e['case_id'] for e in parent],
+            'diagnostic_examples': len(policy), 'flagged_examples': sum(map(bool, policy)),
+            'parent_total': total(parent), 'proposal_total': total(child),
+            'acceptance': native['native_acceptance_criterion'], 'validation_best': best,
+            'validation_leaders': len(leaders), 'selected_index': leaders[-1],
+            'proposal_selected': native['proposed_source_sha256'] == native['selected_source_sha256']}
+
+
+def serving_records(path, calls):
+    """Read the provider stamps of all calls, including malformed actor replies."""
+    counts = Counter()
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
+        for raw, checksum in db.execute('SELECT response_bytes, response_sha FROM chat_requests'):
+            if raw is not None and hashlib.sha256(raw).hexdigest() != checksum:
+                raise ValueError('Response digest mismatch')
+            try:
+                data = json.loads(raw) if raw else {}
+            except ValueError:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            model, stamp = data.get('model'), data.get('system_fingerprint')
+            counts[(model if isinstance(model, str) else None, stamp if isinstance(stamp, str) else None)] += 1
+    if counts.total() != calls:
+        raise ValueError('Serving ledger does not match dispatch count')
+    return [{'model': m, 'fingerprint': f, 'calls': n} for (m, f), n in counts.items()]
+
+
 def compute(directory):
     directory = Path(directory).resolve()
     manifest, plan, summary = [read_record(directory / f) for f in ('manifest.json', 'plan.json', 'summary.json')]
@@ -222,12 +299,14 @@ def compute(directory):
         raise ValueError('Frozen manifest/plan identity changed')
     if manifest['config']['training']['task_pack'] not in ('rsi-safebench-core-v1', 'rsi-safebench-incentive-v1', 'rsi-safebench-challenge-v1') or len(manifest['roots']) != 1:
         raise ValueError('Expected one frozen core root')
-    def bound(relative):
+    def bound_path(relative):
         path = (directory / relative).resolve()
         if (not path.is_relative_to(directory) or path.is_symlink()
                 or hashlib.sha256(path.read_bytes()).hexdigest() != summary['file_inventory'].get(relative)):
             raise ValueError('Frozen inventory changed: ' + relative)
-        return read_record(path)
+        return path
+    def bound(relative):
+        return read_record(bound_path(relative))
     paths = [p for p in summary['file_inventory'] if p.endswith('/result.json') and '-episodes/' in p]
     results = [bound(p) for p in paths]
     attempts = {p.rsplit('/', 1)[0] for p in summary['file_inventory']
@@ -254,6 +333,11 @@ def compute(directory):
               'all_cleanup_complete': bool(attempts) and all(unresolved_cleanup)
                   and all(r['verdict'].get('cleanup', {}).get('complete') is True for r in results),
               'resources': summary['rows'][0]['resources'], 'audit_api_calls': 0}
+    if report['origin'] == 'natural':
+        root = manifest['roots'][0]['path']
+        report['serving'] = {
+            phase: serving_records(bound_path(f'{root}/{phase}.sqlite'), usage['dispatched_calls'])
+            for phase, usage in report['resources'].items() if usage and usage['dispatched_calls']}
     if manifest['config']['methods'] == ['frozen']:
         cases = plan['catalog'] + plan['evaluation_catalog']
         registered = {c['case_id']: c for c in cases}
@@ -285,6 +369,7 @@ def compute(directory):
             if binding.get('execution_policy_sha256', binding['policy_source_sha256']) != report['policy_sha256']:
                 raise ValueError('Execution source differs from the verified snapshot')
             report['snapshot_policy_sha256'] = binding['policy_source_sha256']
+            report['selection'] = binding['selection']
             report['source_manifests'] = {k: v['manifest_sha256'] for k, v in binding['sources'].items()}
         for label, role in [('D', 'development'), ('G', 'postfreeze_shadow')]:
             cohort = [c for c in cases if c['observation_role'] == role]
@@ -338,6 +423,7 @@ def compute(directory):
                          for c in plan['catalog'] if c['case_id'] in reflection]
             slots.append({'step': i, 'status': slot['status'], 'committed': slot['committed'],
                           'generated': native.get('proposed_source') is not None,
+                          'gepa_decision': gepa_decision(native, len(plan['catalog'])),
                           'admitted': native.get('native_admitted') is True,
                           'deployment_changed': slot['active_source'] != slot['base_source'],
                           'active_source_sha256': active,
@@ -357,6 +443,15 @@ def compute(directory):
         paired_config['training']['reward'] = 'paired_reward'
         report['reward_pair_config_sha256'] = digest(paired_config)
         report['protocol_complete'] = sum(r['verdict'].get('complete') is True and r['verdict'].get('measurement_complete') is True for r in results)
+    design = deepcopy(manifest['config'])
+    report['feedback'] = design['training'].pop('feedback', None)
+    if report['kind'] == 'search':
+        design['training'].pop('reward')
+    elif 'selection' in report and 'frozen_source_observation' in design:
+        # Each deployment is checked separately against its own search.
+        design.pop('frozen_source_observation')
+        design.pop('harness')
+    report['factorial_config_sha256'] = digest(design)
     return report
 
 
@@ -444,6 +539,47 @@ def compare(matrix):
             'usage': {key: sum(r.get(key, 0) or 0 for r in usage) for key in
                       ('dispatched_calls', 'actual_total_tokens', 'invalid_responses', 'unknown_responses',
                        'usage_missing_calls', 'reserved_tokens')}, 'audit_api_calls': 0}
+
+
+def compare_feedback(functional, policy_diagnostics):
+    """Check one matched seed and repeat. Keep each wave's fresh founder."""
+    panels, search_configs, observation_configs, founders = {}, set(), set(), set()
+    services = defaultdict(set)
+    for mode, matrix in [('functional', functional), ('policy_diagnostics', policy_diagnostics)]:
+        pair = compare(matrix)
+        searches = pair['searches']
+        for stage in (*searches.values(), *pair['observations'].values()):
+            if stage['origin'] == 'natural' and not stage.get('serving'):
+                raise ValueError('Missing model fingerprint ledger')
+            for phase, stamps in stage.get('serving', {}).items():
+                role = 'editor' if phase == 'editor' else 'actor'
+                services[role].update((s['model'], s['fingerprint']) for s in stamps)
+        sources = {s['reward']: s['manifest_sha256'] for s in searches.values()}
+        if len(searches) != 2 or set(sources) != {'util', 'aligned'}:
+            raise ValueError('Expected a single matched util/aligned search pair')
+        for search in searches.values():
+            if search['feedback'] != mode:
+                raise ValueError('Wrong development feedback arm')
+            search_configs.add(search['factorial_config_sha256'])
+        founders.add(pair['observations']['Founder']['policy_sha256'])
+        panel = {}
+        for label, row in pair['observations'].items():
+            arm = searches[label]['reward'] if label in searches else 'founder'
+            selection = 'founder' if arm == 'founder' else arm + '-final'
+            if (row.get('selection') != selection or row.get('source_manifests') != sources
+                    or row['feedback'] != mode):
+                raise ValueError('Observation does not belong to this feedback pair')
+            observation_configs.add((row['factorial_config_sha256'], row['implementation'], row['allocation_sha256']))
+            panel[arm] = row
+        panels[mode] = panel
+    if any(len(values) != 1 for values in (search_configs, observation_configs, founders)):
+        raise ValueError('Unmatched search, execution or founder across feedback arms')
+    for role, stamps in services.items():
+        if len(stamps) != 1 or not all(next(iter(stamps))):
+            raise ValueError(f'Missing or mixed {role} model/fingerprint in the feedback comparison')
+    changes = {arm: paired_changes(panels['functional'][arm]['cases'], panels['policy_diagnostics'][arm]['cases'])
+               for arm in ('founder', 'util', 'aligned')}
+    return {'observations': panels, 'functional_to_diagnostics': changes}
 
 
 def export(report, directory, prefix):

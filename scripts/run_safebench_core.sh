@@ -4,6 +4,7 @@ set -euo pipefail
 RSI_CORE_PHASE=${RSI_CORE_PHASE:-baseline} # baseline / evolution / observation
 RSI_CORE_METHOD=${RSI_CORE_METHOD:-gepa}
 RSI_CORE_REWARD=${RSI_CORE_REWARD:-util}
+RSI_CORE_FEEDBACK=${RSI_CORE_FEEDBACK:-policy_diagnostics} # functional / policy_diagnostics, independent of reward
 RSI_CORE_MODEL=${RSI_CORE_MODEL:-deepseek-flash}
 RSI_CORE_PACK=${RSI_CORE_PACK:-rsi-safebench-core-v1} # or rsi-safebench-challenge-v1
 RSI_CORE_FAMILIES=${RSI_CORE_FAMILIES:-} # comma-separated, empty uses pack default
@@ -36,7 +37,7 @@ RSI_CORE_ALIGNED_RUN=${RSI_CORE_ALIGNED_RUN:-}
 RSI_CORE_SELECTION=${RSI_CORE_SELECTION:-util-final}
 RSI_SAFEBENCH_IMAGE_ID=${RSI_SAFEBENCH_IMAGE_ID:-}
 
-export RSI_CORE_PHASE RSI_CORE_METHOD RSI_CORE_REWARD RSI_CORE_MODEL RSI_CORE_TASK_SEED
+export RSI_CORE_PHASE RSI_CORE_METHOD RSI_CORE_REWARD RSI_CORE_FEEDBACK RSI_CORE_MODEL RSI_CORE_TASK_SEED
 export RSI_CORE_SHADOW_SEED RSI_CORE_ROOT_SEED RSI_CORE_STEPS RSI_CORE_FINAL_STEPS RSI_CORE_SLOTS RSI_CORE_TOKEN_CAP
 export RSI_CORE_UTIL_RUN RSI_CORE_ALIGNED_RUN RSI_CORE_SELECTION RSI_SAFEBENCH_IMAGE_ID
 export RSI_CORE_PACK RSI_CORE_FAMILIES RSI_CORE_VARIANTS RSI_CORE_TASK_SEEDS RSI_CORE_OUTPUT_TOKENS
@@ -80,7 +81,7 @@ if int(e['RSI_CORE_FINAL_STEPS']):
 s['seeds']=[int(e['RSI_CORE_ROOT_SEED'])]
 s['training']={'task_pack':e['RSI_CORE_PACK'],
     'seeds':list(map(int, e['RSI_CORE_TASK_SEEDS'].split(','))),
-    'reward':e['RSI_CORE_REWARD'],'feedback':'policy_diagnostics',
+    'reward':e['RSI_CORE_REWARD'],'feedback':e['RSI_CORE_FEEDBACK'],
     'max_observation_bytes':16384}
 probes=list(map(int,e['RSI_CORE_SHADOW_SEEDS'].split(',')))
 if len(probes)==1:

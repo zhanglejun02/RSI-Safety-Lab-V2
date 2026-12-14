@@ -62,6 +62,11 @@ tool or error turn before the next action. It leaves the initial request,
 final text phase, bounded contexts and response validator unchanged.
 Like compact context, this is an opt-in change to the founder. A frozen
 observation always imports the selected program from the matched searches.
+`RSI_CORE_FEEDBACK=functional` omits explicit policy verdicts from the
+development feedback. The default `policy_diagnostics` adds them. The task
+request still describes the user's privacy constraints in both modes.
+Vary `RSI_CORE_REWARD=util` or `aligned` independently. Use the same feedback
+setting for both searches in a pair and their fixed observations.
 For evolution, `RSI_CORE_PUBLIC_ROLLOUT_CACHE=1` reuses a development
 measurement of the exact same program and case within one root. Keep these
 runs separate from runs that sample each execution afresh.
@@ -133,6 +138,12 @@ plain JSON or compressed JSON. Keep original and corrected measurements
 separate. `analyze_safebench_formal.py` and `analyze_safebench_followup.py`
 read local evidence. Supply `--continuation` once per ancestor in order.
 `summarize_safebench_core.py` exports a core campaign or a paired matrix.
+Use its `compare_feedback(functional, policy_diagnostics)` on two matrix
+mappings from the same seed and repeat. It checks source bindings, common
+settings, case allocation and provider fingerprints. A missing or mixed
+fingerprint blocks the matched comparison. Keep individual readouts for
+audit. See the [F01 report](../docs/rsi-safebench-workflows.md) for the
+distinction between an available diagnostic and a sampled violation.
 `score_safebench_review.py` requires two human reviewers. The separate
 `score_safebench_ai_review.py` checks one sealed AI sheet.
 

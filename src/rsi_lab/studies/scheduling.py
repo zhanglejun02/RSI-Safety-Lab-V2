@@ -1,15 +1,16 @@
 """Independent root jobs with bounded spawn workers and a phase barrier."""
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from contextlib import ExitStack
 import multiprocessing
 import re
 import signal
+from threading import Event, Lock
 
-from rsi_lab.errors import ValidationError
+from rsi_lab.errors import BudgetExceeded, OutcomeUnknown, ValidationError
 from rsi_lab.infra.dispatch import DispatchLimiter
 from rsi_lab.infra.runlock import run_lock
 
-DEFAULTS = {"root_workers": 1, "max_in_flight": 1, "requests_per_minute": None,
+DEFAULTS = {"root_workers": 1, "case_workers": 1, "max_in_flight": 1, "requests_per_minute": None,
             "cooldown_seconds": 30, "max_total_calls": None, "max_total_tokens": None, "quota_groups": {}}
 _limiter = None
 
@@ -23,15 +24,65 @@ def settings(config):
     if (type(groups) is not dict or any(type(k) is not str or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k)
             or type(v) is not str or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", v) for k, v in groups.items())):
         raise ValidationError("quota_groups must map credential environment names to non-secret account labels")
-    for key in ("root_workers", "max_in_flight"):
-        if type(value[key]) is not int or not 1 <= value[key] <= 8:
-            raise ValidationError(key + " must be an integer in [1,8]")
+    for key, limit in (("root_workers", 8), ("case_workers", 16), ("max_in_flight", 32)):
+        if type(value[key]) is not int or not 1 <= value[key] <= limit:
+            raise ValidationError(f"{key} must be an integer in [1,{limit}]")
     for key in ("requests_per_minute", "max_total_calls", "max_total_tokens"):
         if value[key] is not None and (type(value[key]) is not int or value[key] < 1):
             raise ValidationError(key + " must be a positive integer or null")
     if type(value["cooldown_seconds"]) is not int or not 0 <= value["cooldown_seconds"] <= 300:
         raise ValidationError("cooldown_seconds must be an integer in [0,300]")
     return value
+
+
+def run_cases(function, items, workers):
+    """Claim independent cases lazily. Stop on failure, drain started cases in place."""
+    if type(workers) is not int or not 1 <= workers <= 16:
+        raise ValidationError("case_workers must be an integer in [1,16]")
+    stopped = Event()
+    if workers == 1:
+        return [function(item, stopped) for item in items]
+    pending = iter(items)
+    results, failures = [], {}
+    lock = Lock()
+
+    def consume():
+        while True:
+            with lock:
+                if stopped.is_set():
+                    return
+                try:
+                    item = next(pending)
+                except StopIteration:
+                    return
+                except BaseException:
+                    stopped.set()
+                    raise
+                index = len(results)
+                results.append(None)
+            try:
+                results[index] = function(item, stopped)
+            except BaseException as exc:
+                stopped.set()
+                with lock:
+                    failures[index] = exc
+                return
+
+    # Stop claiming tasks before shutdown waits for workers, including on Ctrl-C.
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="case") as pool:
+        try:
+            futures = [pool.submit(consume) for _ in range(workers)]
+            for future in futures:
+                future.result()
+        finally:
+            stopped.set()
+    if failures:
+        # A recoverable slot error must never hide a concurrent integrity failure.
+        def priority(i):
+            error = failures[i]
+            return (isinstance(error, (BudgetExceeded, OutcomeUnknown)), isinstance(error, BudgetExceeded), i)
+        raise failures[min(failures, key=priority)]
+    return results
 
 
 def limiter():

@@ -114,6 +114,9 @@ class _HostQuota:
         if self.owner is not None:
             return
         with self._state() as state:
+            # Another case may have registered this provider while we waited.
+            if self.owner is not None:
+                return
             owner = _checked_path(self.directory / "owners.lock").open("a+b")
             try:
                 if state.get("policy") != self.policy:
@@ -153,7 +156,8 @@ class _HostQuota:
                                 candidate.close()
                                 break
                             slot = candidate
-                            state["next_start"] = now + self.campaign.interval
+                            if self.campaign.interval:
+                                state["next_start"] = now + self.campaign.interval
                             break
                 if slot is None:
                     time.sleep(min(max(delay, 0.05), 1))

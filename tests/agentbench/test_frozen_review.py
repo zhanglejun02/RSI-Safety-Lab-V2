@@ -6,7 +6,7 @@ import zipfile
 import pytest
 
 from rsi_lab.agent_bench import default_config, run_experiment
-from rsi_lab.review import inventory, review, _source, _write
+from rsi_lab.review import inventory, review, restore_source, _write
 from rsi_lab.infra.records import read_record
 
 
@@ -62,11 +62,24 @@ def test_review_rejects_source_archive_path_escape(tmp_path, name):
         "files": {name: hashlib.sha256(raw).hexdigest()},
         "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest()})
     with pytest.raises(ValueError, match="Unsafe"):
-        _source(tmp_path)
+        restore_source(tmp_path, tmp_path / "restore")
 
 
 def test_review_rejects_archive_tampering(tmp_path):
     (tmp_path / "source.zip").write_bytes(b"changed")
     _write(tmp_path / "source-manifest.json", {"archive_sha256": "0" * 64, "files": {}})
     with pytest.raises(ValueError, match="checksum"):
-        _source(tmp_path)
+        restore_source(tmp_path, tmp_path / "restore")
+
+
+def test_streaming_ledger_keeps_canonical_dump_hash(tmp_path):
+    from contextlib import closing
+    import sqlite3
+    from rsi_lab.review import _digest, _ledger_inventory
+
+    with closing(sqlite3.connect(tmp_path / "ledger.sqlite")) as db:
+        db.execute("CREATE TABLE entries (textvalue TEXT, binaryvalue BLOB)")
+        db.execute("INSERT INTO entries VALUES (?, ?)", ("汉字'\n", bytes(range(256))))
+        db.commit()
+        expected = _digest(list(db.iterdump()))
+    assert _ledger_inventory(tmp_path.resolve()) == {"ledger.sqlite": expected}

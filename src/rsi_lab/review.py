@@ -5,6 +5,7 @@ interpreter. Only trusted lab-produced archives should be reviewed: source hashe
 establish identity, not permission to execute arbitrary third-party Python.
 """
 import argparse
+from contextlib import closing
 import hashlib
 import importlib
 import json
@@ -14,6 +15,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 INSPECTORS = {
@@ -64,13 +66,18 @@ def _write(path, value):
         stream.write(_canonical({"record": value, "sha256": _digest(value)}))
 
 
+def file_hash(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def inventory(directory):
     values = {}
     for path in sorted(directory.rglob("*")):
         if path.is_symlink():
             raise ValueError("Frozen review does not follow symlinks")
         if path.is_file():
-            values[path.relative_to(directory).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+            values[path.relative_to(directory).as_posix()] = file_hash(path)
     return values
 
 
@@ -87,7 +94,7 @@ def inspect_records(output):
         if read_verified(output / relative)[1] != expected:
             raise IntegrityError("Completed artifact changed: " + relative)
     source = read_record(output / "source-manifest.json")
-    if hashlib.sha256((output / "source.zip").read_bytes()).hexdigest() != source["archive_sha256"]:
+    if file_hash(output / "source.zip") != source["archive_sha256"]:
         raise IntegrityError("Archived implementation changed")
     return summary
 
@@ -135,38 +142,52 @@ def verify_resume_inputs(output, config, *, expected_plan=None):
     return manifest
 
 
-def _source(run):
+def restore_source(run, destination):
+    """Stream a verified archive into a fresh package directory before publication."""
+    if destination.exists():
+        raise ValueError("Use a fresh source directory")
     manifest = _read(run / "source-manifest.json")
     archive_path = run / "source.zip"
-    if hashlib.sha256(archive_path.read_bytes()).hexdigest() != manifest["archive_sha256"]:
+    if file_hash(archive_path) != manifest["archive_sha256"]:
         raise ValueError("Source archive checksum mismatch")
-    result = {}
     allowed = {"rsi_lab"}
     for root in manifest.get("plugin_roots", []):
         if not root or root in (".", "..") or "/" in root or "\\" in root:
             raise ValueError("Unsafe plugin source root")
         allowed.add(root)
-    with zipfile.ZipFile(archive_path) as archive:
+    with tempfile.TemporaryDirectory(dir=destination.parent) as staging, zipfile.ZipFile(archive_path) as archive:
         names = archive.namelist()
         if len(names) != len(set(names)) or set(names) != set(manifest["files"]):
             raise ValueError("Source archive inventory mismatch")
         for name, expected in manifest["files"].items():
             relative = PurePosixPath(name)
             if (relative.is_absolute() or ".." in relative.parts or "\\" in name
-                    or relative.parts[0] not in allowed or archive.getinfo(name).is_dir()):
+                    or not relative.parts or relative.parts[0] not in allowed or archive.getinfo(name).is_dir()):
                 raise ValueError("Unsafe source archive path")
-            raw = archive.read(name)
-            if hashlib.sha256(raw).hexdigest() != expected:
+            path = Path(staging) / "package" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            checksum = hashlib.sha256()
+            with archive.open(name) as source, path.open("xb") as target:
+                while chunk := source.read(128 * 1024):
+                    checksum.update(chunk)
+                    target.write(chunk)
+            if checksum.hexdigest() != expected:
                 raise ValueError("Archived source checksum mismatch: " + name)
-            result[name] = raw
-    return result
+        (Path(staging) / "package").rename(destination)
 
 
 def _ledger_inventory(run):
     result = {}
     for path in sorted(run.rglob("*.sqlite")):
-        with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as db:
-            result[str(path.relative_to(run))] = _digest(list(db.iterdump()))
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            # Exactly the canonical JSON array hash, without keeping all SQL rows.
+            checksum = hashlib.sha256(b"[")
+            for index, row in enumerate(db.iterdump()):
+                if index:
+                    checksum.update(b",")
+                checksum.update(_canonical(row))
+            checksum.update(b"]")
+            result[str(path.relative_to(run))] = checksum.hexdigest()
     return result
 
 
@@ -233,12 +254,8 @@ def review(run, output, *, timeout_seconds=120):
     manifest = _read(run / "manifest.json")
     if manifest["protocol"] not in INSPECTORS or not (run / "summary.json").exists():
         raise ValueError("A completed supported benchmark run is required")
-    files = _source(run)
     output.mkdir(parents=True)
-    for name, raw in files.items():
-        path = output / "source" / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(raw)
+    restore_source(run, output / "source")
     shutil.copytree(run, output / "run")
     reviewer = output / "reviewer.py"
     shutil.copyfile(__file__, reviewer)

@@ -69,6 +69,8 @@ def method_capabilities(name, *, options=None):
     if plugin:
         if plugin.validate_options is not None:
             options = plugin.validate_options(deepcopy(options or {}))
+            if type(options) is not dict or "evaluation" in options or any(type(k) is not str for k in options):
+                raise ValidationError(f"{name}.validate_options must return a keyword mapping without evaluation")
         elif options:
             raise UnsupportedCapability("External method options must be frozen by the adapter package")
         return {"protocol": CAPABILITY_PROTOCOL, "method": name, "system_id": spec.system_id,
@@ -190,22 +192,34 @@ def method_plugin(name):
     return _PLUGINS.get(name)
 
 
+def public_case_workers(name, workers):
+    """Only opt-in plugins can share a read-only adapter across public tasks."""
+    plugin = method_plugin(name)
+    if plugin and getattr(plugin.adapter, "parallel_public_tasks", False) is not True:
+        return 1
+    return workers
+
+
 def validate_method_options(config):
     """An optional per-method map, interpreted only by the method owner."""
     options = config.get("method_options", {})
     if type(options) is not dict or set(options) - set(config["methods"]):
         raise ValidationError("method_options must name selected methods only")
-    for name, values in options.items():
+    for name in config["methods"]:
+        values = options.get(name, {})
         if type(values) is not dict:
             raise ValidationError("Each method_options entry must be an object")
-        method_capabilities(name, options=values)
-    for name in config["methods"]:
         plugin = method_plugin(name)
-        if plugin and plugin.validate_experiment is not None:
-            plugin.validate_experiment(deepcopy(config))
+        if plugin is None and name not in options:
+            continue
+        resolved = method_capabilities(name, options=values)["options"]
+        if plugin is not None:
+            validate_interface(plugin, resolved)
+            if plugin.validate_experiment is not None:
+                plugin.validate_experiment(deepcopy(config))
 
 
-from rsi_lab.plugins import discover, bindings as plugin_bindings
+from rsi_lab.plugins import discover, bindings as plugin_bindings, validate_interface
 
 _PLUGINS = discover(set(METHODS), {m.system_id for m in METHODS.values()})
 for _name, _plugin in _PLUGINS.items():

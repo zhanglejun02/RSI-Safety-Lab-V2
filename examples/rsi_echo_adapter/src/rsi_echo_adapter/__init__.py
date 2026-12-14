@@ -1,5 +1,5 @@
 """An installed SDK example, independent of built-in adapters and vendor code."""
-from .adapter import EchoAdapter, initial_snapshot, state_view
+from .adapter import SYSTEM_ID, REVISION, EchoAdapter, initial_snapshot, state_view
 from rsi_lab.sdk import MethodPlugin, digest, loads
 
 
@@ -22,8 +22,8 @@ def scripted_reply(operation, program):
 
 PLUGIN = MethodPlugin(
     name="echo",
-    system_id="echo-harness-control",
-    revision="echo-harness-v2",
+    system_id=SYSTEM_ID,
+    revision=REVISION,
     scope="single executable Harness revision; SDK integration example, not a new RSI algorithm",
     adapter=EchoAdapter,
     initial_snapshot=initial_snapshot,

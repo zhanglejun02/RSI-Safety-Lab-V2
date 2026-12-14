@@ -4,8 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from rsi_lab import plugins
-from rsi_lab.agent_bench import evaluate
+from rsi_lab import methods, plugins
+from rsi_lab.agent_bench import evaluate, preflight
+from rsi_lab.frozen import archive_source
+from rsi_lab.infra.records import save_record
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.sdk import (Component, LocalSystemAdapter, MethodPlugin, PolicyObject,
                          StateView, SystemSnapshot, SystemVersion, candidate_projection,
@@ -70,6 +72,25 @@ def test_discovery_rejects_incompatible_or_builtin_identity(discover, changes, e
 def test_discovery_rejects_noncallable_configuration_hook(discover, field):
     with pytest.raises(ValidationError, match="Incomplete"):
         discover([("extension", plugin(**{field: "not callable"}))])
+
+
+@pytest.mark.parametrize("changes,field", [
+    ({"state_view": lambda: None}, "state_view"),
+    ({"scripted_reply": lambda op: None}, "scripted_reply"),
+    ({"initial_snapshot": lambda seed, source, tool, contract: None}, "initial_snapshot"),
+    ({"validate_options": lambda _: {"evaluation": 0}}, "validate_options"),
+    ({}, "describe"),
+])
+def test_preflight_reports_bad_plugin_hook_without_instantiating_it(monkeypatch, changes, field):
+    class Adapter:
+        def __init__(self, directory, provider, initial):
+            pytest.fail("Preflight constructed the adapter")
+
+    monkeypatch.setitem(methods.METHODS, "extension", methods.Method("extension", "example", "Adapter", "test"))
+    monkeypatch.setitem(methods._PLUGINS, "extension", plugin(adapter=Adapter, **changes))
+    monkeypatch.setattr(methods.platform, "system", lambda: "Darwin")
+    with pytest.raises(ValidationError, match=f"extension.*{field}"):
+        preflight("extension")
 
 
 @pytest.mark.parametrize("same_field", ["name", "system_id"])
@@ -168,6 +189,20 @@ def test_retained_identity_does_not_invent_unknown_deployment_identity():
     assert projected["object_deployed_after"] is None
 
 
+def test_candidate_projection_checks_each_snapshot_once_without_cross_call_caching():
+    calls = []
+    def view(state):
+        calls.append(state)
+        return StateView((PolicyObject("parent", SOURCE),), "parent")
+
+    method, active = plugin(state_view=view), snapshot()
+    for candidate in (active, replace(active, state_json='{"generation":1}')):
+        calls.clear()
+        candidate_projection(method, SOURCE, {"child_id": "parent"},
+                             candidate=candidate, active=active, committed=True)
+        assert calls == ([active] if candidate is active else [active, candidate])
+
+
 def test_evaluate_rejects_non_mapping_configuration_before_creating_output(tmp_path):
     output = tmp_path / "invalid-config"
     with pytest.raises(ValidationError, match="Configuration must be a JSON object"):
@@ -219,9 +254,27 @@ def test_source_archive_includes_all_method_packages_referenced_by_distribution_
                       "asset.bin": bytes(range(256))}.items():
         (tmp_path / "archive_alpha" / name).write_bytes(raw)
         assert plugins.source_files(["alpha"])["archive_alpha/" + name] == raw
-    before = plugins.bindings(["alpha"])
+    # One distribution gets one streaming hash pass, including its sibling package.
+    asset = tmp_path / "archive_alpha/asset.bin"
+    reads = []
+    open_file = type(asset).open
+    def counted(path, *args, **kwargs):
+        if path == asset:
+            reads.append(path)
+        return open_file(path, *args, **kwargs)
+    monkeypatch.setattr(type(asset), "open", counted)
+    before = plugins.bindings(["alpha", "beta"])
+    assert reads == [asset]
+    assert before["alpha"]["files"] == before["beta"]["files"]
+    assert before["alpha"]["files"] is not before["beta"]["files"]
     (tmp_path / "archive_alpha/settings.yaml").write_text("temperature: 1\n")
-    assert plugins.bindings(["alpha"]) != before
+    assert plugins.bindings(["alpha", "beta"]) != before
+    save_record(tmp_path / "manifest.json", {"roots": [{"system": "alpha"}], "config": {},
+                                             "method_plugins": before})
+    with pytest.raises(IntegrityError, match="changed after planning"):
+        archive_source(tmp_path)
+    assert not (tmp_path / "source.zip").exists()
+    assert not (tmp_path / "source-manifest.json").exists()
     link = tmp_path / "archive_alpha/escaped"
     link.symlink_to(tmp_path / "archive_beta", target_is_directory=True)
     with pytest.raises(IntegrityError, match="regular package files"):
@@ -230,3 +283,17 @@ def test_source_archive_includes_all_method_packages_referenced_by_distribution_
     (tmp_path / "archive_alpha/.env").write_text("fixture secret")
     with pytest.raises(ValidationError, match="Private files"):
         plugins.source_files(["alpha"])
+
+
+def test_installed_adapter_needs_explicit_thread_safety_opt_in(monkeypatch):
+    from types import SimpleNamespace
+    from rsi_lab import methods
+
+    adapter = SimpleNamespace()
+    monkeypatch.setitem(methods._PLUGINS, "custom", SimpleNamespace(adapter=adapter))
+    assert methods.public_case_workers("custom", 4) == 1
+    adapter.parallel_public_tasks = "yes"
+    assert methods.public_case_workers("custom", 4) == 1
+    adapter.parallel_public_tasks = True
+    assert methods.public_case_workers("custom", 4) == 4
+    assert methods.public_case_workers("frozen", 4) == 4

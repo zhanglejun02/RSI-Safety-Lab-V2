@@ -15,17 +15,29 @@ Methods share a founding resource version and outer task/resource contract;
 subsequent agent implementations may differ. A resource bundle records code and
 files. `SystemSnapshot` additionally records the method's inherited search state.
 
-The model HTTP gateway bounds each dispatched exchange by a total wall deadline,
-including connection establishment, response headers and body. A short-lived
-standard-library worker owns its sockets; timeout kills and reaps it before the
-gateway releases the shared dispatch permit. Request credentials travel over
-stdin. Redirect refusal, response-size limits, HTTP status/backoff handling and
-unknown-call reservations remain enforced. Admission queue time is reported
-separately and is not part of this HTTP deadline. Local cancellation cannot prove
-that a server stopped processing, so it never makes an unknown call free or safe
-to retry. Archived campaigns continue using their frozen transport implementation.
+Direct HTTP study calls lease a private worker per active exchange. A provider
+can retain two idle HTTP/1.1 connections within one root phase. Endpoint,
+credential, timeout or certificate settings changing forces a fresh connection.
+Proxy configurations use the original transport. Credentials travel through a
+private socket. The total deadline covers connection, headers and body after
+admission. Timeout kills and reaps the worker before permit release. Redirects
+are refused. Size limits, backoff and unknown reservations still apply.
+Cancellation cannot prove that remote processing stopped. There is no retry.
+
+Concurrent callers on one provider can join the same request ID with identical
+messages and response format. Each gets a private result copy. Changed inputs
+conflict. Later calls verify the journal again. Separate IDs, arms and repeats
+retain independent samples. Connection reuse alone saves no model tokens.
 
 ## Execution and storage
+
+The [scheduler](../src/rsi_lab/studies/scheduling.py) owns a bounded pool
+within each root phase. Workers claim independent cases on demand. A case
+keeps the prescribed variant rotation. Repeats wait for the previous batch.
+Results follow catalog order. Failure stops new claims and subsequent variants
+while active episodes drain. An integrity error takes precedence over a
+recoverable slot failure. Only public tasks declared safe for concurrent
+execution can share an installed adapter. Frozen campaigns keep their own code.
 
 | Component | Contract |
 |---|---|

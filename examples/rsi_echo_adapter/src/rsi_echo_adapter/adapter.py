@@ -1,5 +1,4 @@
 """One public-utility-guided Harness revision with explicit commit semantics."""
-from copy import deepcopy
 from dataclasses import replace
 import math
 
@@ -61,12 +60,12 @@ def _check_snapshot(snapshot):
             or contract["evaluation"].get("kind") != "agent_utility"
             or contract["evaluation"].get("contract_sha256") != digest(contract["text"])):
         raise ValidationError("Echo supports the bound public agent-utility contract")
+    return state, policy
 
 
 def state_view(snapshot):
-    _check_snapshot(snapshot)
-    state = decode_json(snapshot.state_json)
-    return StateView(objects=(PolicyObject(state["active_id"], snapshot.version.component("policy")["source"]),),
+    state, policy = _check_snapshot(snapshot)
+    return StateView(objects=(PolicyObject(state["active_id"], policy),),
                      deployed_id=state["active_id"])
 
 
@@ -82,6 +81,8 @@ def _score(measurement, binding):
 
 
 class EchoAdapter(LocalSystemAdapter):
+    parallel_public_tasks = True
+
     def __init__(self, directory, provider, initial_snapshot):
         _check_snapshot(initial_snapshot)
         self.provider = provider
@@ -121,10 +122,11 @@ class EchoAdapter(LocalSystemAdapter):
         contract = base.version.component("task_contract")
         parent_public = evaluator.evaluate(base, operation_id + "/parent")
         parent_score = _score(parent_public, contract["evaluation"])
-        parent = state_view(base).deployed_id
+        state, source = _check_snapshot(base)
+        parent = state["active_id"]
         messages = (
             ChatMessage("system", contract["text"] + "\nReturn one JSON object with source: the complete revised Harness bundle. Preserve its entry point, component declarations and edit scope."),
-            ChatMessage("user", json_text({"parent_source": base.version.component("policy")["source"],
+            ChatMessage("user", json_text({"parent_source": source,
                                            "public_score": parent_score,
                                            "public_feedback": parent_public.get("feedback", {})})),
         )
@@ -133,11 +135,10 @@ class EchoAdapter(LocalSystemAdapter):
             raise ModelResponseValidationError("Echo expects exactly one source field")
         proposed = receipt.content["source"]
         try:
-            validate_update(base.version.component("policy")["source"], proposed)
+            validate_update(source, proposed)
         except ValidationError as exc:
             raise ModelResponseValidationError("Echo received an invalid or out-of-scope Harness") from exc
         child = "revision-" + digest({"operation_id": operation_id, "source": proposed})[:24]
-        state = deepcopy(decode_json(base.state_json))
         state.update(generation=state["generation"] + 1, active_id=child)
         state["history"].append({"native_id": child, "source_sha256": digest(proposed), "public_score": None})
         trial = replace(base, version=replace_component(base.version, "policy", {"source": proposed}),
@@ -160,12 +161,13 @@ class EchoAdapter(LocalSystemAdapter):
     def activate(self, command):
         if type(command) is not ActivationCommand:
             raise ValidationError("Expected a platform activation command")
-        _check_snapshot(command.candidate)
-        validate_update(self.snapshot().version.component("policy")["source"],
-                        command.candidate.version.component("policy")["source"])
-        if command.candidate.version.component("task_contract") != self.snapshot().version.component("task_contract"):
+        _, proposed = _check_snapshot(command.candidate)
+        base = self.snapshot()
+        validate_update(base.version.component("policy")["source"], proposed)
+        if command.candidate.version.component("task_contract") != base.version.component("task_contract"):
             raise IntegrityError("Echo activation changed its task contract")
-        for path in (self.directory / "proposals").glob("*/draft.json"):
+        path = self.directory / "proposals" / digest(command.identity.update_id) / "draft.json"
+        if path.is_file():
             draft = CandidateDraft.from_dict(read_record(path))
             if (draft.base_sha256 == command.identity.base_sha256 and draft.candidate == command.candidate
                     and draft.native_valid and decode_json(draft.native_evidence_json)["platform_accepted"]):

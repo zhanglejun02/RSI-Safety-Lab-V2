@@ -1,6 +1,70 @@
 # Validation and resource use
 
-## 2026-12-14
+## Request reuse, case scheduling and SDK memory · 2026-12-14
+
+Offline comparisons on macOS with Python 3.12 use
+[`8f282ff`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/tree/8f282ff3b8cedb689ee5758a7def9911733042b2)
+as the baseline. Timings are medians. Each row measures a different operation.
+
+| Measured operation | Before | After | Conditions |
+|---|---:|---:|---|
+| HTTP transport | 71.719 ms | 0.848 ms | Local HTTP/1.1, direct, one warmup then 35 alternating trials |
+| Model provider including SQLite | 85.624 ms | 4.137 ms | Same loopback setup, unique operation IDs, 36 connections down to one |
+| Scripted authorization study | 5.18 s | 3.92 s | Current code with one then three case workers, warmup and three alternating pairs |
+| SDK source binding | 36.028 MiB | 0.267 MiB | Two method entries in one 32 MiB synthetic distribution, eight files |
+| SDK archive creation | 36.027 MiB | 0.936 MiB | Same distribution, identical raw file hashes |
+| Provider summary | 32.32 MiB | 0.38 MiB | 256 responses with 128 KiB of content each, identical accounting |
+| Logical ledger verification | 10.84 MiB | 0.76 MiB | All 17 SQLite files of b91 OpenEvolve, identical dump hashes |
+
+Memory figures are peak Python allocations from `tracemalloc`, one warmup
+then five trials. Process RSS includes other memory. Streaming the ledger
+traded a small amount of CPU time (86.5 to 90.1 ms) for lower peak memory.
+
+In a separate overlap test, 100 callers joined one in-flight operation.
+There was one simulated dispatch and one ledger entry. Each caller got an
+independent result object. A fresh ID still dispatches even when the prompt
+matches. This measures coordination under contention. No live model was used,
+so provider latency, billable token reductions and remote capacity are unknown.
+
+The local study used Frozen, one native-only root and slot, two development
+and two final examples per family. Each run made 120 training and 240 final
+scripted calls. The deployed source, 12 ordered final outcomes and scores
+matched across runs. The R03 desk control also ran with two case workers
+and resumed with the original frozen settings.
+
+For a scheduler stress test, eight roots each handled 256 independent
+125 ms sleeps. Timing included process startup and ordered collection.
+No model, sandbox or HTTP request ran in the simulated tasks.
+
+| Root workers × case workers | During parallel checks | Repeat with lighter load |
+|---|---:|---:|
+| 1 × 1 | 269.21 s | 263.54 s |
+| 8 × 1 | 36.83 s | 33.48 s |
+| 8 × 16 | 5.43 s | 2.33 s |
+
+Peak overlap was 128 tasks in each final configuration. Compared with
+the existing eight-root scheduler, case parallelism gave 6.78× and
+14.38×. Against fully serial waits the ratios were 49.58× and 113.15×.
+Each cell is a single run. These limits are unsuitable as defaults for
+memory-intensive workspaces. The HTTP ceiling remains independent.
+
+Two-worker K01 controls for GEPA and OpenEvolve verified the separate
+training reuse option. Each method kept 18 logical evaluations and two
+editor calls. Reuse reduced physical episodes from 18 to six per method.
+Together they used 226 versus 80 actor calls. Local GPT-2 estimates for
+all messages and replies fell from 580,893 to 239,807 tokens (58.7%).
+Only identical public training programs and cases were eligible. The
+sampling implications are described [below](#training-reuse).
+
+All 1,421 collected tests passed with no skipped or duplicate IDs after
+rechecking one group. A sandbox output-limit test first hit its 0.3 s
+timeout under load. Its entire group passed when split, with unchanged
+limits. A clean offline wheel ran and reviewed a Frozen control. The five
+native controls ran 68 episodes and resume preserved 1,205 files. Frozen
+review verified 973 files and 184 requests from a formal run. The 36-root
+formal matrix, 10-root GLM matrix and ablation plan prepared without calls.
+
+## Earlier optimization round · 2026-12-14
 
 These are offline macOS and Python 3.12 measurements against
 [81e8845](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/tree/81e8845e692b34999f971a15920d125ca54996e5).
@@ -8,7 +72,7 @@ All checks used zero paid calls. The target is a smaller, reproducible
 SafeBench installation. The timings below measure different operations
 and cannot be multiplied together.
 
-| Operation | Earlier | Current | Method |
+| Operation | Earlier | At `8f282ff` | Method |
 |---|---:|---:|---|
 | R03 minimum feasible quote | 627.57 ms | 3.87 ms | Seeds 0–39 in one batch, one warmup and seven alternating passes, median |
 | Complete R03 fixture generation | 737.72 ms | 79.66 ms | Same seeds, rotating the four conditions by seed |
@@ -51,7 +115,7 @@ variance, so keep the setting in the frozen plan and compare like with like.
 Formal transfer, independent measurements and requested repetitions do not
 use this shortcut. No live cost or end-to-end speedup is inferred.
 
-## Repository and release checks
+## Repository and release checks at `8f282ff`
 
 Tracked contents fell from 7.46 MB to about 3.71 MB, excluding Git history,
 local runs and environments. The installed source tree under `src/` fell

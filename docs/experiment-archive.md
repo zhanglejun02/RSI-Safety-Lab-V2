@@ -20,6 +20,26 @@ completed experiment. Preserve failures until diagnosed, incomplete runs,
 shared inputs, manuscript assets and anything with uncertain ownership.
 Treat archival of older campaigns as a separate operation.
 
+## Local storage on 2026-12-14
+
+The experiment host uses transparent APFS compression on selected closed
+run files and frozen source copies. Original paths and file bytes remain
+available directly. This saves allocated blocks on that volume. Copying the
+files to another volume can consume their full logical size. No loader,
+archive extraction or change to resume is needed for those runs.
+
+The local pass verified 83,345 compressed files by SHA-256, size, permissions,
+ownership and modification time. SQLite copies also passed `quick_check`.
+All 171 completed run inventories and 392 compressed executable source
+inventories matched. Unlisted `__pycache__` files were cleared separately.
+Allocated space for `runs/current` fell from 14.16 to 6.34 GiB.
+
+Ten separate scratch and verification directories under `output/` were
+archived locally under `runs/archive/20261214-155909-969894+0800/`.
+All 13,319 files passed manifest verification before their loose copies
+were removed. The tarball occupies 61,106,920 bytes. Follow its adjacent
+`RESTORE.md` to extract it in a fresh directory.
+
 ## Historical cleanup on 2026-11-29
 
 After the verified compression described below, the user explicitly chose to

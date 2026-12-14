@@ -32,14 +32,15 @@ def write(path, value):
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def freeze_source(campaign):
     """Archive trusted package/plugin sources using the existing run machinery."""
     from rsi_lab.agent_bench import plan_experiment
     from rsi_lab.infra.records import read_record, save_record
-    from rsi_lab.review import _source, inventory
+    from rsi_lab.review import restore_source, inventory
     from rsi_lab.frozen import archive_source
 
     config = read(campaign / 'config.json')
@@ -51,13 +52,10 @@ def freeze_source(campaign):
     # Supply only the allocation fields used by archive_source to select
     # external data. The complete configuration is frozen separately.
     save_record(target / 'manifest.json', {'implementation': plan['implementation'], 'roots': plan['roots'],
+                                          'method_plugins': plan.get('method_plugins', {}),
                                           'config': {'training': config.get('training', {})}})
     archive_source(target)
-    for name, raw in _source(target).items():
-        path = target / 'package' / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open('xb') as out:
-            out.write(raw)
+    restore_source(target, target / 'package')
     # Also bind non-Python package data; the core fingerprint alone does not.
     write(campaign / 'execution-source.json', {
         'protocol': 'rsi-executable-source-v1', 'implementation': plan['implementation'],

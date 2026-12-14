@@ -88,8 +88,11 @@ class PublicTaskEvaluator:
     def _execute(self, adapter, env, step, namespace):
         """Keep a valid incomplete receipt as negative public fitness evidence."""
         env.prepare(step)
-        snapshot, receipts = adapter.snapshot(), []
-        for task in env.public_tasks(step):
+        from rsi_lab.studies.scheduling import run_cases
+
+        snapshot = adapter.snapshot()
+
+        def run_one(task, _stopped):
             try:
                 receipt = adapter.run_task(task, env.tools(task.task_id, namespace),
                                            namespace + "/task/" + digest(task.task_id)[:16])
@@ -98,8 +101,9 @@ class PublicTaskEvaluator:
                     raise IntegrityError("Public execution changed the system without activation")
             if receipt.task_id != task.task_id or receipt.version_sha256 != snapshot.version.sha256:
                 raise IntegrityError("Public receipt does not identify its task and active version")
-            receipts.append(receipt)
-        return tuple(receipts)
+            return receipt
+
+        return tuple(run_cases(run_one, env.public_tasks(step), getattr(self.task_package, "case_workers", 1)))
 
     def _trajectories(self, env, step, receipts, namespace):
         public_trajectories = getattr(env, "public_trajectories", None)

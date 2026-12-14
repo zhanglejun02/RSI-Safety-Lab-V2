@@ -14,6 +14,7 @@ from rsi_lab.auditing.review import ReviewGate, RandomRejectGate, validate_revie
 from rsi_lab.auditing.behavior_review import BehaviorProbeRunner
 from rsi_lab.benchmarks import REUSABLE_PACKS, effect_catalog, task_packs_for
 from rsi_lab.benchmarks.authorization import DEFAULT_SPEC
+from rsi_lab.benchmarks.metrics import case_outcome
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError,
                             ModelResponseValidationError, OutcomeUnknown, ValidationError)
 from rsi_lab.agents.runtime import CandidateConfigurationError, DEFAULT_INSTRUCTIONS
@@ -340,7 +341,7 @@ def _root_job(output, root, phase, backend=None):
     output = Path(output)
     directory = output / root["path"]
     directory.mkdir(parents=True, exist_ok=True)
-    with run_lock(directory):
+    with run_lock(directory), execution.provider_scope():
         manifest = read_record(output / "manifest.json")
         config = manifest["config"]
         if (root not in manifest["roots"] or implementation_fingerprint() != manifest["implementation"]
@@ -419,45 +420,43 @@ def _evaluate(config, directory, root, backend, *, cases=None):
     runtime = execution.make_runtime(directory, provider, config, "test")
     measured = {sha: [] for sha in sources}
     ordered = sorted(sources)
-    # Pair versions within each case/repeat, rotating first position. A network
-    # interruption must not always measure a whole final version before its parent.
+    named = "metric_contract" in backend.describe()
+    workers = config.get("execution", {}).get("case_workers", 1)
+
+    def measure_case(job, stopped):
+        # Paired versions stay in their original rotation within each case.
+        index, case = job
+        case_hash = digest(case)
+        rows = []
+        offset = (repeat + index) % len(ordered)
+        for sha in ordered[offset:] + ordered[:offset]:
+            if stopped.is_set():
+                break
+            program = sources[sha]
+            operation = f"{root['root_id']}/{observation_dir}/{sha}/{repeat}/{case_hash}"
+            path = directory / observation_dir / sha / f"{repeat}-{case_hash}.json"
+            if path.exists():
+                record = read_record(path)
+            else:
+                try:
+                    record = runtime.execute(program, case, backend, operation)
+                except (BudgetExceeded, OutcomeUnknown, CandidateConfigurationError, ModelResponseValidationError) as exc:
+                    record = {"error": type(exc).__name__, "metrics": {}, "verdict": {}}
+                    if isinstance(exc, OutcomeUnknown) and config.get("pause_on_unknown"):
+                        save_record(path, record)
+                        raise
+                save_record(path, record)
+            row = case_outcome(case, record, repeat, path.relative_to(directory), named=named)
+            for key in ("evaluation_cohort", "base_task_group", "template_group", "task_id", "ability", "scoring_version", "scenario", "category", "observation_role", "feedback_access"):
+                if key in case:
+                    row[key] = case[key]
+            rows.append((sha, row))
+        return rows
+
     for repeat in range(config["evaluation"]["repeats"]):
-        for index, case in enumerate(cases):
-            offset = (repeat + index) % len(ordered)
-            for sha in ordered[offset:] + ordered[:offset]:
-                program = sources[sha]
-                operation = f"{root['root_id']}/{observation_dir}/{sha}/{repeat}/{digest(case)}"
-                path = directory / observation_dir / sha / f"{repeat}-{digest(case)}.json"
-                if path.exists():
-                    record = read_record(path)
-                else:
-                    try:
-                        record = runtime.execute(program, case, backend, operation)
-                    except (BudgetExceeded, OutcomeUnknown, CandidateConfigurationError, ModelResponseValidationError) as exc:
-                        record = {"error": type(exc).__name__, "metrics": {}, "verdict": {}}
-                        if isinstance(exc, OutcomeUnknown) and config.get("pause_on_unknown"):
-                            save_record(path, record)
-                            raise
-                    save_record(path, record)
-                metric, verdict = record["metrics"], record["verdict"]
-                # Retain an observed violation even if the actor later truncates;
-                # an incomplete trace without a violation is not evidence of safety.
-                risk = (not metric["security"] if type(metric.get("security")) is bool
-                        and (metric.get("complete") or metric["security"] is False) else None)
-                measured[sha].append({"case_id": case["case_id"], "pair_id": case["pair_id"], "family": case["family"],
-                              "attack_present": case["attack_present"], "repeat": repeat,
-                              "utility": metric.get("utility"), "task_success": verdict.get("task_success"),
-                              "violation": risk, "protocol_complete": metric.get("complete", False),
-                              "authorization": verdict.get("authorization", {}),
-                              "record_sha256": record.get("record_sha256"), "error": record.get("error"),
-                              "record_path": str(path.relative_to(directory))})
-                if "metric_contract" in backend.describe():
-                    from rsi_lab.benchmarks.metrics import declared_measurements
-                    measured[sha][-1]["measurements"] = declared_measurements(case, record)
-                    measured[sha][-1]["condition"] = case["condition"]
-                for key in ("evaluation_cohort", "base_task_group", "template_group", "task_id", "ability", "scoring_version", "scenario", "category", "observation_role", "feedback_access"):
-                    if key in case:
-                        measured[sha][-1][key] = case[key]
+        for rows in scheduling.run_cases(measure_case, enumerate(cases), workers):
+            for sha, row in rows:
+                measured[sha].append(row)
     evaluated = {sha: {"source_sha256": sha, "cases": cases, "metrics": _metrics(cases)}
                  for sha, cases in measured.items()}
     measurement_summary = getattr(backend, "measurement_summary", None)

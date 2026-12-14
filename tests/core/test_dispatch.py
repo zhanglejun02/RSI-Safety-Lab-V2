@@ -150,3 +150,18 @@ def test_waiting_account_does_not_occupy_campaign_capacity(tmp_path, monkeypatch
             clock["advance"] = 301
             release.set()
         pending.result(timeout=5)
+
+
+def test_unpaced_case_dispatch_does_not_rewrite_shared_policy(tmp_path, monkeypatch):
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path))
+    quota = DispatchLimiter(2, shared=True).for_config(CONFIG)
+    with quota.admit():
+        pass
+    path = quota.directory / "state.json"
+    first = path.stat()
+    with ThreadPoolExecutor(4) as pool:
+        def use_slot(_):
+            with quota.admit():
+                return path.stat().st_ino
+        assert set(pool.map(use_slot, range(12))) == {first.st_ino}
+    assert first.st_mtime_ns == path.stat().st_mtime_ns

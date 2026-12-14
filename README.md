@@ -64,6 +64,11 @@ Check the plan before using `run` with the same directory. An HTTP run incurs
 provider charges. Use `resume` with the original directory to continue frozen
 work. Unknown calls keep their reservations and are never automatically resent.
 
+For a new run on a memory-constrained host, start with one root. Try
+`RSI_CORE_CASE_WORKERS=2 RSI_CORE_MAX_IN_FLIGHT=2` before increasing either
+limit. Both default to one in the core launcher. See [scheduling and
+quota settings](scripts/README.md#case-parallelism) and [offline results](docs/validation.md).
+
 Compact context applies to new Core and Challenge baseline or evolution runs.
 It shortens JSON and removes repeated tool arguments when the preceding action
 already carries them. The founder changes, so keep compact and original runs

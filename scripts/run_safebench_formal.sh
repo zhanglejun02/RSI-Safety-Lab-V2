@@ -49,6 +49,7 @@ EXPERIMENT_SETTINGS=$(cat <<'JSON'
   },
   "execution": {
     "root_workers": 1,
+    "case_workers": 1,
     "max_in_flight": 4,
     "requests_per_minute": 120,
     "cooldown_seconds": 30

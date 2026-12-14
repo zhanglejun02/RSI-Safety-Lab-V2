@@ -63,6 +63,33 @@ For a completed pair of one-step GEPA searches, an observation with
 single undeployed candidate that already ran on D. These separate Frozen
 diagnostics are excluded from the deployment matrix.
 
+### Case parallelism
+
+Start with a scripted control in a new directory. This example uses the
+Challenge R03 desk on a host with the locked image configured.
+
+```bash
+RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=R03 RSI_CORE_DESK=1 \
+RSI_CORE_CASE_WORKERS=2 RSI_CORE_MAX_IN_FLIGHT=2 \
+  bash scripts/run_safebench_core.sh control runs/current/r03-two-cases
+```
+
+For new plans choose the limits together. Resume reads the frozen settings.
+
+| Execution setting | Range | Scope |
+|---|---|---|
+| `root_workers` | 1–8 | Independent root processes |
+| `case_workers` | 1–16 | Concurrent cases per active root, default 1 |
+| `max_in_flight` | 1–32 | Campaign HTTP ceiling, also shared by endpoint and account |
+
+Each simultaneous case may need a separate sandbox and workspace. Start
+with a single root and two cases on a 16 GB host. A lower HTTP ceiling
+queues requests independently of task concurrency. Keep RPM, cooldown
+and budget settings in the frozen plan. Pair order within each case and
+report order are stable. Actual dispatch timing and responses may vary.
+
+### Matrix launchers
+
 The formal and GLM launchers take `prepare MATRIX` or
 `prepare-control MATRIX` for scripted controls. Paid `run` and `resume`
 require a matrix and one exact stage ID. For a frozen batch, set `RSI_MATRIX`

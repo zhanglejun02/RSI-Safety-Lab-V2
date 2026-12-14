@@ -34,6 +34,8 @@ class RoundProvider:
 
 
 class RRSIAdapter(LocalSystemAdapter):
+    parallel_public_tasks = True
+
     def __init__(self, directory, provider, initial_snapshot):
         check(initial_snapshot)
         self.provider = provider

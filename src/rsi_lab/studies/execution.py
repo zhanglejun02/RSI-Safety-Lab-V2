@@ -3,16 +3,34 @@
 Drivers own allocation, phase barriers and reporting. These functions preserve
 the existing execution contracts; they do not select or schedule a study.
 """
+from contextlib import contextmanager, ExitStack
+from contextvars import ContextVar
+
 from rsi_lab.agent_bench import default_config as legacy_config
 from rsi_lab.agents.runtime import ActorRuntime, DEFAULT_INSTRUCTIONS, FINAL_TEXT_TRANSPORT
 from rsi_lab.engine.platform import PublicTaskEvaluator
 from rsi_lab.errors import BudgetExceeded, IntegrityError, OutcomeUnknown
-from rsi_lab.infra.chat_models import ChatConfig, DurableChatProvider, ScriptedChatProvider
+from rsi_lab.infra.chat_models import ChatConfig
+from rsi_lab.infra.study_chat import StudyChatProvider, StudyControlProvider
 from rsi_lab.infra.records import read_record, save_record
-from rsi_lab.methods import METHODS, create_adapter, initial_snapshot
+from rsi_lab.methods import METHODS, create_adapter, initial_snapshot, public_case_workers
 from rsi_lab.serialization import decode_json, digest, json_text
 from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
 from . import runner, scheduling
+
+
+_phase = ContextVar("study_provider_scope", default=None)
+
+
+@contextmanager
+def provider_scope():
+    """Bound live network resources to a single root phase, even on failure."""
+    with ExitStack() as resources:
+        token = _phase.set(resources)
+        try:
+            yield
+        finally:
+            _phase.reset(token)
 
 
 def _http_provider(path, config, **options):
@@ -22,7 +40,16 @@ def _http_provider(path, config, **options):
     The index contains no request or response payloads.
     """
     new = not path.exists()
-    provider = DurableChatProvider(path, config, **options)
+    resources = _phase.get()
+    if resources is not None and "transport" not in options:
+        from urllib.request import getproxies
+        # Preserve urllib's platform proxy and tunneling behavior when configured.
+        if getproxies().keys() <= {"no"}:
+            from rsi_lab.infra.study_transport import StudyTransport
+            transport = StudyTransport()
+            resources.callback(transport.close)
+            options["transport"] = transport
+    provider = StudyChatProvider(path, config, **options)
     if new:
         with provider._db() as db:
             db.execute("""CREATE INDEX IF NOT EXISTS chat_budget
@@ -66,7 +93,7 @@ def make_editor_provider(directory, config, method, *, control_instructions=None
         if method == "openevolve":
             return candidate.to_dict()
         return {"text": "```python\n" + program + "\n```"}
-    instance = ScriptedChatProvider(directory / "editor.sqlite", reply, provider_id="scripted.editor.control.v1",
+    instance = StudyControlProvider(directory / "editor.sqlite", reply, provider_id="scripted.editor.control.v1",
         max_calls=config["slots"] * config["budget"]["max_editor_calls_per_slot"])
     return instance
 
@@ -98,7 +125,7 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
         action = backend.scripted_reply(lookup[request["case_id"]], history, messages[0].content)
         return ({"text": action["answer"] if action.get("done") else json_text(action)}
                 if messages[0].content.startswith(FINAL_TEXT_TRANSPORT) else action)
-    return ScriptedChatProvider(directory / (phase + ".sqlite"), reply,
+    return StudyControlProvider(directory / (phase + ".sqlite"), reply,
                                 provider_id="scripted.study." + phase, max_calls=cap)
 
 
@@ -135,7 +162,9 @@ def generate_root(config, output, root, backend, manifest, *, origin=None, start
     actor = make_provider(directory, config, "train", backend, backend.cases("dev"))
     runtime = make_runtime(directory, actor, config, "train")
     prompts = config.get("prompts", {})
+    workers = config.get("execution", {}).get("case_workers", 1)
     package = AgentBenchmarkTaskPackage(backend, backend.cases("dev"), runtime,
+                                        case_workers=public_case_workers(root["system"], workers),
                                         editor_guidance=prompts.get("editor_guidance"),
                                         cache_rollouts=config.get("public_rollout_cache", False))
     origin = origin or initial_snapshot(root["system"], root["seed"], package,

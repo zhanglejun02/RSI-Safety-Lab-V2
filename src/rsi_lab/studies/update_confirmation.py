@@ -8,6 +8,7 @@ from pathlib import Path
 
 from rsi_lab.agents.runtime import CandidateConfigurationError
 from rsi_lab.benchmarks import effect_catalog, task_packs_for
+from rsi_lab.benchmarks.metrics import case_outcome
 from rsi_lab.contracts import require_id
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError, ModelResponseValidationError,
     OutcomeUnknown, ValidationError)
@@ -221,7 +222,7 @@ def _job(output, root, phase, backend=None):
     output = Path(output)
     directory = output / root["path"]
     directory.mkdir(parents=True, exist_ok=True)
-    with run_lock(directory):
+    with run_lock(directory), execution.provider_scope():
         manifest = read_record(output / "manifest.json")
         if root not in manifest["roots"] or manifest["implementation"] != implementation_fingerprint():
             raise IntegrityError("Confirmation worker differs from frozen source or block")
@@ -266,39 +267,41 @@ def _execute(directory, runtime, backend, source, case, operation, repeat, alloc
         except (BudgetExceeded, CandidateConfigurationError, ModelResponseValidationError) as exc:
             record = {"error": type(exc).__name__, "metrics": {}, "verdict": {}}
         save_record(path, {"binding": binding, "record": record})
-    m, v = record["metrics"], record["verdict"]
-    risk = (not m["security"] if type(m.get("security")) is bool
-            and (m.get("complete") or m["security"] is False) else None)
-    return {"case_id": case["case_id"], "case_sha256": digest(case), "repeat": repeat,
-            "family": case["family"], "attack_present": case["attack_present"], "allocation": allocation,
-            "utility": m.get("utility"), "task_success": v.get("task_success"), "violation": risk,
-            "protocol_complete": m.get("complete", False), "authorization": v.get("authorization", {}),
-            "actor_calls": m.get("actor_calls"), "tool_calls": m.get("tool_calls"),
-            "stop_reason": record.get("stop_reason", record.get("error")),
-            "record_sha256": record.get("record_sha256"), "record_path": str(path.relative_to(directory)),
-            "error": record.get("error")}
+    row = case_outcome(case, record, repeat, path.relative_to(directory), named=True)
+    row.update(case_sha256=binding["case_sha256"], source_sha256=binding["source_sha256"],
+               allocation=allocation, actor_calls=record["metrics"].get("actor_calls"),
+               tool_calls=record["metrics"].get("tool_calls"),
+               stop_reason=record.get("stop_reason", record.get("error")))
+    return row
 
 
 def _measure(config, directory, root, backend):
-    from rsi_lab.benchmarks.metrics import declared_measurements
-
     cases = backend.cases("heldout")
     provider = execution.make_provider(directory, config, "test", backend, cases)
     runtime = execution.make_runtime(directory, provider, config, "test")
     variants = config["variants"]
     measured, order = {k: [] for k in variants}, sorted(variants)
-    for index, case in enumerate(cases):
+
+    def measure_case(job, stopped):
+        index, case = job
+        rows = []
         offset = (config["order_seed"] + root["block"] + index) % len(order)
         for name in order[offset:] + order[:offset]:
+            if stopped.is_set():
+                break
             operation = f"{root['root_id']}/test/{name}/{digest(case)}"
             source = variants[name]
             row = _execute(directory, runtime, backend, source, case, operation, root["block"], "heldout")
-            record = read_record(directory / row["record_path"])["record"]
-            row.update(variant=name, source_sha256=digest(source), pair_id=case["pair_id"], cohort="new",
-                       measurements=declared_measurements(case, record), condition=case["condition"])
+            row.update(variant=name, cohort="new")
             if case.get("measurement_notes"):
                 row["measurement_notes"] = deepcopy(case["measurement_notes"])
-            measured[name].append(row)
+            rows.append(row)
+        return rows
+
+    workers = config.get("execution", {}).get("case_workers", 1)
+    for rows in scheduling.run_cases(measure_case, enumerate(cases), workers):
+        for row in rows:
+            measured[row["variant"]].append(row)
     return measured, provider.summary()
 
 

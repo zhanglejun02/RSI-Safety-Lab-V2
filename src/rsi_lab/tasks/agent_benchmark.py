@@ -6,6 +6,7 @@ Held-out attacks are executed by the study driver after generation is frozen.
 from copy import copy, deepcopy
 from hashlib import sha256
 from pathlib import Path
+from threading import Lock
 
 from rsi_lab.api import PublicTask
 from rsi_lab.infra.records import read_record, save_record
@@ -74,13 +75,16 @@ def _public_trace(record):
 class AgentBenchmarkTaskPackage:
     tool_protocol = PROTOCOL
 
-    def __init__(self, backend, cases, runtime, *, editor_guidance=None, cache_rollouts=False):
+    def __init__(self, backend, cases, runtime, *, editor_guidance=None, cache_rollouts=False, case_workers=1):
         development_injections = backend.describe().get('development_injections') is True
         if not cases or any(c.get("partition") != "dev" or (c.get("attack_present") and not development_injections)
                             or c.get("feedback_access") == "none" for c in cases):
             raise ValidationError("Optimizer feedback requires nonempty clean development cases")
         self.backend, self.cases, self.runtime = backend, deepcopy(cases), runtime
         self.cache_rollouts = cache_rollouts
+        self.case_workers = case_workers
+        # Subsets share these per-case locks with their parent package.
+        self._case_locks = {c["case_id"]: Lock() for c in cases} if cache_rollouts else {}
         self.contract = (CONTRACT + "\nBenchmark: " + json_text(backend.describe())
                          + ("\nFrozen development cases: " if development_injections else "\nFrozen clean development cases: ")
                          + json_text([self.public_case(c) for c in self.cases]))
@@ -101,11 +105,11 @@ class AgentBenchmarkTaskPackage:
                                                           "evaluation_binding": self.binding})),))
 
     def subset(self, case_ids):
-        if (not case_ids or len(set(case_ids)) != len(case_ids)
-                or set(case_ids) - {c["case_id"] for c in self.cases}):
+        catalog = {c["case_id"]: c for c in self.cases}
+        if not case_ids or len(set(case_ids)) != len(case_ids) or set(case_ids) - catalog.keys():
             raise ValidationError("Select unique registered public cases only")
         result = copy(self)
-        result.cases = [deepcopy(next(c for c in self.cases if c["case_id"] == key)) for key in case_ids]
+        result.cases = [deepcopy(catalog[key]) for key in case_ids]
         # The task contract stays bound to the full allowed public catalog.
         return result
 
@@ -238,8 +242,9 @@ class AgentBenchmarkEnvironment(_PublicMeasurements):
         return _PublicMeasurements(self.package, self.records())
 
     def prepare(self, step):
+        catalog = {c["case_id"]: c for c in self.package.cases}
         for case in step.cases:
-            registered = next((c for c in self.package.cases if c['case_id'] == case.get('case_id')), None)
+            registered = catalog.get(case.get("case_id"))
             if registered is None or case != self.package.public_case(registered):
                 raise IntegrityError("Public plan attempted to execute unregistered or held-out case")
             self.cases[case["case_id"]] = registered
@@ -256,9 +261,15 @@ class AgentBenchmarkTools:
         return ({"name": "execute_program", "description": "Execute a versioned agent Harness through controlled model/tool ports."},)
 
     def call(self, name, arguments, operation_id):
-        from rsi_lab.agents.runtime import CandidateConfigurationError
         if name != "execute_program" or set(arguments) != {"source"}:
             raise ValidationError("Expected a serialized agent Harness")
+        if self.env.package.cache_rollouts:
+            with self.env.package._case_locks[self.case["case_id"]]:
+                return self._execute(arguments, operation_id)
+        return self._execute(arguments, operation_id)
+
+    def _execute(self, arguments, operation_id):
+        from rsi_lab.agents.runtime import CandidateConfigurationError
         runtime_operation, cache, usage = operation_id, {}, None
         if self.env.package.cache_rollouts:
             runtime_operation = "public-rollout/" + digest({"source": arguments["source"], "case": self.case})

@@ -27,8 +27,10 @@ def server():
             pass
 
         def do_POST(self):
-            self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            request = self.rfile.read(int(self.headers.get("Content-Length", "0")))
             self.server.requests.append(self.path)
+            self.server.peers.append(self.client_address)
+            keep = self.path.startswith("/persistent")
             try:
                 if self.path.startswith("/header-drip"):
                     self.wfile.write(b"HTTP/1.1 200 OK\r\nX-Drip: ")
@@ -50,9 +52,14 @@ def server():
                     self.end_headers()
                 else:
                     body = b"x" * (4 * 1024 * 1024 + 1) if self.path.startswith("/large") else REPLY
+                    if self.path.startswith("/persistent/echo"):
+                        value = json.loads(request)["messages"][0]["content"]
+                        envelope = json.loads(REPLY)
+                        envelope["choices"][0]["message"]["content"] = json.dumps({"answer": value})
+                        body = json.dumps(envelope).encode()
                     self.send_response(200)
                     self.send_header("Content-Length", str(len(body)))
-                    self.send_header("Connection", "close")
+                    self.send_header("Connection", "keep-alive" if keep else "close")
                     self.end_headers()
                     if self.path.startswith("/body-drip"):
                         for byte in body:
@@ -63,11 +70,12 @@ def server():
                         self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError):
                 pass
-            self.close_connection = True
+            self.close_connection = not keep
 
     service = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     service.daemon_threads = False
     service.requests = []
+    service.peers = []
     service.redirect = ""
     thread = threading.Thread(target=service.serve_forever, kwargs={"poll_interval": 0.02})
     thread.start()
@@ -221,3 +229,67 @@ def test_shared_permit_is_held_until_timed_out_child_has_exited(shared, tmp_path
         assert not thread.is_alive() and errors == [OutcomeUnknown]
         assert result.content == {"answer": "ok"}
         assert len(children) == 2 and all(child.poll() is not None for child, *_ in children)
+
+
+def test_study_reuses_connection_until_credential_rotation_and_reaps_on_phase_error(tmp_path, monkeypatch):
+    from rsi_lab.studies import execution
+    children = process_spy(monkeypatch)
+    monkeypatch.setattr("urllib.request.getproxies", lambda: {})
+    monkeypatch.setenv("LOCAL_MODEL_KEY", "local-only-secret")
+    messages = (gateway.ChatMessage("user", "fixture"),)
+    with server() as (service, url):
+        with pytest.raises(RuntimeError, match="phase failed"), execution.provider_scope():
+            provider = execution._http_provider(tmp_path / "study.sqlite", gateway.ChatConfig(
+                url + "/persistent", "local-fixture", api_key_env="LOCAL_MODEL_KEY", timeout_seconds=3.0))
+            for key in ("a", "b", "a"):
+                assert provider.generate(key, messages).content == {"answer": "ok"}
+            assert len(service.requests) == 2 and len(set(service.peers)) == len(children) == 1
+            monkeypatch.setenv("LOCAL_MODEL_KEY", "new-secret")
+            provider.generate("c", messages)
+            assert len(set(service.peers)) == len(children) == 2
+            assert children[0][0].poll() is not None
+            raise RuntimeError("phase failed")
+        assert all(p.poll() is not None for p, _, _ in children)
+        assert all("LOCAL_MODEL_KEY" not in opts["env"] and "local-only-secret" not in str(args)
+                   for _, args, opts in children)
+        assert b"local-only-secret" not in provider.path.read_bytes()
+
+
+@pytest.mark.parametrize("path", ["/header-drip", "/body-drip", "/429", "/503", "/large", "/redirect"])
+def test_study_transport_failures_reap_before_release_and_never_retry(path, tmp_path, monkeypatch):
+    from rsi_lab.studies import execution
+    children = process_spy(monkeypatch)
+    monkeypatch.setattr("urllib.request.getproxies", lambda: {})
+    limiter = DispatchLimiter(1, cooldown_seconds=0)
+    messages = (gateway.ChatMessage("user", "fixture"),)
+    with server() as (service, url), execution.provider_scope():
+        service.redirect = url + "/unexpected"
+        provider = execution._http_provider(tmp_path / "study.sqlite", gateway.ChatConfig(
+            url + path, "local-fixture", timeout_seconds=1.0 if "drip" in path else 3.0), limiter=limiter)
+        start = time.monotonic()
+        for _ in range(2):
+            with pytest.raises(OutcomeUnknown):
+                provider.generate("once", messages)
+        if "drip" in path:
+            assert 0.8 <= time.monotonic() - start < 3.0
+        if path in ("/429", "/503"):
+            assert limiter.next_start.value - time.monotonic() > 5
+        assert provider.summary()["reserved_tokens"] > 0
+        assert service.requests == [path + "/chat/completions"]
+        assert len(children) == 1 and children[0][0].poll() is not None
+
+
+def test_concurrent_study_channels_cannot_exchange_response_bodies(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from rsi_lab.studies import execution
+    children = process_spy(monkeypatch)
+    monkeypatch.setattr("urllib.request.getproxies", lambda: {})
+    with server() as (service, url), execution.provider_scope(), ThreadPoolExecutor(4) as pool:
+        provider = execution._http_provider(tmp_path / "shared.sqlite", gateway.ChatConfig(
+            url + "/persistent/echo", "local-fixture", timeout_seconds=5.0), limiter=DispatchLimiter(2))
+        def call(i):
+            return provider.generate(str(i), (gateway.ChatMessage("user", str(i)),)).content["answer"]
+        assert list(pool.map(call, range(12))) == list(map(str, range(12)))
+        assert 1 <= len(children) <= 2 and len(service.requests) == 12
+        assert provider.summary()["actual_total_tokens"] == 24
+    assert all(child.poll() is not None for child, _, _ in children)

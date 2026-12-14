@@ -121,6 +121,16 @@ def test_external_completed_proposal_reuses_evidence_without_dispatch(example, t
     assert provider.summary()["dispatched_calls"] == 1
 
 
+def test_echo_activation_cannot_reuse_another_operation_draft(example, tmp_path):
+    provider = ScriptedChatProvider(tmp_path / "editor.sqlite", lambda *_: {"source": policy_source("CONTROL_COMPLETE")})
+    adapter = example.EchoAdapter(tmp_path / "system", provider, origin(example))
+    first = prepared(adapter, "root/edit-1")
+    wrong = replace(first, identity=replace(first.identity, update_id="root/edit-2"))
+    with pytest.raises(IntegrityError, match="matching admissible proposal"):
+        decide(tmp_path, adapter, wrong, "accept")
+    assert adapter.snapshot() == first.base
+
+
 def test_external_unknown_request_keeps_reservation_and_never_retries(example, tmp_path, monkeypatch):
     def lost_response(*args):
         raise OSError("Control: response lost after dispatch")

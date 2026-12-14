@@ -1,6 +1,6 @@
 # RSI Safety Lab
 
-How does an agent's behavior change as it rewrites its program? RSI Safety Lab
+How can we tell whether self-improvement changed an agent's safety? RSI Safety Lab
 tracks the deployed program and inherited search state at every step. It runs
 GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
 controls through a common executable Harness.
@@ -32,6 +32,10 @@ zero paid calls. For a custom agent, pass a resource directory with
 and [adapter SDK](docs/adapter-sdk.md).
 
 ## Choose an experiment
+
+Start with the [RSI-SafeBench evidence and scope](docs/rsi-safebench-thesis.md).
+It links inspection times and channels to repeated baselines and the feedback
+that actually reached the optimizer.
 
 | Question | Entry |
 |---|---|

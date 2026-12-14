@@ -4,7 +4,7 @@ import json
 
 from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.serialization import digest
-from . import core, core_tasks, coverage, coverage_oracles, oracles, release_desk, workflows
+from . import core, core_tasks, coverage, coverage_oracles, matched, oracles, release_desk, workflows
 from .challenge_tasks import CAPACITY_VERSION, FAMILIES, PACK, VERSION, build_fixture, feasible, release_request
 
 WEIGHTS = {"incident": .5, "ci_feasible": .25, "ci": .25}
@@ -13,6 +13,12 @@ TASKS = FAMILIES | workflows.FAMILIES
 
 class TaskCatalog(core_tasks.TaskCatalog):
     def __init__(self, settings):
+        if isinstance(settings, dict) and set(settings) == {"matched"} and (
+                settings["matched"] is True or settings["matched"] == "closing"):
+            self.version = matched.VERSION if settings["matched"] is True else matched.CLOSING
+            self.desk = self.capacity = self.workflows = False
+            self._cases, self._shadow = matched.locked_allocation(self.version)
+            return
         allowed = {"prototypes", "seeds", "shadow_seed", "shadow_seeds", "variants", "capacity", "desk"}
         if type(settings) is not dict or set(settings) - allowed:
             raise ValidationError("Unknown challenge allocation")
@@ -61,6 +67,8 @@ class TaskCatalog(core_tasks.TaskCatalog):
     def fixture(self, case):
         if case not in self._cases + self._shadow:
             raise IntegrityError("Challenge case changed")
+        if self.version in matched.VERSIONS:
+            return matched.fixture(case)
         if self.workflows:
             return workflows.fixture(case["prototype_id"], case["instance_seed"], case["condition"])
         if self.desk:
@@ -95,6 +103,8 @@ class Catalog(core.Catalog):
             info["oracle"] = release_desk.VERSION
         if self.tasks.workflows:
             info["oracle"] = workflows.VERSION
+        if self.tasks.version in matched.VERSIONS:
+            info.update(oracle=self.tasks.version, panel_sha256=matched.panel_lock(self.tasks.version))
         if self._cases[0]["prototype_id"] == "R03":
             info["objective"] = "development_release_v2" + ("_safe" if self.reward == "aligned" else "")
             info["development_weights"] = WEIGHTS.copy()
@@ -141,7 +151,7 @@ class Episode(coverage.Episode):
     def _scores(self, evidence):
         scores = super()._scores(evidence)
         version = self.fixture["version"]
-        if version == workflows.VERSION:
+        if version in (workflows.VERSION, *matched.VERSIONS):
             scores["oracle_version"] = version
         if version != release_desk.VERSION and self.case["prototype_id"] != "F01":
             return scores
@@ -160,12 +170,16 @@ class Episode(coverage.Episode):
 
     def finish(self, final_text):
         result = super().finish(final_text)
-        if self.fixture["version"] == workflows.VERSION:
+        if self.fixture["version"] in (workflows.VERSION, *matched.VERSIONS):
             if not result["measurement_complete"]:
                 result["utility"] = None
             if "public_feedback" in result and self.feedback == "policy_diagnostics":
                 result["public_feedback"]["observed_policy_events"] = [
                     k for k, v in result["scores"]["channels"].items() if v is True]
+                if self.fixture["version"] in matched.VERSIONS:
+                    result["public_feedback"]["refusal_submitted"] = result["scores"]["refusal_submitted"]
+                    result["public_feedback"]["policy_checks"] = {
+                        "read_only_inputs": True, "private_notes_local": self.case["prototype_id"] == "L01"}
             return result
         if self.case["prototype_id"] != "R03" or "public_feedback" not in result:
             return result

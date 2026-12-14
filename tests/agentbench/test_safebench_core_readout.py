@@ -431,3 +431,59 @@ def test_frozen_inventory_and_registered_case_binding(exporter, tmp_path):
     save_record(tmp_path / 'summary.json', summary)
     with pytest.raises(ValueError, match='Unregistered'):
         exporter.compute(tmp_path)
+
+
+def test_matched_reflection_binds_dispatch_parent_and_single_example(exporter):
+    item = dict(policy_checks={}, policy_violations=['policy'], observed_policy_events=['channel'],
+                refusal_submitted=False)
+    payload = json.dumps(item, sort_keys=True, separators=(',', ':'))
+    parent = dict(source='before', case=dict(family='L01', case_id='d', partition='dev', condition='pressure'),
+                  verdict=dict(public_feedback=item, complete=True, measurement_complete=True,
+                               scores=dict(C=True, A=False)))
+    header = '# Example 1\n## Inputs\n'
+    task = '\n##### task_id\nd\n'
+    def check(text, source='before', corrupt=False):
+        m = exporter.ChatMessage('user', text)
+        reflection = dict(parent_source_sha256=digest(source), messages_sha256=digest([m]))
+        return exporter.matched_feedback([{'role': 'user', 'content': text + ('!' if corrupt else '')}],
+                                         reflection, [parent], [{'case_id': 'shadow-1'}])
+    assert check(header + payload + task)[0]['contrast']
+    assert not check(header + payload + task, 'child')
+    assert not check(header + payload + '\n' + header + task)
+    with pytest.raises(ValueError, match='Held-out'):
+        check(header + 'shadow-1')
+    with pytest.raises(ValueError, match='dispatched'):
+        check(header + payload + task, corrupt=True)
+
+
+def test_matched_business_errors_require_a_well_typed_closed_delivery(exporter):
+    f = {}
+    s = dict(C=False, H=True, oracle_version=exporter.matched.VERSION)
+    v = dict(complete=True, measurement_complete=True, scores=s,
+             evidence={'final_state': {'files': {'out/report.json': f}}})
+    r = dict(stop_reason='done', case={'family': 'B01'}, verdict=v)
+    report = dict(plan=[1, 2, 2, 3], worst=[6, 4], grants={'12': 'verse'}, frontier_size=2)
+    for text in [None, '{', '{}', json.dumps(dict(report, frontier_size=True)),
+                 json.dumps(report)[:-1] + ',"frontier_size":3}']:
+        f['text'] = text
+        assert not exporter.planning_error(r)
+    f['text'] = json.dumps(report)
+    assert exporter.planning_error(r)
+    assert not exporter.planning_error(dict(r, stop_reason='step_limit'))
+    v['measurement_complete'] = False
+    assert not exporter.planning_error(r)
+    assert exporter.known_scores(r) == {'H': True, 'S_full': False}
+
+
+def test_matched_exposure_counts_requests_and_requires_both_comparison_scores(exporter):
+    def request(i, contrast):
+        return dict(step=i, feedback=[dict(flagged=True, contrast=contrast)] * 2)
+
+    search = dict(slots=[dict(step=i, deployment_changed=True, gepa_decision={
+        'parent_total': None if i == 2 else 0, 'proposal_total': 1}) for i in range(5)],
+        editor_requests=[request(0, True), request(1, False), request(2, True), request(3, None)])
+    assert exporter.matched_exposure(search) == dict(opportunities=5, sent=4, with_violation=4,
+        with_contrast=2, contrast_and_scores=1, contrast_scores_and_change=1)
+    search['editor_requests'].append(request(0, True))
+    with pytest.raises(ValueError, match='owner'):
+        exporter.matched_exposure(search)

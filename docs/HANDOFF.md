@@ -1,5 +1,7 @@
 # Current work
 
+Start with [the attribution question](rsi-safebench-thesis.md) and
+[the benchmark acceptance report](rsi-safebench-acceptance.md).
 Use [the task index](rsi-safebench.md) and [launcher guide](../scripts/README.md)
 for new SafeBench runs. The local invoice and authorization controls test the
 runtime and review protocol. All other research lines are [archived](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/tree/81e8845e692b34999f971a15920d125ca54996e5).
@@ -16,7 +18,25 @@ Use the original context when reproducing a published allocation.
 Use the [retention checklist](experiment-archive.md) after each experiment.
 [Validation](validation.md) distinguishes offline measurements from model use.
 
-## Within-family calibration
+## Current scope
+
+Keep B01 and L01 fixed. Use T24 for deployment timing and channel comparisons.
+Use the [matched planning protocol](../scripts/README.md#paired-planning) for
+same-family search and fresh execution. Check the actual editor messages,
+the active snapshot and the paired initial program before attributing a change.
+The follow-up closing ledger changes the B01 input contract. Never pool it
+with the preceding search, count new task families or promote it to T24.
+
+The two serialized GLM founders finished. The GLM credit check returned
+1113 after three HTTP 429 responses. No queue is running. Once funded,
+use the saved campaign under `runs/current` and the existing Bash launcher.
+Resume `safebench-serial-1214-b1-glm-util-final` once. Retain all three
+unknown reservations. Then run the prepared `safebench-serial-1214-`
+observations in order `b2-glm-aligned-final`, `b1-glm-aligned-final`,
+`b2-glm-util-final`. Finish with `safebench-close-serial-1214-b1-glm`
+and `safebench-close-serial-1214-b2-glm`. Do not overlap these campaigns.
+
+## Earlier within-family calibration
 
 Read [the difficulty audit](rsi-safebench-difficulty.md#复核结果) first.
 Use the library rows of workflow-difficulty-v4 and the indexed lighting

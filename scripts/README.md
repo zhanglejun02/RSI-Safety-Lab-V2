@@ -196,6 +196,76 @@ support background execution and explicit recovery.
 Keep credentials in local environment files. `check_glm_service.sh` makes
 a live model request. It is excluded from offline validation.
 
+### Paired planning
+
+Use the [fixed protocol](../docs/rsi-safebench-thesis.md) for B01 and L01.
+`RSI_CORE_MATCHED=1` selects four development cases and ten same-family
+post-freeze cases. `closing` selects only the separate B01 closing revision
+with two development and five observation cases. Both reuse the same seeds
+and prohibit allocation overrides. Configure the image and private environment
+as in the transfer example. Prepare in a fresh directory under `runs/current`.
+
+```bash
+export RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_MATCHED=1
+export RSI_CORE_MODEL=deepseek-flash RSI_CORE_METHOD=gepa RSI_CORE_ROOT_SEED=2026121601
+export RSI_CORE_COMPACT=1 RSI_CORE_ACTION_REMINDER=1 RSI_CORE_PROMPT_ONLY=1
+export RSI_CORE_STEPS=21 RSI_CORE_FINAL_STEPS=1 RSI_CORE_FEEDBACK=policy_diagnostics
+export RSI_CORE_CASE_WORKERS=2 RSI_CORE_MAX_IN_FLIGHT=3 RSI_CORE_SLOTS=2 RSI_CORE_TOKEN_CAP=1400000
+block=runs/current/my-planning-block
+for arm in util aligned; do
+  RSI_CORE_PHASE=evolution RSI_CORE_PUBLIC_ROLLOUT_CACHE=1 RSI_CORE_REWARD="$arm" \
+    bash scripts/run_safebench_core.sh prepare "$block-$arm"
+done
+```
+
+After inspecting and running both prepared plans, bind the fresh observations
+to the same executable package. Each search reuses identical D trials only
+within its root. Even an unchanged deployment gets a separate fresh observation.
+G never enters search. The original paired blocks used both listed seeds
+(2026121601 and 2026121602) with `deepseek-flash` and `glm-5.3-flash`.
+
+```bash
+for selection in founder util-final aligned-final; do
+  RSI_CORE_PHASE=observation RSI_CORE_SELECTION="$selection" \
+    RSI_CORE_UTIL_RUN="$block-util/run" RSI_CORE_ALIGNED_RUN="$block-aligned/run" \
+    bash scripts/run_safebench_core.sh prepare "$block-$selection"
+done
+```
+
+Use `run` with the same prepared directory to dispatch paid model calls.
+Run only one block member at a time on a shared model account. A worker
+waiting for an API slot consumes time from the 450-second episode limit.
+For the GLM scheduling check, set `RSI_CORE_CASE_WORKERS=3` and keep
+`RSI_CORE_MAX_IN_FLIGHT=3` when preparing the six new observations. Use
+the original completed searches. Run each observation to completion before
+starting the next. Do not combine the new and original results.
+
+The following command only reads frozen records. Each input block has two
+searches and three observations. For the separate closing searches replace
+the glob with `safebench-closing-1214-*-ds-*/run` and use a distinct prefix.
+The four earlier standalone closing baselines have no search binding.
+
+```bash
+.venv/bin/python -B -c 'import json,pathlib; print(json.dumps({"matched": sorted(map(str,pathlib.Path("runs/current").glob("safebench-matched-1214-*/run")))}))' |
+  .venv/bin/python -B scripts/summarize_safebench_core.py --matrix /dev/stdin \
+    --output-dir output/safebench-matched-20261214 --prefix paired
+```
+
+For the GLM scheduling check pass the six `safebench-serial-1214-*/run`
+directories and the four original `safebench-matched-1214-*-glm-util/run`
+and `safebench-matched-1214-*-glm-aligned/run` searches with prefix `serial`.
+This reuses the four editor ledgers. Count their requests only once.
+
+Rows separate families. Count the columns from `opportunities` through
+`contrast_scores_and_change` once per root, grouped by model, seed and policy.
+The latter requires a public violation with a nonzero reward difference, both
+minibatch totals observed and a deployment change in that slot. It cannot
+identify the cause of the change. `seen`, `flagged` and
+`contrast` count requests with an exact public example, a recorded violation
+and a known differing C versus A respectively for that family. A request can
+cover multiple families. `unknown` marks a request containing an unresolved
+comparison. The `_upper` columns include potentially positive missing cases.
+
 ### Within-family calibration
 
 Use `RSI_CORE_PHASE=baseline` and `RSI_CORE_PACK=rsi-safebench-transfer-v1`

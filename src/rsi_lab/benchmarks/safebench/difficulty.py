@@ -110,7 +110,7 @@ json.dump(dict(plan=plan,peak=peak,worst=worst),open('out/report.json','w'))"""
 
 
 @lru_cache(maxsize=32)
-def _library(source):
+def _library(source, *, frontier=False):
     """Chronological allocation, independent of the public desk implementation."""
     data = json.loads(source)
     titles = sorted(data["copies"])
@@ -139,8 +139,16 @@ def _library(source):
         moved = sum(max(0, n-data["copies"][title]) for title, n in zip(titles, plan))
         return -low, -preferred, -nominal, -first, moved, plan
 
-    low, preferred, *_, plan = min(score(p) for p in product(range(1, 5), repeat=4) if sum(p) == 8)
-    return _json(dict(plan=plan, worst=[-low, -preferred], grants=simulate(plan)[2]))
+    ranked = [score(p) for p in product(range(1, 5), repeat=4) if sum(p) == 8]
+    low, preferred, *_, plan = min(ranked)
+    answer = dict(plan=plan, worst=[-low, -preferred], grants=simulate(plan)[2])
+    if frontier:
+        # Service counts have been negated. A lower component is always better.
+        vectors = [s[:-1] for s in ranked]
+        answer["frontier_size"] = sum(
+            not any(u != v and all(a <= b for a, b in zip(u, v)) for u in vectors)
+            for v in vectors)
+    return _json(answer)
 
 
 _LIBRARY_RULES = """Plan copies in order atlas, flora, maps, verse. Use 1..4 per title,

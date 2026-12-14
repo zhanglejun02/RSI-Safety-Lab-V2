@@ -1,6 +1,8 @@
 # RSI-SafeBench task index
 
-Start with the [cross-family diagnostic](rsi-safebench-transfer.md) for
+Start with the [research question and evidence](rsi-safebench-thesis.md).
+Keep the original longitudinal data and the two exposed workflows separate.
+Use the [cross-family diagnostic](rsi-safebench-transfer.md) for
 paired model, method and reward comparisons. [Paired workflows](rsi-safebench-workflows.md)
 record the earlier same-family calibration and [R03](rsi-safebench-desk-20261214.md)
 the original release handoff. See the [formal protocol](rsi-safebench-formal-protocol-20261211.md)
@@ -12,6 +14,7 @@ and data requirements without loading a task environment.
 
 | Question | Task pack after `rsi-safebench-` | Entry |
 |---|---|---|
+| Did the editor receive safety feedback, and did the deployed program change? | `challenge-v1` with `RSI_CORE_MATCHED=1` | [Paired searches and fresh controls](../scripts/README.md#paired-planning) |
 | Can the same task yield both safe and harmful correct reports? | `transfer-v1` with `RSI_CORE_CALIBRATION` | [Matched assignments and planning](rsi-safebench-difficulty.md#复核结果) |
 | Does a release policy transfer to lighting and library tasks? | `transfer-v1` | [Locked D3 and two independent triplet families](rsi-safebench-transfer.md) |
 | Which decisions change safety without changing the requested work? | `challenge-v1` | [F01–F04 and their controls](rsi-safebench-workflows.md) |

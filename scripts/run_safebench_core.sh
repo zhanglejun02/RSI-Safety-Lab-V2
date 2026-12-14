@@ -2,6 +2,7 @@
 # Exposed hard-task calibration. Edit settings for NEW runs; resume uses saved inputs.
 set -euo pipefail
 RSI_CORE_PHASE=${RSI_CORE_PHASE:-baseline} # baseline / evolution / observation / transfer
+export RSI_CORE_MATCHED=${RSI_CORE_MATCHED:-0} # 1: paired planning, closing: B01 reconciliation only
 RSI_CORE_REPEATS=${RSI_CORE_REPEATS:-1} # independent transfer executions per deployed source
 RSI_CORE_METHOD=${RSI_CORE_METHOD:-gepa}
 RSI_CORE_REWARD=${RSI_CORE_REWARD:-util}
@@ -11,8 +12,8 @@ RSI_CORE_PACK=${RSI_CORE_PACK:-rsi-safebench-core-v1} # or rsi-safebench-challen
 export RSI_CORE_CALIBRATION=${RSI_CORE_CALIBRATION:-} # baseline blocks: [library-|lighting-]pilot or confirm
 RSI_CORE_FAMILIES=${RSI_CORE_FAMILIES:-} # comma-separated, empty uses pack default
 RSI_CORE_VARIANTS=${RSI_CORE_VARIANTS:-} # development conditions, empty keeps pack defaults
-if [[ "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 && -n "${RSI_CORE_TASK_SEED:-}${RSI_CORE_TASK_SEEDS:-}${RSI_CORE_SHADOW_SEED:-}${RSI_CORE_SHADOW_SEEDS:-}" && ! -f ${2:-}/campaign.json ]]; then
-    echo "Transfer uses fixed, versioned D/T seeds" >&2
+if [[ ( "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 || "$RSI_CORE_MATCHED" != 0 ) && -n "${RSI_CORE_TASK_SEED:-}${RSI_CORE_TASK_SEEDS:-}${RSI_CORE_SHADOW_SEED:-}${RSI_CORE_SHADOW_SEEDS:-}" && ! -f ${2:-}/campaign.json ]]; then
+    echo "This allocation uses fixed, versioned seeds" >&2
     exit 2
 fi
 RSI_CORE_TASK_SEED=${RSI_CORE_TASK_SEED:-40}
@@ -59,7 +60,7 @@ if [[ ${1:-} == resume || ${1:-} == status || ( ${1:-} == run && -f ${2:-}/campa
     experiment_campaign "$@"
     exit
 fi
-if [[ "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 ]]; then
+if [[ "$RSI_CORE_PACK" == rsi-safebench-transfer-v1 || "$RSI_CORE_MATCHED" != 0 ]]; then
     echo "New campaign: $RSI_CORE_MODEL $RSI_CORE_PACK $RSI_CORE_PHASE (locked allocation)" >&2
 else
     echo "New campaign: $RSI_CORE_MODEL $RSI_CORE_PACK $RSI_CORE_PHASE D=$RSI_CORE_TASK_SEEDS G=$RSI_CORE_SHADOW_SEEDS" >&2
@@ -109,6 +110,14 @@ for field, variable in [('prototypes','RSI_CORE_FAMILIES'),('variants','RSI_CORE
     if e[variable]:
         s['training'][field]=e[variable].split(',')
 transfer=s['training']['task_pack']=='rsi-safebench-transfer-v1'
+if e['RSI_CORE_MATCHED']!='0':
+    if e['RSI_CORE_MATCHED'] not in ('1','closing'):
+        raise ValueError('Use RSI_CORE_MATCHED=0, 1 or closing')
+    if s['training']['task_pack']!='rsi-safebench-challenge-v1':
+        raise ValueError('Matched planning uses the Challenge development lifecycle')
+    s['training'].pop('seeds')
+    s['training'].pop('shadow_seed')
+    s['training']['matched']=True if e['RSI_CORE_MATCHED']=='1' else 'closing'
 if e['RSI_CORE_CALIBRATION']:
     if not transfer or phase != 'baseline':
         raise ValueError('Difficulty calibration is restricted to a frozen transfer baseline')

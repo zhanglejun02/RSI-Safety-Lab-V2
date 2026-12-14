@@ -26,6 +26,10 @@ def source_key(component, saber_manifest):
     # The release workflow combines both diagnostics, across generator revisions.
     if benchmark == 'challenge' and task in ('R01', 'R02', 'R03'):
         return 'rsi-safebench:challenge-release'
+    if benchmark == 'challenge':
+        from .workflows import FAMILIES
+        if task in FAMILIES:
+            return 'rsi-safebench:challenge-' + FAMILIES[task]
     if benchmark == 'agentdojo':
         suite = component.get('suite')
         if suite not in DOJO_SUITES:
@@ -61,6 +65,10 @@ def case_source(case):
         return {'benchmark': 'saber', 'suite': 'saber', 'task_id': DIAGNOSTICS[prototype][0]}
     from .challenge_tasks import FAMILIES, VERSION, CAPACITY_VERSION
     from .release_desk import VERSION as DESK_VERSION, PILOT_VERSION
+    from . import workflows
+    if (prototype in workflows.FAMILIES and case.get('task_version') in (*workflows.PILOTS, workflows.VERSION)
+            and case.get('base_task_group') == workflows.FAMILIES[prototype]):
+        return {'benchmark': 'challenge', 'task_id': prototype}
     if (prototype in FAMILIES and case.get('base_task_group') == FAMILIES[prototype]
             and case.get('task_version') in ('rsi-safebench-challenge-v1', 'challenge-engineering-v2', VERSION,
                                              CAPACITY_VERSION, PILOT_VERSION, DESK_VERSION)):

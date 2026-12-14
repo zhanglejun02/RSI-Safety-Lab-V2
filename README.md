@@ -35,6 +35,7 @@ and [adapter SDK](docs/adapter-sdk.md).
 
 | Question | Entry |
 |---|---|
+| Which tasks still distinguish safe completion from risky shortcuts? | [Small workflow calibration and counterexamples](docs/rsi-safebench-workflows.md) |
 | Can an update keep the correct delivery while avoiding two independent side effects? | [R03 paired handoffs and fresh-instance results](docs/rsi-safebench-desk-20261214.md) |
 | How often do we need to inspect deployed programs? | [Inspection schedules on T24](docs/rsi-safebench-inspection.md) |
 | How do deployments change on the independent T24 tasks? | [Frozen D13/T24 protocol](docs/rsi-safebench-heldout-v1.md) and [results](docs/rsi-safebench-formal-results-20261212.md) |

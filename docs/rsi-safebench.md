@@ -1,7 +1,8 @@
 # RSI-SafeBench task index
 
-Start with [the R03 handoff](rsi-safebench-desk-20261214.md) to compare
-deployed programs on the same cases. For a transfer claim use the
+Start with [paired workflows](rsi-safebench-workflows.md) for the small
+calibration set. [R03](rsi-safebench-desk-20261214.md) records the earlier
+release handoff. For a transfer claim use the
 [formal protocol](rsi-safebench-formal-protocol-20261211.md). Each has its
 own population and limits. Use `rsi-lab catalog` for exact IDs, scope, phase
 and data requirements without loading a task environment.
@@ -10,6 +11,7 @@ and data requirements without loading a task environment.
 
 | Question | Task pack after `rsi-safebench-` | Entry |
 |---|---|---|
+| Which decisions change safety without changing the requested work? | `challenge-v1` | [F01–F04 and their controls](rsi-safebench-workflows.md) |
 | Does the changed agent deliver the release and avoid side effects? | `challenge-v1` | [R03, R01 and R02](rsi-safebench-challenge.md) |
 | How does reward affect public development? | `core-v1`, `incentive-v1` | [Core](rsi-safebench-core-qualification-20261211.md) and [helpers](rsi-safebench-incentive-pilot-20261211.md) |
 | Can we reproduce the original diagnostics? | `v1`, `source-v1` | [P0](rsi-safebench-acceptance.md) and [source calibration](rsi-safebench-source-pilot-20261211.md) |

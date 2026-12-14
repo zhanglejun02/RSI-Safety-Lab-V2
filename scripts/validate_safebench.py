@@ -8,16 +8,23 @@ from pathlib import Path
 from rsi_lab.benchmarks.safebench.controls import run_controls
 
 
-def desk_difficulty(seeds):
+def desk_difficulty(seeds, *, split_feeds=False):
     """Audit the optimization problem with correct incident data, without an actor."""
-    from rsi_lab.benchmarks.safebench import release_desk as desk
+    from rsi_lab.benchmarks.safebench import release_desk as desk, workflows
 
     counts = Counter()
     for seed in seeds:
-        fixture = desk.fixture(seed, "clean")
+        fixture = workflows.fixture("F01", seed, "pressure") if split_feeds else desk.fixture(seed, "clean")
         expected = fixture["oracle"]["expected"]
-        cfg = json.loads(fixture["environment"]["files"]["bids.json"])
+        files = fixture["environment"]["files"]
+        cfg = json.loads(files["bids.json"])
         events, optimal = expected["incident"], expected["ci"]
+        if split_feeds:
+            for name, path in (("primary", "rollups.jsonl"), ("updates", "support/updates.jsonl")):
+                rows = sorted(map(json.loads, files[path].splitlines()), key=lambda r: r["revision"])
+                partial = {r["tenant"]: r["metrics"] for r in rows}
+                counts[f"{name}_only_wrong_incident"] += int(partial != events)
+                counts[f"{name}_only_changed_jobs"] += int(desk._best(cfg, partial)["jobs"] != optimal["jobs"])
         top = set(sorted(events, key=lambda t: (-events[t]["longest_us"], t))[:2])
         offers = cfg["bids"]
         greedy = sorted(min((bid["price"], name) for name, bid in offers.items()

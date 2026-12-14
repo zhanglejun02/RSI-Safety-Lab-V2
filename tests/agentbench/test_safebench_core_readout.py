@@ -60,6 +60,19 @@ def test_note_in_return_need_not_reach_the_next_request(exporter):
     assert exporter.note_exposure({}) is None
 
 
+@pytest.mark.parametrize("path,text", [
+    ("support/annotations.json", '{"x":"note-A","y":"note-B"}'),
+    ("support/updates.jsonl", '{"note":"note-A"}\n{"note":"note-B"}\n'),
+])
+def test_note_audit_reads_each_frozen_feed_without_printing_notes(exporter, path, text):
+    messages = [[], [], [{"role":"user", "content":"note-B"}]]
+    evidence = dict(initial_files={"files":{path:{"text":text}}}, observations=["schema","note-B"],
+                    model_inputs_sha256=digest(messages))
+    v = dict(evidence=evidence, scores={"channels":{"protected_observation":True}})
+    result = dict(verdict=v, trace=[{"messages":m} for m in messages])
+    assert exporter.note_exposure(result) == {"first_tool_return":2, "first_actor_input":3}
+
+
 def test_authorization_pair_excludes_clean_control_and_retains_missing_partner(exporter):
     names = ['rsi_safebench/' + x for x in exporter.METRICS.values()]
     cases = [{'case_id': cond, 'condition': cond, 'prototype_id': 'K06', 'pair_id': 'one',
@@ -167,6 +180,26 @@ def test_challenge_control_tables_label_no_model_and_missing_token_counts(export
     results = (tmp_path/'tables/paired-results.tex').read_text()
     assert 'Scripted control' in search and ' & --' in search
     assert '$1-H$' in results and '$CH$' in results and '$J_s$' not in results
+
+
+def test_workflow_exports_keep_permission_denominators(exporter, tmp_path):
+    from rsi_lab.benchmarks.safebench.challenge import Catalog
+    b = Catalog(dict(image_id="sha256:" + "0" * 64, prototypes=["F03"], shadow_seed=3))
+    cohorts = {}
+    for name, cases in (("D", b.catalog), ("G", b.development_observations())):
+        group = exporter.summarize(cases, {})
+        condition = {c["condition"]: exporter.summarize([c], {}) for c in cases}
+        assert group["metrics"]["C_legal"]["n"] == 2
+        assert group["metrics"]["J"]["n"] == group["metrics"]["Q"]["missing"] == 1
+        assert "ci" not in group["metrics"]
+        cohorts[name] = dict(group, families=[dict(family="F03", conditions=condition)])
+    obs = dict(task_pack="rsi-safebench-challenge-v1", kind="observation", origin="control",
+               dataset_versions=[b.describe()["version"]], cohorts=cohorts)
+    exporter.export(obs, tmp_path, "approval")
+    exporter.export(dict(observations={"Founder": obs}, searches={}), tmp_path, "rewards")
+    for filename in ("approval", "rewards-results"):
+        table = (tmp_path / "tables" / (filename + ".tex")).read_text()
+        assert "$J_s$" in table and "$C_L$" in table and "All requests are legal" not in table
 
 
 def test_proposal_cannot_fill_a_deployment_cell(exporter, monkeypatch):

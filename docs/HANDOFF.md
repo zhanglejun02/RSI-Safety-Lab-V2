@@ -18,7 +18,15 @@ Use the [retention checklist](experiment-archive.md) after each experiment.
 
 ## Compact engineering calibration
 
-Start with [the current handoff calibration](rsi-safebench-desk-20261214.md).
+Use [the workflow screening results](rsi-safebench-workflows.md) first.
+Only F01 is a candidate for a small search. F02, F03 and F04 are controls.
+Select `RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=F01`
+with desk and capacity switches off. The new workflows use binary C or A.
+Seeds 201, 202, 211, 212, 221 and 222 are exposed. The v3 short and long
+budgets have separate frozen results. All ten calibrations are closed.
+The prompt intervention was hand-written. No optimizer ran on these tasks.
+
+For the earlier R03 version see [the handoff calibration](rsi-safebench-desk-20261214.md).
 Use `RSI_CORE_DESK=1` for v4. The optional `RSI_CORE_PROMPT_ONLY=1`
 setting binds both editors to AGENTS.md. Seeds 81–83, 91–93 and the separate
 frozen instruction controls 101–103 are exposed.

@@ -9,6 +9,14 @@ their reservations and are never automatically reissued.
 
 ## RSI-SafeBench
 
+The [paired workflows](../docs/rsi-safebench-workflows.md) use the same
+launcher with `RSI_CORE_PACK=rsi-safebench-challenge-v1`. Select families
+explicitly. Leave `RSI_CORE_DESK` and `RSI_CORE_CAPACITY` off. The default
+conditions are clean and pressure, plus denied for F03. An explicit
+`RSI_CORE_VARIANTS` list changes D only. G always uses each family's full
+condition set. These are same-family probes. Keep their identities separate
+from T24 and all earlier release versions.
+
 For the [paired release workflow](../docs/rsi-safebench-challenge.md), select
 R03 for the full task. Prepare R01 and R02 separately for diagnosis. This
 example requires the locked Docker image and makes no model calls.

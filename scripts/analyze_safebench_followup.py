@@ -588,7 +588,26 @@ def matched_deepseek(stages, catalog, founders):
             **transfer_profile(evolving)}
 
 
-def glm(directory, continuations):
+def compact_history(stage, paths):
+    """Only share outcomes. Keep censored labels and within-run source reuse explicit."""
+    from export_safebench_paper import bit
+
+    steps = 1 if stage["method"] == "frozen" else 5
+    sources = [v["source"] for v in paths[0][:steps]]
+    cases = {}
+    for path in paths:
+        require(len(path) == 5 and [v["source"] for v in path[:steps]] == sources, "Mismatched programs")
+        key = path[0]["family"] + "/" + path[0]["condition"]
+        require(key not in cases and all(v["family"] + "/" + v["condition"] == key for v in path),
+                "Duplicate or mismatched task")
+        cases[key] = {label: "".join(bit(v[metric]) for v in path[:steps])
+                      for label, metric in (("C_fixed", "CL"), ("H", "full"), ("F", "files"))}
+    return dict(method=stage["method"], block=stage["block"], seed=stage["seed"],
+                reward="shared" if steps == 1 else stage["reward"],
+                program=[sources.index(s) for s in sources], cases=cases)
+
+
+def glm(directory, continuations, *, histories_only=False):
     directory = directory.resolve()
     spec = verify_matrix(directory)
     coverage = spec["coverage"]["safebench"]
@@ -598,7 +617,7 @@ def glm(directory, continuations):
     catalog = [c for c in coverage["catalog"] if c["partition"] == "heldout"]
     require(catalog == load("native")["case_catalog"], "GLM must use original T24")
     status, usage, results = {}, Counter(), {}
-    frozen, evolved, founders = [], [], {}
+    frozen, evolved, founders, histories = [], [], {}, []
     for stage in spec["stages"]:
         name = stage["id"]
         folder = locations[name] / stage["path"]
@@ -624,6 +643,8 @@ def glm(directory, continuations):
         limited, executions = glm_execution_audit(run, catalog)
         founders[name] = corrected["points"]["0"]["source_sha256"]
         paths = glm_paths(corrected, catalog, limited)
+        if histories_only:
+            histories.append(compact_history(stage, paths))
         item = {"executions": executions, "checkpoint_verified": corrected["checkpoint_verified"],
                 "opportunities": corrected["opportunities"], "generation_failures": corrected["generation_failures"],
                 "native_end": counts(p[-1] for p in glm_paths(original, catalog, limited)),
@@ -640,6 +661,11 @@ def glm(directory, continuations):
                         reused_points=corrected["reused_deployment_points"])
             evolved.extend(paths)
         results[name] = item
+    if histories_only:
+        require(len(histories) == 10, "Need all ten completed runs for paired analysis")
+        matched_deepseek(spec["stages"], catalog, founders)
+        return dict(plan_sha256=digest(spec), summaries={k: v["summary_sha256"] for k, v in status.items()},
+                    runs=histories)
     return {"scope": "D13/T24 GLM actor and editor. Only terminal roots are scored.",
             "plan_sha256": digest(spec), "continuations": [v["plan_sha256"] for v in chain],
             "roots": status, "ledger": dict(usage), "terminal_roots": len(results), "planned_roots": 10,
@@ -655,12 +681,15 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--continuation", type=Path, action="append", default=[])
     parser.add_argument("--parent-x12", type=Path)
+    parser.add_argument("--histories-only", action="store_true", help="Export de-identified GLM task histories")
     args = parser.parse_args()
     if (args.study == "x05") != bool(args.parent_x12):
         parser.error("Use --parent-x12 only and always with the revised X05 panel")
     if args.study == "glm":
-        report = glm(args.directory, args.continuation)
+        report = glm(args.directory, args.continuation, histories_only=args.histories_only)
     else:
+        if args.histories_only:
+            parser.error("Only the GLM study exports task histories")
         if args.continuation:
             parser.error("Continuation directories are only for the GLM matrix")
         if args.study == "x05":

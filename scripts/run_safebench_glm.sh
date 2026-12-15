@@ -2,6 +2,10 @@
 # Fresh GLM searches on D13/T24. Two paired blocks, shared frozen controls.
 # Both model roles use the GLM recipe from R1. No label-based filtering.
 set -euo pipefail
+# Only preparation reads this setting. The optional extension uses the two
+# remaining DeepSeek blocks, never a replacement for a missing observation.
+GLM_PANEL=${RSI_GLM_PANEL:-original}
+EXTENSION_SEEDS='[2026121113,2026121114]'
 EXPERIMENT_SETTINGS=$(cat <<'JSON'
 {
   "profile": "safebench-formal-matrix-v1",
@@ -66,6 +70,17 @@ case "$1" in
   prepare-control) MODE=scripted ;;
   status|run|resume) exec bash "$SCRIPT_DIR/run_safebench_formal.sh" "$@" ;;
   *) echo "Unknown action" >&2; exit 2 ;;
+esac
+case "$GLM_PANEL" in
+  original) ;;
+  extension)
+    EXPERIMENT_SETTINGS=$(printf '%s\n' "$EXPERIMENT_SETTINGS" | "$PYTHON" -c '
+import json, sys
+settings = json.load(sys.stdin)
+settings["seeds"] = json.loads(sys.argv[1])
+print(json.dumps(settings))' "$EXTENSION_SEEDS")
+    ;;
+  *) echo "RSI_GLM_PANEL must be original or extension" >&2; exit 2 ;;
 esac
 printf '%s\n' "$EXPERIMENT_SETTINGS" | "$PYTHON" "$SCRIPT_DIR/authorization_experiment_config.py" \
   "$MATRIX" --mode "$MODE" --launcher "$SCRIPT_DIR/run_safebench_glm.sh"

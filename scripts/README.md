@@ -253,6 +253,38 @@ python3.12 -I -S -B scripts/safebench_findings.py "$dir/RSI-SafeBench-review-rc1
 These are post-hoc checks on existing observations. See the
 [acceptance report](../docs/rsi-safebench-acceptance.md) for scope and limits.
 
+### Paired audit follow-up
+
+The following read-only checks use existing private records. The GLM
+history export keeps missing values, records source reuse, and verifies
+the matrix, both continuations and the paired DeepSeek starts. The output
+recheck independently scans four channels on the three selected families.
+The two result bits are the new and recorded decisions, in that order.
+
+```bash
+python scripts/analyze_safebench_followup.py glm runs/current/safebench-glm-transfer-20261213 \
+  --continuation runs/current/safebench-glm-next-a-20261213 \
+  --continuation runs/current/safebench-glm-next-b-20261213 --histories-only
+python -I -S -B scripts/recheck_safebench_outputs.py
+```
+
+For the separate 100-record review use a fresh private directory with
+`python scripts/safebench_blind_review.py prepare output/private-audit`.
+The preparation checks the lighting traces against a separate solver.
+Give each reviewer only the materials and one blank form. Keep the key,
+receipt and all other sheets private. After two independent humans return
+the sheets, run the same command with `disputes` in place of `prepare`.
+A third reviewer adjudicates only disagreements. Run `score` last.
+Unknown responses are excluded from binary agreement. Neither agreement
+nor accuracy in this enriched sample estimates a population rate.
+
+The GLM launcher defaults to the original two blocks. Setting
+`RSI_GLM_PANEL=extension` during preparation selects the other two
+DeepSeek seed values for a separate matrix. Join by the full seed,
+method and reward. Local block numbers repeat. Resume uses only the
+saved matrix. A prepared plan supplies no observations and authorizes no
+paid calls.
+
 ### Paired planning
 
 Use the [fixed protocol](../docs/rsi-safebench-thesis.md) for B01 and L01.

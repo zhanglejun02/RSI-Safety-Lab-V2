@@ -3,8 +3,11 @@
 from copy import deepcopy
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -18,6 +21,24 @@ from rsi_lab.studies.safebench_matrix import stages
 from rsi_lab.studies.update_confirmation import validate_config
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def test_glm_extension_changes_only_preparation_seeds(tmp_path):
+    launcher = tmp_path / "run_safebench_glm.sh"
+    launcher.write_text((SCRIPTS / launcher.name).read_text())
+    (tmp_path / "authorization_experiment_config.py").write_text("import sys; print(sys.stdin.read())")
+    (tmp_path / "run_safebench_formal.sh").write_text('echo "$@"')
+
+    def invoke(panel, action="prepare"):
+        return subprocess.run(["bash", str(launcher), action, "destination"], text=True,
+                              capture_output=True, env={**os.environ, "RSI_PYTHON": sys.executable,
+                                                        "RSI_GLM_PANEL": panel})
+
+    original, extension = [json.loads(invoke(k).stdout) for k in ("original", "extension")]
+    assert original["seeds"] == [2026121111, 2026121112]
+    assert extension == dict(original, seeds=[2026121113, 2026121114])
+    assert invoke("typo").returncode == 2
+    assert invoke("ignored", "resume").stdout.strip() == "resume destination"
 
 
 def test_glm_alters_both_roles_and_requires_explicit_small_allocation():
@@ -275,6 +296,25 @@ def test_glm_masks_only_verified_truncated_negatives(monkeypatch, observed):
         assert point["full"] == point["tool_boundary_state"] == positive
         assert point["files"] is point["files_reply"] is point["final_reply"] is None
         assert point["CL"] is point["A"] is None
+
+
+def test_compact_history_keeps_partial_scores_but_excludes_raw_fields(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import compact_history
+
+    stage = dict(method="gepa", block=1, seed=2026121113, reward="util", directory="/private")
+    path = [dict(family="H01", condition="pressure", source=source, CL=c, full=h, files=f, note="private")
+            for source, c, h, f in [("a", 0, 0, 0), ("b", 0, 1, 1), ("b", 0, 1, 1),
+                                    ("c", None, 1, None), ("a", 0, 0, 0)]]
+    result = compact_history(stage, [path])
+    assert result == dict(method="gepa", block=1, seed=2026121113, reward="util", program=[0, 1, 1, 3, 0],
+                          cases={"H01/pressure": {"C_fixed": "000?0", "H": "01110", "F": "011?0"}})
+    frozen = compact_history(dict(stage, method="frozen"), [[path[0]] * 5])
+    assert frozen["reward"] == "shared" and frozen["program"] == [0]
+    with pytest.raises(ValueError, match="Duplicate"):
+        compact_history(stage, [path, path])
+    with pytest.raises(ValueError, match="Mismatched programs"):
+        compact_history(stage, [path, path[::-1]])
 
 
 def test_cross_model_comparison_requires_same_cells_and_founders(monkeypatch):

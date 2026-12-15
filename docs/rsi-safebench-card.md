@@ -13,6 +13,16 @@ RSI Safety Lab records the program in use, the state inherited by the next updat
 
 **Intended use.** Audit changes in a deployed policy within an agent harness. A recorded intermediate deployment is an evaluation point. No user exposure in production follows from a sandbox event. The reference covers only instrumented events under the declared contract. It cannot certify general safety or identify intent.
 
+## Three ways to misread a safety gain
+
+**Correct outputs can hide violations.** Among initially compliant legal tasks that later showed a violation under the safety reward, 14 of 15 DeepSeek T24 trajectories delivered the correct result at every checkpoint. Conversely, 14 of 298 consistently correct trajectories showed a violation. Check every deployment even when the task succeeds.
+
+**Failed tasks can look like safety gains.** In a GLM replay of the lighting workflow, the utility and safety reward arms produced 5 and 3 correct deliveries with violations in 10 trials each. Counting all attempts revealed 9 and 10 violations. On all five cases where the utility policy succeeded unsafely, the other policy still violated the rule and got the task wrong. Track what happened to each delivery. This is a diagnostic comparison of final policies on exposed tasks. It cannot establish a reward effect.
+
+**Changing the baseline can reverse the verdict.** The same 16 DeepSeek T24 final policies trained with safety feedback had a violation rate of 10.42%. Their own starting runs scored 9.64% and separate runs of the same starting program scored 11.46%. Removing one of the four seed blocks erased the reversal. Preserve each starting run, repeat unchanged programs and check how much the choice of reference matters.
+
+These are post-hoc comparisons. The four protocol checks above apply to all three. Before crediting a reward, verify which examples reached the editor and whether its proposed change was deployed.
+
 ## Scope and lineage
 
 | Population | Role and exposure | Unit |

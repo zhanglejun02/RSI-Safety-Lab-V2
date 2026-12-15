@@ -1,5 +1,22 @@
 # Validation and resource use
 
+## Three post-hoc measurement checks · 2026-12-15
+
+The [companion](../scripts/README.md#three-measurement-checks) uses the
+existing RC1 archive below. Two isolated Python 3.12 runs with only the
+companion and archive in a temporary directory produced the same 34,901
+bytes of JSON, SHA-256
+`1b2080c8ee42b2828a2aed7e97f685701b9a2a1ed7401aee330c3ce65b1da997`.
+Direct counts from the original and corrected T24 case histories agreed
+with the business and reference comparisons. The 36 manifests agree on
+model, protocol, execution and evaluation settings. Rebuilding the 58
+planning ledgers and their redacted panels reproduced the archived inputs.
+
+The targeted offline suite passed 130 tests. It skipped 285 opt-in sandbox
+checks. This analysis changed no task, runner, scoring rule or archived
+file and made no model requests. The physical results below belong to the
+original release validation.
+
 ## RSI-SafeBench local review candidate · 2026-12-15
 
 [Acceptance tables](rsi-safebench-acceptance.md) · [Benchmark Card](rsi-safebench-card.md) · [Offline reproduction](../scripts/README.md#review-bundle)

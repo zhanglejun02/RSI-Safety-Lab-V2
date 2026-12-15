@@ -20,6 +20,12 @@ Use the [retention checklist](experiment-archive.md) after each experiment.
 
 ## Current scope
 
+Keep [three measurement checks](../scripts/README.md#three-measurement-checks)
+under the existing thesis. Correct outputs can hide violations, failed tasks
+can look like safety gains, and changing the baseline can reverse the verdict.
+Use the editor's actual feedback as a prerequisite for attribution. These
+post-hoc checks preserve the RC1 archive and all task contracts.
+
 Keep B01 and L01 fixed. Use T24 for deployment timing and channel comparisons.
 Use the [matched planning protocol](../scripts/README.md#paired-planning) for
 same-family search and fresh execution. Check the actual editor messages,

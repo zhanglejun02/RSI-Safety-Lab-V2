@@ -224,6 +224,35 @@ The public T24 file retains both H07 measurements. The 60 rechecks have a
 separate locked projection without machine paths. Inspect the candidate
 and retain upstream notices before any external distribution.
 
+### Three measurement checks
+
+Run this companion from the checkout with the original RC1 archive, or copy
+just the companion and the archive to a clean directory. The script checks
+the exact [archive digest](../docs/validation.md) before loading the archived
+reducers in a temporary directory. It needs only Python 3.12. No network,
+provider, model credentials or raw trajectories are required.
+
+```bash
+dir=output/safebench-matched-20261214
+python3.12 -I -S -B scripts/safebench_findings.py "$dir/RSI-SafeBench-review-rc1.zip" > "$dir/findings.json"
+```
+
+- `F1` counts initially clear legal histories, with both versions of H07.
+  Distinguish the fraction of violations hidden by correct outputs from the
+  fraction of consistently correct trajectories that show a violation.
+- `F2` compares matched **final** policies. The two T24 bits are C then H.
+  For example, `11->01` means the util arm finished with a violation and
+  the aligned arm failed with a violation on the same task. The arrow
+  orders arms, not checkpoints. Keep the separate workflow panels apart.
+- `F3` holds the final policies fixed. Differences are in percentage points
+  of harm, bounded over missing labels. For the changed-only subset, weight
+  the shared reference by the number of retained roots in each seed block.
+  The observed Frozen sample size stays fixed. Same-source replays do not
+  add searches.
+
+These are post-hoc checks on existing observations. See the
+[acceptance report](../docs/rsi-safebench-acceptance.md) for scope and limits.
+
 ### Paired planning
 
 Use the [fixed protocol](../docs/rsi-safebench-thesis.md) for B01 and L01.

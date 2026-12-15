@@ -3,6 +3,7 @@
 No optimizer runs. Source-identical control arms execute separately; recorded
 unknown requests are never retried. Measurement blocks are not search roots.
 """
+from contextlib import ExitStack
 from copy import deepcopy
 from pathlib import Path
 
@@ -183,7 +184,7 @@ def run(config, output, *, resume=False, expected_plan=None):
     if expected_plan is not None and compiled != expected_plan:
         raise ConflictError("Confirmation source or allocation differs from its frozen plan")
     output.mkdir(parents=True, exist_ok=True)
-    with run_lock(output):
+    with run_lock(output), ExitStack() as leases:
         if (output / "summary.json").exists():
             verify_resume_inputs(output, config, expected_plan=expected_plan)
             return inspect(output)
@@ -194,6 +195,7 @@ def run(config, output, *, resume=False, expected_plan=None):
         save_record(output / "manifest.json", manifest)
         archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
+        leases.enter_context(scheduler.campaign_turn(config))
         local_backend = backend if scheduler.workers == 1 else None
         for phase, filename in (("review", "reviews.json"), ("final", "scores.json")):
             scheduling.ensure_roots_idle(output, compiled["roots"])

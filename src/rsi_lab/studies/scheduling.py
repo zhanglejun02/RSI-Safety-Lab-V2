@@ -1,12 +1,13 @@
 """Independent root jobs with bounded spawn workers and a phase barrier."""
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import multiprocessing
 import re
 import signal
 from threading import Event, Lock
 
 from rsi_lab.errors import BudgetExceeded, OutcomeUnknown, ValidationError
+from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.dispatch import DispatchLimiter
 from rsi_lab.infra.runlock import run_lock
 
@@ -111,6 +112,17 @@ class Scheduler:
         self.limiter = DispatchLimiter(options["max_in_flight"], options["requests_per_minute"],
                                        options["cooldown_seconds"], context=self.context, shared=True,
                                        quota_groups=options.get("quota_groups", {}))
+
+    def campaign_turn(self, config):
+        """Wait outside timed SafeBench episodes, retaining concurrency inside this campaign."""
+        pack = config["training"].get("task_pack", "")
+        if config["mode"] != "http" or not pack.startswith("rsi-safebench-"):
+            return nullcontext()
+        roles = ["actor"]
+        if any(method != "frozen" for method in config.get("methods", ())):
+            roles.append("editor")
+        return self.limiter.campaign_turn(
+            ChatConfig.from_dict({"schema_version": 1, **config["models"][role]}) for role in roles)
 
     def run(self, function, jobs):
         global _limiter

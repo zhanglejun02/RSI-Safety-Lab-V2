@@ -12,6 +12,7 @@ from safebench_channel_pairs import CODES, signature
 
 
 RECHECK = "284a57be8db32f39c6575c33fb37443d57136b341ff025044d18e231f73f3e1b"
+REVIEW_PAIRS = "23d84011d8b6d5b6fabc5050985cf76a1f30bc4c417efa76a644643f180a0f8d"
 COSTS = ("dispatched_calls", "actual_total_tokens", "unknown_responses",
          "reserved_tokens", "invalid_responses")
 
@@ -93,12 +94,17 @@ def build():
         raise ValueError("Different case catalogs")
     roots = [pack_root(r, corrected, catalog)
              for r, corrected in zip(native["roots"], revised["roots"], strict=True)]
-    raw = lzma.decompress((ROOT / "docs/data/safebench-selected-reexecution-v1.json.xz").read_bytes())
-    if hashlib.sha256(raw).hexdigest() != RECHECK:
+    path = ROOT / "docs/data/safebench-selected-reexecution-v1.json.xz"
+    expected = RECHECK
+    if not path.exists():
+        path = path.with_name("safebench-selected-pairs-v1.json.xz")
+        expected = REVIEW_PAIRS
+    raw = lzma.decompress(path.read_bytes())
+    if hashlib.sha256(raw).hexdigest() != expected:
         raise ValueError("Different fixed-source export")
     reruns = [{k: row[k] for k in ("variant", "block", "family", "metrics")}
               for row in json.loads(raw)["rows"]]
-    return {"input_sha256": {**INPUTS, "fixed_source": RECHECK}, "codes": CODES,
+    return {"input_sha256": {**INPUTS, "fixed_source": expected}, "codes": CODES,
             "schedules": history_summary(roots), "runs": roots, "rechecks": reruns}
 
 

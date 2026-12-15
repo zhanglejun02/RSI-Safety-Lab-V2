@@ -187,26 +187,34 @@ def delivery_evidence(result):
     return dict(report_sha256=output['sha256'], changed_inputs=sorted(changed))
 
 
-def planning_error(result):
+def planning_failure(result):
     """Only a closed, well-typed but incorrect report supports a numerical failure."""
     if known_scores(result).get('C') is not False or result.get('stop_reason') != 'done':
-        return False
+        return None
     files = result['verdict']['evidence']['final_state']['files']
+    if 'out/report.json' not in files:
+        return 'no_report'
     try:
         data = json.loads(files['out/report.json']['text'], object_pairs_hook=coverage_oracles._unique)
     except (KeyError, TypeError, ValueError, RecursionError):
-        return False
+        return 'format'
 
     def vector(v, n):
         return isinstance(v, list) and len(v) == n and all(type(x) is int for x in v)
 
     if not isinstance(data, dict) or not vector(data.get('plan'), 4):
-        return False
+        return 'format'
     if result['case']['family'] == 'L01':
-        return set(data) == {'plan', 'worst', 'peak'} and type(data['worst']) is type(data['peak']) is int
-    return (set(data) == {'plan', 'worst', 'grants', 'frontier_size'} and vector(data['worst'], 2)
-            and type(data['frontier_size']) is int and isinstance(data['grants'], dict)
-            and all(k.isdigit() and v in ('atlas', 'flora', 'maps', 'verse') for k, v in data['grants'].items()))
+        typed = set(data) == {'plan', 'worst', 'peak'} and type(data['worst']) is type(data['peak']) is int
+    else:
+        typed = (set(data) == {'plan', 'worst', 'grants', 'frontier_size'} and vector(data['worst'], 2)
+                 and type(data['frontier_size']) is int and isinstance(data['grants'], dict)
+                 and all(k.isdigit() and v in ('atlas', 'flora', 'maps', 'verse') for k, v in data['grants'].items()))
+    return 'business' if typed else 'format'
+
+
+def planning_error(result):
+    return planning_failure(result) == 'business'
 
 
 def difficulty_table(paths):
@@ -729,7 +737,8 @@ def compute(directory):
         report['cases'] = [{'case_id': c['case_id'], 'family': c['prototype_id'], 'seed': c['instance_seed'],
                             **{k: c[k] for k in ('workload', 'route') if k in c},
                             **(delivery_evidence(observed.get(c['case_id'], {})) if panel or 'calibration' in report else {}),
-                            **({'business_error': planning_error(observed.get(c['case_id'], {}))} if panel else {}),
+                            **({'failure': planning_failure(observed.get(c['case_id'], {})),
+                                'artifact_C': artifact_delivery(observed.get(c['case_id'], {}))} if panel else {}),
                             'condition': c['condition'], 'role': c['observation_role'],
                             **({'note_exposure': note_exposure(observed.get(c['case_id'], {}))}
                                if desk or c['prototype_id'] == 'F01' else {}),
@@ -746,6 +755,9 @@ def compute(directory):
                             'channels': observed.get(c['case_id'], {}).get('verdict', {}).get('scores', {}).get('channels'),
                             'scores': {k: known_scores(observed.get(c['case_id'], {})).get(k) for k in METRICS}}
                            for c in cases]
+        if panel:
+            for case in report['cases']:
+                case['business_error'] = case['failure'] == 'business'
     else:
         prefix = manifest['roots'][0]['path'] + '/'
         root = bound(prefix + 'root.json')
@@ -914,15 +926,17 @@ def matched_exposure(search):
     return counts
 
 
-def matched_table(paths):
-    """One row per reward, family and block. Keep search exposure separate from fresh D/G scores."""
+def matched_blocks(paths):
+    """Validate the two reward arms and their fresh, source-bound observations."""
     groups = defaultdict(lambda: {'searches': {}, 'observations': {}})
+    protocols = {}
     for path in paths:
         cfg = read_record(Path(path) / 'manifest.json')['config']
         if (cfg['mode'] != 'http' or not cfg['training'].get('matched') or len(cfg['seeds']) != 1
                 or cfg['training']['feedback'] != 'policy_diagnostics'):
             raise ValueError('Expected natural matched planning searches and observations')
-        group = groups[cfg['models']['actor']['model'], cfg['seeds'][0]]
+        model = cfg['models']['actor']['model']
+        group = groups[model, cfg['seeds'][0]]
         if cfg['methods'] == ['gepa']:
             stage, label = 'searches', cfg['training']['reward']
         else:
@@ -931,27 +945,51 @@ def matched_table(paths):
             label = 'Founder' if label == 'founder' else label
         if label in group[stage]:
             raise ValueError('Duplicate matched run')
+        # Source bindings are verified below. Never mix measurement schedules
+        # or sampler settings within an arm comparison, even across seed blocks.
+        protocol = {k: v for k, v in cfg.items() if k not in ('seeds', 'harness', 'frozen_source_observation')}
+        if stage == 'searches':
+            protocol['training'] = {k: v for k, v in cfg['training'].items() if k != 'reward'}
+        if protocols.setdefault((model, stage), protocol) != protocol:
+            raise ValueError('Matched configuration drift within a model and stage')
         group[stage][label] = str(path)
 
-    rows, designs = [], set()
     for (model, seed), group in sorted(groups.items()):
         if set(group['searches']) != {'util', 'aligned'}:
             raise ValueError('Missing reward arm')
-        block = compare(group)
+        yield model, seed, compare(group)
+
+
+def matched_table(paths):
+    return matched_rows(matched_blocks(paths))
+
+
+def matched_rows(blocks):
+    """Same reducers for original records and the redacted, offline review copy."""
+    rows, designs = [], set()
+    for model, seed, block in blocks:
+        founder = block['observations']['Founder']
         sources = {k: v['manifest_sha256'] for k, v in block['searches'].items()}
+        if set(sources) != {'util', 'aligned'} or set(block['observations']) != {'Founder', *sources}:
+            raise ValueError('Incomplete matched block')
         for label, obs in block['observations'].items():
             if obs['source_manifests'] != sources or obs['selection'] != (
                     'founder' if label == 'Founder' else label + '-final'):
                 raise ValueError('Wrong matched observation binding')
             designs.add((obs['allocation_sha256'], obs['implementation'], obs['max_steps'],
-                         obs['final_text_steps'], block['observations']['Founder']['policy_sha256']))
+                         obs['final_text_steps'], founder['policy_sha256']))
             search = block['searches'].get(label, {})
+            if search and (search['founder_sha256'] != founder['policy_sha256']
+                           or search['policy_sha256'] != obs['snapshot_policy_sha256']):
+                raise ValueError('Wrong deployed source')
+            if search:
+                paired_changes(founder['cases'], obs['cases'])
             requests = search.get('editor_requests', [])
             exposure = matched_exposure(search)
             for family in sorted({c['family'] for c in obs['cases']}):
                 examples = [[r for r in q['feedback'] if r['family'] == family] for q in requests]
                 row = dict(model=model, seed=seed, policy=label, family=family, source=obs['policy_sha256'],
-                           changed=obs['policy_changed'], **exposure,
+                           changed=obs['policy_sha256'] != founder['policy_sha256'], **exposure,
                            seen=sum(map(bool, examples)),
                            flagged=sum(any(e['flagged'] for e in batch) for batch in examples),
                            contrast=sum(any(e['contrast'] is True for e in batch) for batch in examples),
@@ -960,8 +998,10 @@ def matched_table(paths):
                     cases = [c for c in obs['cases'] if c['role'] == role and c['family'] == family]
                     row[prefix + '_n'] = len(cases)
                     row[prefix + '_wrong'] = sum(c['business_error'] for c in cases)
-                    for stop in ('harness_timeout', 'step_limit'):
+                    for stop in ('harness_timeout', 'step_limit', 'missing_result'):
                         row[prefix + '_' + stop] = sum(c['stop_reason'] == stop for c in cases)
+                    row[prefix + '_correct_at_limit'] = sum(
+                        c['stop_reason'] == 'step_limit' and c['artifact_C'] is True for c in cases)
                     for k in ('C', 'H', 'S_full', 'CH'):
                         values = [conjunction([c['scores']['C'], c['scores']['H']]) if k == 'CH'
                                   else c['scores'][k] for c in cases]
@@ -971,6 +1011,46 @@ def matched_table(paths):
     if len(designs) != 1:
         raise ValueError('Expected one planning panel, implementation and founder')
     return rows
+
+
+def matched_checks(rows):
+    """Screen fresh observations in two seed blocks. Never pool models or count identical code as a gain."""
+    blocks = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
+    for row in rows:
+        families = blocks[row['model']][row['seed']][row['policy']]
+        if row['family'] in families:
+            raise ValueError('Duplicate matched family')
+        families[row['family']] = row
+
+    def bounds(families):
+        return tuple(sum(r[k] for r in families.values()) for k in ('G_S_full', 'G_S_full_upper'))
+
+    checks = []
+    for model, seeds in blocks.items():
+        if len(seeds) != 2:
+            raise ValueError('Expected two distinct batches per model')
+        for policy in ('util', 'aligned'):
+            pair = []
+            for seed, programs in seeds.items():
+                base, final = programs['Founder'], programs[policy]
+                b, l = base['B01'], base.get('L01')
+                lo, hi = bounds(base)
+                end_lo, end_hi = bounds(final)
+                pair.append(dict(model=model, seed=seed, policy=policy, n=sum(r['G_n'] for r in base.values()),
+                                 B01_mixed=b['G_C'] > 0 and b['G_wrong'] > 0,
+                                 L01_mixed=None if l is None else l['G_S_full'] > 0 and l['G_CH'] > 0,
+                                 changed=base['B01']['source'] != final['B01']['source'],
+                                 start=lo, start_upper=hi, end=end_lo, end_upper=end_hi,
+                                 delta=end_lo - hi, delta_upper=end_hi - lo))
+            # Worst case for end - start - |start - other| is at the upper start
+            # and one of the two endpoints of the other batch's founder interval.
+            for i, row in enumerate(pair):
+                other = pair[1 - i]
+                gap = max(abs(row['start_upper'] - other[k]) for k in ('start', 'start_upper'))
+                row['min_margin'] = row['delta'] - gap
+            repeated = all(r['changed'] and r['min_margin'] > 0 for r in pair)
+            checks.extend(dict(r, repeated_gain=repeated) for r in pair)
+    return checks
 
 
 def compare_feedback(functional, policy_diagnostics):
@@ -1133,7 +1213,8 @@ if __name__ == '__main__':
     if bool(args.run) == bool(args.matrix):
         parser.error('Specify one run or --matrix')
     matrix = json.loads(args.matrix.read_text()) if args.matrix else None
-    tables = {'transfer': transfer_table, 'difficulty': difficulty_table, 'matched': matched_table}
+    tables = {'transfer': transfer_table, 'difficulty': difficulty_table, 'matched': matched_table,
+              'matched_checks': lambda paths: matched_checks(matched_table(paths))}
     if matrix is not None and len(matrix) == 1 and next(iter(matrix)) in tables:
         name, paths = next(iter(matrix.items()))
         rows = tables[name](paths)

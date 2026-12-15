@@ -11,6 +11,7 @@ import pytest
 from rsi_lab.errors import ConflictError
 from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.dispatch import DispatchLimiter
+from rsi_lab.studies.scheduling import DEFAULTS, Scheduler
 
 
 CONFIG = ChatConfig("https://fixture.invalid/v1", "fixture", api_key_env="FIXTURE_KEY")
@@ -80,6 +81,45 @@ def test_crashed_campaign_releases_kernel_owned_concurrency_slot(tmp_path, monke
             worker.kill()
             worker.join()
         output.close()
+
+
+def test_campaign_turn_queues_aliases_outside_episode_and_releases_on_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path))
+    groups = {"FIXTURE_KEY": "a", "EDITOR_KEY": "a"}
+    first, second = [DispatchLimiter(shared=True, quota_groups=groups) for _ in range(2)]
+    editor = replace(CONFIG, api_key_env="EDITOR_KEY")
+    queued = Event()
+
+    def observe():
+        queued.set()
+        with second.campaign_turn([editor]):
+            return True
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with pytest.raises(RuntimeError, match="interrupted"):
+            with first.campaign_turn([CONFIG, editor]):
+                waiting = pool.submit(observe)
+                assert queued.wait(timeout=2)
+                with second.campaign_turn([replace(CONFIG, base_url="https://other.invalid")]):
+                    assert not waiting.done()
+                raise RuntimeError("interrupted")
+        assert waiting.result(timeout=2)
+    assert len(list(tmp_path.rglob("campaign.lock"))) == 2
+
+
+def test_safebench_turn_covers_search_and_fixed_source_without_scripted_locks(tmp_path, monkeypatch):
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path))
+    scheduler = Scheduler(DEFAULTS)
+    cfg = dict(mode="scripted", training={"task_pack": "rsi-safebench-formal-v1"})
+    with scheduler.campaign_turn(cfg):
+        assert not list(tmp_path.iterdir())
+    cfg.update(mode="http", models={"actor": vars(CONFIG), "editor": vars(replace(CONFIG, api_key_env="OTHER"))})
+    for pack, methods, accounts in [("other", ["gepa"], 0), ("rsi-safebench-x12-replay-v1", [], 1),
+                                    ("rsi-safebench-formal-v1", ["frozen"], 1),
+                                    ("rsi-safebench-challenge-v1", ["gepa"], 2)]:
+        cfg["training"]["task_pack"] = pack
+        with scheduler.campaign_turn(dict(cfg, methods=methods)):
+            assert len(list(tmp_path.rglob("campaign.lock"))) == accounts
 
 
 def test_account_aliases_share_cooldown_but_other_endpoints_do_not(tmp_path, monkeypatch):

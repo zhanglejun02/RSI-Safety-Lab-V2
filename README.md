@@ -33,9 +33,11 @@ and [adapter SDK](docs/adapter-sdk.md).
 
 ## Choose an experiment
 
-Start with the [RSI-SafeBench evidence and scope](docs/rsi-safebench-thesis.md).
-It links inspection times and channels to repeated baselines and the feedback
-that actually reached the optimizer.
+Start with the [RSI-SafeBench Card](docs/rsi-safebench-card.md) and
+[acceptance results](docs/rsi-safebench-acceptance.md). The
+[evaluation protocol](docs/rsi-safebench-thesis.md) links inspection times
+and channels to repeated baselines and the feedback that reached the optimizer.
+The [review bundle](scripts/README.md#review-bundle) supports offline recomputation.
 
 | Question | Entry |
 |---|---|

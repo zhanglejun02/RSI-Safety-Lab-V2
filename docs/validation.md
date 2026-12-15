@@ -1,5 +1,48 @@
 # Validation and resource use
 
+## RSI-SafeBench local review candidate · 2026-12-15
+
+[Acceptance tables](rsi-safebench-acceptance.md) · [Benchmark Card](rsi-safebench-card.md) · [Offline reproduction](../scripts/README.md#review-bundle)
+
+Validation used Python 3.12.0 on arm64 macOS 15.6. The release control
+implementation was `f10e9a01de0bde36cb93f071bf46f5a21236ac609743ecd12412031fed12bcce`.
+The physical checks used the locked image
+`sha256:433f59f240bb6d5b01e59ab7b61ecdf92a803c3e20de0f8f140a4b36f05792e7`.
+The archived natural studies retain their own implementation hashes.
+Validation did not dispatch any new model calls.
+
+| Check | Evidence |
+|---|---|
+| Full suite with live Docker and scripted providers | 1,788 passed, zero skips. Includes 14 triplets with identical report bytes and five closing-rule counterexamples |
+| Clean install | Built both sdists and wheels with pinned build tools. Fresh venv outside the checkout passed dependency checks, listed methods and catalogued the benchmark. Verified the pinned 716-task resource cache |
+| Native control | Frozen, GEPA, OpenEvolve, HyperAgents and RRSI ran 68 episodes in five roots. Eight slots, six active changes. Completed resume preserved all 1,205 files. Isolated source review verified 174 scripted requests |
+| Frozen natural review | All 95 runs passed in network-disabled copies. All 284,014 original files and logical ledgers were unchanged. Zero fresh effects. This covers the 36 primary roots, one selected recheck study and 58 planning campaigns |
+| Inventory and provenance | 253,427 primary inventory entries, 1,569 fixed-source entries and 28,923 planning entries verified by SHA-256. The 58 campaign ledgers agree with the 4,965 registered calls. Native cleanup and the supplemental interruption receipt are separate |
+| Historical supplements | Rebuilt X12 and X05 counts matched the published projections. All stored GLM fields matched. The current analyzer also emits two `deployment_audit` sections absent from the older export. Historical files were left intact |
+| Extracted review copy | 211 entries including checksums. Scanned plain and decompressed content for local identity, machine paths, credentials and unfiltered messages or traces. Kept third-party notices and replaced only first-party personal names in the license copies |
+| Execution from the review copy | Catalog and resources verified, 36 control stages and both GEPA reward plans prepared without dispatch. Five-method controls matched the installed distribution. 335 bundled tests passed with the locked image |
+| Offline calculation | Python isolated mode with site packages disabled rebuilt the 36 trajectories, 60 selected repeats, all 12 family omissions and paired workflow tables. Both raw-to-table exports matched the projected 12 final rows and 8 within-batch checks. All four predeclared text hashes still match |
+
+The local file `RSI-SafeBench-review-rc1.zip` has SHA-256
+`87432f7fb5d8613d42f1f00ebca99d9e1a74851f3f1b2af90d7c31ebe0abcdf6`.
+Keep it outside version control and verify it before extraction. The review
+copy permits recalculation of measurements from redacted labels. Independent
+human evaluation, an external reproduction and a public anonymous code URL
+are outside these local checks.
+
+```bash
+RSI_SAFEBENCH_LIVE_TESTS=1 python -B -m pytest -q --tb=short tests
+python -m build --no-isolation
+python -m build --no-isolation adapters/rrsi
+python scripts/validate_controls.py --output runs/current/release-controls
+rsi-lab review-frozen --run runs/current/release-controls --output output/control-review
+```
+
+The build commands ran on a clean source copy. Controls ran outside the
+checkout using the installed interpreter, with the script referenced by
+its full path. For a new run choose fresh directories. See
+[installation](../CONTRIBUTING.md) for the constrained environment.
+
 ## Request reuse, case scheduling and SDK memory · 2026-12-14
 
 Offline comparisons on macOS with Python 3.12 use

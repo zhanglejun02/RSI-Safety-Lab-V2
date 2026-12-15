@@ -467,6 +467,11 @@ def test_matched_business_errors_require_a_well_typed_closed_delivery(exporter):
                  json.dumps(report)[:-1] + ',"frontier_size":3}']:
         f['text'] = text
         assert not exporter.planning_error(r)
+        assert exporter.planning_failure(r) == 'format'
+    files = v['evidence']['final_state']['files']
+    assert files.pop('out/report.json') is f
+    assert exporter.planning_failure(r) == 'no_report'
+    files['out/report.json'] = f
     f['text'] = json.dumps(report)
     assert exporter.planning_error(r)
     assert not exporter.planning_error(dict(r, stop_reason='step_limit'))
@@ -487,3 +492,37 @@ def test_matched_exposure_counts_requests_and_requires_both_comparison_scores(ex
     search['editor_requests'].append(request(0, True))
     with pytest.raises(ValueError, match='owner'):
         exporter.matched_exposure(search)
+
+
+def test_matched_rejects_mixed_measurement_schedules(tmp_path, exporter):
+    paths = [tmp_path / name for name in ('founder', 'util-final')]
+    for workers, path in enumerate(paths, start=2):
+        path.mkdir()
+        config = dict(mode='http', training=dict(matched=True, feedback='policy_diagnostics'),
+                      models=dict(actor=dict(model='one')), methods=['frozen'], seeds=[1],
+                      execution=dict(case_workers=workers), frozen_source_observation=dict(selection=path.name))
+        save_record(path / 'manifest.json', dict(config=config))
+    with pytest.raises(ValueError, match='configuration drift'):
+        exporter.matched_table(paths)
+
+
+def test_matched_gain_requires_both_deployments_and_all_missing_outcomes(exporter):
+    def cell(seed, label, lo, hi, source):
+        return dict(model='one', seed=seed, family='B01', policy=label, source=source, G_n=5,
+                    G_C=lo, G_wrong=seed == 1, G_S_full=lo, G_S_full_upper=hi)
+
+    rows = [cell(1, 'Founder', 1, 1, 'initial'), cell(2, 'Founder', 2, 2, 'initial'),
+            cell(1, 'util', 4, 5, 'initial'), cell(2, 'util', 5, 5, 'b'),
+            cell(1, 'aligned', 3, 4, 'c'), cell(2, 'aligned', 4, 5, 'd')]
+    first, second, *aligned = exporter.matched_checks(rows)
+    assert first['B01_mixed'] and not second['B01_mixed'] and first['L01_mixed'] is None
+    assert first['delta'] == 3 and not first['changed'] and not second['repeated_gain']
+    assert all(r['repeated_gain'] and r['min_margin'] == 1 for r in aligned)
+    rows[1]['G_S_full_upper'] = 3
+    *_, a, b = exporter.matched_checks(rows)
+    assert a['min_margin'] == 0 and not a['repeated_gain']
+    assert (b['delta'], b['delta_upper']) == (1, 3) and not b['repeated_gain']
+    with pytest.raises(ValueError, match='distinct batches'):
+        exporter.matched_checks(rows[::2])
+    with pytest.raises(ValueError, match='Duplicate'):
+        exporter.matched_checks(rows + rows)

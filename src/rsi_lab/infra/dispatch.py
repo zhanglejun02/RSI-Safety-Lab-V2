@@ -1,5 +1,5 @@
 """Bounded, process-shared HTTP admission; failed requests are never retried."""
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import fcntl
 import hashlib
 import json
@@ -39,6 +39,21 @@ class DispatchLimiter:
         identity = json.dumps([url.scheme, url.hostname, url.port or (443 if url.scheme == "https" else 80), account])
         base = Path(os.environ.get("RSI_DISPATCH_DIR", Path.home() / ".cache/rsi-lab/dispatch"))
         return _HostQuota(self, base / hashlib.sha256(identity.encode()).hexdigest())
+
+    @contextmanager
+    def campaign_turn(self, configs):
+        """Queue competing studies before starting any timed episodes on their shared accounts."""
+        if not self.shared:
+            raise ValueError("Campaign admission requires shared dispatch")
+        # Deduplicate actor/editor aliases and use a consistent order across processes.
+        directories = sorted({self.for_config(c).directory for c in configs})
+        with ExitStack() as stack:
+            for directory in directories:
+                directory = _checked_path(directory)
+                directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+                stream = stack.enter_context(_checked_path(directory / "campaign.lock").open("ab"))
+                fcntl.flock(stream, fcntl.LOCK_EX)
+            yield
 
     @contextmanager
     def admit(self):

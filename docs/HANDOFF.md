@@ -27,14 +27,20 @@ the active snapshot and the paired initial program before attributing a change.
 The follow-up closing ledger changes the B01 input contract. Never pool it
 with the preceding search, count new task families or promote it to T24.
 
-The two serialized GLM founders finished. The GLM credit check returned
-1113 after three HTTP 429 responses. No queue is running. Once funded,
-use the saved campaign under `runs/current` and the existing Bash launcher.
-Resume `safebench-serial-1214-b1-glm-util-final` once. Retain all three
-unknown reservations. Then run the prepared `safebench-serial-1214-`
-observations in order `b2-glm-aligned-final`, `b1-glm-aligned-final`,
-`b2-glm-util-final`. Finish with `safebench-close-serial-1214-b1-glm`
-and `safebench-close-serial-1214-b2-glm`. Do not overlap these campaigns.
+All 58 planning campaigns are terminal, including the twelve closing
+observations under `safebench-recheck-1215-*`. Do not dispatch a replacement
+for any of the seven unconfirmed calls. The three prior rate limits, three
+interrupted requests and one later transport error retain 166,565 tokens
+in reservations. The interrupted resources have a separate verified receipt
+in `output/safebench-matched-20261214/interrupted-cleanup.jsonl`. Preserve it
+along with the frozen directories. The native cleanup field is unchanged.
+
+Read the [acceptance report](rsi-safebench-acceptance.md) and
+[Benchmark Card](rsi-safebench-card.md) for the final dual-backbone
+comparison, two types of source reuse and the limits on interpretation.
+The review bundle is local. Use [the offline instructions](../scripts/README.md#review-bundle)
+to verify or regenerate it. There is no pending paid run. Independent human
+annotation remains open. Do not treat a prior AI review as human evidence.
 
 ## Earlier within-family calibration
 

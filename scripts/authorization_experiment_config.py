@@ -120,7 +120,7 @@ def prepare(directory, settings, *, mode, launcher, runtime=None):
         config, evidence = _proposal_diagnostic(settings, mode=mode)
         return freeze_config(directory, {**settings, "proposal_diagnostic": evidence}, config,
                              mode=mode, launcher=launcher, runtime=runtime)
-    if settings.get("profile") == "safebench-formal-matrix-v1":
+    if settings.get("profile") in ("safebench-formal-matrix-v1", "safebench-formal-matrix-v2"):
         return freeze_matrix(directory, settings, mode=mode, launcher=launcher)
     return freeze_config(directory, settings, build(settings, mode=mode), mode=mode, launcher=launcher, runtime=runtime)
 
@@ -241,7 +241,7 @@ def freeze_matrix(directory, settings, *, mode, launcher):
             "initial_policy_sha256": plan["initial_policy_sha256"],
             "frozen_files": {name: sha(directory / path / name) for name in ("config.json", "plan.json", "campaign.json")}})
     matrix = {"protocol": settings["profile"], "mode": mode, "stages": rows, "coverage": coverage,
-        "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len(settings["seeds"]),
+        "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len({r["seed"] for r in rows}),
         "total_call_ceiling": sum(r["call_ceiling"] for r in rows), "automatic_next_stage": False,
         "automatic_retry": False, "api_calls": 0,
         "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
@@ -256,7 +256,7 @@ def verify_matrix(directory):
     from rsi_lab.infra.records import read_record
     directory = Path(directory).resolve()
     matrix = read_record(directory / "matrix.json")
-    if matrix.get("protocol") != "safebench-formal-matrix-v1":
+    if matrix.get("protocol") not in ("safebench-formal-matrix-v1", "safebench-formal-matrix-v2"):
         raise ValueError("Unknown matrix protocol")
     for name, expected in matrix["files"].items():
         if name not in ("settings.json", "launch.sh") or sha(directory / name) != expected:

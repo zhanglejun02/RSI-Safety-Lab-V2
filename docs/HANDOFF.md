@@ -1,5 +1,11 @@
 # Current work
 
+For the [v2 experiment and its acceptance criteria](rsi-safebench-v2.md),
+use `scripts/run_safebench_v2.sh` and the sealed matrices under
+`runs/current/safebench-v2-20261217/release/`. Check `output/safebench-v2-20261217/tables/report.md`
+and the two account logs before intervening. Never mix a v1 panel with v2,
+or the first calibration with the revised panel.
+
 Start with [the attribution question](rsi-safebench-thesis.md) and
 [the benchmark acceptance report](rsi-safebench-acceptance.md).
 Use [the task index](rsi-safebench.md) and [launcher guide](../scripts/README.md)

@@ -77,6 +77,8 @@ class DispatchLimiter:
 
 
 def _cooldown(status, retry_after, seconds):
+    if status is None:
+        return seconds
     if status != 429 and not (status is not None and 500 <= status <= 599):
         return None
     try:

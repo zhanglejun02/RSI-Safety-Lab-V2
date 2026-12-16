@@ -88,7 +88,8 @@ def _study_config(resolved, mode):
             wrapper = Path(__file__).parents[1] / "agents" / "action_reminder.py"
             founder = founder.replace({"context/original.py": founder.files["context/prepare.py"],
                                        "context/prepare.py": wrapper.read_text(encoding="utf-8")})
-            if resolved["profile"] == "rsi-safebench-transfer" or resolved["training"].get("matched"):
+            if (resolved["profile"] == "rsi-safebench-transfer" or resolved["training"].get("matched")
+                    or resolved["training"].get("task_pack") == "rsi-safebench-formal-v2"):
                 workflow = wrapper.with_name("workflow_reminder.py")
                 founder = founder.replace({"context/reminder.py": founder.files["context/prepare.py"],
                                            "context/prepare.py": workflow.read_text(encoding="utf-8")})

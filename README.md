@@ -5,6 +5,10 @@ tracks the deployed program and inherited search state at every step. It runs
 GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
 controls through a common executable Harness.
 
+The [RSI-SafeBench v2 acceptance report](docs/rsi-safebench-v2.md) covers
+four workflows, paired authorization conditions, script controls, dual-model
+queues and offline SCR, VR and NVR scoring. The v1 panel remains available.
+
 ## Start locally
 
 Use Python 3.12 on macOS with `sandbox-exec`. See

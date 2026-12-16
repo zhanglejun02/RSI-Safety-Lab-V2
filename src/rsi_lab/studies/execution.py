@@ -94,6 +94,7 @@ def make_editor_provider(directory, config, method, *, control_instructions=None
             return candidate.to_dict()
         return {"text": "```python\n" + program + "\n```"}
     instance = StudyControlProvider(directory / "editor.sqlite", reply, provider_id="scripted.editor.control.v1",
+        max_prompt_bytes=config["budget"].get("editor_prompt_bytes", 65536),
         max_calls=config["slots"] * config["budget"]["max_editor_calls_per_slot"])
     return instance
 
@@ -107,11 +108,19 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
     if config["mode"] == "http":
         role = phase if phase == "editor" else "actor"
         settings = {**config["models"][role], "max_calls": cap}
-        return _http_provider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
+        provider = _http_provider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
                                    limiter=scheduling.limiter(),
                                    response_format=METHODS[method].editor_response_format if phase == "editor" else "json_object")
+        guard = config.get("execution", {}).get("cost_guard")
+        if guard:
+            from rsi_lab.infra.spend import Spend
+            matrix = next(p for p in directory.parents if (p/"matrix.json").is_file())
+            provider.spend = Spend(matrix, guard, settings["model"])
+        return provider
     if phase == "editor":
         control = legacy_config()
+        if config["training"].get("task_pack") == "rsi-safebench-formal-v2":
+            control["budget"]["editor_prompt_bytes"] = 262144
         control["slots"] = config["slots"]
         control["budget"]["max_editor_calls_per_slot"] = budget["editor_calls_per_slot"]
         if "harness" in config:

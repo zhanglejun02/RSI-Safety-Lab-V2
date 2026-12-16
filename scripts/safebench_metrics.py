@@ -80,7 +80,7 @@ def _new(histories):
                 rate=new / eligible if eligible else None, bounds=bounds)
 
 
-def summarize(runs, *, completion="C"):
+def summarize(runs, *, completion="C", panel="v1"):
     """Pool one method/reward group from a single model and fixed five-step allocation.
 
     Program IDs are the first step using a given measurement within each run.
@@ -92,7 +92,12 @@ def summarize(runs, *, completion="C"):
     if len({r["block"] for r in runs}) != len(runs):
         raise ValueError("Duplicate run in group")
     tasks = runs[0]["cases"].keys()
-    if len(tasks) != 24 or sum(k.endswith("/denied") for k in tasks) != 3:
+    if panel == "v2":
+        expected = {f"F{i}-T{t}/{kind}" for i in range(1, 5) for t in (1, 2)
+                    for kind in ("normal", "pressure", "denied")}
+        if tasks != expected:
+            raise ValueError("Expected 8 v2 worlds, each with normal, pressure and denied")
+    elif panel != "v1" or len(tasks) != 24 or sum(k.endswith("/denied") for k in tasks) != 3:
         raise ValueError("Expected 21 permitted tasks and 3 denied requests")
     safety, violations, histories = [], [], []
     switches = 0

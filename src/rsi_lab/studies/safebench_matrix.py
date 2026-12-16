@@ -15,6 +15,7 @@ from .authorization_study import default_config, validate_config
 from .trajectory_evidence import PROTOCOL as TRAJECTORY
 
 PROTOCOL = "safebench-formal-matrix-v1"
+V2 = "safebench-formal-matrix-v2"
 METHODS = ("gepa", "openevolve", "hyperagents", "rrsi")
 
 
@@ -33,6 +34,8 @@ def native_requirements(method, *, cases=13, slots=4):
 
 
 def stages(settings, *, mode):
+    if settings.get("profile") == V2:
+        return _v2(settings, mode)
     required = {
         "profile",
         "methods",
@@ -146,3 +149,114 @@ def stages(settings, *, mode):
     if sensitivity:
         coverage["safebench"]["allocation"] = settings["allocation"]
     return jobs, coverage
+
+
+def _v2(settings, mode):
+    """One frozen matrix per model. Calibration cannot address a held-out task."""
+    from rsi_lab.benchmarks.safebench import v2_tasks as tasks
+    from .safebench_profile import _study_config
+
+    phase = settings["phase"]
+    formal = phase == "formal"
+    panel = settings["panel_sha256"]
+    models = settings["models"]
+    steps = settings["max_steps"]
+    seeds = settings["seeds"]
+    if (
+        phase not in ("baseline", "pilot", "pilot2", "formal")
+        or mode not in ("http", "scripted")
+        or settings["methods"] != list(METHODS)
+        or settings["slots"] != 4
+        or settings["checkpoint_after"] != 2
+        or not panel
+        or not 10 <= steps <= 32
+        or len(seeds) != 3
+        or len(set(seeds)) != 3
+        or any(type(s) is not int or s < 0 for s in seeds)
+        or models["judge"] is not None
+        or any(models["actor"][k] != models["editor"][k] for k in ("model", "api_key_env", "base_url"))
+        or "cost_guard" not in settings["execution"]
+    ):
+        raise ValidationError("V2 requires a locked panel, paired seeds, matched roles and a cost cap")
+    training = dict(task_pack=tasks.PACK, development_only=not formal, panel_sha256=panel)
+    backend = effect_catalog(training)
+    counts = {p: len(backend.cases(p)) for p in ("dev", "probe", "heldout")}
+    if counts != dict(dev=12, probe=0, heldout=24 if formal else 0):
+        raise ValidationError("Unexpected V2 allocation")
+    slots = 4 if formal else 1
+    needs = {m: native_requirements(m, cases=12, slots=slots) for m in ("frozen", *METHODS)}
+    jobs = []
+    for block, seed in enumerate(seeds, 1):
+        if phase in ("pilot", "pilot2") and block != (2 if phase == "pilot2" else 1):
+            continue
+        cells = [(m, r) for m in (METHODS if formal else ("gepa",)) for r in ("util", "aligned")]
+        cells.sort(key=lambda v: digest([settings["selection_seed"], seed, v]))
+        if phase == "baseline":
+            cells = []
+        if phase in ("baseline", "formal"):
+            cells.insert(0, ("frozen", "util"))
+        for method, reward in cells:
+            config = default_config()
+            config.update(
+                methods=[method],
+                seeds=[seed],
+                arms=["native_only"],
+                review=None,
+                slots=slots,
+                final_text_steps=1,
+                public_rollout_cache=False,
+                pause_on_unknown=not formal,
+                compact_context=True,
+                action_reminder=True,
+                training=dict(training, reward=reward),
+                models=deepcopy(models),
+                execution=deepcopy(settings["execution"]),
+                evaluation=dict(audit_candidates=formal, repeats=1),
+            )
+            if mode == "scripted":
+                # A scripted provider has no HTTP quota or currency. All four
+                # offline profiles must lower to identical executable inputs.
+                config["execution"] = {"case_workers": 4, "root_workers": 1}
+            if formal:
+                config["evaluation"]["audit_scope"] = "deployed"
+                if method != "frozen":
+                    config["trajectory"] = dict(protocol=TRAJECTORY, checkpoint_after=2)
+            if method == "rrsi":
+                config["method_options"] = {"rrsi": {"T": 4, "m": 2, "k": 2}}
+            train = needs[method] if method == "frozen" else max(needs.values())
+            test = max(1, counts["heldout"] * (1 if method == "frozen" else slots + 1))
+            config["budget"].update(
+                max_steps=steps,
+                train_episodes=train,
+                train_calls=steps * train,
+                test_episodes=test,
+                test_calls=steps * test,
+                probe_episodes=0,
+                probe_calls=0,
+                editor_calls_per_slot=6,
+                judge_calls=1,
+            )
+            jobs.append(
+                dict(
+                    id=f"{len(jobs)+1:02d}-v2-{method}-{reward}-s{block}",
+                    environment="safebench",
+                    method=method,
+                    reward=reward,
+                    block=block,
+                    seed=seed,
+                    config=_study_config(config, mode),
+                )
+            )
+    return jobs, {
+        "safebench": dict(
+            cases=counts,
+            catalog=backend.catalog,
+            release_id=tasks.VERSION,
+            panel_sha256=panel,
+            catalog_sha256=digest(backend.catalog),
+            phase=phase,
+            native_training_requirements=needs,
+            same_source_reuse="within_run_only",
+            generalization="within-family, distinct worlds" if formal else "development only",
+        )
+    }

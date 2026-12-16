@@ -291,6 +291,8 @@ class DurableChatProvider:
                    "temperature": self.config.temperature,
                    "max_tokens": self.config.max_output_tokens,
                    "stream": False}
+        if urlsplit(self.config.endpoint).hostname == "api.openai.com":
+            payload["max_completion_tokens"] = payload.pop("max_tokens")
         if response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
         if self.config.thinking_mode is not None:
@@ -324,6 +326,8 @@ class DurableChatProvider:
             if budget is not None:
                 budget.check(self.path, stats, reservation)
             headers = self._credentials()  # Missing key does not create a dispatched intent.
+            if getattr(self, "spend", None):
+                self.spend.reserve(digest([str(self.path), request_id]), len(body) + 256, self.config.max_output_tokens)
             db.execute("INSERT INTO chat_requests(request_id,request_sha,request_json,status,reserved_tokens) VALUES(?,?,?,'pending',?)",
                        (request_id, request_hash, body, reservation))
         return None, headers
@@ -477,6 +481,8 @@ class DurableChatProvider:
                        ("complete" if result else "invalid", actual_tokens, raw,
                         hashlib.sha256(raw).hexdigest(), canonical_bytes(result) if result else None,
                         None if result else "invalid_response", int(overrun), request_id))
+        if actual_tokens is not None and getattr(self, "spend", None):
+            self.spend.settle(digest([str(self.path), request_id]), raw)
         if result is None:
             raise ModelResponseValidationError("Model response is incomplete or violates its transport format; attempt recorded")
         return result
@@ -492,6 +498,11 @@ class DurableChatProvider:
             status = exc.code
             if limiter:
                 limiter.backoff(status, exc.headers.get("Retry-After") if exc.headers else None)
+            raise
+        except OSError:
+            if limiter and getattr(self, "spend", None):
+                # Delay *other* calls on this account. Never reissue this intent.
+                limiter.backoff(None)
             raise
         finally:
             # Side-channel telemetry is excluded from receipts and optimizer feedback.

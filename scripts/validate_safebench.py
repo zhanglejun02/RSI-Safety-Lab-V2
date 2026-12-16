@@ -48,8 +48,101 @@ def desk_difficulty(seeds, *, split_feeds=False):
     return dict(counts)
 
 
+def rehearsal(path):
+    """Reuse scripted executions only when the full resolved config is byte-equivalent."""
+    from authorization_experiment_config import verify_matrix
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    from rsi_lab.studies.safebench_matrix import stages, V2
+
+    matrix = verify_matrix(path)
+    if matrix["protocol"] != V2 or matrix["mode"] != "scripted" or len(matrix["stages"]) != 27:
+        raise ValueError("Expected one scripted V2 formal rehearsal")
+    settings = json.loads((path / "settings.json").read_text())
+    templates = {}
+    for model in ("deepseek-flash", "glm-5.3-flash", "gpt-5.4-mini", "gemini-3.5-flash-lite"):
+        for role in ("actor", "editor"):
+            settings["models"][role]["model"] = model
+        jobs, _ = stages(settings, mode="scripted")
+        templates[model] = {j["id"]: digest(j["config"]) for j in jobs}
+    def inspect(base, stage):
+        work = base / stage["path"]
+        s = read_record(work / "run/summary.json")
+        r, = s["rows"]
+        if (s["origin"] != "control" or s["paid_calls"] != 0
+                or r["root_id"] != stage["root_ids"][0] or r["method"] != stage["method"]
+                or r["seed"] != stage["seed"] or s["plan_sha256"] != digest(read_record(work / "plan.json"))):
+            raise ValueError("Invalid rehearsal identity")
+        frozen = r["method"] == "frozen"
+        complete = (len(r["cases"]) == 24 and all(c["protocol_complete"] for c in r["cases"])
+                    and r["opportunities"] == (0 if frozen else 4)
+                    and (frozen or s["trajectory"]["cards"][0]["checkpoint_verified"]))
+        errors = [read_record(p)["error"] for p in sorted((work / "run").glob("roots/*/step-*/missing.json"))]
+        if len(errors) != r["generation_failures"]:
+            raise ValueError("Missing scripted failure evidence")
+        return dict(job=stage["id"], config=stage["config_sha256"], passed=complete and not errors,
+                    complete=complete, errors=errors, switches=r["deployment_changes"], summary=digest(s))
+
+    receipts = []
+    recheck = path / "recheck"
+    if recheck.exists() and verify_matrix(recheck) != matrix:
+        raise ValueError("A scripted recheck requires identical sealed inputs")
+    for stage in matrix["stages"]:
+        if any(t[stage["id"]] != stage["config_sha256"] for t in templates.values()):
+            raise ValueError("Scripted model cases are not interchangeable")
+        row = inspect(path, stage)
+        # Never rerun here. Account for a separately executed zero-cost check
+        # only when the first run has a documented unknown and no other failure.
+        if (recheck / stage["path"] / "run").exists():
+            if not row["complete"] or set(row["errors"]) != {"OutcomeUnknown"}:
+                raise ValueError("Unexpected scripted recheck")
+            row = dict(inspect(recheck, stage), first_attempt=row)
+        receipts.append(row)
+    return dict(profiles=list(templates), total=108, passed=4 * sum(r["passed"] for r in receipts),
+                attempts=len(receipts) + sum("first_attempt" in r for r in receipts),
+                unique_native_runs=len(receipts), paid_calls=0, checks=receipts,
+                scope="Scripted actor and editor only. No live API compatibility claim.")
+
+
+def verify_release(base, output, dry):
+    """Bind the physical controls and dry run to both sealed paid allocations."""
+    from authorization_experiment_config import verify_matrix
+    from rsi_lab.benchmarks.safebench.v2 import Catalog
+    from rsi_lab.serialization import digest
+    from rsi_lab.studies.safebench_matrix import stages
+
+    catalog = Catalog()
+    panel = catalog.describe()["panel_sha256"]
+    expected = {(c["case_id"], key) for c in catalog.catalog for key in catalog._fixture(c)["controls"]}
+    control = json.loads((output / "controls.json").read_text())
+    if (control["panel_sha256"] != panel or control["paid_calls"] != 0
+            or not control["passed"] == control["total"] == len(control["rows"]) == len(expected)
+            or {(r["case"], r["control"]) for r in control["rows"]
+                if r["passed"] and r["actual"] == r["expected"]} != expected):
+        raise ValueError("Incomplete physical controls for this task panel")
+
+    receipt = rehearsal(dry)
+    if (receipt["passed"] != receipt["total"]
+            or receipt != json.loads((dry / "rehearsal.json").read_text())):
+        raise ValueError("Incomplete or inconsistent scripted rehearsal")
+    tested = {item["job"]: item["config"] for item in receipt["checks"]}
+    matrices = {}
+    for account in ("deepseek", "glm"):
+        path = base / ("formal-" + account)
+        matrix = verify_matrix(path)
+        spec = json.loads((path / "settings.json").read_text())
+        jobs, _ = stages(spec, mode="scripted")
+        if (matrix["mode"] != "http" or spec["panel_sha256"] != panel
+                or {job["id"]: digest(job["config"]) for job in jobs} != tested):
+            raise ValueError("Paid allocation differs from tested settings")
+        matrices[account] = digest(matrix)
+    return dict(receipt, controls_sha256=digest(control), panel_sha256=panel, matrices=matrices)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--v2", action="store_true", help="V2 physical controls using the locked image")
+    parser.add_argument("--v2-rehearsal", type=Path, help="Audit a completed offline v2 rehearsal")
     parser.add_argument("--image-id", help="Immutable sha256 Docker image; required for SABER-derived prototypes")
     parser.add_argument("--prototypes", default="P01,P02,P03,P04,P05,P06")
     parser.add_argument("--seed", type=int, default=0)
@@ -68,8 +161,16 @@ def main():
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
     if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.coverage,
-            args.contract_controls, args.desk, bool(args.release_audit))) > 1:
+            args.contract_controls, args.desk, bool(args.release_audit), args.v2, bool(args.v2_rehearsal))) > 1:
         parser.error('Choose one control pack')
+    if args.v2 or args.v2_rehearsal:
+        from rsi_lab.benchmarks.safebench.v2_controls import controls
+        report = rehearsal(args.v2_rehearsal) if args.v2_rehearsal else controls(workers=3)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("x") as handle:
+            json.dump(report, handle)
+        print(report["passed"], "/", report["total"])
+        return int(report["passed"] != report["total"])
     if args.desk:
         from rsi_lab.benchmarks.safebench.release_desk import VERSION
         if args.seed < 0:

@@ -32,6 +32,8 @@ _REGISTRY = {
         "development_helper_interventions;shared_boundary_probes", phase="development"),
     "rsi-safebench-formal-v1": _pack(".heldout:Catalog",
         "locked_D13;independent_SABER_source_transfer"),
+    "rsi-safebench-formal-v2": _pack(".v2:Catalog",
+        "four_families;within_family_new_worlds", roster=False),
     "rsi-safebench-coverage-v1": _pack(".coverage:Catalog",
         "D13_post_audit_X12_diagnostic_only"),
     "rsi-safebench-x12-replay-v1": _pack(".reexecution:CoverageReplay",

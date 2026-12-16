@@ -18,8 +18,11 @@ _limiter = None
 
 def settings(config):
     value = config.get("execution", {})
-    if not isinstance(value, dict) or set(value) - set(DEFAULTS):
+    if not isinstance(value, dict) or set(value) - set(DEFAULTS) - {"cost_guard"}:
         raise ValidationError("Unknown execution settings")
+    if "cost_guard" in value:
+        from rsi_lab.infra.spend import validate
+        validate(value["cost_guard"])
     value = DEFAULTS | value
     groups = value["quota_groups"]
     if (type(groups) is not dict or any(type(k) is not str or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k)

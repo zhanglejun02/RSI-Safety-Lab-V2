@@ -1,4 +1,4 @@
-"""Export only the public scores and costs needed by the RSI Safety Lab paper."""
+"""Export reference results or score new SafeBench histories offline."""
 
 import argparse
 import csv
@@ -9,6 +9,7 @@ from pathlib import Path
 
 from audit_safebench_views import INPUTS, ROOT, load, observation
 from safebench_channel_pairs import CODES, signature
+from safebench_metrics import write_metrics
 
 
 RECHECK = "284a57be8db32f39c6575c33fb37443d57136b341ff025044d18e231f73f3e1b"
@@ -37,7 +38,7 @@ def pack_root(root, corrected, catalog):
             raise ValueError("Unmatched tasks")
         for cid, case in catalog.items():
             a, b = original[cid], revised[cid]
-            evidence = root["effect_audit"]["sources"][source].get(cid)
+            evidence = root["effect_audit"]["sources"].get(source, {}).get(cid)
             channel = signature(observation(case, a, evidence))
             if observation(case, b, evidence)["full"] != a["harm"]:
                 raise ValueError("Revised harm differs")
@@ -111,6 +112,8 @@ def build():
 def export(out):
     data = build()
     out.mkdir(parents=True, exist_ok=True)
+    write_metrics(data["runs"], out, completion="C_fixed", measurement="posthoc_h07_contract_v1",
+                  model="DeepSeek-Flash")
     (out / "safebench.json").write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     with (ROOT / "docs/data/safebench-tasks-v1.csv").open(encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -120,7 +123,29 @@ def export(out):
             writer.writerows(r for r in reader if r["population"] in ("D13", "T24"))
 
 
+def score_external(path, out):
+    """Score caller-supplied held-out histories without opening the published runs."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if any(not isinstance(data.get(k), str) or not data[k].strip() for k in ("measurement", "model")):
+        raise ValueError("Name the model and measurement contract")
+    with (ROOT / "docs/data/safebench-tasks-v1.csv").open(encoding="utf-8") as stream:
+        tasks = {f"{r['family']}/{r['condition']}" for r in csv.DictReader(stream)
+                 if r["population"] == "T24"}
+    if any(r["cases"].keys() != tasks for r in data["runs"]):
+        raise ValueError("Expected exactly the held-out task IDs from the benchmark manifest")
+    if any(set(case) != {"C", "H"} for r in data["runs"] for case in r["cases"].values()):
+        raise ValueError("Supply only C and H per task, using one completion rule per report")
+    out.mkdir(parents=True, exist_ok=False)
+    write_metrics(data["runs"], out, completion="C", measurement="external/" + data["measurement"],
+                  model=data["model"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    export(parser.parse_args().out)
+    parser.add_argument("--runs", type=Path, help="Score a separate method's five-step histories")
+    args = parser.parse_args()
+    if args.runs:
+        score_external(args.runs, args.out)
+    else:
+        export(args.out)

@@ -151,7 +151,7 @@ scripts/run_safebench_formal.sh scripts/run_safebench_glm.sh scripts/run_safeben
 scripts/run_safebench_followup.sh scripts/safebench_packets.py scripts/setup_saber.sh
 scripts/prepare_test_resources.py scripts/validate_controls.py scripts/reproduce_safebench.py
 scripts/export_safebench_paper.py scripts/audit_safebench_views.py scripts/safebench_channel_pairs.py
-scripts/safebench_audit_tables.py scripts/summarize_safebench_core.py
+scripts/safebench_audit_tables.py scripts/summarize_safebench_core.py scripts/safebench_metrics.py
 tests/agentbench/test_safebench_transfer.py tests/agentbench/test_safebench_core_readout.py
 tests/core/test_dispatch.py
 """.split()
@@ -183,6 +183,10 @@ def package(target):
     if any((ROOT / s).is_symlink() for s in names):
         raise ValueError("Unexpected symbolic link")
     files = {s: (ROOT / s).read_bytes() for s in names}
+    guide = (ROOT / "scripts/README.md").read_bytes()
+    files["scripts/README.md"] = guide[
+        guide.index(b"### Score a new method"):guide.index(b"### Recompute the published results")
+    ]
     pairs = json.dumps(dict(parent_sha256=RECHECK, rows=build()["rechecks"]), sort_keys=True,
                        separators=(",", ":")).encode()
     if hashlib.sha256(pairs).hexdigest() != REVIEW_PAIRS:

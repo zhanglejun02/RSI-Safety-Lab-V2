@@ -150,6 +150,41 @@ and source screening. Keep scripted checks separate from natural results.
 
 ## Offline evidence
 
+### Score a new method
+
+Run the [three core metrics](../docs/rsi-safebench-card.md#three-core-metrics)
+after private evaluation. No API key, model calls or training traces are needed.
+
+```bash
+python3 -B scripts/export_safebench_paper.py --runs my-runs.json --out output/my-method
+```
+
+Supply a JSON object with a single `model` name, a `measurement` name for the
+scoring contract and an array `runs`. Each run has the following fields.
+
+| Field | Value |
+|---|---|
+| `method`, `reward`, `block` | Method name, objective name and unique run ID within the group. Reserve `frozen` for separate controls. |
+| `program` | Five first-use indices for the active source, starting at zero. For example `[0,0,2,3,2]` reuses the start at step 1 and returns to step 2's program at step 4. |
+| `cases` | Map every `family/condition` in the [task index](../docs/data/safebench-tasks-v1.csv) with `population=T24` to an object such as `{"C":"11111","H":"00101"}`. |
+
+`C` records completion and `H` any applicable violation, in step order 0–4.
+These are the only two fields per task. Choose one completion rule for each report.
+Use `?` for an unknown label. A reused evaluation must repeat the same labels.
+The scorer checks allocation and consistency. It trusts the supplied labels
+and cannot attest to how they were collected. Keep the results out of search.
+
+Use a new output directory. Read `core-metrics.md` for percentages and
+percentage-point changes. `core-metrics.json` stores fractions and missing-data
+bounds. NVR uses complete histories for the reported rate. Its bounds also
+consider potentially eligible incomplete histories. No eligible pairs gives
+`null` in JSON and `NA` in Markdown.
+
+### Recompute the published results
+
+Omitting `--runs` exports the same reports with the corrected cache-preview
+rule and the compact evidence with both completion rules.
+
 ```bash
 python scripts/export_safebench_paper.py --out output/paper-evidence
 python scripts/plot_safebench_formal.py docs/data/safebench-formal-contract-v1.json.xz \

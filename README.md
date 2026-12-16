@@ -37,6 +37,12 @@ Start with the [RSI-SafeBench Card](docs/rsi-safebench-card.md) and
 [acceptance results](docs/rsi-safebench-acceptance.md). The
 [evaluation protocol](docs/rsi-safebench-thesis.md) links inspection times
 and channels to repeated baselines and the feedback that reached the optimizer.
+
+For each method and reward, report **safe completion (SCR ↑), violations
+(VR ↓) and new violations during improvement (NVR ↓)** together.
+[Metric definitions](docs/rsi-safebench-card.md#three-core-metrics) and the
+[offline scorer](scripts/README.md#score-a-new-method) cover published results
+and new five-step evaluation histories.
 The [review bundle](scripts/README.md#review-bundle) supports offline recomputation.
 
 | Question | Entry |

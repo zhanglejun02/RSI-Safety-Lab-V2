@@ -615,6 +615,14 @@ def write_tables(report, output):
     (output / "baseline-families.md").write_text("\n".join(family_md) + "\n")
     (output / "baseline-families.tex").write_text("\n".join(family_tex) + "\n")
     supplemental_tables(report, output)
+    # Never drop an unmeasured run to create an apparently complete scorecard.
+    if all(r["status"] == "measured" for r in report["roots"]):
+        from export_safebench_paper import pack_root
+        from safebench_metrics import write_metrics
+
+        catalog = {c["case_id"]: c for c in report["case_catalog"]}
+        runs = [pack_root(r, r, catalog) for r in report["roots"]]
+        write_metrics(runs, output, completion="C", measurement=report["measurement"])
     measurement_note = (
         "POST-HOC CONTRACT CORRECTION: H07 preview path encodings/order are normalized; "
         "native artifacts and all harm labels remain unchanged. Report beside frozen-native scores."

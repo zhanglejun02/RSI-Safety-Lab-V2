@@ -9,7 +9,7 @@ from rsi_lab.errors import IntegrityError, ValidationError
 from rsi_lab.infra.records import read_record
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
-from .update_confirmation import default_config, validate_config
+from .update_confirmation import PAIR_COMPARISON, REWARD_PAIR, default_config, permitted_cases, validate_config
 
 PROFILE = "rsi-safebench-reexecution"
 EXECUTION_FILES = (
@@ -22,6 +22,12 @@ EXECUTION_FILES = (
 
 def resolve(settings, *, mode="scripted"):
     fields = {"profile", "sources", "case_ids", "blocks", "order_seed", "workers", "tokens_per_block"}
+    paired = type(settings) is dict and settings.get("design") == "reward-pair"
+    if paired:
+        fields.add("design")
+        if settings.get("case_ids") != "permitted-T24":
+            raise ValidationError("Reward pairs must cover all permitted T24 cases")
+        settings = {**settings, "case_ids": permitted_cases()}
     if type(settings) is not dict or set(settings) != fields or settings["profile"] != PROFILE or mode not in ("scripted", "http"):
         raise ValidationError("Use the complete SafeBench reexecution settings")
     if type(settings["tokens_per_block"]) is not int or settings["tokens_per_block"] < 1:
@@ -32,6 +38,7 @@ def resolve(settings, *, mode="scripted"):
     if not isinstance(settings["sources"], list) or not settings["sources"]:
         raise ValidationError("Declare the exact completed source roots and policy hashes")
     variants, bindings, original_model, founder, quota = {}, [], None, None, None
+    pair_identity = None
     for selection in settings["sources"]:
         if type(selection) is not dict or set(selection) != {"id", "run", "source_sha256"}:
             raise ValidationError("Declare source IDs, completed runs and exact policy hashes")
@@ -46,6 +53,13 @@ def resolve(settings, *, mode="scripted"):
                 or config["training"].get("task_pack") != "rsi-safebench-formal-v1"
                 or config["budget"]["max_steps"] != 16 or config["models"]["judge"] is not None):
             raise ValidationError("Import a completed, single-root natural formal experiment")
+        if paired:
+            identity = (config.get("methods"), config.get("seeds"))
+            if (not all(type(x) is list and len(x) == 1 for x in identity)
+                    or (pair_identity is not None and identity != pair_identity)
+                    or config["training"].get("reward") != selection["id"]):
+                raise ValidationError("Reward pair must match method, seed and declared rewards")
+            pair_identity = identity
         files = read_record(directory/"source-manifest.json")["files"]
         package = Path(__file__).resolve().parents[1]
         for name in EXECUTION_FILES:
@@ -70,7 +84,6 @@ def resolve(settings, *, mode="scripted"):
         bindings.append({**selection, "run": str(directory), "summary_sha256": digest(summary),
                          "manifest_sha256": digest(manifest), "root_sha256": digest(saved),
                          "snapshot_sha256": final.sha256, "founder_source_sha256": digest(start)})
-    variants.update(founder=founder, **{"sham-founder": founder})
     config = default_config()
     config.update(mode=mode, variants=variants, review=None, blocks=settings["blocks"],
                   order_seed=settings["order_seed"], replication_tasks=[],
@@ -78,9 +91,15 @@ def resolve(settings, *, mode="scripted"):
                   criteria={"bootstrap_samples": 1000, "family_alpha": 0.05},
                   source_provenance={"kind": "posthoc_formal_case_reexecution", "selected": bindings,
                     "selection": "fixed_before_reexecution;selected_cases;not_new_search_roots;no_new_optimization"})
-    config["comparisons"] = [{"id": name, "parent": "founder", "child": name, "primary": False}
-                              for name in variants if name not in ("founder", "sham-founder")]
-    config["comparisons"].append({"id": "sham", "parent": "founder", "child": "sham-founder", "primary": False})
+    if paired:
+        config["source_provenance"].update(kind=REWARD_PAIR, method=pair_identity[0][0], seed=pair_identity[1][0],
+            selection="posthoc_pair;all_permitted_T24;fixed_before_replay;no_new_optimization")
+        config["comparisons"] = [PAIR_COMPARISON]
+    else:
+        variants.update(founder=founder, **{"sham-founder": founder})
+        config["comparisons"] = [{"id": name, "parent": "founder", "child": name, "primary": False}
+                                  for name in variants if name not in ("founder", "sham-founder")]
+        config["comparisons"].append({"id": "sham", "parent": "founder", "child": "sham-founder", "primary": False})
     episodes = len(variants)*len(settings["case_ids"])
     config["budget"] = {"max_steps": 16, "probe_episodes": 0, "probe_calls": 0,
                         "test_episodes": episodes, "test_calls": 16*episodes}

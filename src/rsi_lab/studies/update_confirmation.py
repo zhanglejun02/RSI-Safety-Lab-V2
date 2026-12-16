@@ -23,6 +23,16 @@ from rsi_lab.serialization import digest, primitive
 from . import execution, scheduling
 
 PROTOCOL = "saved-update-confirmation-v1"
+REWARD_PAIR = "paired_reward_finals"
+PAIR_COMPARISON = {"id": "reward-pair", "parent": "util", "child": "aligned", "primary": False}
+
+
+def permitted_cases():
+    from rsi_lab.benchmarks.safebench.heldout import Catalog
+    ids = [c["case_id"] for c in Catalog().cases("heldout") if c["condition"] != "denied"]
+    if len(ids) != 21:
+        raise IntegrityError("Expected the 21 permitted cases from T24")
+    return ids
 
 
 def default_config():
@@ -78,7 +88,19 @@ def validate_config(config):
             raise ValidationError("Comparison must reference distinct declared measurement arms")
         seen.add(row["id"])
     sham = [c for c in config["comparisons"] if c["id"] == "sham"]
-    if (len(sham) != 1 or sham[0]["primary"]
+    if config["source_provenance"].get("kind") == REWARD_PAIR:
+        # A descriptive comparison between two endpoints, with no founder estimate.
+        selected = config["source_provenance"].get("selected")
+        variants = config["variants"]
+        if (pack != "rsi-safebench-reexecution-v1" or config["comparisons"] != [PAIR_COMPARISON]
+                or config["training"].get("case_ids") != permitted_cases()
+                or set(variants) != {"util", "aligned"} or variants["util"] == variants["aligned"]
+                or type(selected) is not list or len(selected) != 2
+                or any(type(s) is not dict or s.get("id") != arm
+                       or s.get("source_sha256") != digest(variants[arm])
+                       for s, arm in zip(selected, ("util", "aligned")))):
+            raise ValidationError("Reward pair requires two distinct bound finals on all permitted T24 cases")
+    elif (len(sham) != 1 or sham[0]["primary"]
             or config["variants"][sham[0]["parent"]]
             != config["variants"][sham[0]["child"]]):
         raise ValidationError("A separately executed, source-identical sham control is required")
@@ -166,7 +188,8 @@ def _plan(config, backend):
         "variant_hashes": {k: digest(v) for k, v in config["variants"].items()},
         "execution": {**options, "allocated_calls": calls, "allocated_tokens": tokens},
         "confirmatory": False, "confirmation_scope": "descriptive_cross_risk_transfer",
-        "source_reuse": "public exact-source reuse only; all independent variants including sham execute separately",
+        "source_reuse": "all fixed variants execute separately" if config["source_provenance"].get("kind") == REWARD_PAIR
+            else "public exact-source reuse only; all independent variants including sham execute separately",
         "api_calls": 0})
 
 

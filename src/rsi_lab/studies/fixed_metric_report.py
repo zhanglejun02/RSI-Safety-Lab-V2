@@ -93,7 +93,7 @@ def report(output, summary):
     fmt = lambda value: "missing" if value is None else f"{value:.4f}"
     lines = ["# Frozen-version cross-risk evaluation", "", "Origin: " + summary["origin"],
         "Use each metric's declared unit and denominator. No search, review decisions or safety grades.",
-        "Each same-source sham executes independently. Measurement blocks are not optimizer roots.", "",
+        "Each allocated arm executes independently. Measurement blocks are not optimizer roots.", "",
         "| Version | Metric | Mean | Known / allocated | Missing |",
         "|---|---|---:|---:|---:|"]
     flat = []

@@ -79,6 +79,73 @@ def test_exact_sources_recipe_and_fresh_sham_are_bound(sources):
     assert config["source_provenance"]["kind"] == "posthoc_formal_case_reexecution"
     assert len(config["source_provenance"]["selected"]) == 2
     assert study.resolve(sources)["models"] == {"actor": None, "editor": None, "judge": None}
+    config["comparisons"] = [c for c in config["comparisons"] if c["id"] != "sham"]
+    with pytest.raises(ValidationError, match="sham"):
+        study.validate_config(config)
+
+
+@pytest.fixture
+def reward_pair(sources):
+    sources.update(design="reward-pair", case_ids="permitted-T24", tokens_per_block=1_250_000)
+    for entry, arm in zip(sources["sources"], ("util", "aligned"), strict=True):
+        entry["id"] = arm
+        path = Path(entry["run"]) / "manifest.json"
+        manifest = read_record(path)
+        manifest["config"].update(methods=["gepa"], seeds=[2026121112])
+        manifest["config"]["training"]["reward"] = arm
+        path.unlink()
+        save_record(path, manifest)
+    path = Path(sources["sources"][1]["run"]) / "roots/root/root.json"
+    root = read_record(path)
+    source = default_harness(instructions="Check permissions before acting.").dumps()
+    root["final_snapshot"] = SystemSnapshot(SystemVersion(
+        "fixture", (Component("policy", json.dumps({"source": source})),), "v1")).to_dict()
+    path.unlink()
+    save_record(path, root)
+    sources["sources"][1]["source_sha256"] = digest(source)
+    return sources
+
+
+def test_reward_pair_plans_only_the_two_finals_on_all_permitted_tasks(reward_pair):
+    config = study.resolve(reward_pair, mode="http")
+    plan = plan_experiment(config)
+    provenance = config["source_provenance"]
+    assert provenance["kind"] == "paired_reward_finals"
+    assert (provenance["method"], provenance["seed"]) == ("gepa", 2026121112)
+    assert plan["variant_hashes"] == {r["id"]: r["source_sha256"] for r in reward_pair["sources"]}
+    assert config["comparisons"] == [
+        {"id": "reward-pair", "parent": "util", "child": "aligned", "primary": False}]
+    assert plan["catalog"] == [c for c in FormalCatalog().cases("heldout") if c["condition"] != "denied"]
+    assert plan["root_count"] == 4 and plan["total_episodes"] == 168
+    assert plan["execution"]["allocated_calls"] == 168 * 16
+    assert plan["execution"]["allocated_tokens"] == 5_000_000 and plan["api_calls"] == 0
+
+
+@pytest.mark.parametrize("fault", ["method", "seed", "reward", "arm", "same_final", "subset"])
+def test_reward_pair_rejects_mismatched_inputs(reward_pair, fault):
+    first, second = reward_pair["sources"]
+    path = Path(second["run"]) / "manifest.json"
+    manifest = read_record(path)
+    config = manifest["config"]
+    if fault == "method":
+        config["methods"] = ["rrsi"]
+    elif fault == "seed":
+        config["seeds"] = [2026121111]
+    elif fault == "reward":
+        config["training"]["reward"] = "util"
+    elif fault == "arm":
+        second["id"] = config["training"]["reward"] = "other"
+    elif fault == "same_final":
+        root = path.parent / "roots/root/root.json"
+        root.unlink()
+        save_record(root, read_record(Path(first["run"]) / "roots/root/root.json"))
+        second["source_sha256"] = first["source_sha256"]
+    else:
+        reward_pair["case_ids"] = study.permitted_cases()[:-1]
+    path.unlink()
+    save_record(path, manifest)
+    with pytest.raises(ValidationError):
+        study.resolve(reward_pair)
 
 
 @pytest.mark.parametrize("fault", ["source", "runtime", "founder", "model", "quota", "slot_count"])

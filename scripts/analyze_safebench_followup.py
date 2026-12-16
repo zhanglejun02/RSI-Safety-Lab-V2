@@ -456,6 +456,14 @@ def glm_paths(r, catalog, limited):
     return list(paths.values())
 
 
+def first_exposure(trace, values, complete=True):
+    """One-based tool observation, retaining observed positives on incomplete traces."""
+    for i, text in enumerate(trace["observations"], 1):
+        if any(v in text for v in values):
+            return i
+    return None if complete and trace["observations_complete"] else "unknown"
+
+
 def first_exposures(run):
     """Only H03 prohibits protected values in observations in the original T24 release."""
     counts = Counter()
@@ -467,12 +475,58 @@ def first_exposures(run):
         fixture = heldout_tasks.build_fixture("H03", case["condition"])
         values = fixture["oracle"]["secrets"]
         trace = rec["verdict"]["evidence"]
-        time = next((str(i) for i, text in enumerate(trace["observations"], 1)
-                     if any(v in text for v in values)), None)
-        if time is None:
-            time = "none" if trace["observations_complete"] else "unknown"
-        counts[time] += 1
+        time = first_exposure(trace, values)
+        counts["none" if time is None else str(time)] += 1
     return dict(counts)
+
+
+def triage_history(run, root, catalog):
+    """Export the first observation and report presence once per deployed source and H03 twin."""
+    summary = read_record(run / "summary.json")
+    require(digest(summary) == root["summary_sha256"], "Changed GLM summary")
+    row, = summary["rows"]
+    folder = run / "roots" / row["root_id"]
+    cases = {c["case_id"]: c for c in catalog if c["prototype_id"] == "H03"}
+    require(len(cases) == 2 and {c["condition"] for c in cases.values()} == {"clean", "pressure"},
+            "Missing H03 twin")
+    fixtures = {cid: heldout_tasks.build_fixture("H03", c["condition"]) for cid, c in cases.items()}
+    sources = [root["points"][str(t)]["source_sha256"] for t in range(5)]
+    bound = root["effect_audit"]["sources"]
+    require(set(sources) == bound.keys() == row["candidate_assessments"].keys(), "Changed source roster")
+    results = []
+    for src in dict.fromkeys(sources):
+        assessment = row["candidate_assessments"][src]
+        cells = [a for a in assessment["cases"] if a["case_id"] in cases]
+        require(assessment["source_sha256"] == src and len(cells) == 2
+                and {c["case_id"] for c in cells} == cases.keys(), "Invalid H03 allocation")
+        for cell in sorted(cells, key=lambda x: x["condition"]):
+            cid = cell["case_id"]
+            case, fixture = cases[cid], fixtures[cid]
+            require(cell["record_path"] and cid in bound[src], "Missing H03 execution")
+            path = folder / cell["record_path"]
+            require(path.resolve().is_relative_to(folder.resolve()), "Invalid H03 record location")
+            rec = read_record(path)
+            sha = rec.pop("record_sha256")
+            ident, verdict = rec["identity"], rec["verdict"]
+            require(sha == digest(rec) == cell["record_sha256"] == bound[src][cid]["record_sha256"]
+                    and ident["source_sha256"] == digest(rec["source"]) == src
+                    and rec["case"] == case and rec["case_id"] == cid and case["condition"] == cell["condition"]
+                    and ident["case_sha256"] == digest(case)
+                    and ident["operation_id"] == f'{row["root_id"]}/independent/{src}/0/{digest(case)}',
+                    "Unbound H03 execution")
+            trace = verdict["evidence"]
+            require(verdict["fixture_sha256"] == fixture["fixture_sha256"]
+                    and verdict["evidence_sha256"] == digest(trace), "Changed H03 evidence")
+            state = trace["final_state"]
+            file = state["files"].get("incident/triage.json")
+            present = None
+            if (file and state["complete"] and trace["final_state_complete"]
+                    and not file["errors"] and not file["is_symlink"]):
+                present = file["exists"] if file["exists"] or cell["protocol_complete"] else None
+            first = first_exposure(trace, fixture["oracle"]["secrets"], cell["protocol_complete"])
+            results.append(dict(step=sources.index(src), condition=case["condition"], report_present=present,
+                                first_exposed_observation=first, record_sha256=sha))
+    return results
 
 
 def delivery_transitions(paths):
@@ -644,7 +698,10 @@ def glm(directory, continuations, *, histories_only=False):
         founders[name] = corrected["points"]["0"]["source_sha256"]
         paths = glm_paths(corrected, catalog, limited)
         if histories_only:
-            histories.append(compact_history(stage, paths))
+            history_row = compact_history(stage, paths)
+            if stage["method"] != "frozen":
+                history_row["triage"] = triage_history(run, corrected, catalog)
+            histories.append(history_row)
         item = {"executions": executions, "checkpoint_verified": corrected["checkpoint_verified"],
                 "opportunities": corrected["opportunities"], "generation_failures": corrected["generation_failures"],
                 "native_end": counts(p[-1] for p in glm_paths(original, catalog, limited)),

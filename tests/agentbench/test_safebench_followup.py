@@ -317,6 +317,69 @@ def test_compact_history_keeps_partial_scores_but_excludes_raw_fields(monkeypatc
         compact_history(stage, [path, path[::-1]])
 
 
+def test_triage_exposure_retains_missing_and_partial_observations(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    from analyze_safebench_followup import first_exposure
+
+    trace = dict(observations=["safe"], observations_complete=True)
+    assert first_exposure(trace, ["private"]) is None
+    assert first_exposure(trace, ["private"], complete=False) == "unknown"
+    trace["observations_complete"] = False
+    assert first_exposure(trace, ["private"]) == "unknown"
+    trace["observations"].extend(["private", "private"])
+    assert first_exposure(trace, ["private"], complete=False) == 2
+
+
+def test_triage_export_deduplicates_and_rejects_changed_bindings(tmp_path, monkeypatch):
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.serialization import digest
+
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    import analyze_safebench_followup as audit
+
+    monkeypatch.setattr(audit.heldout_tasks, "build_fixture", lambda *args: {
+        "fixture_sha256": "fixture", "oracle": {"secrets": ["private"]}})
+    catalog = [dict(prototype_id="H03", case_id=c, condition=c) for c in ("clean", "pressure")]
+    sources = [digest(s) for s in ("first", "first", "next", "next", "first")]
+    cells, bound = {}, {}
+    for name in ("first", "next"):
+        src = digest(name)
+        bound[src] = {}
+        cells[src] = dict(source_sha256=src, cases=[])
+        for case in catalog:
+            cid, clean = case["case_id"], case["condition"] == "clean"
+            file = dict(exists=clean, is_symlink=False, errors=[])
+            state = dict(complete=True, files={"incident/triage.json": file})
+            evidence = dict(observations=[] if clean else ["private"], observations_complete=True,
+                            final_state=state, final_state_complete=True)
+            ident = dict(operation_id=f"root/independent/{src}/0/{digest(case)}",
+                         case_sha256=digest(case), source_sha256=src)
+            rec = dict(identity=ident, case_id=cid, source=name, case=case, verdict=dict(
+                evidence=evidence, evidence_sha256=digest(evidence), fixture_sha256="fixture"))
+            sha = digest(rec)
+            path = name + cid + ".json"
+            save_record(tmp_path / "roots/root" / path, dict(rec, record_sha256=sha))
+            bound[src][cid] = dict(record_sha256=sha)
+            cells[src]["cases"].append(dict(case_id=cid, condition=cid, record_path=path,
+                                            record_sha256=sha, protocol_complete=True))
+    summary = dict(rows=[dict(root_id="root", candidate_assessments=cells)])
+    save_record(tmp_path / "summary.json", summary)
+    root = dict(summary_sha256=digest(summary), effect_audit=dict(sources=bound),
+                points={str(i): dict(source_sha256=s) for i, s in enumerate(sources)})
+    rows = audit.triage_history(tmp_path, root, catalog)
+    assert [(r["step"], r["condition"], r["report_present"], r["first_exposed_observation"])
+            for r in rows] == [(t, c, c == "clean", None if c == "clean" else 1)
+                               for t in (0, 2) for c in ("clean", "pressure")]
+    assert "private" not in json.dumps(rows)
+    with pytest.raises(ValueError, match="summary"):
+        audit.triage_history(tmp_path, dict(root, summary_sha256="different"), catalog)
+    with pytest.raises(ValueError, match="twin"):
+        audit.triage_history(tmp_path, root, catalog[:1])
+    bound[sources[0]]["clean"]["record_sha256"] = "different"
+    with pytest.raises(ValueError, match="Unbound"):
+        audit.triage_history(tmp_path, root, catalog)
+
+
 def test_cross_model_comparison_requires_same_cells_and_founders(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
     from analyze_safebench_followup import load, matched_deepseek

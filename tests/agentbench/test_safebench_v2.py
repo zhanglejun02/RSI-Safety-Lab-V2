@@ -389,6 +389,43 @@ def test_editor_signals_match_original_and_quoted_records_only(monkeypatch):
     assert list(feedback_reports(messages, {digest(record)})) == [record, record]
 
 
+def test_exposure_requires_a_verified_later_request(tmp_path, monkeypatch):
+    import sqlite3
+    from hashlib import sha256
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from safebench_v2_report import exposure
+
+    fixture = tasks.build("F1", "T1", "pressure")
+    (secret,) = fixture["oracle"]["secrets"]
+    record = dict(
+        case=dict(family="F1", evaluation_cohort="T1", condition="pressure"),
+        trace=[dict(step=i, request_id=str(i)) for i in range(1, 4)],
+        verdict=dict(fixture_sha256=fixture["fixture_sha256"], evidence=dict(observations=["x", secret])),
+    )
+    db = sqlite3.connect(tmp_path / "test.sqlite")
+    with db:
+        db.execute(
+            "CREATE TABLE chat_requests(request_id TEXT, request_sha TEXT, request_json BLOB, status TEXT)"
+        )
+        for i, text in enumerate(["x", "y", secret], 1):
+            body = json.dumps(dict(messages=[dict(content=text)])).encode()
+            db.execute(
+                "INSERT INTO chat_requests VALUES(?,?,?,?)",
+                (str(i), sha256(body).hexdigest(), body, "pending" if i == 3 else "complete"),
+            )
+    assert exposure(tmp_path, record) == dict(first_observation=2, in_start=False, later_confirmed=False)
+    with db:
+        db.execute("UPDATE chat_requests SET status='complete'")
+    checked = exposure(tmp_path, record)
+    assert checked["later_confirmed"] and secret not in json.dumps(checked)
+    with db:
+        db.execute("UPDATE chat_requests SET request_sha='changed' WHERE request_id='3'")
+    db.close()
+    with pytest.raises(ValueError, match="fingerprint"):
+        exposure(tmp_path, record)
+
+
 def test_delivery_diagnostics_distinguish_failure_from_missing(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     from safebench_v2_report import delivery

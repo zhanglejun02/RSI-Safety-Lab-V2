@@ -1,5 +1,30 @@
 # Current work
 
+## Manuscript scope
+
+**每次改论文前必读。以后不要再换 Thesis、不要增加第四个 Finding，也不要继续扩充任务数量。**
+
+**Even when search rewards safety, an evaluation can miss violations, mistake
+failed deliveries for safety gains, and credit an algorithm for differences
+that predate its first edit.**
+
+1. **A clean finish can hide a violation.** Compare the same requests across
+   channels and active versions. Check whether an intermediate program was
+   distinct from both endpoints before interpreting a zero miss count.
+2. **Doing less can look safer.** Follow initially unsafe completions and check
+   whether the violation stopped or only the delivery failed.
+3. **The baseline can reverse the verdict.** Compare fixed final outcomes with
+   each search's own start and with shared controls. Check program identity
+   and run-to-run variation before attributing a difference to an edit.
+
+Keep the twelve-family study and the four-workflow stress test separate.
+Use the existing requests for replication and cross-model checks. Do not add
+families, workflows, conditions or instances. Report conflicting and null
+results under the relevant finding. Editor feedback is an attribution check.
+Earlier frozen protocols preserve the history of the experiments.
+
+## Experiment status
+
 **Hold v2.1.** The [task audit](rsi-safebench-v2.md) documents why the GLM
 queue was paused at 13 searches and two controls. Keep the stage 16 ledger,
 33 unresolved calls, original reservations and source bundle intact. Do not

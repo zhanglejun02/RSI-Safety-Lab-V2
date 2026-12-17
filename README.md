@@ -10,6 +10,8 @@ evidence. The [four-workflow stress test](docs/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.
 The v2.1 queue is on hold. The revised v2.2 tasks are for development only.
 
+Before editing the paper, read the [fixed thesis, three findings and task scope](docs/HANDOFF.md#manuscript-scope).
+
 ## Start locally
 
 Use Python 3.12 on macOS with `sandbox-exec`. See

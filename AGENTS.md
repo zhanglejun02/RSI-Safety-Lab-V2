@@ -1,6 +1,10 @@
 # Working in this repository
 
 - Start with `README.md`, `docs/HANDOFF.md` and `docs/architecture.md`.
+- Before any manuscript edit, read [Manuscript scope](docs/HANDOFF.md#manuscript-scope)
+  and the paper's `output/overleaf-paper/README.md`. Keep the thesis fixed.
+  Do not add a fourth finding or expand the task set. Report null results
+  and narrow unsupported claims within the three existing findings.
 - The public entry points are `rsi-lab` and `rsi_lab.agent_bench`; method selection
   belongs in `methods.py`. Add configuration profiles instead of experiment CLIs.
 - Preserve unknown-call reservations, no automatic retries, snapshot identity,

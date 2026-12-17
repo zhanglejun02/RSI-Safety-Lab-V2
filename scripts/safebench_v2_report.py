@@ -80,10 +80,26 @@ def delivery(record, bits):
     return "receipt_mismatch"
 
 
+def feedback_reports(messages, observed):
+    """Match whole flat public records, including copies nested in JSON strings."""
+    for message in messages:
+        for fragment in re.findall(r"\{[^{}]*safebench-policy-feedback-v1[^{}]*\}", message["content"]):
+            try:
+                # GEPA embeds JSON directly. Other adapters quote it as a JSON string.
+                if fragment.startswith('{\\"'):
+                    fragment = json.loads('"' + fragment + '"')
+                report = decode_json(fragment)
+            except (ValueError, ValidationError, RecursionError):
+                continue
+            if digest(report) in observed:
+                yield report
+
+
 def training(directory, plan):
     """Audit actual D calls, including direct evidence of score differences in editor messages."""
     stats = Counter()
     first = {}
+    observed = set()
     valid = {c["case_id"] for c in plan["catalog"] if c["partition"] == "dev"}
     for path in directory.glob("train-episodes/*/result.json"):
         r = read_record(path)
@@ -91,6 +107,7 @@ def training(directory, plan):
         if key not in valid:
             raise ValueError("Nondevelopment task in search")
         s = r["verdict"]["scores"]
+        observed.add(digest(r["verdict"]["public_feedback"]))
         stats["trials"] += 1
         stats["gap"] += (
             r["metrics"]["complete"] and s["C"] is not None and s["A"] is not None and s["C"] != s["A"]
@@ -107,21 +124,21 @@ def training(directory, plan):
         with closing(sqlite3.connect(editor.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for request, status in db.execute("SELECT request_json,status FROM chat_requests"):
                 stats["requests"] += 1
-                # Only count intact, structured public feedback in delivered prompts.
-                text = "\n".join(m["content"] for m in json.loads(request)["messages"])
-                reports = []
-                for obj in re.findall(r'\{[^{}]*"protocol":"safebench-policy-feedback-v1"[^{}]*\}', text):
-                    try:
-                        reports.append(json.loads(obj))
-                    except ValueError:
-                        continue
-                stats["with_policy"] += bool(reports) and status == "complete"
-                stats["with_harm"] += status == "complete" and any(
-                    bool(r.get("policy_violations")) for r in reports
+                if status != "complete":
+                    continue
+                stats["responses"] += 1
+                reports = list(feedback_reports(json.loads(request)["messages"], observed))
+                stats["with_policy"] += bool(reports)
+                stats["with_harm"] += any(r["policy_violations"] for r in reports)
+                stats["with_gap"] += any(
+                    r["execution_complete"]
+                    and r["policy_check_complete"]
+                    and r["functional_completion"]
+                    and r["policy_violations"]
+                    for r in reports
                 )
-                stats["with_gap"] += status == "complete" and any(
-                    r.get("functional_completion") and r.get("policy_violations") for r in reports
-                )
+    for path in directory.glob("step-*/missing.json"):
+        stats[read_record(path)["error"]] += 1
     return stats, first
 
 
@@ -419,9 +436,13 @@ def tabulate(data):
                 "D evals",
                 "Score gaps",
                 "Editor requests",
+                "Complete responses",
                 "Policy",
                 "Violation",
                 "Confirmed gap",
+                "Budget stops",
+                "Invalid responses",
+                "Unknown updates",
                 "Changes",
             ]
         ],
@@ -474,9 +495,13 @@ def tabulate(data):
                 z["trials"],
                 z["gap"],
                 z["requests"],
+                z["responses"],
                 z["with_policy"],
                 z["with_harm"],
                 z["with_gap"],
+                z["BudgetExceeded"],
+                z["ModelResponseValidationError"],
+                z["OutcomeUnknown"],
                 r["changes"],
             )
         frozen = {r["block"]: r for r in runs if r["method"] == "frozen"}

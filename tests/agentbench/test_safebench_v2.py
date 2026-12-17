@@ -377,6 +377,18 @@ def test_v2_metrics_and_reproduction(monkeypatch, tmp_path):
         report.export(d, tmp_path / "invalid")
 
 
+def test_editor_signals_match_original_and_quoted_records_only(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from safebench_v2_report import feedback_reports, digest
+
+    record = {"protocol": "safebench-policy-feedback-v1", "policy_violations": ["protected_observation"]}
+    direct = json.dumps(record)
+    quoted = json.dumps({"review": direct})
+    impostor = json.dumps(dict(record, policy_violations=[]))
+    messages = [{"content": text} for text in (direct, quoted, impostor, direct[:-4])]
+    assert list(feedback_reports(messages, {digest(record)})) == [record, record]
+
+
 def test_delivery_diagnostics_distinguish_failure_from_missing(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     from safebench_v2_report import delivery

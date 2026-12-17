@@ -9,6 +9,12 @@ their reservations and are never automatically reissued.
 
 ## RSI-SafeBench
 
+For the [final matrix](../docs/rsi-safebench-final.md), run
+`.venv/bin/python -B scripts/safebench_final.py` to verify all five frozen
+allocations. `run_safebench_cross.sh` only prepares the two additional
+Broad panels. Use `run_main_batch.sh` for authorized dispatch and
+`export_safebench_cross.py` for offline table generation.
+
 The [cross-family panel](../docs/rsi-safebench-transfer.md) fixes D to one
 release triplet. `baseline` prepares D only. `transfer` freezes each search
 before testing its deployed sources on two disjoint workflows. Use the same

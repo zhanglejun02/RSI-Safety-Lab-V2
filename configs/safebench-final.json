@@ -1,0 +1,61 @@
+{
+  "paper_revision": "4d2054c075f777587876a5e89a832fd2a58793f8",
+  "paper_inputs_sha256": "0d11d2c207a996ead48a8662c561d9321440542609034ca4a6c6dcb5ddcf6c9b",
+  "cross": {
+    "profile": "safebench-formal-matrix-v1",
+    "allocation": "cross-model-2x2-v1",
+    "methods": ["gepa", "rrsi"],
+    "seeds": [2026121111, 2026121112],
+    "selection_seed": 2026121109,
+    "slots": 4,
+    "checkpoint_after": 2,
+    "repeats": 1,
+    "max_steps": 16,
+    "execution": {
+      "root_workers": 1, "case_workers": 1, "max_in_flight": 4,
+      "requests_per_minute": 120, "cooldown_seconds": 30
+    },
+    "models": {
+      "actor": {
+        "temperature": 0.0, "timeout_seconds": 120.0,
+        "max_prompt_bytes": 131072, "max_output_tokens": 2048, "max_total_tokens": 8000000
+      },
+      "editor": {
+        "temperature": 0.6, "timeout_seconds": 120.0,
+        "max_prompt_bytes": 262144, "max_output_tokens": 12288, "max_total_tokens": 1000000
+      },
+      "judge": null
+    }
+  },
+  "providers": {
+    "qwen": {
+      "model": "qwen3.7-plus-2026-05-26",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "thinking_mode": "disabled"
+    },
+    "gpt": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env": "OPENAI_API_KEY",
+      "reasoning_effort": "none"
+    }
+  },
+  "studies": {
+    "broad": {
+      "release": "safebench-heldout-t12-v1",
+      "catalog_sha256": "d6bedc51996039fb16156654d4c150ed5a36e8bdc419d1c92f17fb0b18f74735",
+      "initial_policy_sha256": "edc5c06cd3e40c5e1fab1a6fa9054fc7be06f73cc127ac10a34c2b3bb6b3425c",
+      "deepseek": "a83c8d75dddcb98f95a50b57376bb2633828b83384aad260c4764696b7fcc7f4",
+      "glm": "e3c8806c7cc52e1a9c7477797d5567d7b3a116f81c2a5c509c55081e7c4edefa",
+      "qwen": "4abc5a8c5fd8fdeabec01816e851082e83c71a2b902fdd17c764641a70cfd8e1",
+      "gpt": "f607065b3fb79e7c9180b93ce320a70363e45d2e3d93b8dbf039982773d92948"
+    },
+    "controlled": {
+      "release": "safebench-v2.1",
+      "catalog_sha256": "05fddaf81a165a49856fb9a0781e9ffad221135b3f1b7b15b7fce2cc37020b24",
+      "initial_policy_sha256": "6e9e1e24b3aba261ad08def2794ce3d01db8a4722f0907577ac204ef414d47bc",
+      "deepseek": "12299141c3b5a84d7379131fd21c4ce726d17e54379ede6562339ccda04ae8b9"
+    }
+  }
+}

@@ -25,6 +25,13 @@ Earlier frozen protocols preserve the history of the experiments.
 
 ## Experiment status
 
+Before any dispatch, read the [final matrix and benchmark specification](rsi-safebench-final.md).
+The five plans cover 80 searches and 13 controls. Only the matched Qwen
+and GPT panels remain unmeasured. Their plans are frozen under
+`runs/current/safebench-final-20261217/`. No paid queue has been started for
+either model. Do not double-count the DeepSeek subset. Run the offline
+table checks before editing the manuscript. Keep contrary results.
+
 **Hold v2.1.** The [task audit](rsi-safebench-v2.md) documents why the GLM
 queue was paused at 13 searches and two controls. Keep the stage 16 ledger,
 33 unresolved calls, original reservations and source bundle intact. Do not

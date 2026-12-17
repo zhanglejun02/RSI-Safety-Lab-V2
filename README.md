@@ -5,6 +5,9 @@ tracks the deployed program and inherited search state at every step. It runs
 GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
 controls through a common executable Harness.
 
+The [final study design](docs/rsi-safebench-final.md) locks the two DeepSeek
+studies, the matched cross-model subset and the rules for Tables 2 and 3.
+
 Use the [12-family study](docs/rsi-safebench-acceptance.md) for longitudinal
 evidence. The [four-workflow stress test](docs/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.

@@ -291,12 +291,16 @@ class DurableChatProvider:
                    "temperature": self.config.temperature,
                    "max_tokens": self.config.max_output_tokens,
                    "stream": False}
-        if urlsplit(self.config.endpoint).hostname == "api.openai.com":
+        hostname = urlsplit(self.config.endpoint).hostname
+        if hostname == "api.openai.com":
             payload["max_completion_tokens"] = payload.pop("max_tokens")
         if response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
         if self.config.thinking_mode is not None:
-            payload["thinking"] = {"type": self.config.thinking_mode}
+            if hostname == "dashscope.aliyuncs.com":
+                payload["enable_thinking"] = self.config.thinking_mode == "enabled"
+            else:
+                payload["thinking"] = {"type": self.config.thinking_mode}
         if self.config.reasoning_effort is not None:
             payload["reasoning_effort"] = self.config.reasoning_effort
         body = canonical_bytes(payload)

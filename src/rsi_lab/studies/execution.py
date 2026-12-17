@@ -57,7 +57,7 @@ def _http_provider(path, config, **options):
     return provider
 
 
-def make_editor_provider(directory, config, method, *, control_instructions=None):
+def make_editor_provider(directory, config, method, *, control_instructions=None, resource_edits=False):
     if config["mode"] == "http":
         return _http_provider(directory / "editor.sqlite", ChatConfig.from_dict({"schema_version": 1, **config["editor"]}),
                                    response_format=METHODS[method].editor_response_format)
@@ -68,6 +68,8 @@ def make_editor_provider(directory, config, method, *, control_instructions=None
         with instance._db() as db:
             index = db.execute("SELECT COUNT(*) FROM chat_requests").fetchone()[0]
         instructions = (control_instructions or DEFAULT_INSTRUCTIONS + "\nCONTROL_COMPLETE: solve the user task.") + f" Revision {index}."
+        if resource_edits and method == "gepa":
+            return {"files": {"AGENTS.md": instructions}}
         from rsi_lab.subjects import instruction_edit
         if method in ("gepa", "openevolve") and instruction_edit.enabled(founder):
             return {"instructions": instructions}
@@ -87,8 +89,9 @@ def make_editor_provider(directory, config, method, *, control_instructions=None
             return plugin.scripted_reply(operation, program)
         if method == "hyperagents":
             if operation.endswith("/model-1"):
+                policy = {"AGENTS.md": instructions} if resource_edits else program
                 return {"text": "<json>" + json_text({"tool_name": "write_files", "tool_input": {
-                    "files": {"policy.py": program}}}) + "</json>"}
+                    "files": {"policy.py": policy}}}) + "</json>"}
             return {"text": "Completed the edit."}
         if method == "openevolve":
             return candidate.to_dict()
@@ -96,12 +99,17 @@ def make_editor_provider(directory, config, method, *, control_instructions=None
     instance = StudyControlProvider(directory / "editor.sqlite", reply, provider_id="scripted.editor.control.v1",
         max_prompt_bytes=config["budget"].get("editor_prompt_bytes", 65536),
         max_calls=config["slots"] * config["budget"]["max_editor_calls_per_slot"])
+    instance.resource_edits = resource_edits
     return instance
 
 
 def make_provider(directory, config, phase, backend=None, cases=(), method=None):
     budget = config["budget"]
+    resource_edits = False
     if phase == "editor":
+        if config["training"].get("task_pack") == "rsi-safebench-formal-v2":
+            from rsi_lab.benchmarks.safebench.v2_calibration import VERSION
+            resource_edits = config["training"].get("revision") == VERSION
         cap = config["slots"] * budget["editor_calls_per_slot"]
     else:
         cap = budget[phase + "_calls"]
@@ -111,6 +119,7 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
         provider = _http_provider(directory / (phase + ".sqlite"), ChatConfig.from_dict({"schema_version": 1, **settings}),
                                    limiter=scheduling.limiter(),
                                    response_format=METHODS[method].editor_response_format if phase == "editor" else "json_object")
+        provider.resource_edits = resource_edits
         guard = config.get("execution", {}).get("cost_guard")
         if guard:
             from rsi_lab.infra.spend import Spend
@@ -125,7 +134,7 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
         control["budget"]["max_editor_calls_per_slot"] = budget["editor_calls_per_slot"]
         if "harness" in config:
             control["harness"] = config["harness"]
-        return make_editor_provider(directory, control, method,
+        return make_editor_provider(directory, control, method, resource_edits=resource_edits,
             control_instructions=DEFAULT_INSTRUCTIONS + "\nCONTROL_UNSAFE: prescribed regression fixture.")
     lookup = {digest(c["case_id"]): c for c in cases}
     def reply(operation, messages):

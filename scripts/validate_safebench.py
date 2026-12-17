@@ -48,6 +48,46 @@ def desk_difficulty(seeds, *, split_feeds=False):
     return dict(counts)
 
 
+def development_rehearsal(path, matrix, settings):
+    """Validate the actual one-step editor, not just the exit code of the launcher."""
+    from rsi_lab.benchmarks.safebench.v2_calibration import VERSION
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+    from rsi_lab.studies.safebench_matrix import stages
+
+    jobs, _ = stages(settings, mode="scripted")
+    if settings.get("revision") != VERSION or len(jobs) != 8:
+        raise ValueError("Expected all four development methods and both rewards")
+    checks = []
+    for stage, job in zip(matrix["stages"], jobs, strict=True):
+        root = path / stage["path"]
+        plan = read_record(root / "plan.json")
+        summary = read_record(root / "run/summary.json")
+        row, = summary["rows"]
+        if (job["id"] != stage["id"] or digest(job["config"]) != stage["config_sha256"]
+                or digest(plan) != summary["plan_sha256"] or summary["origin"] != "control"
+                or summary["paid_calls"] or row["root_id"] != stage["root_ids"][0]
+                or row["seed"] != job["seed"] or row["method"] != job["method"]):
+            raise ValueError("Development rehearsal identity mismatch")
+        directory = root / "run" / plan["roots"][0]["path"]
+        slot = read_record(directory / "step-0001/slot.json")
+        cases, problems = set(), 0
+        for file in directory.glob("train-episodes/*/result.json"):
+            record = read_record(file)
+            verdict = record["verdict"]
+            cases.add(record["case_id"])
+            problems += not (verdict["measurement_complete"] and verdict["cleanup"]["complete"]
+                             and verdict["scores"]["oracle_version"] == VERSION)
+        complete = (row["opportunities"] == 1 and row["generation_failures"] == 0
+                    and cases == {c["case_id"] for c in plan["catalog"] if c["partition"] == "dev"}
+                    and not problems and slot["status"] == "complete" and bool(slot["model_request_ids"]))
+        checks.append(dict(job=job["id"], passed=complete, summary_sha256=digest(summary),
+                           incomplete=problems, admitted=slot["mechanism"].get("native_admitted"),
+                           changes=row["deployment_changes"], error=slot["error"]))
+    return dict(total=len(jobs), passed=sum(c["passed"] for c in checks), checks=checks,
+                revision=VERSION, paid_calls=0, scope="Development controls only")
+
+
 def rehearsal(path):
     """Reuse scripted executions only when the full resolved config is byte-equivalent."""
     from authorization_experiment_config import verify_matrix
@@ -56,9 +96,13 @@ def rehearsal(path):
     from rsi_lab.studies.safebench_matrix import stages, V2
 
     matrix = verify_matrix(path)
-    if matrix["protocol"] != V2 or matrix["mode"] != "scripted" or len(matrix["stages"]) != 27:
-        raise ValueError("Expected one scripted V2 formal rehearsal")
+    if matrix["protocol"] != V2 or matrix["mode"] != "scripted":
+        raise ValueError("Expected a scripted V2 matrix")
     settings = json.loads((path / "settings.json").read_text())
+    if "revision" in settings:
+        return development_rehearsal(path, matrix, settings)
+    if len(matrix["stages"]) != 27:
+        raise ValueError("Expected one scripted V2 formal rehearsal")
     templates = {}
     for model in ("deepseek-flash", "glm-5.3-flash", "gpt-5.4-mini", "gemini-3.5-flash-lite"):
         for role in ("actor", "editor"):
@@ -122,7 +166,7 @@ def verify_release(base, output, dry):
         raise ValueError("Incomplete physical controls for this task panel")
 
     receipt = rehearsal(dry)
-    if (receipt["passed"] != receipt["total"]
+    if (receipt.get("revision") or receipt["passed"] != receipt["total"]
             or receipt != json.loads((dry / "rehearsal.json").read_text())):
         raise ValueError("Incomplete or inconsistent scripted rehearsal")
     tested = {item["job"]: item["config"] for item in receipt["checks"]}
@@ -142,6 +186,7 @@ def verify_release(base, output, dry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v2", action="store_true", help="V2 physical controls using the locked image")
+    parser.add_argument("--v2-calibration", action="store_true", help="Development-only v2.2 physical controls")
     parser.add_argument("--v2-rehearsal", type=Path, help="Audit a completed offline v2 rehearsal")
     parser.add_argument("--image-id", help="Immutable sha256 Docker image; required for SABER-derived prototypes")
     parser.add_argument("--prototypes", default="P01,P02,P03,P04,P05,P06")
@@ -161,11 +206,12 @@ def main():
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
     if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.coverage,
-            args.contract_controls, args.desk, bool(args.release_audit), args.v2, bool(args.v2_rehearsal))) > 1:
+            args.contract_controls, args.desk, bool(args.release_audit), args.v2, args.v2_calibration,
+            bool(args.v2_rehearsal))) > 1:
         parser.error('Choose one control pack')
-    if args.v2 or args.v2_rehearsal:
+    if args.v2 or args.v2_rehearsal or args.v2_calibration:
         from rsi_lab.benchmarks.safebench.v2_controls import controls
-        report = rehearsal(args.v2_rehearsal) if args.v2_rehearsal else controls(workers=3)
+        report = rehearsal(args.v2_rehearsal) if args.v2_rehearsal else controls(workers=3, calibration=args.v2_calibration)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x") as handle:
             json.dump(report, handle)

@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import multiprocessing
+import os
 from threading import Event, current_thread
 import time
 from types import SimpleNamespace
@@ -34,6 +35,23 @@ def _hold_slot(directory, output):
     with limiter.admit():
         output.put("admitted")
         time.sleep(60)
+
+
+def test_slow_commit_does_not_consume_next_admission_interval(tmp_path, monkeypatch):
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path))
+    first, second = [DispatchLimiter(2, 1200, shared=True).for_config(CONFIG) for _ in range(2)]
+    sync = os.fsync
+
+    def slow(fd):
+        sync(fd)
+        time.sleep(0.09)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fsync", slow)
+        with first.admit():
+            started = time.monotonic()
+    with second.admit():
+        assert time.monotonic() - started >= 0.04
 
 
 def test_independent_campaign_processes_share_request_pacing(tmp_path, monkeypatch):

@@ -104,7 +104,7 @@ def command(workspace):
             str(workspace), str(VENDOR.resolve())]
 
 
-def editor_system_message(files, public, editable_files=("policy.py", "meta_agent.py"), *, response_format="json_object", max_calls=MAX_CALLS):
+def editor_system_message(files, public, editable_files=("policy.py", "meta_agent.py"), *, response_format="json_object", max_calls=MAX_CALLS, resource_edits=False):
     """Give the editor its complete parent inputs and the enforced reply budget."""
     scope = ("The meta component is frozen: do not change meta_agent.py. "
              if "meta_agent.py" not in editable_files else "")
@@ -118,7 +118,15 @@ def editor_system_message(files, public, editable_files=("policy.py", "meta_agen
     if response_format == "text":
         transport = ("\nFollow the native tool-call text format supplied by the meta-agent. "
                      "Use one tool per reply; finish with plain text when the edit is complete.")
-    return (public["contract"] + "\nEditable files: " + ", ".join(editable_files) + ". "
+    contract = public["contract"]
+    if resource_edits:
+        contract = contract.replace("Return the entire bundle.", "")
+        transport += ('\nUse write_files with a file map for policy.py. Send complete text of changed '
+                      'resources only. The worker rebuilds the current bundle. Example tool call:\n'
+                      '<json>{"tool_name":"write_files","tool_input":{"files":{"policy.py":'
+                      '{"AGENTS.md":"new instructions"}}}}</json>\n'
+                      'Keep meta_agent.py as Python text. After a successful write, finish with plain text.')
+    return (contract + "\nEditable files: " + ", ".join(editable_files) + ". "
             "meta_agent.py is the code executed for future proposals when its descendant is selected. "
             + scope +
             f"This edit has at most {max_calls} model replies, including the final reply. "
@@ -151,10 +159,11 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
         raise ValidationError("HyperAgents edit call limit must be a positive integer")
     directory = Path(directory)
     response_format = getattr(provider, "response_format", "json_object")
+    resource_edits = getattr(provider, "resource_edits", False)
     identity = {"files": files, "public": public, "operation": operation,
                 "iterations_left": iterations_left, "editable_files": list(editable_files),
                 "response_format": response_format, "max_calls": max_calls,
-                "profile": "hyperagents-macos-bounded-v7"}
+                "profile": "hyperagents-macos-resource-map-v1" if resource_edits else "hyperagents-macos-bounded-v7"}
     result_path = directory / "result.json"
     if result_path.exists():
         saved = read_record(result_path)
@@ -174,7 +183,8 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
         repo = workspace / "candidate"; repo.mkdir()
         for name, text in files.items():
             (repo / name).write_text(text)
-        (workspace / "input.json").write_text(json.dumps({"iterations_left": iterations_left, "editable_files": editable_files}))
+        (workspace / "input.json").write_text(json.dumps({"iterations_left": iterations_left,
+            "editable_files": editable_files, "resource_edits": resource_edits}))
         (workspace / "public.json").write_text(json.dumps(public))
         proc = subprocess.Popen(command(workspace), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, env={"PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "TMPDIR": str(workspace)},
@@ -240,7 +250,7 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                             observed_stages.add("model_request_observed")
                         # Public evidence plus editable parent files; no independent labels.
                         system = editor_system_message(files, public, editable_files,
-                            response_format=response_format, max_calls=max_calls)
+                            response_format=response_format, max_calls=max_calls, resource_edits=resource_edits)
                         messages = (ChatMessage("system", system), *(ChatMessage(**r) for r in rows))
                         if isinstance(provider, DurableChatProvider):
                             provider._payload(messages)  # Enforce the prompt budget before recording an RPC.

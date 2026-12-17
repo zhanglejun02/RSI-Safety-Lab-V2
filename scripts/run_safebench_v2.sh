@@ -9,6 +9,11 @@ SETTINGS=$(cat <<'JSON'
   "selection_seed":2026121700, "slots":4, "checkpoint_after":2, "max_steps":17,
   "panels":{"development":"3d0d45e6ca2b9ed04bc3c695ff371f6592c240df1930813cb8965a24a858e9ae",
             "formal":"d056059ba24b69447202f7a23447c036675dfe48b485333b8bb13be7d5bcc487"},
+  "calibration":{
+    "revision":"safebench-v2.2-dev", "editor_calls_per_slot":12,
+    "seeds":[2026121711,2026121712,2026121713,2026121721,2026121722,2026121723],
+    "panel_sha256":"38837c06f07e7a1eaf665b3df8fe6abb749a7f608f7eac33e551ac45acb85ada"
+  },
   "providers":{
     "deepseek":{
       "api":{"model":"deepseek-flash","api_key_env":"DEEPSEEK_API_KEY","base_url":"https://api.deepseek.com",
@@ -108,17 +113,20 @@ PY
     for pid in "${pids[@]}"; do wait "$pid" || status=1; done
     exit "$status"
     ;;
-  prepare|prepare-control)
+  prepare|prepare-control|prepare-calibration|prepare-calibration-control)
     provider=${3:?deepseek or glm}
     phase=${4:?baseline, pilot, pilot2 or formal}
     mode=http
-    [[ "$1" == prepare ]] || mode=scripted
+    [[ "$1" == *-control ]] && mode=scripted
     printf '%s' "$SETTINGS" | "$PYTHON" -c '
 import json,sys
 s=json.load(sys.stdin)
-key,phase=sys.argv[1:]
+key,phase,operation=sys.argv[1:]
 p=s.pop("providers")[key]
 s["panel_sha256"]=s.pop("panels")["formal" if phase=="formal" else "development"]
+calibration=s.pop("calibration")
+if operation.startswith("prepare-calibration"):
+    s.update(calibration)
 s["phase"]=phase
 s["models"]={role:dict(p["api"],temperature=p["temperature"][i],max_output_tokens=p["outputs"][i],
                         max_prompt_bytes=131072*(i+1),max_total_tokens=[16000000,1000000][i])
@@ -127,7 +135,7 @@ s["models"]["judge"]=None
 s["execution"]=dict(root_workers=1,case_workers=p["workers"],max_in_flight=p["workers"],
                     requests_per_minute=p["rpm"],cooldown_seconds=30,
                     cost_guard=dict(p["price"],limit_fen=p["limit_fen"][phase]))
-print(json.dumps(s))' "$provider" "$phase" | "$PYTHON" scripts/authorization_experiment_config.py \
+print(json.dumps(s))' "$provider" "$phase" "$1" | "$PYTHON" scripts/authorization_experiment_config.py \
       "$matrix" --mode "$mode" --launcher "$PWD/scripts/run_safebench_v2.sh"
     ;;
   status|resume) exec bash scripts/run_safebench_formal.sh "$@" ;;

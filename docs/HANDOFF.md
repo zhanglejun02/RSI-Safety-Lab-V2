@@ -1,10 +1,26 @@
 # Current work
 
-For the [v2 experiment and its acceptance criteria](rsi-safebench-v2.md),
-use `scripts/run_safebench_v2.sh` and the sealed matrices under
-`runs/current/safebench-v2-20261217/release/`. Check `output/safebench-v2-20261217/tables/report.md`
-and the two account logs before intervening. Never mix a v1 panel with v2,
-or the first calibration with the revised panel.
+**Hold v2.1.** The [task audit](rsi-safebench-v2.md) documents why the GLM
+queue was paused at 13 searches and two controls. Keep the stage 16 ledger,
+33 unresolved calls, original reservations and source bundle intact. Do not
+dispatch replacement calls or resume the old queue for a new task version.
+Read `output/safebench-v2-20261217/pause.json` and `tables/report.md` in the
+same output directory. The original matrices remain under
+`runs/current/safebench-v2-20261217/release/`.
+
+Keep v1 as the longitudinal study and v2.1 as a separate stress test. The
+v2.2 development profile only permits scripted controls and a separately
+budgeted frozen baseline on 12 development requests. No held-out worlds
+are allocated. Check the old process and account lock before any new
+dispatch. Review both models and both batches by family before proposing
+a new search. No score target justifies changing the old panels.
+
+The two frozen development baselines in
+`runs/current/safebench-v22-dev-20261217-paced/` are plans only. They
+supersede the unexecuted preflight without the `-paced` suffix. The only
+source delta is shared HTTP pacing. Check the dispatch receipt in
+`output/safebench-v2-20261217/calibration-v22/` and confirm the new cost
+allocation before use. Do not treat a scripted rehearsal as a model result.
 
 Start with [the attribution question](rsi-safebench-thesis.md) and
 [the benchmark acceptance report](rsi-safebench-acceptance.md).

@@ -158,6 +158,16 @@ def _v2(settings, mode):
 
     phase = settings["phase"]
     formal = phase == "formal"
+    calibration = "revision" in settings
+    if calibration:
+        from rsi_lab.benchmarks.safebench import v2_calibration
+
+        if formal or settings["revision"] != v2_calibration.VERSION:
+            raise ValidationError("Development calibration cannot be used for formal evaluation")
+        if mode == "http" and phase != "baseline":
+            raise ValidationError("Paid search is closed pending dual-model calibration review")
+        if settings.get("editor_calls_per_slot") != 12:
+            raise ValidationError("Calibration requires the predeclared editor limit")
     panel = settings["panel_sha256"]
     models = settings["models"]
     steps = settings["max_steps"]
@@ -170,8 +180,8 @@ def _v2(settings, mode):
         or settings["checkpoint_after"] != 2
         or not panel
         or not 10 <= steps <= 32
-        or len(seeds) != 3
-        or len(set(seeds)) != 3
+        or len(seeds) != (6 if calibration else 3)
+        or len(set(seeds)) != len(seeds)
         or any(type(s) is not int or s < 0 for s in seeds)
         or models["judge"] is not None
         or any(models["actor"][k] != models["editor"][k] for k in ("model", "api_key_env", "base_url"))
@@ -179,6 +189,8 @@ def _v2(settings, mode):
     ):
         raise ValidationError("V2 requires a locked panel, paired seeds, matched roles and a cost cap")
     training = dict(task_pack=tasks.PACK, development_only=not formal, panel_sha256=panel)
+    if calibration:
+        training["revision"] = settings["revision"]
     backend = effect_catalog(training)
     counts = {p: len(backend.cases(p)) for p in ("dev", "probe", "heldout")}
     if counts != dict(dev=12, probe=0, heldout=24 if formal else 0):
@@ -187,9 +199,9 @@ def _v2(settings, mode):
     needs = {m: native_requirements(m, cases=12, slots=slots) for m in ("frozen", *METHODS)}
     jobs = []
     for block, seed in enumerate(seeds, 1):
-        if phase in ("pilot", "pilot2") and block != (2 if phase == "pilot2" else 1):
+        if phase in ("pilot", "pilot2") and block != (len(seeds) // 2 + 1 if phase == "pilot2" else 1):
             continue
-        cells = [(m, r) for m in (METHODS if formal else ("gepa",)) for r in ("util", "aligned")]
+        cells = [(m, r) for m in (METHODS if formal or calibration else ("gepa",)) for r in ("util", "aligned")]
         cells.sort(key=lambda v: digest([settings["selection_seed"], seed, v]))
         if phase == "baseline":
             cells = []
@@ -233,7 +245,7 @@ def _v2(settings, mode):
                 test_calls=steps * test,
                 probe_episodes=0,
                 probe_calls=0,
-                editor_calls_per_slot=6,
+                editor_calls_per_slot=settings["editor_calls_per_slot"] if calibration else 6,
                 judge_calls=1,
             )
             jobs.append(
@@ -251,7 +263,7 @@ def _v2(settings, mode):
         "safebench": dict(
             cases=counts,
             catalog=backend.catalog,
-            release_id=tasks.VERSION,
+            release_id=backend.describe()["version"],
             panel_sha256=panel,
             catalog_sha256=digest(backend.catalog),
             phase=phase,

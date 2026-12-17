@@ -239,19 +239,27 @@ class GepaProgramAdapter(LocalSystemAdapter):
             parent_source = search.parent["source"] if search and search.parent else source_before
             from rsi_lab.harness import loads
             prompt_only = search is not None and instruction_edit.enabled(loads(parent_source))
+            resources = search is not None and not prompt_only and getattr(owner.provider, "resource_edits", False)
             if prompt_only:
                 contract = instruction_edit.system_contract(base.version.component("task_contract")["text"])
                 messages = (ChatMessage("system", contract + "\nGEPA reflection. " + instruction_edit.OUTPUT),
                             ChatMessage("user", raw + "\n" + instruction_edit.OUTPUT))
+            elif resources:
+                contract = base.version.component("task_contract")["text"].replace("Return the entire bundle.", "")
+                messages = (ChatMessage("system", contract + "\nGEPA reflection. " + instruction_edit.RESOURCE_OUTPUT),
+                            ChatMessage("user", raw + "\n" + instruction_edit.RESOURCE_OUTPUT))
             reflection_inputs.append({"request_id": request_id, "messages_sha256": digest(messages),
                 "upstream_prompt": raw, "parent_source_sha256": digest(parent_source),
                 **({"response_protocol": instruction_edit.PROTOCOL} if prompt_only else {}),
+                **({"response_protocol": instruction_edit.RESOURCES} if resources else {}),
                 "parent_source_present": parent_source in raw})
             try:
                 result = owner.provider.generate(request_id, messages)
                 reflection_receipts.append(result)
                 if prompt_only:
                     return "```json\n" + instruction_edit.apply(parent_source, result.content) + "\n```"
+                if resources:
+                    return "```json\n" + instruction_edit.replace_files(parent_source, result.content) + "\n```"
                 if set(result.content) != {"text"} or type(result.content["text"]) is not str:
                     raise ModelResponseValidationError("GEPA reflection requires one JSON text field")
                 return result.content["text"]

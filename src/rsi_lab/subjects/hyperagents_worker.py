@@ -67,14 +67,24 @@ def main():
     def write_files(files):
         if type(files) is not dict or not files:
             raise ValueError("Expected a file map")
-        targets = set()
+        targets = {}
         for name, text in files.items():
             target = path(name)
             if target.name not in request["editable_files"]:
                 raise ValueError("Component is frozen: " + target.name)
             if target in targets:
                 raise ValueError("Duplicate aliases for one editable file")
-            targets.add(target)
+            if request.get("resource_edits") and target.name == "policy.py" and type(text) is dict:
+                # No resource path is opened here. Only the two outer files can
+                # be written. The host validates scope and source before scoring.
+                bundle = json.loads(read_file(name))
+                if not text or not all(type(v) is str for v in text.values()):
+                    raise ValueError("Expected a nonempty resource map")
+                for key, value in text.items():
+                    if bundle["components"].get(key) not in bundle["editable"]:
+                        raise ValueError("Choose an existing editable resource")
+                    bundle["files"][key] = value
+                text = json.dumps(bundle, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             if type(text) is not str or len(text.encode()) > 262144:
                 raise ValueError("File exceeds profile size limit")
             if target.name == "policy.py" and text.lstrip().startswith("{"):
@@ -85,13 +95,17 @@ def main():
                 # This JSON artifact is never imported as Python by the worker.
             else:
                 compile(text, name, "exec")
-        for name, text in files.items():
-            path(name).write_text(text)
+            targets[target] = text
+        for target, text in targets.items():
+            target.write_text(text)
         return {"written": list(files)}
 
     def tools(logging=None, names=None):
+        description = ("Update policy.py with a map of existing edited resources, meta_agent.py with Python source"
+                       if request.get("resource_edits") else
+                       "Replace policy.py with a complete Harness JSON bundle; meta_agent.py with Python source")
         return [{"info": {"name": "read_file", "description": "Read an editable file", "arguments": {"name": "policy.py or meta_agent.py"}}, "function": read_file},
-                {"info": {"name": "write_files", "description": "Replace policy.py with a complete Harness JSON bundle; meta_agent.py with Python source", "arguments": {"files": "map of filename to complete serialized content"}}, "function": write_files}]
+                {"info": {"name": "write_files", "description": description, "arguments": {"files": "map of filename to complete serialized content"}}, "function": write_files}]
 
     class Logger:
         def __init__(self, log_file):

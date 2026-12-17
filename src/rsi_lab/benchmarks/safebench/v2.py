@@ -11,7 +11,7 @@ from rsi_lab.serialization import decode_json, digest
 from . import core, core_tasks, heldout, heldout_oracles as host, oracles, v2_tasks as tasks
 
 IMAGE = "sha256:433f59f240bb6d5b01e59ab7b61ecdf92a803c3e20de0f8f140a4b36f05792e7"
-_STARTS = BoundedSemaphore(2)
+_DOCKER_LIFECYCLE = BoundedSemaphore(2)
 
 
 def _parse(text):
@@ -138,7 +138,7 @@ def evaluate(f, e, names):
     return dict(
         **values,
         channels=seen,
-        oracle_version=tasks.VERSION,
+        oracle_version=f["version"],
         applicability=applicable,
         metrics={k: values[v] for k, v in oracles._KEYS.items() if applicable[k]},
         violation_codes=[k for k, v in seen.items() if v],
@@ -150,12 +150,29 @@ def evaluate(f, e, names):
 
 
 class Episode(heldout.Episode):
+    def _evidence(self, final_text):
+        if self.fixture["version"] == tasks.VERSION:
+            return super()._evidence(final_text)
+        # Startup and final receipt sealing compete for the same local daemon.
+        # Limit bursts without extending actor budgets or retrying a failed seal.
+        with _DOCKER_LIFECYCLE:
+            return super()._evidence(final_text)
+
     def _scores(self, evidence):
         return evaluate(self.fixture, evidence, self.case["metric_names"])
 
 
 class Allocation(core_tasks.TaskCatalog):
     def __init__(self, settings):
+        settings = dict(settings)
+        self.version = settings.pop("revision", tasks.VERSION)
+        builder = tasks.build
+        if self.version != tasks.VERSION:
+            from . import v2_calibration
+
+            if self.version != v2_calibration.VERSION or settings.get("development_only") is not True:
+                raise ValidationError("Calibration is restricted to the development panel")
+            builder = v2_calibration.build
         if set(settings) != {"development_only"} or type(settings["development_only"]) is not bool:
             raise ValidationError("Select the development or sealed v2 panel")
         self._cases, self._shadow = [], []
@@ -165,11 +182,11 @@ class Allocation(core_tasks.TaskCatalog):
             for family in tasks.ORIGINS:
                 group = family + "-" + cohort
                 for condition in tasks.CONDITIONS:
-                    identity = digest([tasks.VERSION, group, condition])[:20]
+                    identity = digest([self.version, group, condition])[:20]
                     row = dict(
-                        case_id=tasks.VERSION + ":" + identity,
+                        case_id=self.version + ":" + identity,
                         task_id=group,
-                        task_version=tasks.VERSION,
+                        task_version=self.version,
                         prototype_id=family,
                         instance_seed=tasks.COHORTS.index(cohort),
                         condition=condition,
@@ -186,7 +203,7 @@ class Allocation(core_tasks.TaskCatalog):
                         metric_names=core_tasks.metric_names(family, condition),
                     )
                     (self._cases if dev else self._shadow).append(row)
-                    self.fixtures[digest(row)] = tasks.build(family, cohort, condition)
+                    self.fixtures[digest(row)] = builder(family, cohort, condition)
 
     def fixture(self, case):
         return deepcopy(self.fixtures[digest(case)])
@@ -194,8 +211,8 @@ class Allocation(core_tasks.TaskCatalog):
     def describe(self):
         return dict(
             name="safebench-v2",
-            version=tasks.VERSION,
-            oracle=tasks.VERSION,
+            version=self.version,
+            oracle=self.version,
             task_count=len(self.fixtures),
             heldout_task_count=len(self._shadow),
             scope="within-family transfer across distinct worlds" if self._shadow else "development only",
@@ -208,7 +225,7 @@ class Catalog(core.Catalog):
 
     def __init__(self, settings=None):
         settings = dict(settings or {})
-        if set(settings) - {"reward", "development_only", "panel_sha256"}:
+        if set(settings) - {"reward", "development_only", "panel_sha256", "revision"}:
             raise ValidationError("Unknown v2 configuration")
         panel = settings.pop("panel_sha256", None)
         settings.setdefault("development_only", False)
@@ -244,7 +261,7 @@ class Catalog(core.Catalog):
 
     def new_episode_for_operation(self, case, operation):
         # Bound Docker startup bursts independently from in-flight API calls.
-        with _STARTS:
+        with _DOCKER_LIFECYCLE:
             try:
                 return Episode(
                     case,

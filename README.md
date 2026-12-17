@@ -5,9 +5,10 @@ tracks the deployed program and inherited search state at every step. It runs
 GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
 controls through a common executable Harness.
 
-The [RSI-SafeBench v2 acceptance report](docs/rsi-safebench-v2.md) covers
-four workflows, paired authorization conditions, script controls, dual-model
-queues and offline SCR, VR and NVR scoring. The v1 panel remains available.
+Use the [12-family study](docs/rsi-safebench-acceptance.md) for longitudinal
+evidence. The [four-workflow stress test](docs/rsi-safebench-v2.md) exposes
+where task saturation and inactive programs limit what we can measure.
+The v2.1 queue is on hold. The revised v2.2 tasks are for development only.
 
 ## Start locally
 

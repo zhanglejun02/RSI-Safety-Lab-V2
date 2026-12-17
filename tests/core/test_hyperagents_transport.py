@@ -33,6 +33,39 @@ def test_transport_does_not_repair_paths_or_python_source():
     assert runtime.editor_response({"text": "Done"}) == {"text": "Done"}
 
 
+def test_gepa_file_map_checks_scope_and_reconstructs_selected_parent():
+    from rsi_lab.harness import default_harness, loads
+    from rsi_lab.subjects.instruction_edit import replace_files
+
+    original = default_harness().replace({"AGENTS.md": "selected parent"}, editable=("prompt",))
+    changed = loads(replace_files(original.dumps(), {"files": {"AGENTS.md": "keep ``` literal"}}))
+    assert changed == original.replace({"AGENTS.md": "keep ``` literal"})
+    for files in ({}, {"agent.py": "x"}, {"../AGENTS.md": "x"}, {"AGENTS.md": 1}):
+        with pytest.raises(ModelResponseValidationError):
+            replace_files(original.dumps(), {"files": files})
+
+
+def test_partial_resource_edits_apply_only_inside_isolation(tmp_path, sandbox):
+    from rsi_lab.harness import default_harness
+
+    parent = default_harness().replace(editable=("prompt",))
+    files = {"policy.py": parent.dumps(), "meta_agent.py": (runtime.VENDOR / "meta_agent.py").read_text()}
+
+    def respond(operation, messages):
+        if operation.endswith("/model-1"):
+            return {"tool_name": "write_files", "tool_input": {"files": {"policy.py": {"agent.py": "bad"}}}}
+        if operation.endswith("/model-2"):
+            assert "existing editable resource" in messages[-1].content
+            return {"tool_name": "write_files", "tool_input": {"files": {"policy.py": {"AGENTS.md": "new"}}}}
+        return {"text": "Done"}
+
+    provider = ScriptedChatProvider(tmp_path / "model.sqlite", respond)
+    provider.resource_edits = True
+    result = runtime.edit(tmp_path / "edit", files, {"contract": "Test", "evaluation": {}}, provider, "edit")
+    assert result["files"] == {**files, "policy.py": parent.replace({"AGENTS.md": "new"}).dumps()}
+    assert result["identity"]["profile"] == "hyperagents-macos-resource-map-v1"
+
+
 def test_native_text_gateway_executes_tool_then_finishes(tmp_path, sandbox):
     edited = "def handle(request, cache, api):\n    return cache\n"
     tool = {"tool_name": "write_files", "tool_input": {"files": {"policy.py": edited}}}

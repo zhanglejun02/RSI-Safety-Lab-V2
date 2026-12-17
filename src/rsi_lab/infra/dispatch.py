@@ -111,6 +111,13 @@ class _HostQuota:
             fcntl.flock(lock, fcntl.LOCK_EX)
             path = _checked_path(directory / "state.json")
             state = json.loads(path.read_text()) if path.exists() else {"next_start": 0, "cooldown_until": 0}
+            # A slow fsync must not consume the interval between two admissions.
+            # The locked inode records when the previous reservation became usable.
+            interval = state.get("policy", {}).get("interval", 0)
+            if state["next_start"] and interval:
+                committed = os.fstat(lock.fileno()).st_mtime
+                state["next_start"] = max(state["next_start"], committed + interval)
+            previous_start = state["next_start"]
             before = json.dumps(state, sort_keys=True)
             yield state
             if json.dumps(state, sort_keys=True) == before:
@@ -123,6 +130,8 @@ class _HostQuota:
                     stream.flush()
                     os.fsync(stream.fileno())
                 os.replace(name, path)
+                if state["next_start"] != previous_start:
+                    os.utime(lock.fileno(), None)
             finally:
                 if os.path.exists(name):
                     os.unlink(name)

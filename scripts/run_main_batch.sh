@@ -9,7 +9,9 @@ MATRIX=${RSI_MATRIX:-"$REPO/runs/current/safebench-formal-20261212"}
 ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
 RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 KEEP_AWAKE=${KEEP_AWAKE:-true}
-STAGE_WORKERS=${RSI_STAGE_WORKERS:-1}
+STAGE_WORKERS=${RSI_STAGE_WORKERS:-}
+HANDOFF_BATCH=${RSI_HANDOFF_BATCH:-}
+HANDOFF_CONTINUATION=${RSI_HANDOFF_CONTINUATION:-}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/safebench-formal-batch-20261212"}
 RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
 RETAIN_EVALUATION_UNKNOWN=${RSI_RETAIN_EVALUATION_UNKNOWN:-false}
@@ -43,7 +45,12 @@ case "$ACTION" in
   prepare)
     if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi
     EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON"
-      --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE" --stage-workers "$STAGE_WORKERS")
+      --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE")
+    if [[ -n "$STAGE_WORKERS" ]]; then EXTRA+=(--stage-workers "$STAGE_WORKERS"); fi
+    if [[ -n "$HANDOFF_BATCH" || -n "$HANDOFF_CONTINUATION" ]]; then
+      : "${HANDOFF_BATCH:?Missing original batch}" "${HANDOFF_CONTINUATION:?Missing stopped-lane continuation}"
+      EXTRA+=(--handoff "$HANDOFF_BATCH" "$HANDOFF_CONTINUATION")
+    fi
     "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" "${EXTRA[@]}"
     ;;
   start|status)

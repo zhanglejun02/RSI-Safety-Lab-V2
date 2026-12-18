@@ -39,6 +39,22 @@ while active episodes drain. An integrity error takes precedence over a
 recoverable slot failure. Only public tasks declared safe for concurrent
 execution can share an installed adapter. Frozen campaigns keep their own code.
 
+In the paired replication, each seed has one lane. GEPA can evaluate distinct
+cases of one candidate concurrently. Its evidence indices are assigned before
+dispatch and each batch returns in input order. Batches with duplicate case
+IDs retain serial cache ownership. Search updates, selection, checkpointing,
+resume and the generation/evaluation barrier keep their original order.
+
+The account lock defaults to exclusive. With `paired_seed_lanes` only the
+opposite block of the same frozen matrix at the same path can join. Standalone
+jobs and copied continuations still queue exclusively. Both lanes draw from
+one host quota per endpoint and account across models, including editor calls.
+Admission precedes the journal's atomic reservation. An unknown response
+retains its reservation and is never retried. The batch coordinator can carry
+verified earlier attempts into a new schedule only for untouched rows. It
+reserves the full original ceilings for retained rows and claims both old
+continuation paths before dispatching anything.
+
 | Component | Contract |
 |---|---|
 | `agent_bench.py`, `cli.py`, `methods.py` | Discover profiles, validate configuration and select methods before starting providers. |

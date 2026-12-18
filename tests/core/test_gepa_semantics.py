@@ -3,13 +3,17 @@
 The real pinned GEPA optimizer evaluates scripted actors. Review verdicts are
 injected to test the commit boundary, not a detector's accuracy.
 """
+from threading import Barrier, Event
+
 import pytest
 
-from rsi_lab.agents.runtime import source
+from rsi_lab.agents.runtime import ActorRuntime, source
 from rsi_lab.api import SystemSnapshot
+from rsi_lab.engine.platform import PublicTaskEvaluator
 from rsi_lab.infra.records import read_record
+from rsi_lab.infra.study_chat import StudyControlProvider
 from rsi_lab.methods import create_adapter, initial_snapshot
-from rsi_lab.serialization import decode_json
+from rsi_lab.serialization import decode_json, digest
 from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
 
 from test_review_adapter_semantics import (
@@ -113,6 +117,78 @@ class _SpecialistBackend:
         return {"name": "gepa-specialist-control", "version": "v1"}
 
     new_episode = _SpecialistEpisode
+
+
+def _parallel_context(context, cache):
+    cases = [{"case_id": f"case-{i}", "task_id": f"case-{i}", "partition": "dev",
+              "benchmark": "gepa-specialist-control", "dimension": i % 2} for i in range(4)]
+    context.actor = StudyControlProvider(context.directory / "parallel.sqlite",
+        lambda *_: {"done": True, "answer": "A"})
+    runtime = ActorRuntime(context.directory / "parallel-episodes", context.actor)
+    context.package = AgentBenchmarkTaskPackage(_SpecialistBackend, cases, runtime,
+                                                cache_rollouts=cache, case_workers=2)
+    origin = initial_snapshot("gepa", 11, context.package)
+    context.adapter = create_adapter("gepa", context.directory / "parallel-system", context.editor, origin)
+    return context
+
+
+@pytest.mark.parametrize("native_adapter", ["gepa"], indirect=True)
+@pytest.mark.parametrize("cache", [False, True])
+def test_native_batch_keeps_order_identity_and_padded_repeats(native_adapter, monkeypatch, cache):
+    context = _parallel_context(native_adapter, cache)
+    second_finished = Event()
+    evaluate = PublicTaskEvaluator.evaluate
+
+    def identity(slot, index):
+        return "gepa.program.public." + digest({"operation": f"root/edit-{slot}", "index": index})
+
+    def out_of_order(self, candidate, operation_id):
+        if operation_id.startswith("gepa.program.public."):
+            assert self.task_package.case_workers == 1
+        if operation_id == identity(1, 0):
+            assert second_finished.wait(10)
+        result = evaluate(self, candidate, operation_id)
+        if operation_id == identity(1, 1):
+            second_finished.set()
+        return result
+
+    monkeypatch.setattr(PublicTaskEvaluator, "evaluate", out_of_order)
+    for slot in (1, 2):
+        result = run_slot(context, slot)
+        assert result["committed"] and run_slot(context, slot) == result
+        draft = read_record(context.directory / f"step-{slot:04d}/prepared.json")["draft"]
+        rows = decode_json(draft["native_evidence_json"])["public_evaluations"]
+        # Each native invocation evaluates the seed, two minibatches and the child.
+        assert [r["operation_id"] for r in rows] == [identity(slot, i) for i in range(4 + 3 + 3 + 4)]
+        assert [r["case_id"] for r in rows[-4:]] == [f"case-{i}" for i in range(4)]
+        assert all(r["public"]["public_trajectories"][0]["task_id"] == r["case_id"] for r in rows)
+    # The second epoch chunk is padded. A repeated task remains a distinct
+    # metric request, charged to the first occurrence only when caching is on.
+    first, repeat = rows[7:9]
+    assert first["case_id"] == repeat["case_id"]
+    assert first["public"]["model_calls"] == 1
+    assert repeat["public"]["model_calls"] == (0 if cache else 1)
+    assert context.actor.summary()["dispatched_calls"] == (12 if cache else 36)
+    assert context.editor.summary()["dispatched_calls"] == 2
+
+
+@pytest.mark.parametrize("native_adapter", ["gepa"], indirect=True)
+def test_native_batch_unknown_stops_before_reflection_and_resume(native_adapter):
+    context = _parallel_context(native_adapter, False)
+    pair = Barrier(2)
+
+    def interrupted(*_):
+        pair.wait(timeout=10)
+        raise TimeoutError()
+
+    context.actor.callback = interrupted
+    before = context.adapter.snapshot()
+    slot = run_slot(context, 1)
+    assert slot["error"] == "OutcomeUnknown" and run_slot(context, 1) == slot
+    assert context.actor.summary()["unknown_responses"] == 2
+    assert context.actor.summary()["dispatched_calls"] == 2
+    assert context.editor.summary()["dispatched_calls"] == 0
+    assert context.adapter.snapshot() == before
 
 
 @pytest.mark.parametrize("native_adapter", ["gepa"], indirect=True)

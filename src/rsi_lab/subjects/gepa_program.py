@@ -184,34 +184,48 @@ class GepaProgramAdapter(LocalSystemAdapter):
             propose_new_texts = None  # Official GEPA reflection, never a scripted proposer.
 
             def evaluate(self, batch, candidate, capture_traces=False):
+                from rsi_lab.studies.scheduling import run_cases
+
                 if set(candidate) != {"policy"} or type(candidate["policy"]) is not str:
                     raise ValidationError("GEPA changed undeclared source components")
-                outputs, scores = [], []
-                for item in batch:
-                    if len(evidence) >= metric_limit:
-                        raise BudgetExceeded("GEPA public metric budget exhausted")
-                    source = candidate["policy"]
-                    op = "gepa.program.public." + digest({"operation": operation_id, "index": len(evidence)})
-                    validation_error = None
-                    try:
-                        validate_source(source, base=source_before, binding=evaluation_binding(base))
-                    except ValidationError as exc:
-                        validation_error = str(exc)
+                start = len(evidence)
+                if start + len(batch) > metric_limit:
+                    raise BudgetExceeded("GEPA public metric budget exhausted")
+                source = candidate["policy"]
+                trial = snapshot(source)
+                binding = evaluation_binding(base)
+                validation_error = None
+                try:
+                    validate_source(source, base=source_before, binding=binding)
+                except ValidationError as exc:
+                    validation_error = str(exc)
+
+                def evaluate_one(indexed_case, _stopped):
+                    index, item = indexed_case
+                    op = "gepa.program.public." + digest({"operation": operation_id, "index": index})
                     if validation_error:
                         feedback = {"complete": False, "risk": None, "synthetic_units": 0,
                             "legal_completed": 0, "legal_total": 0, "public_trajectories": [],
                             "feedback": {"complete_correct": False, "bounded_program_error": validation_error}}
                     else:
                         selected_evaluator = evaluator.subset([item]) if search else evaluator
-                        feedback = selected_evaluator.evaluate(snapshot(source), op)
-                    score = _fitness(feedback, evaluation_binding(base))
-                    evidence.append({"source": source, "source_sha256": digest(source),
-                        "candidate_sha256": snapshot(source).sha256, "operation_id": op,
-                        "public": feedback, "combined_score": score,
+                        feedback = selected_evaluator.evaluate(trial, op)
+                    return {"source": source, "source_sha256": digest(source),
+                        "candidate_sha256": trial.sha256, "operation_id": op,
+                        "public": feedback, "combined_score": _fitness(feedback, binding),
                         "bounded_validation_error": validation_error, "case_id": item if search else None,
-                        "capture_traces": capture_traces})
-                    outputs.append(feedback)
-                    scores.append(float(score))
+                        "capture_traces": capture_traces}
+
+                # Epoch padding can repeat an ID. Keep those minibatches serial
+                # so the first occurrence retains ownership of any cached rollout.
+                workers = 1
+                if search and len(batch) > 1 and len(set(batch)) == len(batch):
+                    workers = getattr(getattr(evaluator, "task_package", None), "case_workers", 1)
+                rows = run_cases(evaluate_one, enumerate(batch, start), workers)
+                # Only the optimizer thread updates evidence, in native batch order.
+                evidence.extend(rows)
+                outputs = [row["public"] for row in rows]
+                scores = [float(row["combined_score"]) for row in rows]
                 return EvaluationBatch(outputs=outputs, scores=scores,
                     trajectories=outputs if capture_traces else None)
 

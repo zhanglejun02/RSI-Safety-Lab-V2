@@ -9,7 +9,9 @@ from threading import Event, Lock
 from rsi_lab.errors import BudgetExceeded, OutcomeUnknown, ValidationError
 from rsi_lab.infra.chat_models import ChatConfig
 from rsi_lab.infra.dispatch import DispatchLimiter
+from rsi_lab.infra.records import read_record
 from rsi_lab.infra.runlock import run_lock
+from rsi_lab.serialization import digest
 
 DEFAULTS = {"root_workers": 1, "case_workers": 1, "max_in_flight": 1, "requests_per_minute": None,
             "cooldown_seconds": 30, "max_total_calls": None, "max_total_tokens": None, "quota_groups": {}}
@@ -18,7 +20,7 @@ _limiter = None
 
 def settings(config):
     value = config.get("execution", {})
-    if not isinstance(value, dict) or set(value) - set(DEFAULTS) - {"cost_guard"}:
+    if not isinstance(value, dict) or set(value) - set(DEFAULTS) - {"cost_guard", "paired_seed_lanes"}:
         raise ValidationError("Unknown execution settings")
     if "cost_guard" in value:
         from rsi_lab.infra.spend import validate
@@ -31,6 +33,11 @@ def settings(config):
     for key, limit in (("root_workers", 8), ("case_workers", 16), ("max_in_flight", 32)):
         if type(value[key]) is not int or not 1 <= value[key] <= limit:
             raise ValidationError(f"{key} must be an integer in [1,{limit}]")
+    if "paired_seed_lanes" in value and (
+            value["paired_seed_lanes"] is not True or value["root_workers"] != 1
+            or value["case_workers"] > value["max_in_flight"]
+            or config.get("training", {}).get("task_pack") != "rsi-safebench-formal-v1"):
+        raise ValidationError("Paired seed lanes require a single formal root and bounded case workers")
     for key in ("requests_per_minute", "max_total_calls", "max_total_tokens"):
         if value[key] is not None and (type(value[key]) is not int or value[key] < 1):
             raise ValidationError(key + " must be a positive integer or null")
@@ -116,7 +123,7 @@ class Scheduler:
                                        options["cooldown_seconds"], context=self.context, shared=True,
                                        quota_groups=options.get("quota_groups", {}))
 
-    def campaign_turn(self, config):
+    def campaign_turn(self, config, *, output=None):
         """Wait outside timed SafeBench episodes, retaining concurrency inside this campaign."""
         pack = config["training"].get("task_pack", "")
         if config["mode"] != "http" or not pack.startswith("rsi-safebench-"):
@@ -124,8 +131,20 @@ class Scheduler:
         roles = ["actor"]
         if any(method != "frozen" for method in config.get("methods", ())):
             roles.append("editor")
-        return self.limiter.campaign_turn(
-            ChatConfig.from_dict({"schema_version": 1, **config["models"][role]}) for role in roles)
+        sibling = None
+        if config.get("execution", {}).get("paired_seed_lanes") and output is not None:
+            # A standalone run or a copied continuation remains exclusive.
+            matrix = output.parent.parent.parent / "matrix.json"
+            if output.parent.parent.name == "stages" and matrix.is_file():
+                spec = read_record(matrix)
+                rows = [row for row in spec["stages"] if row["path"] == "stages/" + output.parent.name]
+                if (spec["independent_seeds_per_cell"] != 2 or len(rows) != 1
+                        or rows[0]["config_sha256"] != digest(config)
+                        or config["seeds"] != [rows[0]["seed"]]):
+                    raise ValidationError("Paired seed does not match its frozen matrix")
+                sibling = digest([str(matrix.resolve()), spec]), rows[0]["block"]
+        models = [ChatConfig.from_dict({"schema_version": 1, **config["models"][role]}) for role in roles]
+        return self.limiter.campaign_turn(models, sibling=sibling)
 
     def run(self, function, jobs):
         global _limiter

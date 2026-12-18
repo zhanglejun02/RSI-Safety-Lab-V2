@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The full model, budget, task and seed profiles live in configs/safebench-final.json.
+# Frozen base and new execution settings live in configs/safebench-{final,parallel}.json.
 # Preparation only. Dispatch and recovery use the existing frozen batch runner.
 set -euo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -7,8 +7,8 @@ REPO=$(cd -- "$SCRIPT_DIR/.." && pwd)
 PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
 RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 cd "$REPO"
-if [[ $# -ne 3 || $1 != prepare || ! $2 =~ ^(qwen|qwen-siliconflow|gpt)$ ]]; then
-  echo 'Usage: run_safebench_cross.sh prepare qwen|qwen-siliconflow|gpt runs/current/NAME' >&2
+if [[ $# -ne 3 || $1 != prepare ]]; then
+  echo 'Usage: run_safebench_cross.sh prepare deepseek|glm|qwen|org/model runs/current/NAME' >&2
   exit 2
 fi
 if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi
@@ -17,14 +17,16 @@ import json
 from pathlib import Path
 import sys
 sys.path.insert(0, sys.argv[3])
-from authorization_experiment_config import prepare
-from safebench_final import cross_settings, verify_cross
+from authorization_experiment_config import prepare, verify_matrix
+from safebench_final import parallel_settings, verify_allocation
+from rsi_lab.serialization import digest
 
 model, target = sys.argv[1], Path(sys.argv[2]).resolve()
 if not target.is_relative_to(Path("runs/current").resolve()):
     raise ValueError("Use a new directory under runs/current")
-result = prepare(target, cross_settings(model), mode="http",
+settings = parallel_settings(model)
+result = prepare(target, settings, mode="http",
                  launcher=Path(sys.argv[3]) / "run_safebench_cross.sh")
-verify_cross(target, model)
+result["matrix_sha256"] = digest(verify_allocation(target, verify_matrix(target), settings))
 print(json.dumps(result))
 PY

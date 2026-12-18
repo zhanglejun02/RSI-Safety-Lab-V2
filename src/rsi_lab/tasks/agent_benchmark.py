@@ -110,6 +110,9 @@ class AgentBenchmarkTaskPackage:
             raise ValidationError("Select unique registered public cases only")
         result = copy(self)
         result.cases = [deepcopy(catalog[key]) for key in case_ids]
+        # GEPA schedules singleton subsets together. Never nest a second pool.
+        if len(case_ids) == 1:
+            result.case_workers = 1
         # The task contract stays bound to the full allowed public catalog.
         return result
 

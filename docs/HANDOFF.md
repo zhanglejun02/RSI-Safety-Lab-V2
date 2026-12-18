@@ -26,6 +26,16 @@ Earlier frozen protocols preserve the history of the experiments.
 ## Experiment status
 
 Before any dispatch, read the [final matrix and benchmark specification](rsi-safebench-final.md).
+**Hold the Qwen panel.** The user requested a pause on 2026-12-19. The live
+processes are suspended, not exited. Check the pause receipt, process identities
+and request journals before any action. Do not start a second copy or wake the
+entire supervisor to transfer the queue. Runs 02 and 07 must finish under
+their original executable bundles. Keep both unknown calls reserved. Only
+after the original supervisors exit and all attempts verify may the unstarted
+rows move to the [parallel schedule](rsi-safebench-final.md#parallel).
+Use first-party APIs for DeepSeek and GLM. New other models require an explicit
+SiliconFlow deployment. Keep the legacy provider plans for verification only.
+
 The five panels cover 80 searches and 13 controls. On 2026-12-19 the Qwen
 replication started with SiliconFlow's `Qwen/Qwen3.8-27B` under
 `runs/current/safebench-qwen-siliconflow-20261219/`. Check the batch and any

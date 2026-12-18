@@ -308,7 +308,7 @@ def run(config, output, *, resume=False, expected_plan=None):
         save_record(output / "manifest.json", manifest)
         archive_source(output)
         scheduler = scheduling.Scheduler(compiled["execution"])
-        leases.enter_context(scheduler.campaign_turn(config))
+        leases.enter_context(scheduler.campaign_turn(config, output=output))
         local_backend = backend if scheduler.workers == 1 else None
         scheduling.ensure_roots_idle(output, compiled["roots"])
         scheduler.run(_root_job, [(output, root, "generation", local_backend) for root in compiled["roots"]
@@ -445,6 +445,9 @@ def _evaluate(config, directory, root, backend, *, cases=None):
                 except (BudgetExceeded, OutcomeUnknown, CandidateConfigurationError, ModelResponseValidationError) as exc:
                     record = {"error": type(exc).__name__, "metrics": {}, "verdict": {}}
                     if isinstance(exc, OutcomeUnknown) and config.get("pause_on_unknown"):
+                        # Stop peers before persisting the failure so they drain
+                        # their active episode without starting another variant.
+                        stopped.set()
                         save_record(path, record)
                         raise
                 save_record(path, record)

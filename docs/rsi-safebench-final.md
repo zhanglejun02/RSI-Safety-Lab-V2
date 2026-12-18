@@ -124,27 +124,55 @@ PAPER_PYTHON="${PAPER_PYTHON:-$HOME/.cache/codex-runtimes/codex-primary-runtime/
 .venv/bin/python -B scripts/export_safebench_cross.py --render-python "$PAPER_PYTHON"
 ```
 
-现有两份矩阵不需要重新生成。全新检出可用 `bash scripts/run_safebench_cross.sh prepare qwen runs/current/safebench-final-20261217/qwen`，GPT 对应将两处 `qwen` 换成 `gpt`。仅使用已锁的运行环境与镜像。遇到指纹不符停止核查，不覆盖旧目录。
+原始 DashScope 和 OpenAI 计划只作离线校验。停止使用原派发说明。新路由不会把硅基流动模型的结果填入 GPT 一行。
 
-准备派发时，分别通过权限为 600 的 `.env.qwen` 和 `.env.gpt` 提供 `DASHSCOPE_API_KEY` 与 `OPENAI_API_KEY`。先确认[北京兼容端点](https://help.aliyun.com/zh/model-studio/regions/)、模型权限和两账号预算。下列命令只做队列预检。两份预检完成后，由已有启动器的 `start` 动作单独触发付费执行。
+<a id="parallel"></a>
+### 2026-12-19 并发修订与暂停交接
+
+**保持暂停。** 02:29（上海时间）暂停时有 630 次已完成调用、1 次响应无效、2 次超时未知和 0 次在途。
+第二个对照和第一组 GEPA 编辑分别预留 9,806 和 52,205 tokens，均不补派。
+本地凭证为 `pause-20261219-022926.json` 及各阶段 SQLite 账本。进程暂停依赖本机内存，重启会丢失进程状态。
+
+[新执行配置](../configs/safebench-parallel.json)只用于新冻结的配对实验。DeepSeek、GLM 各用原厂服务和原有模型参数。
+`qwen` 与 `qwen-siliconflow` 均指 `Qwen/Qwen3.8-27B`。其他模型要提供硅基流动实际支持的 `组织/模型` 标识。
+新标识只建立实验配置，进入正式对比前需另锁模型与矩阵指纹。启动器不猜测 GPT 的可用性，也不自动切换供应商。
+
+每个种子按冻结顺序执行，每次只评测同一候选的独立任务。每个种子至多 4 题并行，同账号两条队列共享
+4 个在途请求、120 RPM 和 30 秒冷却策略。保留原任务、源码起点、预算、四次更新、第二次保存状态和测试隔离。
+同一任务内多个程序的顺序、任务内工具调用及各轮之间的依赖不变。顺序约束不能保证外部模型输出逐字一致。
+
+| 离线情景，整组 8 次搜索和 2 个对照 | 串行 | 1 条队列 × 4 题 | 2 条队列 × 4 题，共用 4 个请求名额 |
+|---|---:|---:|---:|
+| 历史配对 DeepSeek 工作量，采用 Qwen 响应时间 | 24.32 h | 8.33 h | 6.24 h |
+| 按 Qwen 早期每题调用量估算 | 17.03 h | 6.40 h | 4.44 h |
+
+这是整组从头采用新调度的模拟，不能用作暂停队列的剩余时间。历史工作量覆盖 12,044 次调用中可定位的 12,020 次。
+抽样采用暂停前 621 条成功执行请求的耗时（均值 6.78 秒），以及含超时的 10 次编辑请求。
+短轨迹情景使用已完成的 122 条训练及 47 条测试轨迹，每题约 3.66 次调用，早期样本可能偏短。
+模拟保留同题多版本顺序和每批等待，近似分配编辑位置，每题加约 1.1 秒本地开销，报告 80 次模拟中位数。
+历史工作量下响应变慢 25% / 50% 时双队列约 7.76 / 9.30 小时。未计服务端额外拥堵、限流和人工中断。
+同一组 8 道本地脚本题在 4 和 8 路下各通过 8/8，耗时 2.63 和 2.18 秒，不含模型耗时。
+
+**本次交接。** 不能直接派发新十阶段矩阵。保留 01、02、06、07，预演可迁移 03–05 和 08–10。
+前者保留完整上限 14,896 次、6,600 万 tokens，后者最多 41,136 次、1.02 亿 tokens。两部分仍合计 56,032 次和 1.68 亿 tokens。
+在用户恢复前不启动任何阶段。恢复时先核实进程树与账本，仅让已启动的 02 和 07 在原执行包内收尾，
+避免旧调度器自动派发 08。只有两个旧主管均有退出回执且所有已尝试阶段通过完整性核查后才允许交接。
+若旧队列已提交后续调用，必须按实际账本重算范围。不要伪造回执或删除旧锁。
+
+以下是交接时使用的零模型调用命令。第二步需要原环境凭据与镜像，旧队列没有退出时会拒绝准备。
+新冻结的十阶段配置只用来与原计划逐一核对，交接批次单独认领从未执行的阶段。
 
 ```bash
-base="$PWD/runs/current/safebench-final-20261217"
-for model in qwen gpt; do
-  RSI_MATRIX="$base/$model" RSI_ENV_FILE="$PWD/.env.$model" RSI_STAGE_WORKERS=2 \
-    bash scripts/run_main_batch.sh prepare "$base/$model-batch" || break
-done
+base="$PWD/runs/current/safebench-qwen-siliconflow-20261219"
+bash scripts/run_safebench_cross.sh prepare qwen "$base/parallel-matrix"
+RSI_MATRIX="$base/parallel-matrix" RSI_ENV_FILE="$base/tls.env" \
+  RSI_HANDOFF_BATCH="$base/qwen-batch" RSI_HANDOFF_CONTINUATION="$base/qwen-next-b" \
+  bash scripts/run_main_batch.sh prepare "$base/parallel-batch"
 ```
 
-所有搜索完成后执行以下命令。若存在续跑，按发生顺序重复提供 `--qwen-continuation 路径` 或 `--gpt-continuation 路径`。已尝试的位置不能被续跑替换。
-
-```bash
-base="$PWD/runs/current/safebench-final-20261217"
-.venv/bin/python -B scripts/export_safebench_cross.py --render-python "$PAPER_PYTHON" \
-  --qwen "$base/qwen" --gpt "$base/gpt" --out output/safebench-final-tables
-```
-
-交付目录包含完整四行 `tables/sb-cross.tex`、两份脱敏历史和 `receipt.json`。脚本核查新增模型的任务、配置、起点、检查点继承、未知结果、结果哈希及配对关系，并在临时副本中重建和逐字节核对原 Table 2 和 Table 3。任何阶段未完结时停止。输出不写入论文。
+交接后在上方 Qwen 导出命令的 `--qwen-continuation "$base/qwen-next-b"` 后追加
+`--qwen-continuation "$base/parallel-batch"`。此后的续跑也按时间顺序追加。
+保留原计划及交接计划的哈希，拒绝重复、遗漏或将不同模型混入同一行。
 
 ### 定稿时只检查以下位置
 

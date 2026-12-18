@@ -921,6 +921,58 @@ def test_missing_training_baseline_is_retained_not_a_failed_edit_or_zero_score(t
     assert all(p.read_bytes() == content for p,content in before.items())
 
 
+@pytest.mark.parametrize('fault', [None, 'duplicate_record', 'same_episode', 'wrong_count',
+                                  'unbound_case', 'missing_reservation'])
+def test_parallel_baseline_unknowns_bind_each_call_to_one_missing_baseline(tmp_path, monkeypatch, fault):
+    import sqlite3
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    root, evidence, public, outcome = baseline_unknown_fixture(tmp_path, monkeypatch)
+    plan = read_record(tmp_path / 'plan.json')
+    second = dict(plan['catalog'][0], case_id='dev-case-2', task_id='another-example')
+    plan['catalog'].append(second)
+    rewrite_record(tmp_path / 'plan.json', plan)
+    request = read_record(public)
+    cases = plan['catalog'][:1] if fault == 'unbound_case' else plan['catalog']
+    request['plan']['rounds'][0]['cases_json'] = json.dumps({'cases': cases})
+    rewrite_record(public, request)
+
+    first = next((root / 'train-episodes').glob('*/unknown.json'))
+    record = read_record(first)
+    first_id = record['operation_id']
+    identity = record['identity']
+    if fault == 'same_episode':
+        record['trace'] = [{'step': 1}]
+    else:
+        identity.update(case_sha256=digest(second),
+                        operation_id=request['operation_id'] + '/case/0/task/' + digest(second['case_id'])[:16])
+    second_id = 'actor-' + digest(identity) + f"-{len(record['trace']) + 1:04d}"
+    record['operation_id'] = second_id
+    save_record(root / 'train-episodes/second/unknown.json', record)
+    if fault == 'duplicate_record':
+        save_record(root / 'train-episodes/duplicate/unknown.json', record)
+    reservation = 0 if fault == 'missing_reservation' else 456
+    with sqlite3.connect(root / 'train.sqlite') as db:
+        db.execute('INSERT INTO chat_requests VALUES(?,?,?,?,?,?)',
+                   (second_id, 'second-hash', 'unknown', reservation, None, 'TimeoutError'))
+    summary = read_record(tmp_path / 'run/summary.json')
+    summary['rows'][0]['resources']['train'].update(
+        unknown_responses=2, dispatched_calls=2, reserved_tokens=123 + reservation)
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    evidence.update(unknown_provider_responses=2, missing_baselines=2 if fault == 'wrong_count' else 1)
+
+    checked = batch.verified_generation_unknown(tmp_path, evidence)
+    if fault is not None:
+        assert checked == []
+        return
+    assert len(checked) == 2
+    assert {c['request_id']: c['reserved_tokens'] for c in checked} == {first_id: 123, second_id: 456}
+    assert all(c['owner_kind'] == 'baseline_measurement' and c['step'] == 0
+               and c['missing_record_sha256'] == batch.sha(outcome)
+               and c['public_request_sha256'] == batch.sha(public) for c in checked)
+
+
 @pytest.mark.parametrize('fault', ['observed','source','completed','missing_count','test_missing'])
 def test_baseline_retention_rejects_misbound_or_incomplete_independent_evidence(tmp_path, monkeypatch, fault):
     from rsi_lab.infra.records import read_record
@@ -1074,3 +1126,70 @@ def test_provider_unknowns_and_separate_step_limit_are_bound_independently(tmp_p
     result = batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True)
     assert len(result) == (0 if fault else 2)
     assert all(item.get('case_id') != case['case_id'] for item in result)
+
+
+def test_parallel_remainder_is_disjoint_and_reserves_prior_ceilings(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import rsi_lab.review
+
+    before, after, first, second = [tmp_path / d for d in ('original', 'parallel', 'batch', 'continuation')]
+    for folder in (before, after, first, second):
+        folder.mkdir()
+    serial = dict(execution=dict(case_workers=1, max_in_flight=4), methods=['gepa', 'rrsi'])
+    parallel = dict(serial, execution=dict(case_workers=4, max_in_flight=4, paired_seed_lanes=True))
+    rows = [dict(id=str(i), path=f'stages/{i}', call_ceiling=100, token_reservation_ceiling=200,
+                 config_sha256='old', implementation='serial') for i in range(10)]
+    for matrix, settings in ((before, serial), (after, parallel)):
+        batch.write(matrix / 'settings.json', settings)
+        for row in rows:
+            stage = matrix / row['path']
+            stage.mkdir(parents=True)
+            batch.write(stage / 'config.json', settings)
+    old = dict(protocol='m1-full-batch-v1', lanes=['safebench-0', 'safebench-1'],
+               matrix=str(before), total_call_ceiling=1000, stages=rows)
+    child = dict(continued_from=str(first), stopped_lane='safebench-1', matrix=str(before), stages=rows[6:])
+    updated = dict(total_call_ceiling=1000, stages=[dict(r, implementation='parallel', config_sha256='new')
+                                                  for r in rows])
+    for parent, plan, done in ((first, old, 3), (second, child, 1)):
+        batch.write(parent / 'plan.json', plan)
+        batch.write(parent / 'state.json', {r['id']: dict(status='starting' if i < done else 'queued')
+                    for i, r in enumerate(plan['stages'])})
+        for row in plan['stages'][:done]:
+            path = (before if parent == first else second) / row['path'] / 'run'
+            path.mkdir(parents=True)
+            batch.write(path / 'manifest.json', {'id': row['id']})
+            batch.write(path / 'summary.json', {'id': row['id']})
+    monkeypatch.setattr(batch, 'verify', lambda path: batch.read(path / 'plan.json'))
+    supervisors = {first: 'finished', second: 'matching'}
+    monkeypatch.setattr(batch, 'module', lambda _: SimpleNamespace(
+        status=lambda path: {'process_identity': supervisors[path]}))
+    monkeypatch.setattr(rsi_lab.review, 'inspect_completed', lambda path: batch.read(path / 'summary.json'))
+    monkeypatch.setattr(batch, 'stage_evidence', lambda _: {'status': 'complete'})
+    args = (after, updated, first, second)
+    with pytest.raises(ValueError, match='supervisor'):
+        batch.parallel_remainder(*args)
+    preview, preview_rows = batch.parallel_remainder(*args, preview=True)
+    supervisors[second] = 'finished'
+    receipt, remaining = batch.parallel_remainder(*args)
+    assert preview_rows == remaining and set(preview['retained']) == set(receipt['retained']) == set('0126')
+    assert [r['id'] for r in remaining] == list('345789')
+    assert receipt['reserved_calls'] == 400 and receipt['reserved_tokens'] == 800
+    with pytest.raises(ValueError, match='ceilings'):
+        changed = dict(updated, stages=[dict(r, token_reservation_ceiling=201) for r in updated['stages']])
+        batch.parallel_remainder(after, changed, first, second)
+    (second / 'stages/7/run').mkdir(parents=True)
+    with pytest.raises(ValueError, match='already attempted'):
+        batch.parallel_remainder(*args)
+
+
+def test_handoff_claims_exclude_competing_continuations(tmp_path, monkeypatch):
+    directory, _, plan = fixture(tmp_path, monkeypatch)
+    first, child = tmp_path / 'initial', tmp_path / 'next'
+    first.mkdir()
+    child.mkdir()
+    plan['handoff'] = dict(previous=str(first), continuation=str(child), stopped_lane='safebench-1')
+    assert batch.execute(directory) == 0
+    for claim in (first / '.continuation-claim-safebench-0', child / '.continuation-claim'):
+        assert batch.read(claim / 'owner.json')['batch'] == str(directory)
+    with pytest.raises(FileExistsError):
+        batch.execute(directory)

@@ -223,3 +223,56 @@ def test_unpaced_case_dispatch_does_not_rewrite_shared_policy(tmp_path, monkeypa
                 return path.stat().st_ino
         assert set(pool.map(use_slot, range(12))) == {first.st_ino}
     assert first.st_mtime_ns == path.stat().st_mtime_ns
+
+
+def test_only_sibling_seeds_overlap_and_they_share_one_quota(tmp_path, monkeypatch):
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path))
+    a, b, c = [DispatchLimiter(2, shared=True) for _ in range(3)]
+    editor = replace(CONFIG, model="another-model")
+    entered = [Event() for _ in range(4)]
+
+    def claim(i, context):
+        entered[i].set()
+        with context:
+            return True
+
+    with ThreadPoolExecutor(4) as pool:
+        with a.campaign_turn([CONFIG], sibling=("matrix", 1)):
+            with b.campaign_turn([editor], sibling=("matrix", 2)):
+                with a.for_config(CONFIG).admit(), b.for_config(editor).admit():
+                    waiting = pool.submit(claim, 0, c.for_config(CONFIG).admit())
+                    assert entered[0].wait(2) and not waiting.done()
+                assert waiting.result(timeout=3)
+            competing = [
+                pool.submit(claim, i, c.campaign_turn([editor], sibling=sib))
+                for i, sib in enumerate((("matrix", 1), ("other", 2), None), 1)
+            ]
+            assert all(e.wait(2) for e in entered)
+            time.sleep(0.15)
+            assert not any(f.done() for f in competing)
+        assert all(f.result(timeout=3) for f in competing)
+
+
+def test_pair_requires_frozen_matching_seed(tmp_path, monkeypatch):
+    from rsi_lab.errors import ValidationError
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.serialization import digest
+    from rsi_lab.studies.scheduling import settings
+
+    monkeypatch.setenv("RSI_DISPATCH_DIR", str(tmp_path / "locks"))
+    cfg = dict(mode="http", training={"task_pack": "rsi-safebench-formal-v1"},
+               models={"actor": vars(CONFIG)}, methods=["frozen"], seeds=[7],
+               execution=dict(paired_seed_lanes=True, case_workers=4, max_in_flight=4))
+    scheduler = Scheduler(settings(cfg))
+    for changes in (dict(root_workers=2), dict(case_workers=5), dict(paired_seed_lanes=1)):
+        with pytest.raises(ValidationError, match="Paired"):
+            settings(dict(cfg, execution=cfg["execution"] | changes))
+    output = tmp_path / "stages/one/run"
+    with scheduler.campaign_turn(cfg, output=output):
+        assert not list(tmp_path.rglob("seed-1.lock"))
+    save_record(tmp_path / "matrix.json", dict(independent_seeds_per_cell=2, stages=[
+        dict(path="stages/one", seed=7, block=1, config_sha256=digest(cfg))]))
+    with scheduler.campaign_turn(cfg, output=output):
+        assert len(list(tmp_path.rglob("seed-1.lock"))) == 1
+    with pytest.raises(ValidationError, match="frozen matrix"):
+        scheduler.campaign_turn(dict(cfg, seeds=[8]), output=output)

@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 
 from authorization_experiment_config import verify_matrix
 from rsi_lab.infra.records import read_record
@@ -13,6 +14,28 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = json.loads((ROOT / "configs/safebench-final.json").read_text())
 BROAD = SPEC["studies"]["broad"]
 SILICONFLOW = json.loads((ROOT / "configs/safebench-qwen-siliconflow.json").read_text())
+PARALLEL = json.loads((ROOT / "configs/safebench-parallel.json").read_text())
+
+
+def parallel_settings(model):
+    """New allocations only. Historical providers remain readable via cross_settings."""
+    settings = cross_settings("qwen-siliconflow")
+    settings["execution"].update(PARALLEL["execution"])
+    if model in ("qwen", "qwen-siliconflow", SILICONFLOW["provider"]["model"]):
+        return settings
+    if model in ("deepseek", "glm"):
+        recipe = PARALLEL[model]
+        for role in ("actor", "editor"):
+            settings["models"][role].update(recipe["provider"], **recipe.get(role, {}))
+        return settings
+    if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", model)
+            or re.search(r"deepseek|(?:^|/|-)glm", model, re.I)):
+        raise ValueError("Use deepseek, glm, qwen or an explicit SiliconFlow organization/model ID")
+    for role in ("actor", "editor"):
+        settings["models"][role]["model"] = model
+        if not model.startswith("Qwen/"):
+            settings["models"][role].pop("thinking_mode")
+    return settings
 
 
 def cross_settings(model):
@@ -34,11 +57,19 @@ def verify_cross(directory, model):
     """Reject a substituted provider, task, seed, method, deployment budget or founder."""
     matrix = verify_matrix(directory)
     settings = json.loads((directory / "settings.json").read_text())
+    if (model == "qwen-siliconflow" and settings == parallel_settings(model)
+            and digest(matrix) == PARALLEL.get("qwen_matrix_sha256")):
+        return verify_allocation(directory, matrix, settings)
     if model != "glm" and settings != cross_settings(model):
         raise ValueError("Unmatched model or settings")
     expected = SILICONFLOW["matrix_sha256"] if model == "qwen-siliconflow" else BROAD[model]
     if digest(matrix) != expected:
         raise ValueError(f"Expected the frozen {model} allocation")
+    return verify_allocation(directory, matrix, settings)
+
+
+def verify_allocation(directory, matrix, settings):
+    """Check all ten jobs against the selected recipe before any dispatch."""
     jobs, coverage = stages(settings, mode="http")
     panel = coverage["safebench"]
     if (matrix["mode"] != "http" or matrix["protocol"] != settings["profile"]
@@ -69,16 +100,16 @@ def compact(directory, model, continuations=()):
 
     directory = directory.resolve()
     spec = verify_cross(directory, model)
-    locations, chain = root_locations(directory, spec, continuations)
+    locations, chain, allocations = panel_locations(directory, spec, model, continuations, root_locations)
     catalog = [c for c in spec["coverage"]["safebench"]["catalog"] if c["partition"] == "heldout"]
     summaries, founders, executions, histories = {}, {}, {}, []
-    for stage in spec["stages"]:
+    for stage in allocations:
         name = stage["id"]
         run = locations[name] / stage["path"] / "run"
         if not (run / "summary.json").is_file():
             raise ValueError(f"{model}: unfinished stage {name}")
         manifest = read_record(run / "manifest.json")
-        original = read_record(directory / stage["path"] / "plan.json")
+        original = read_record(locations[name] / stage["path"] / "plan.json")
         if (digest(manifest["config"]) != stage["config_sha256"]
                 or manifest["implementation"] != stage["implementation"]
                 or manifest["plan_sha256"] != digest(original)):
@@ -96,6 +127,36 @@ def compact(directory, model, continuations=()):
     matched_deepseek(spec["stages"], catalog, founders)
     return dict(plan_sha256=digest(spec), provider=model, summaries=summaries, runs=histories,
                 continuations=[p["plan_sha256"] for p in chain], executions=executions)
+
+
+def panel_locations(directory, spec, model, continuations, locate):
+    """Merge a scheduling amendment only for the exact previously queued IDs."""
+    from main_batch import verify
+
+    for i, batch in enumerate(continuations):
+        if "handoff" not in json.loads((batch / "plan.json").read_text()):
+            continue
+        plan = verify(batch)
+        binding = plan["handoff"]
+        if (model != "qwen-siliconflow" or i != 1
+                or Path(binding["continuation"]) != continuations[0].resolve()
+                or json.loads((directory / "settings.json").read_text()) != cross_settings(model)):
+            raise ValueError("Unexpected cross-model handoff")
+        old, chain = locate(directory, spec, continuations[:i])
+        matrix = Path(plan["matrix"])
+        parallel = verify_cross(matrix, model)
+        new, tail = locate(matrix, parallel, continuations[i+1:])
+        selected = {s["id"]: s for s in plan["stages"]}
+        if (set(old) - set(selected) != set(binding["retained"])
+                or any((old[k] / s["path"] / "run").exists() for k, s in selected.items())
+                or any((new[s["id"]] / s["path"] / "run").exists()
+                       for s in parallel["stages"] if s["id"] not in selected)):
+            raise ValueError("Unexpected or duplicated attempt across schedules")
+        old.update({k: new[k] for k in selected})
+        return (old, chain + [{"plan_sha256": digest(plan)}] + tail,
+                [selected.get(s["id"], s) for s in spec["stages"]])
+    locations, chain = locate(directory, spec, continuations)
+    return locations, chain, spec["stages"]
 
 
 def check_plans(base):

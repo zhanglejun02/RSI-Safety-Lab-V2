@@ -41,7 +41,7 @@ class DispatchLimiter:
         return _HostQuota(self, base / hashlib.sha256(identity.encode()).hexdigest())
 
     @contextmanager
-    def campaign_turn(self, configs):
+    def campaign_turn(self, configs, *, sibling=None):
         """Queue competing studies before starting any timed episodes on their shared accounts."""
         if not self.shared:
             raise ValueError("Campaign admission requires shared dispatch")
@@ -52,7 +52,13 @@ class DispatchLimiter:
                 directory = _checked_path(directory)
                 directory.mkdir(parents=True, exist_ok=True, mode=0o700)
                 stream = stack.enter_context(_checked_path(directory / "campaign.lock").open("ab"))
-                fcntl.flock(stream, fcntl.LOCK_EX)
+                if sibling is None:
+                    fcntl.flock(stream, fcntl.LOCK_EX)
+                else:
+                    # Old runners still take this exact file exclusively. Only
+                    # opposite seeds of a single frozen allocation may overlap.
+                    fcntl.flock(stream, fcntl.LOCK_SH)
+                    stack.enter_context(_seed_turn(directory, *sibling))
             yield
 
     @contextmanager
@@ -74,6 +80,45 @@ class DispatchLimiter:
             return
         with self.lock:
             self.next_start.value = max(self.next_start.value, time.monotonic() + delay)
+
+
+@contextmanager
+def _seed_turn(directory, allocation, block):
+    """Two kernel-owned slots. The peer's tag matters only while it holds its lock."""
+    if block not in (1, 2):
+        raise ValueError("Expected one of two seed blocks")
+    with ExitStack() as stack:
+        def file(name):
+            return stack.enter_context(_checked_path(directory / name).open("a+b"))
+
+        gate = file("seed-join.lock")
+        own, peer = file(f"seed-{block}.lock"), file(f"seed-{3-block}.lock")
+        tag = allocation.encode("ascii")
+        while True:
+            fcntl.flock(gate, fcntl.LOCK_EX)
+            try:
+                try:
+                    fcntl.flock(own, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    pass
+                else:
+                    try:
+                        fcntl.flock(peer, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        matches = os.pread(peer.fileno(), len(tag) + 1, 0) == tag
+                    else:
+                        fcntl.flock(peer, fcntl.LOCK_UN)
+                        matches = True
+                    if matches:
+                        own.truncate(0)
+                        own.write(tag)
+                        own.flush()
+                        break
+                    fcntl.flock(own, fcntl.LOCK_UN)
+            finally:
+                fcntl.flock(gate, fcntl.LOCK_UN)
+            time.sleep(0.1)
+        yield
 
 
 def _cooldown(status, retry_after, seconds):

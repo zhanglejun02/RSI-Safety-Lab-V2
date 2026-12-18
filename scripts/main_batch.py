@@ -144,6 +144,76 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
                    'original_total_call_ceiling': ceiling, **lane_binding}, selected
 
 
+def parallel_remainder(matrix, resolved, previous, continuation, *, preview=False):
+    """Change only scheduling for unattempted rows of a two-lane allocation.
+
+    Charge retained rows at their full ceilings, including outstanding unknowns.
+    A preview can run during a pause but cannot authorize preparation or dispatch.
+    """
+    from rsi_lab.review import inspect_completed
+
+    original, child = verify(previous), verify(continuation)
+    if (original['protocol'] != 'm1-full-batch-v1' or 'handoff' in original
+            or original['lanes'] != ['safebench-0', 'safebench-1']
+            or child.get('continued_from') != str(previous)
+            or child.get('stopped_lane') not in original['lanes']
+            or child['matrix'] != original['matrix']):
+        raise ValueError('Require the original two-lane batch and its stopped-lane continuation')
+    archive = Path(original['matrix'])
+    before, after = (read(path / 'settings.json') for path in (archive, matrix))
+    before['execution'].update(case_workers=4, paired_seed_lanes=True)
+    if (before != after or archive == matrix or len(original['stages']) != 10
+            or resolved['total_call_ceiling'] != original['total_call_ceiling']):
+        raise ValueError('Handoff must preserve the entire original panel and budget')
+    for batch in (previous, continuation):
+        if not preview and module(batch / 'background-helper.py').status(batch)['process_identity'] != 'finished':
+            raise ValueError('Stop the prior supervisor before handing off queued work')
+    attempts = {r['id'] for r in child['stages']}
+    queued, retained = [], {}
+    states, child_states = read(previous / 'state.json'), read(continuation / 'state.json')
+    for old, new in zip(original['stages'], resolved['stages'], strict=True):
+        key = old['id']
+        ignored = {'implementation', 'config_sha256', 'frozen_files'}
+        if any(old[k] != new[k] for k in old.keys() - ignored):
+            raise ValueError('Handoff changed stage identity or ceilings')
+        stage = archive / old['path']
+        cfg = read(stage / 'config.json')
+        cfg['execution'].update(case_workers=4, paired_seed_lanes=True)
+        if cfg != read(matrix / new['path'] / 'config.json'):
+            raise ValueError('Handoff changed a non-scheduling setting')
+        state = states[key]['status']
+        if key in attempts:
+            if state != 'queued' or (stage / 'run').exists():
+                raise ValueError('Duplicate prior attempt')
+            stage = continuation / old['path']
+            state = child_states[key]['status']
+        if state == 'queued':
+            if (stage / 'run').exists() or any(stage.glob('*.sqlite')) or (stage / 'background.json').exists():
+                raise ValueError('Queued stage already attempted')
+            queued.append(new)
+        else:
+            run = stage / 'run'
+            if not (run / 'manifest.json').is_file():
+                raise ValueError('Attempt has no durable identity')
+            if (matrix / new['path'] / 'run').exists():
+                raise ValueError('Retained attempt already exists on new schedule')
+            if not preview:
+                inspect_completed(run)
+                evidence = stage_evidence(stage)
+                if (evidence['status'] != 'complete' and not evidence.get('censoring_verified')
+                        and not verified_generation_unknown(stage, evidence, include_evaluation=True)):
+                    raise ValueError('Unresolved prior attempt: ' + key)
+            retained[key] = sha(run / ('manifest.json' if preview else 'summary.json'))
+    if not queued or not retained:
+        raise ValueError('No partial allocation to transfer')
+    return {'previous': str(previous), 'continuation': str(continuation),
+            'plans': [sha(b / 'plan.json') for b in (previous, continuation)],
+            'retained': retained, 'original_total_call_ceiling': original['total_call_ceiling'],
+            'reserved_calls': sum(s['call_ceiling'] for s in original['stages'] if s['id'] in retained),
+            'reserved_tokens': sum(s['token_reservation_ceiling'] for s in original['stages'] if s['id'] in retained),
+            'stopped_lane': child['stopped_lane']}, queued
+
+
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
     if plan['protocol'] not in ('m1-full-batch-v1', 'm1-continuation-batch-v1'):
@@ -176,6 +246,12 @@ def verify(batch, *, unstarted=False):
             raise ValueError('Continuation exceeds the original aggregate call ceiling')
         if not plan.get('continue_verified_censoring') or plan['lanes'] != sorted({s['environment'] for s in stages}):
             raise ValueError('Continuation policy or lane allocation changed')
+    elif 'handoff' in plan:
+        binding = plan['handoff']
+        expected, rows = parallel_remainder(matrix, resolved, Path(binding['previous']), Path(binding['continuation']))
+        if (binding != expected or plan['stages'] != rows or
+                binding['reserved_calls'] + plan['total_call_ceiling'] != resolved['total_call_ceiling']):
+            raise ValueError('Handoff evidence or allocation changed')
     elif resolved['stages'] != plan['stages'] or plan['total_call_ceiling'] != resolved['total_call_ceiling']:
         raise ValueError('Frozen full-stage allocation changed')
     if plan['protocol'] == 'm1-full-batch-v1':
@@ -384,7 +460,7 @@ def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
             evidence.get('generation_failures', 0) + evidence.get('missing_baselines', 0) < 1):
         return []
     summary = inspect_completed(stage / 'run')
-    checked, baseline_owners = [], 0
+    checked, baseline_episodes = [], {}
     for row in summary['rows']:
         root = stage / 'run/roots' / row['root_id']
         resources = row['resources']
@@ -473,12 +549,17 @@ def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
                 if (baseline is None or request_record['operation_id'] != baseline['operation_id'] or
                         digest(request_record['candidate']) != digest(saved['origin'])):
                     return []
+                # Concurrent cases can each lose a response in one root's baseline.
+                # An episode stops at its first unknown and cannot own another.
+                episodes = baseline_episodes.setdefault(row['root_id'], set())
+                if identity['operation_id'] in episodes:
+                    return []
+                episodes.add(identity['operation_id'])
                 matched[request] = {**unknown[request], 'root_id': row['root_id'],
                     'step': 0, 'owner_kind': 'baseline_measurement',
                     'unknown_record': str(path.relative_to(stage)),
                     'unknown_record_sha256': sha(path), 'missing_record_sha256': sha(baseline_path),
                     'ledger_sha256': sha(root / 'train.sqlite'), **ownership}
-                baseline_owners += 1
                 continue
             missing_path = root / f"step-{slot['step']:04d}" / 'missing.json'
             missing = read_record(missing_path)
@@ -533,7 +614,7 @@ def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
                 'baseline_record_sha256': sha(paths['request-baseline.json']),
                 'ledger_sha256': sha(root / 'editor.sqlite')})
     if (len(checked) != evidence['unknown_provider_responses'] or
-            baseline_owners != evidence.get('missing_baselines', 0)):
+            len(baseline_episodes) != evidence.get('missing_baselines', 0)):
         return []
     return checked
 
@@ -678,12 +759,14 @@ def post_activation_measurement(root, slot, identity, registered_case):
             'activation_files': {name: sha(path) for name, path in paths.items()}}
 
 
-def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=1,
+def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=None,
             continuation_from=None, retain_generation_unknown=False, stopped_lane=None,
-            retain_evaluation_unknown=False):
+            retain_evaluation_unknown=False, handoff=None):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
+    if handoff and continuation_from:
+        raise ValueError('A schedule handoff is separate from a frozen continuation')
     if retain_generation_unknown and not continuation_from:
         raise ValueError('Retaining failed search calls requires an explicit continuation')
     if retain_evaluation_unknown and not (continuation_from and retain_generation_unknown):
@@ -726,9 +809,16 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
         if stopped_lane:
             extra['stopped_lane'] = stopped_lane
     else:
+        if handoff:
+            extra['handoff'], stages = parallel_remainder(matrix, resolved, *handoff)
+        paired = read(matrix / 'settings.json')['execution'].get('paired_seed_lanes', False)
+        if stage_workers is None:
+            stage_workers = 2 if paired else 1
+        if paired and (stage_workers > 2 or resolved['independent_seeds_per_cell'] != 2):
+            raise ValueError('Paired allocation requires two seed blocks and at most two lanes')
         lanes = [f'safebench-{i}' for i in range(stage_workers)]
-        extra = {'stage_lanes': {s['id']: lanes[(s['block'] - 1) % len(lanes)] for s in stages},
-                 'allocation_protocol': resolved['protocol'], 'continue_verified_censoring': True}
+        extra.update(stage_lanes={s['id']: lanes[(s['block'] - 1) % len(lanes)] for s in stages},
+                     allocation_protocol=resolved['protocol'], continue_verified_censoring=True)
     batch.mkdir(parents=True, exist_ok=False)
     if continuation_from:
         for row in stages:
@@ -780,6 +870,15 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
 def execute(batch):
     plan = verify(batch, unstarted=True)
     preflight(batch, plan)
+    if 'handoff' in plan:
+        # Compete for exactly the same kernel-independent claims as an old
+        # continuation. Partial claims fail closed before any new request.
+        binding = plan['handoff']
+        other, = {'safebench-0', 'safebench-1'} - {binding['stopped_lane']}
+        for claim in (Path(binding['previous']) / ('.continuation-claim-' + other),
+                      Path(binding['continuation']) / '.continuation-claim'):
+            claim.mkdir()
+            write(claim / 'owner.json', {'batch': str(batch), 'plan_sha256': sha(batch / 'plan.json')})
     if plan['protocol'] == 'm1-continuation-batch-v1':
         # Old per-stage locks and all prior attempt artifacts remain untouched.
         # One atomic queue claim prevents two copied batches dispatching the same
@@ -863,10 +962,11 @@ def main():
         parser.add_argument('--' + name, type=Path)
     parser.add_argument('--keep-awake', choices=['true', 'false'], default='true')
     parser.add_argument('--continue-from', type=Path)
+    parser.add_argument('--handoff', type=Path, nargs=2, metavar=('PREVIOUS', 'CONTINUATION'))
     parser.add_argument('--retain-generation-unknown', action='store_true')
     parser.add_argument('--retain-evaluation-unknown', action='store_true')
     parser.add_argument('--stopped-lane', help='Explicitly continue only an exited formal lane; other lanes may run')
-    parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4], default=1)
+    parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4])
     args = parser.parse_args()
     batch = args.batch.resolve()
     if args.action == 'prepare':
@@ -875,6 +975,7 @@ def main():
                          args.python.absolute() if args.python else None,
                          args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
                          stage_workers=args.stage_workers,
+                         handoff=[p.resolve() for p in args.handoff] if args.handoff else None,
                          continuation_from=args.continue_from.resolve() if args.continue_from else None,
                          retain_generation_unknown=args.retain_generation_unknown, stopped_lane=args.stopped_lane,
                          retain_evaluation_unknown=args.retain_evaluation_unknown)

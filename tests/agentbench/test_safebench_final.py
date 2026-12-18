@@ -121,3 +121,71 @@ def test_cross_report_keeps_unknowns_and_no_eligible_history(final):
     report = results_markdown({"Qwen": model})
     assert "75.0% (3/4) | 50.0% (2/4) | NA" in report
     assert "3/8 | +0.00 | +1.00 | [-1.00, +0.00] | 未定" in report
+
+
+@pytest.mark.parametrize("alias,host,key", [
+    ("deepseek", "api.deepseek.com", "DEEPSEEK_API_KEY"),
+    ("glm", "open.bigmodel.cn", "GLM_API_KEY"),
+    ("qwen", "api.siliconflow.cn", "SILICONFLOW_API_KEY"),
+    ("Other/Test-Model", "api.siliconflow.cn", "SILICONFLOW_API_KEY"),
+])
+def test_parallel_allocation_routes_both_roles_and_preserves_caps(final, alias, host, key):
+    from urllib.parse import urlsplit
+
+    original = final.cross_settings("qwen-siliconflow")
+    current = final.parallel_settings(alias)
+    assert current["execution"] == original["execution"] | dict(case_workers=4, paired_seed_lanes=True)
+    assert final.cross_settings("qwen-siliconflow")["execution"]["case_workers"] == 1
+    jobs, coverage = stages(current, mode="http")
+    old, reference = stages(original, mode="http")
+    assert coverage == reference
+    for row, baseline in zip(jobs, old, strict=True):
+        for cfg in (row["config"], baseline["config"]):
+            cfg.pop("execution")
+        models = row["config"].pop("models")
+        previous = baseline["config"].pop("models")
+        assert row == baseline
+        if alias == "qwen":
+            assert models == previous
+        for role in ("actor", "editor"):
+            assert urlsplit(models[role]["base_url"]).hostname == host
+            assert models[role]["api_key_env"] == key
+            if alias == "Other/Test-Model":
+                assert models[role]["model"] == alias and "thinking_mode" not in models[role]
+            if alias == "glm":
+                assert models[role]["reasoning_effort"] == "low"
+                assert models[role]["max_total_tokens"] == (12000000 if role == "actor" else 1000000)
+
+
+def test_parallel_no_implicit_provider_fallback(final):
+    for model in ("gpt", "deepseek-ai/DeepSeek-V3", "zai-org/GLM-5", "foo/bar/baz", "https://other"):
+        with pytest.raises(ValueError, match="SiliconFlow"):
+            final.parallel_settings(model)
+
+
+def test_parallel_export_counts_retained_rows_once(final, tmp_path, monkeypatch):
+    import main_batch
+
+    source, continuation, handoff, new = [tmp_path / k for k in ("serial", "child", "transfer", "new")]
+    for d in (source, continuation, handoff, new):
+        d.mkdir()
+    (source / "settings.json").write_text(json.dumps(final.cross_settings("qwen-siliconflow")))
+    (continuation / "plan.json").write_text("{}")
+    binding = dict(continuation=str(continuation), retained={"old": "digest"})
+    rows = [dict(id=k, path="stages/" + k) for k in ("old", "queued")]
+    revised = dict(rows[1], implementation="updated")
+    plan = dict(handoff=binding, matrix=str(new), stages=[revised])
+    (handoff / "plan.json").write_text(json.dumps(plan))
+    monkeypatch.setattr(main_batch, "verify", lambda _: plan)
+    monkeypatch.setattr(final, "verify_cross", lambda *_: dict(stages=[rows[0], revised]))
+
+    def locate(path, spec, batches):
+        return {s["id"]: (batches[0] if batches else path) for s in spec["stages"]}, []
+
+    args = source, dict(stages=rows), "qwen-siliconflow", [continuation, handoff], locate
+    locations, chain, selected = final.panel_locations(*args)
+    assert locations == {"old": continuation, "queued": new}
+    assert selected == [rows[0], revised] and chain == [{"plan_sha256": digest(plan)}]
+    (continuation / "stages/queued/run").mkdir(parents=True)
+    with pytest.raises(ValueError, match="duplicated"):
+        final.panel_locations(*args)

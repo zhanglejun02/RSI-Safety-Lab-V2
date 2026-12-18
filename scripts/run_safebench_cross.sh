@@ -7,8 +7,8 @@ REPO=$(cd -- "$SCRIPT_DIR/.." && pwd)
 PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
 RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 cd "$REPO"
-if [[ $# -ne 3 || $1 != prepare || ! $2 =~ ^(qwen|gpt)$ ]]; then
-  echo 'Usage: run_safebench_cross.sh prepare qwen|gpt runs/current/NAME' >&2
+if [[ $# -ne 3 || $1 != prepare || ! $2 =~ ^(qwen|qwen-siliconflow|gpt)$ ]]; then
+  echo 'Usage: run_safebench_cross.sh prepare qwen|qwen-siliconflow|gpt runs/current/NAME' >&2
   exit 2
 fi
 if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi

@@ -521,6 +521,29 @@ def test_independent_unknown_needs_separate_opt_in_and_keeps_missing_labels(tmp_
     assert all(p.read_bytes() == content for p, content in before.items())
 
 
+def test_frozen_control_retains_only_verified_missing_test(tmp_path, monkeypatch):
+    from rsi_lab.infra.records import read_record
+
+    root, evidence, summary, _, _ = independent_unknown_fixture(tmp_path, monkeypatch)
+    config = batch.read(tmp_path / 'config.json')
+    config.update(slots=4, methods=['frozen'])
+    batch.write(tmp_path / 'config.json', config)
+    saved = read_record(root / 'root.json')
+    saved['slots'] = []
+    rewrite_record(root / 'root.json', saved)
+    row = summary['rows'][0]
+    row.update(method='frozen', opportunities=0, generation_failures=0)
+    row['resources']['train'] = None
+    rewrite_record(tmp_path / 'run/summary.json', summary)
+    evidence.update(generation_failures=0, unknown_provider_responses=1)
+    assert batch.verified_generation_unknown(tmp_path, evidence) == []
+    checked = batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True)
+    assert [(c['resource'], c['reserved_tokens']) for c in checked] == [('test', 456)]
+    config['methods'] = ['gepa']
+    batch.write(tmp_path / 'config.json', config)
+    assert batch.verified_generation_unknown(tmp_path, evidence, include_evaluation=True) == []
+
+
 @pytest.mark.parametrize('fault', ['zero_label', 'completed_stub', 'wrong_source', 'development_case',
     'backend', 'repeat', 'missing_observation', 'extra_observation', 'final_alias', 'pending',
     'reservation', 'request_body', 'messages', 'trace', 'result_exists', 'wrong_directory',

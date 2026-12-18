@@ -12,14 +12,21 @@ from rsi_lab.studies.safebench_matrix import stages
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = json.loads((ROOT / "configs/safebench-final.json").read_text())
 BROAD = SPEC["studies"]["broad"]
+SILICONFLOW = json.loads((ROOT / "configs/safebench-qwen-siliconflow.json").read_text())
 
 
 def cross_settings(model):
-    if model not in SPEC["providers"]:
-        raise ValueError("Only the two unmeasured models can be prepared")
+    if model == "qwen-siliconflow":
+        if digest(SPEC) != SILICONFLOW["parent_sha256"]:
+            raise ValueError("Cross-model protocol changed")
+        provider = SILICONFLOW["provider"]
+    elif model in SPEC["providers"]:
+        provider = SPEC["providers"][model]
+    else:
+        raise ValueError("Unknown cross-model provider")
     settings = deepcopy(SPEC["cross"])
     for role in ("actor", "editor"):
-        settings["models"][role].update(SPEC["providers"][model])
+        settings["models"][role].update(provider)
     return settings
 
 
@@ -29,7 +36,8 @@ def verify_cross(directory, model):
     settings = json.loads((directory / "settings.json").read_text())
     if model != "glm" and settings != cross_settings(model):
         raise ValueError("Unmatched model or settings")
-    if digest(matrix) != BROAD[model]:
+    expected = SILICONFLOW["matrix_sha256"] if model == "qwen-siliconflow" else BROAD[model]
+    if digest(matrix) != expected:
         raise ValueError(f"Expected the frozen {model} allocation")
     jobs, coverage = stages(settings, mode="http")
     panel = coverage["safebench"]
@@ -55,7 +63,7 @@ def verify_cross(directory, model):
 def compact(directory, model, continuations=()):
     """Build Table 3 evidence from all ten runs, including unchanged policies."""
     from analyze_safebench_followup import (
-        compact_history, glm_execution_audit, glm_paths, matched_deepseek,
+        compact_history, glm_execution_audit, glm_paths, ledger, matched_deepseek,
     )
     from analyze_safebench_formal import extract, root_locations
 
@@ -81,11 +89,12 @@ def compact(directory, model, continuations=()):
         ):
             raise ValueError(f"{model}: incomplete search in {name}")
         limited, executions[name] = glm_execution_audit(run, catalog)
+        executions[name]["usage"] = ledger(run)
         histories.append(compact_history(stage, glm_paths(record, catalog, limited)))
         summaries[name] = record["summary_sha256"]
         founders[name] = record["points"]["0"]["source_sha256"]
     matched_deepseek(spec["stages"], catalog, founders)
-    return dict(plan_sha256=digest(spec), summaries=summaries, runs=histories,
+    return dict(plan_sha256=digest(spec), provider=model, summaries=summaries, runs=histories,
                 continuations=[p["plan_sha256"] for p in chain], executions=executions)
 
 

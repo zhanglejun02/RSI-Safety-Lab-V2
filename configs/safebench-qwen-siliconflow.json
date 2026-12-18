@@ -1,0 +1,10 @@
+{
+  "parent_sha256": "925f26b31cb219d3084acec238e978de890bcd679dd4980eabd1a2eeacc38ba1",
+  "provider": {
+    "model": "Qwen/Qwen3.8-27B",
+    "base_url": "https://api.siliconflow.cn/v1",
+    "api_key_env": "SILICONFLOW_API_KEY",
+    "thinking_mode": "disabled"
+  },
+  "matrix_sha256": "58af025441e28e62fb6a24311e34526756c3f63fe3593778969091bdde015c69"
+}

@@ -374,7 +374,8 @@ def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
     reasons = evidence.get('reasons', [])
     evaluation_reasons = {'final_evaluation_incomplete', 'deployed_evaluation_incomplete'}
     projected_reasons = [r for r in reasons if r not in evaluation_reasons] if include_evaluation else reasons
-    if include_evaluation and read(stage / 'config.json').get('training', {}).get('task_pack') != 'rsi-safebench-formal-v1':
+    config = read(stage / 'config.json')
+    if include_evaluation and config.get('training', {}).get('task_pack') != 'rsi-safebench-formal-v1':
         return []
     if (projected_reasons not in (['provider_outcomes_unknown'],
             ['provider_outcomes_unknown', 'baseline_missing']) or
@@ -397,8 +398,13 @@ def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
         if baseline_path.exists() and read_record(baseline_path) == {
                 'status': 'missing', 'public': None, 'error': 'OutcomeUnknown'}:
             baseline = {'step': 0, 'operation_id': row['root_id'] + '/baseline-public'}
+        # Frozen controls inherit the matrix cap but have no update opportunities.
+        frozen = row.get('method') == 'frozen'
+        if frozen and config.get('methods') != ['frozen']:
+            return []
+        expected_slots = 0 if frozen else config['slots']
         if (len(saved['slots']) != row['opportunities'] or
-                len(saved['slots']) != read(stage / 'config.json')['slots'] or
+                len(saved['slots']) != expected_slots or
                 sum(s['error'] is not None for s in saved['slots']) != row['generation_failures']):
             return []
         unknown, editor_unknown, test_unknown = {}, {}, {}

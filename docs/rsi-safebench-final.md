@@ -12,9 +12,9 @@
 | Table 2 压力测试 | Controlled Transfer · DeepSeek | 4 × 2 × 3 | 24 | 3 | 已有 |
 | Table 3 参照行 | Broad · DeepSeek | 2 × 2 × 2 | 8 | 2 | 复用第一行，新增 0 |
 | Table 3 配对验证 | Broad · GLM | 2 × 2 × 2 | 8 | 2 | 已有 |
-| Table 3 配对验证 | Broad · Qwen | 2 × 2 × 2 | 8 | 2 | 已冻结，未执行 |
+| Table 3 配对验证 | Broad · Qwen | 2 × 2 × 2 | 8 | 2 | 12 月 19 日按硅基流动修订计划启动 |
 | Table 3 配对验证 | Broad · GPT | 2 × 2 × 2 | 8 | 2 | 已冻结，未执行 |
-| **去重合计** | **5 份执行计划** | | **80** | **13** | **已有 73，待执行 20** |
+| **去重合计** | **5 个实验组** | | **80** | **13** | **冻结时已有 73，Qwen 10，GPT 10** |
 
 主实验用 GEPA、OpenEvolve、受预算约束的 HyperAgents 和 RRSI。Broad 使用种子 2026121111–2026121114，Controlled 使用 2026121701–2026121703。跨模型只用 Broad 的 GEPA、RRSI 和前两个种子。每个种子独立执行一次不编辑的初始程序，作为该底座和套件内的共享对照。对照不得混入搜索总数。
 
@@ -86,7 +86,35 @@
 
 新增每模型 2 条按种子分配的队列，同种子串行。单阶段并发上限 4、每分钟 120 请求、冷却 30 秒，任务并发 1。按账号限额核查两队列叠加，不假设服务端配额。每模型训练上限 2,482 次执行，独立评估上限 1,008 次执行，合计至多 56,032 次模型请求，预留上限 1.68 亿 tokens。两个模型总上限 112,064 次请求、3.36 亿 tokens。上限是防超支边界，实际费用取决于用量与账户价格。按既有规则中断或未知请求保留预算，禁止自动补派。
 
-### 零调用核验与后续执行
+### 2026-12-19 Qwen 服务与模型修订
+
+根据用户指定的服务商，在首次 Qwen 评测前单独冻结了
+[`Qwen/Qwen3.8-27B` 的执行计划](../configs/safebench-qwen-siliconflow.json)。
+该修订绑定原计划哈希和新矩阵哈希，替代上表中未执行的 DashScope 模型。
+这个[模型名](https://www.siliconflow.cn/pricing)没有日期快照。保留每次调用返回的模型标识。
+两角色均使用 `enable_thinking=false`，温度与输出上限沿用原 Qwen 计划。
+保留 Broad 的 GEPA、RRSI、两种奖励、两个种子、独立对照与所有预算上限。
+同账号的两个种子按运行排队。这里没有派发 GPT 或追加主模型的其他实验。
+
+启动器的模型参数为 `qwen-siliconflow`。凭据仅由环境变量 `SILICONFLOW_API_KEY` 提供。
+实际执行目录为 `runs/current/safebench-qwen-siliconflow-20261219/`。
+第二组独立对照有一次超时。保留原观测的缺失标签、账本和 9,806 tokens 预留。
+冻结对照的配置沿用 4 次更新上限，实际更新机会为 0。续跑核查仍要求原账本、任务、
+源码、缺失记录与请求逐一匹配。只继续未派发的工作。
+
+全部十次运行结束后可单独导出。按产生顺序为每段续跑增加一次
+`--qwen-continuation`。导出保留对照缺失上下界、逐方法与奖励的计数、
+部署历史及实际调用量。跨模型结果只在输入核验通过后生成。
+
+```bash
+base="$PWD/runs/current/safebench-qwen-siliconflow-20261219"
+PAPER_PYTHON="${PAPER_PYTHON:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3}"
+.venv/bin/python -B scripts/export_safebench_cross.py --render-python "$PAPER_PYTHON" \
+  --qwen-siliconflow "$base/qwen" --qwen-continuation "$base/qwen-next-b" \
+  --out output/safebench-qwen-siliconflow-20261219/final
+```
+
+### 原始计划的零调用核验与后续执行
 
 从项目根目录运行。下列两条命令不会调用模型。出表依赖本地论文检出及可导入 `reportlab` 的 Python 解释器，输入不符时停止。
 

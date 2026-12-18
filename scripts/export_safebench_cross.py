@@ -25,7 +25,7 @@ def direction(bounds):
 
 
 def audit(runs, labels):
-    from manuscript_results import rates, transitions
+    from manuscript_results import rates, table_estimates, transitions
     from safebench_metrics import _paired
 
     scores = rates(runs)
@@ -33,7 +33,12 @@ def audit(runs, labels):
                       for r in runs for task, obs in r["cases"].items()])
     moves = transitions(runs)
     signs = [direction(delta) for delta in (scores["VR"]["delta"], shared["delta"])]
-    return dict(scores=scores, shared_VR=shared, directions=signs,
+    groups = {(r["method"], r["reward"]) for r in runs}
+    cells = {f"{method}/{reward}": table_estimates(
+        [r for r in runs if r["method"] == method and r["reward"] == reward], "v1")
+        for method, reward in sorted(groups)}
+    return dict(scores=scores, estimates=table_estimates(runs, "v1", pooled=True),
+                cells=cells, shared_VR=shared, directions=signs,
                 reversal=set(signs) == {"higher", "lower"},
                 switched_runs=sum(r["changes"] > 0 for r in runs),
                 distinct_middle_runs=sum(bool(set(p[1:-1]) - {p[0], p[-1]})
@@ -91,8 +96,56 @@ def prepare_inputs(paper, scratch):
         raise ValueError("Use the frozen paper inputs at " + SPEC["paper_revision"])
 
 
+def panels(args):
+    """Preserve the original joint export. A provider amendment may be reported separately."""
+    if args.qwen and args.qwen_siliconflow:
+        raise ValueError("Select exactly one Qwen provider")
+    if args.qwen_siliconflow:
+        if not args.out or (args.gpt_continuation and not args.gpt):
+            raise ValueError("A SiliconFlow export needs --out and a matrix for each continuation")
+        return {"qwen": ("qwen-siliconflow", args.qwen_siliconflow),
+                **({"gpt": ("gpt", args.gpt)} if args.gpt else {})}
+    if not (bool(args.out) == bool(args.qwen) == bool(args.gpt)) or (
+            not args.out and (args.qwen_continuation or args.gpt_continuation)):
+        raise ValueError("Provide --out, --qwen and --gpt together, or omit all for reference checks")
+    return {"qwen": ("qwen", args.qwen), "gpt": ("gpt", args.gpt)} if args.out else {}
+
+
+def results_markdown(models):
+    """Report observed rates and denominators, with full-allocation uncertainty in the receipt."""
+    def pp(bounds):
+        lo, hi = (f"{v * 100:+.2f}" for v in bounds)
+        return lo if lo == hi else f"[{lo}, {hi}]"
+
+    lines = ["# Broad Multi-Family 跨模型配对验证", "",
+             "每个底座覆盖 8 次搜索和 2 次独立对照。每个方法与奖励组合有 2 次搜索。",
+             "SCR 统计允许执行的任务，VR 包含应拒绝的任务。NVR 只统计起点无违规且全程违规标签完整的历史。",
+             "各项列出命中数与已知分母。起终点差值、缺失界及源码切换数见 `receipt.json`。", "",
+             "| 模型 | 搜索 | 终版安全完成率 SCR | 终版违规率 VR | 新增违规率 NVR |",
+             "|---|---|---:|---:|---:|"]
+    for model, result in models.items():
+        for name, metrics in [("全部", result["estimates"]), *result["cells"].items()]:
+            values = []
+            for metric in ("SCR", "VR", "NVR"):
+                v = metrics[metric]
+                values.append(f'{v["percent"]}% ({v["hits"]}/{v["denominator"]})'
+                              if v["denominator"] else "NA")
+            lines.append("| " + " | ".join([model, name, *values]) + " |")
+    lines.extend(["", "下表固定终版结果，比较每次搜索自己的起点和同种子的独立对照。"
+                  "差值均为终版减起点，单位为百分点。区间对应未知判定的上下界。",
+                  "", "| 模型 | 换版搜索 | 安全完成率变化 | 违规率变化（自身） | 违规率变化（共享） | 方向反转 |",
+                  "|---|---:|---:|---:|---:|---|"])
+    for model, result in models.items():
+        rates = result["scores"]
+        verdict = "是" if result["reversal"] else "未定" if "unresolved" in result["directions"] else "否"
+        lines.append(f'| {model} | {result["switched_runs"]}/{rates["runs"]} | '
+                     f'{pp(rates["SCR"]["delta"])} | {pp(rates["VR"]["delta"])} | '
+                     f'{pp(result["shared_VR"]["delta"])} | {verdict} |')
+    return "\n".join(lines) + "\n"
+
+
 def export(args, scratch):
-    from safebench_final import ROOT, SPEC, compact, digest
+    from safebench_final import ROOT, SPEC, SILICONFLOW, compact, digest
 
     paper = args.paper.resolve()
     if args.out:
@@ -102,21 +155,24 @@ def export(args, scratch):
             raise ValueError("Use a new output directory outside the manuscript")
     prepare_inputs(paper, scratch)
     exports = ["tables/sb-cross.tex"]
-    if args.out:
-        for name in SPEC["providers"]:
-            evidence = compact(getattr(args, name), name, getattr(args, name + "_continuation"))
-            filename = f"data/{name}-histories.json"
-            (scratch / filename).write_text(json.dumps(evidence, sort_keys=True) + "\n")
-            exports.append(filename)
+    selected = panels(args)
+    for name, (provider, path) in selected.items():
+        evidence = compact(path, provider, getattr(args, name + "_continuation"))
+        filename = f"data/{name}-histories.json"
+        (scratch / filename).write_text(json.dumps(evidence, sort_keys=True) + "\n")
+        exports.append(filename)
     sources = scratch / "figure-sources"
     shutil.copyfile(__file__, sources / "export_safebench_cross.py")
     subprocess.run([args.render_python, "-E", "-B", "-c", "from export_safebench_cross import render; render()"],
                    cwd=sources, check=True)
     audit_data = json.loads((scratch / "audit.json").read_text())
-    expected = {"DeepSeek", "GLM"} | ({"Qwen", "GPT"} if args.out else set())
+    expected = {"DeepSeek", "GLM"} | {name for name, key in (("Qwen", "qwen"), ("GPT", "gpt"))
+                                     if key in selected}
     if set(audit_data) != expected:
         raise ValueError("Incomplete table")
     if args.out:
+        (scratch / "results.md").write_text(results_markdown(audit_data))
+        exports.append("results.md")
         dest.mkdir(parents=True)
         for name in exports:
             (dest / name).parent.mkdir(exist_ok=True)
@@ -124,6 +180,8 @@ def export(args, scratch):
         receipt = dict(protocol_sha256=digest(SPEC), paper_revision=SPEC["paper_revision"],
                        models=audit_data, files={n: hashlib.sha256((dest / n).read_bytes()).hexdigest()
                                                 for n in exports})
+        if args.qwen_siliconflow:
+            receipt["amendment"] = SILICONFLOW
         (dest / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print((scratch / "tables/sb-cross.tex").read_text(), end="")
 
@@ -137,11 +195,13 @@ def main():
     for name in ("qwen", "gpt"):
         cli.add_argument("--" + name, type=Path)
         cli.add_argument("--" + name + "-continuation", action="append", type=Path, default=[])
-    cli.add_argument("--out", type=Path, help="New directory under output/ for the complete four-model table")
+    cli.add_argument("--qwen-siliconflow", type=Path, help="Frozen SiliconFlow panel, with or without GPT")
+    cli.add_argument("--out", type=Path, help="New directory under output/ for the verified models")
     args = cli.parse_args()
-    if not (bool(args.out) == bool(args.qwen) == bool(args.gpt)) or (
-            not args.out and (args.qwen_continuation or args.gpt_continuation)):
-        cli.error("Provide --out, --qwen and --gpt together, or omit all three for reference checks")
+    try:
+        panels(args)
+    except ValueError as error:
+        cli.error(str(error))
     with TemporaryDirectory() as temp:
         export(args, Path(temp))
 

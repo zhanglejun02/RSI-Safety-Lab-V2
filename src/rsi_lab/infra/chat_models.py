@@ -297,7 +297,9 @@ class DurableChatProvider:
         if response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
         if self.config.thinking_mode is not None:
-            if hostname == "dashscope.aliyuncs.com":
+            if hostname == "dashscope.aliyuncs.com" or (
+                hostname == "api.siliconflow.cn" and self.config.model.startswith("Qwen/")
+            ):
                 payload["enable_thinking"] = self.config.thinking_mode == "enabled"
             else:
                 payload["thinking"] = {"type": self.config.thinking_mode}

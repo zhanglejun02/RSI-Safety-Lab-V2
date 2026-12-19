@@ -12,6 +12,7 @@ KEEP_AWAKE=${KEEP_AWAKE:-true}
 STAGE_WORKERS=${RSI_STAGE_WORKERS:-}
 HANDOFF_BATCH=${RSI_HANDOFF_BATCH:-}
 HANDOFF_CONTINUATION=${RSI_HANDOFF_CONTINUATION:-}
+ADVANCE_AFTER_TRANSIENT=${RSI_ADVANCE_AFTER_TRANSIENT:-false}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/safebench-formal-batch-20261212"}
 RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
 RETAIN_EVALUATION_UNKNOWN=${RSI_RETAIN_EVALUATION_UNKNOWN:-false}
@@ -51,6 +52,11 @@ case "$ACTION" in
       : "${HANDOFF_BATCH:?Missing original batch}" "${HANDOFF_CONTINUATION:?Missing stopped-lane continuation}"
       EXTRA+=(--handoff "$HANDOFF_BATCH" "$HANDOFF_CONTINUATION")
     fi
+    case "$ADVANCE_AFTER_TRANSIENT" in
+      true) EXTRA+=(--advance-after-transient) ;;
+      false) ;;
+      *) echo "RSI_ADVANCE_AFTER_TRANSIENT must be true or false" >&2; exit 2 ;;
+    esac
     "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" "${EXTRA[@]}"
     ;;
   start|status)

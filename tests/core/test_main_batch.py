@@ -1193,3 +1193,91 @@ def test_handoff_claims_exclude_competing_continuations(tmp_path, monkeypatch):
         assert batch.read(claim / 'owner.json')['batch'] == str(directory)
     with pytest.raises(FileExistsError):
         batch.execute(directory)
+
+
+def test_supervised_stage_advances_from_checkpoint_only(tmp_path, monkeypatch):
+    """Real subprocess boundary, synthetic ledger, no provider or container."""
+    recovery = batch.module(ROOT / 'scripts/campaign_recovery.py')
+    stage = tmp_path / 'stage'
+    stage.mkdir()
+    (stage / 'screen-runtime.sh').write_text(
+        'set -eu\necho "$2" >> "$3/dispatch"\n'
+        'if [ "$2" = run ]; then echo "OutcomeUnknown: saved"; exit 2; fi\n'
+        'test "$2" = resume\n')
+    plan = dict(repo=str(tmp_path), python=sys.executable, env_file='unused',
+                runtime_environment={}, advance_delays=[30])
+    initial = dict(complete=0, invalid=0, pending=0, unknown={})
+    stopped = dict(initial, complete=3, unknown={'a': dict(error_code='TimeoutError', http_status=None)})
+    states = iter([initial, stopped, stopped, dict(stopped, complete=4)])
+    monkeypatch.setattr(recovery, 'snapshot', lambda _: next(states))
+    events = []
+    monkeypatch.setattr(recovery.time, 'sleep', events.append)
+    monkeypatch.setattr(batch, 'verify_saved_pause', lambda s, view: events.append(view))
+    code = batch.run_stage(stage, plan, tmp_path / 'stage.log', events.append, recovery=recovery)
+    assert code == 0 and events == [30, stage, stopped]
+    assert (stage / 'dispatch').read_text().splitlines() == ['run', 'resume']
+    receipt = batch.read(tmp_path / 'stage.recovery/result.json')
+    assert receipt['resumes'] == 1 and receipt['request_retries'] == 0
+    assert receipt['snapshot']['unknown'] == stopped['unknown']
+    with pytest.raises(FileExistsError):
+        batch.run_stage(stage, plan, tmp_path / 'stage.log', events.append, recovery=recovery)
+
+
+@pytest.mark.parametrize('fault', ['pending', 'fatal', 'no_cleanup', 'no_stub', 'reservation', None])
+def test_saved_pause_requires_independent_marker_and_cleanup(tmp_path, monkeypatch, fault):
+    from rsi_lab.infra.records import read_record
+
+    root, _, _, unknown, stub = independent_unknown_fixture(tmp_path, monkeypatch)
+    (tmp_path / 'run/summary.json').unlink()
+    (tmp_path / 'run/manifest.json').touch()
+    config = batch.read(tmp_path / 'config.json')
+    batch.write(tmp_path / 'config.json', dict(config, pause_on_unknown=True))
+    request = read_record(unknown)['operation_id']
+    save_record(unknown.parent / 'cleanup.json', {'complete': fault != 'no_cleanup'})
+    if fault == 'no_stub':
+        stub.unlink()
+    if fault == 'fatal':
+        (root / 'fatal.json').touch()
+    view = dict(pending=int(fault == 'pending'), unknown={
+        'run/roots/root/test.sqlite:' + request: dict(request_id=request,
+        reserved_tokens=0 if fault == 'reservation' else 456, actual_tokens=None)})
+    if fault is None:
+        batch.verify_saved_pause(tmp_path, view)
+    else:
+        with pytest.raises((ValueError, OSError)):
+            batch.verify_saved_pause(tmp_path, view)
+
+
+def test_advance_opt_in_requires_handoff(tmp_path):
+    with pytest.raises(ValueError, match='explicit schedule handoff'):
+        batch.prepare(tmp_path, None, None, None, None, False, advance_after_transient=True)
+
+
+@pytest.mark.parametrize('role', ['editor', 'train'])
+def test_pause_preserves_search_slot_even_after_commit(tmp_path, monkeypatch, role):
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    setup = editor_unknown_fixture if role == 'editor' else generation_unknown_fixture
+    root, _, _, unknown, missing = setup(tmp_path, monkeypatch)
+    (tmp_path / 'run/summary.json').unlink()
+    (tmp_path / 'run/manifest.json').touch()
+    batch.write(tmp_path / 'config.json', dict(pause_on_unknown=True,
+                training={'task_pack': 'rsi-safebench-formal-v1'}))
+    slot = read_record(root / 'root.json')['slots'][0]
+    record = read_record(unknown)
+    if role == 'train':
+        slot['committed'] = True
+        request = record['operation_id']
+        path = unknown.parent.with_name(digest(record['identity']['operation_id']))
+        unknown.parent.rename(path)
+        save_record(path / 'cleanup.json', {'complete': True})
+    else:
+        request = record['request_id']
+    save_record(missing.parent / 'slot.json', slot)
+    view = dict(pending=0, unknown={f'run/roots/root/{role}.sqlite:{request}':
+                dict(request_id=request, reserved_tokens=123, actual_tokens=None)})
+    batch.verify_saved_pause(tmp_path, view)
+    rewrite_record(missing, dict(read_record(missing), automatic_retry=True))
+    with pytest.raises(ValueError, match='slot was not saved'):
+        batch.verify_saved_pause(tmp_path, view)

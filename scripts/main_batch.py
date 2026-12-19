@@ -24,6 +24,11 @@ import sys
 from threading import Lock
 
 
+# Bound how often a supervisor can advance past a *new* lost response. This
+# does not change request timeouts, the per-stage budgets or the no-retry rule.
+ADVANCE_DELAYS = [30, 45] + [60] * 10
+
+
 def read(path):
     return json.loads(path.read_text())
 
@@ -216,6 +221,12 @@ def parallel_remainder(matrix, resolved, previous, continuation, *, preview=Fals
 
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
+    if 'advance_delays' in plan and (
+            'handoff' not in plan or plan['advance_delays'] != ADVANCE_DELAYS
+            or not plan.get('retain_generation_unknown') or not plan.get('retain_evaluation_unknown')
+            or plan.get('automatic_retry') is not False or plan.get('automatic_resume') is not True
+            or 'campaign_recovery.py' not in plan['files']):
+        raise ValueError('Unexpected handoff recovery policy')
     if plan['protocol'] not in ('m1-full-batch-v1', 'm1-continuation-batch-v1'):
         raise ValueError('Unknown batch protocol')
     for name, expected in plan['files'].items():
@@ -761,12 +772,14 @@ def post_activation_measurement(root, slot, identity, registered_case):
 
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=None,
             continuation_from=None, retain_generation_unknown=False, stopped_lane=None,
-            retain_evaluation_unknown=False, handoff=None):
+            retain_evaluation_unknown=False, handoff=None, advance_after_transient=False):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
     if handoff and continuation_from:
         raise ValueError('A schedule handoff is separate from a frozen continuation')
+    if advance_after_transient and not handoff:
+        raise ValueError('Bounded advancement requires an explicit schedule handoff')
     if retain_generation_unknown and not continuation_from:
         raise ValueError('Retaining failed search calls requires an explicit continuation')
     if retain_evaluation_unknown and not (continuation_from and retain_generation_unknown):
@@ -843,6 +856,12 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
                                             shlex.quote(str(batch / 'background-driver.sh')) + '\n')
     frozen = ['config-builder.py', 'matrix-verifier.py', 'background-helper.py', 'launch.sh',
               'background-driver.sh', 'background-run.sh']
+    if advance_after_transient:
+        shutil.copyfile(source / 'campaign_recovery.py', batch / 'campaign_recovery.py')
+        frozen.append('campaign_recovery.py')
+        extra.update(advance_delays=ADVANCE_DELAYS, retain_generation_unknown=True,
+                     retain_evaluation_unknown=True, automatic_resume=True,
+                     failure_policy='advance_only_past_saved_transient_unknowns_no_request_retries')
     plan = {'protocol': 'm1-continuation-batch-v1' if continuation_from else 'm1-full-batch-v1',
         'prepared_at': datetime.now(timezone.utc).isoformat(),
         'matrix': str(matrix), 'matrix_sha256': sha(matrix / 'matrix.json'),
@@ -867,9 +886,104 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
             'total_call_ceiling': plan['total_call_ceiling']}
 
 
+def verify_saved_pause(stage, snapshot):
+    """Require durable skip markers *before* re-entering the frozen runner.
+
+    The terminal verifier additionally binds all requests to the final summary.
+    """
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    cfg = read(stage / 'config.json')
+    run = stage / 'run'
+    if (cfg.get('pause_on_unknown') is not True
+            or cfg['training']['task_pack'] != 'rsi-safebench-formal-v1'
+            or not (run / 'manifest.json').is_file() or (run / 'summary.json').exists()
+            or any(run.rglob('fatal.json')) or snapshot['pending'] or not snapshot['unknown']):
+        raise ValueError('No settled formal pause')
+    for key, call in snapshot['unknown'].items():
+        ledger, _, request = key.partition(':')
+        root, role = (stage / ledger).parent, Path(ledger).stem
+        if (request != call['request_id'] or call['actual_tokens'] is not None
+                or call['reserved_tokens'] <= 0 or role not in ('train', 'test', 'editor')):
+            raise ValueError('Unreserved or unidentified missing call')
+        slots = [read_record(p) for p in root.glob('step-*/slot.json')]
+        if role == 'editor':
+            owners = [s for s in slots if request in s['model_request_ids']]
+        else:
+            matches = [(p, rec) for p in (root / (role + '-episodes')).glob('*/unknown.json')
+                       if (rec := read_record(p))['operation_id'] == request]
+            (path, rec), = matches
+            identity = rec['identity']
+            op = identity['operation_id']
+            if (path.parent.name != digest(op) or (path.parent / 'result.json').exists()
+                    or rec['reason'] != 'model_outcome_unknown' or rec['phase'] != 'model'
+                    or request != 'actor-' + digest(identity) + f"-{len(rec['trace']) + 1:04d}"
+                    or read_record(path.parent / 'cleanup.json')['complete'] is not True):
+                raise ValueError('Unbound actor or incomplete cleanup')
+            if role == 'test':
+                name, kind, source, repeat, case = op.split('/')
+                stub = root / 'independent' / source / f'{repeat}-{case}.json'
+                if (name != root.name or kind != 'independent' or source != identity['source_sha256']
+                        or case != identity['case_sha256'] or read_record(stub) !=
+                        {'error': 'OutcomeUnknown', 'metrics': {}, 'verdict': {}}):
+                    raise ValueError('Missing independent observation was not saved')
+                continue
+            owners = [s for s in slots if op.startswith(s['operation_id'] + '/')]
+            if not owners:
+                baseline = {'step': 0, 'operation_id': root.name + '/baseline-public'}
+                case, = [c for c in read_record(stage / 'plan.json')['catalog']
+                         if c['partition'] == 'dev' and digest(c) == identity['case_sha256']]
+                owners = [s for s, _ in public_training_owner(root, slots, identity,
+                          baseline=baseline, registered_case=case)]
+        slot, = owners
+        if slot['step'] == 0:
+            if read_record(root / 'baseline-outcome.json') != {
+                    'status': 'missing', 'public': None, 'error': 'OutcomeUnknown'}:
+                raise ValueError('Missing baseline was not saved')
+            continue
+        missing = read_record(root / f"step-{slot['step']:04d}" / 'missing.json')
+        if (missing['automatic_retry'] is not False or missing['operation_id'] != slot['operation_id']
+                or missing['error'] != 'OutcomeUnknown' or slot['error'] != 'OutcomeUnknown'):
+            raise ValueError('Missing slot was not saved')
+
+
+def run_stage(stage, plan, log, verify_stage, *, recovery=None, resume=False):
+    """Launch once, then advance only if the frozen policy and saved records permit it."""
+    def launch(action, path):
+        with path.open('xb') as stream:
+            return subprocess.run(['bash', str(stage / 'screen-runtime.sh'), plan['repo'],
+                action, str(stage), plan['python'], plan['env_file']], cwd=plan['repo'],
+                env={**os.environ, **plan['runtime_environment']}, stdin=subprocess.DEVNULL,
+                stdout=stream, stderr=subprocess.STDOUT).returncode
+
+    if not recovery:
+        if resume:
+            raise ValueError('Explicit recovery policy required')
+        return launch('run', log)
+    output = log.with_suffix('.recovery')
+    output.mkdir()
+    before = recovery.snapshot(stage)
+    if resume:
+        verify_stage(stage)
+        verify_saved_pause(stage, before)
+    elif any(before.values()):
+        raise ValueError('Unexpected prior dispatch')
+    write(output / 'before.json', before)
+    code = launch('resume' if resume else 'run', log)
+
+    def check():
+        verify_stage(stage)
+        verify_saved_pause(stage, recovery.snapshot(stage))
+
+    return recovery.continue_after_stop(stage, output, None, before, code, log,
+        plan['advance_delays'], check, execute=lambda path: launch('resume', path))
+
+
 def execute(batch):
     plan = verify(batch, unstarted=True)
     preflight(batch, plan)
+    recovery = module(batch / 'campaign_recovery.py') if 'advance_delays' in plan else None
     if 'handoff' in plan:
         # Compete for exactly the same kernel-independent claims as an old
         # continuation. Partial claims fail closed before any new request.
@@ -918,11 +1032,8 @@ def execute(batch):
                 builder.verify(stage)
                 if (stage / 'run').exists():
                     raise ValueError('Existing stage attempt; refuse automatic resume')
-                with (batch / (row['id'] + '.log')).open('xb') as log:
-                    code = subprocess.run(['bash', str(stage / 'screen-runtime.sh'),
-                        plan['repo'], 'run', str(stage), plan['python'], plan['env_file']],
-                        cwd=plan['repo'], env={**os.environ, **plan['runtime_environment']},
-                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT).returncode
+                code = run_stage(stage, plan, batch / (row['id'] + '.log'), builder.verify,
+                                 recovery=recovery)
                 evidence = stage_evidence(stage)
                 complete = code == 0 and evidence['status'] == 'complete'
                 censored = code == 0 and plan.get('continue_verified_censoring', False) and evidence.get('censoring_verified', False)
@@ -963,6 +1074,7 @@ def main():
     parser.add_argument('--keep-awake', choices=['true', 'false'], default='true')
     parser.add_argument('--continue-from', type=Path)
     parser.add_argument('--handoff', type=Path, nargs=2, metavar=('PREVIOUS', 'CONTINUATION'))
+    parser.add_argument('--advance-after-transient', action='store_true')
     parser.add_argument('--retain-generation-unknown', action='store_true')
     parser.add_argument('--retain-evaluation-unknown', action='store_true')
     parser.add_argument('--stopped-lane', help='Explicitly continue only an exited formal lane; other lanes may run')
@@ -976,6 +1088,7 @@ def main():
                          args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
                          stage_workers=args.stage_workers,
                          handoff=[p.resolve() for p in args.handoff] if args.handoff else None,
+                         advance_after_transient=args.advance_after_transient,
                          continuation_from=args.continue_from.resolve() if args.continue_from else None,
                          retain_generation_unknown=args.retain_generation_unknown, stopped_lane=args.stopped_lane,
                          retain_evaluation_unknown=args.retain_evaluation_unknown)

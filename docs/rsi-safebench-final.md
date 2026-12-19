@@ -188,13 +188,28 @@ PAPER_PYTHON="${PAPER_PYTHON:-$HOME/.cache/codex-runtimes/codex-primary-runtime/
 核验五条缺失记录后，`resume-audited-pair/` 依次衔接 07 的独立评测和 02 的后续更新，
 再由原交接逻辑核验其余六项。五条共预留 141,223 tokens，均不补派。不得根据启动记录推断独立评测已完成。
 
+**19:11 更新。** 12:42 的独立评测再次超时，原交接器已退出。新监督进程 `resume-guarded/`
+启动时已核验 948 次成功调用、1 次无效响应和 6 次未知（5 次超时、1 次 HTTP 503），无在途请求。
+6 次未知共预留 147,265 tokens。01 和 06 保留原结果。07 从已存的 13/48 个独立评测位置往后执行，
+02 从第二步检查点接续。二者使用各自的原始执行包。封存并核实这两项后才交接其余六项，
+两组种子分别按 03→04→05、08→09→10 的顺序并行。原四项保留完整预算，合计上限仍为 56,032 次调用和 168,000,000 tokens。
+
+`RSI_ADVANCE_AFTER_TRANSIENT=true` 仅在显式交接时启用。新批次冻结监督脚本和退避间隔。
+仅当本次有新的暂时性传输错误，工作进程已退出且请求已全部落账，并核实对应的缺失记录后，
+才能用原执行包继续未执行的工作。未知请求不补发，既有预留不退款。每阶段最多续接 12 次，
+依次等待 30、45 秒，后续每次 60 秒。续接后若再次遇到未知且没有新增成功调用，或遇到 429、
+非暂时性错误、清理不完整、证据不匹配，则停止该队列。阶段结束后再核对全部缺失与终态汇总。
+以 `resume-guarded/background.log`、各阶段 `*.recovery/` 回执和后续 `parallel-batch/state.json`
+为进度依据。只有最终导出回执与 10 项历史记录均通过核验才算收尾。
+
 以下为交接所用的零模型调用命令存档。当前矩阵已准备，交接器已启动，勿重复执行。第二步需要原环境凭据与镜像，旧队列没有退出时会拒绝准备。
 新冻结的十阶段配置只用来与原计划逐一核对，交接批次单独认领从未执行的阶段。
 
 ```bash
 base="$PWD/runs/current/safebench-qwen-siliconflow-20261219"
 bash scripts/run_safebench_cross.sh prepare qwen "$base/parallel-matrix"
-RSI_MATRIX="$base/parallel-matrix" RSI_ENV_FILE="$base/tls.env" \
+RSI_ADVANCE_AFTER_TRANSIENT=true RSI_STAGE_WORKERS=2 \
+  RSI_MATRIX="$base/parallel-matrix" RSI_ENV_FILE="$base/tls.env" \
   RSI_HANDOFF_BATCH="$base/qwen-batch" RSI_HANDOFF_CONTINUATION="$base/qwen-next-b" \
   bash scripts/run_main_batch.sh prepare "$base/parallel-batch"
 ```

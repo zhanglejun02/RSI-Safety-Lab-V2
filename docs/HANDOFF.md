@@ -26,13 +26,16 @@ Earlier frozen protocols preserve the history of the experiments.
 ## Experiment status
 
 Before any dispatch, read the [final matrix and benchmark specification](rsi-safebench-final.md).
-**Hold the Qwen panel.** The user requested a pause on 2026-12-19. The live
-processes are suspended, not exited. Check the pause receipt, process identities
-and request journals before any action. Do not start a second copy or wake the
-entire supervisor to transfer the queue. Runs 02 and 07 must finish under
-their original executable bundles. Keep both unknown calls reserved. Only
-after the original supervisors exit and all attempts verify may the unstarted
-rows move to the [parallel schedule](rsi-safebench-final.md#parallel).
+**Qwen resumed on 2026-12-19 at 11:51 Shanghai time.** Check
+`parallel-handoff/background.log`, its exit receipt if present, and the
+per-stage request ledgers before any intervention. The original workers for
+02 and 07 were resumed selectively. Their old queue drivers deliberately
+remain stopped until both workers exit. Do not wake the old drivers or start
+a duplicate queue. The background handoff verifies the original attempts and
+supervisor exits, dispatches only 03–05 and 08–10 under the
+[parallel schedule](rsi-safebench-final.md#parallel), then checks the offline
+export. A queued stage is not evidence of execution. Keep both earlier
+unknown calls reserved. Check any new interruptions before continuing.
 Use first-party APIs for DeepSeek and GLM. New other models require an explicit
 SiliconFlow deployment. Keep the legacy provider plans for verification only.
 

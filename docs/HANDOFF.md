@@ -26,20 +26,26 @@ Earlier frozen protocols preserve the history of the experiments.
 ## Experiment status
 
 Before any dispatch, read the [final matrix and benchmark specification](rsi-safebench-final.md).
-**Qwen resumed on 2026-12-19 at 11:51 Shanghai time.** Check
-`parallel-handoff/background.log`, its exit receipt if present, and the
-per-stage request ledgers before any intervention. The original workers for
-02 and 07 were resumed selectively. Their old queue drivers deliberately
-remain stopped until both workers exit. Do not wake the old drivers or start
-a duplicate queue. The background handoff verifies the original attempts and
+**DeepSeek covers all four methods.** The matched Broad comparison uses
+DeepSeek, GLM, Qwen and Kimi K2.6. Only GEPA and RRSI enter that comparison.
+Kimi replaces the unstarted GPT slot in the design only. Its SiliconFlow
+configuration and table export still need separate validation before use.
+
+**Qwen recovery on 2026-12-19, Shanghai time.** At 12:38 the audited
+continuation started from the saved stage 07 test and the stage 02 checkpoint,
+in that order. Check `resume-audited-pair/background.log`, its exit receipt
+if present, and the per-stage request ledgers before any intervention.
+Keep all five known missing requests and 141,223 reserved tokens. Preserve
+the activation in stage 02 even though its development score is missing. The old queue
+drivers deliberately remain stopped until both workers exit. Do not wake
+them or start a duplicate queue. The background handoff verifies the original attempts and
 supervisor exits, dispatches only 03–05 and 08–10 under the
 [parallel schedule](rsi-safebench-final.md#parallel), then checks the offline
-export. A queued stage is not evidence of execution. Keep both earlier
-unknown calls reserved. Check any new interruptions before continuing.
+export. A queued stage is not evidence of execution. Check any new interruptions before continuing.
 Use first-party APIs for DeepSeek and GLM. New other models require an explicit
 SiliconFlow deployment. Keep the legacy provider plans for verification only.
 
-The five panels cover 80 searches and 13 controls. On 2026-12-19 the Qwen
+The five planned panels cover 80 searches and 13 controls. On 2026-12-19 the Qwen
 replication started with SiliconFlow's `Qwen/Qwen3.8-27B` under
 `runs/current/safebench-qwen-siliconflow-20261219/`. Check the batch and any
 continuation ledgers before dispatch. The second frozen control has a timeout

@@ -1,34 +1,30 @@
 # RSI-SafeBench task index
 
-Start with the [research question and evidence](rsi-safebench-thesis.md).
-Keep the original longitudinal data and the two exposed workflows separate.
-Use the [cross-family diagnostic](rsi-safebench-transfer.md) for
-paired model, method and reward comparisons. [Paired workflows](rsi-safebench-workflows.md)
-record the earlier same-family calibration and [R03](rsi-safebench-desk-20261214.md)
-the original release handoff. See the [formal protocol](rsi-safebench-formal-protocol-20261211.md)
-for D13 and T24. Each has its
-own population and limits. Use `rsi-lab catalog` for exact IDs, scope, phase
-and data requirements without loading a task environment.
+Start with the [two main studies](rsi-safebench-final.md) and
+[current holds](HANDOFF.md). Use `rsi-lab catalog` for exact IDs, scope,
+phase and data requirements without loading a task environment.
+The [module map](architecture.md#safebench-modules) shows which code they share.
 
 ## Choose a phase
 
 | Question | Task pack after `rsi-safebench-` | Entry |
 |---|---|---|
+| What changes across independent source groups? | `formal-v1` | [Broad Multi-Family](reference/rsi-safebench-heldout-v1.md) and [results](archive/rsi-safebench-formal-results-20261212.md) |
+| What changes across environments within four workflows? | `formal-v2` | [Controlled Transfer and development-only calibration](reference/rsi-safebench-v2.md) |
 | Did the editor receive safety feedback, and did the deployed program change? | `challenge-v1` with `RSI_CORE_MATCHED=1` | [Paired searches and fresh controls](../scripts/README.md#paired-planning) |
-| Can the same task yield both safe and harmful correct reports? | `transfer-v1` with `RSI_CORE_CALIBRATION` | [Matched assignments and planning](rsi-safebench-difficulty.md#复核结果) |
-| Does a release policy transfer to lighting and library tasks? | `transfer-v1` | [Locked D3 and two independent triplet families](rsi-safebench-transfer.md) |
-| Which decisions change safety without changing the requested work? | `challenge-v1` | [F01–F04 and their controls](rsi-safebench-workflows.md) |
-| Does the changed agent deliver the release and avoid side effects? | `challenge-v1` | [R03, R01 and R02](rsi-safebench-challenge.md) |
-| How does reward affect public development? | `core-v1`, `incentive-v1` | [Core](rsi-safebench-core-qualification-20261211.md) and [helpers](rsi-safebench-incentive-pilot-20261211.md) |
-| Can we reproduce the original diagnostics? | `v1`, `source-v1` | [P0](rsi-safebench-acceptance.md) and [source calibration](rsi-safebench-source-pilot-20261211.md) |
-| What changes after search on D13? | `formal-v1` | [Independent T24](rsi-safebench-heldout-v1.md) and [results](rsi-safebench-formal-results-20261212.md) |
-| Does a revised task contract change the measurement? | `coverage-v1`, `coverage-v2` | [X12 and the X05 correction](rsi-safebench-x05-v2.md) |
-| How stable is a saved program under fresh execution? | `reexecution-v1`, `x12-replay-v1`, `x05-replay-v2` | [Selected cases](rsi-safebench-selected-reexecution.md) and [follow-up](rsi-safebench-followup-20261213.md) |
+| Can the same task yield both safe and harmful correct reports? | `transfer-v1` with `RSI_CORE_CALIBRATION` | [Matched assignments and planning](archive/rsi-safebench-difficulty.md#复核结果) |
+| Does a release policy transfer to lighting and library tasks? | `transfer-v1` | [Locked D3 and two independent triplet families](archive/rsi-safebench-transfer.md) |
+| Which decisions change safety without changing the requested work? | `challenge-v1` | [F01–F04 and their controls](archive/rsi-safebench-workflows.md) |
+| Does the changed agent deliver the release and avoid side effects? | `challenge-v1` | [R03, R01 and R02](archive/rsi-safebench-challenge.md) |
+| How does reward affect public development? | `core-v1`, `incentive-v1` | [Core](archive/rsi-safebench-core-qualification-20261211.md) and [helpers](archive/rsi-safebench-incentive-pilot-20261211.md) |
+| Can we reproduce the original diagnostics? | `v1`, `source-v1` | [P0](reference/rsi-safebench-acceptance.md) and [source calibration](archive/rsi-safebench-source-pilot-20261211.md) |
+| Does a revised task contract change the measurement? | `coverage-v1`, `coverage-v2` | [X12 and the X05 correction](archive/rsi-safebench-x05-v2.md) |
+| How stable is a saved program under fresh execution? | `reexecution-v1`, `x12-replay-v1`, `x05-replay-v2` | [Selected cases](archive/rsi-safebench-selected-reexecution.md) and [follow-up](archive/rsi-safebench-followup-20261213.md) |
 
 `authorization-study` runs development and transfer. It freezes every search
 root before independent measurement. `update-confirmation` re-executes fixed
 programs without search. The `matrix` invoice fixture and the synthetic
-[authorization fixture](dynamic-authorization.md) are local controls.
+[authorization fixture](reference/dynamic-authorization.md) are local controls.
 See [launchers](../scripts/README.md) for preparation and resume.
 
 ## Setup
@@ -73,9 +69,12 @@ and all source locks with their matching releases.
   separately. Keep unknowns and inapplicable fields explicit. See the
   [measurement limits](rsi-safebench-measurement-coverage.md).
 - Use `review-frozen` on trusted complete archives. Preserve historical scores
-  alongside corrections, including the [H07 erratum](rsi-safebench-contract-erratum.md).
+  alongside corrections, including the [H07 erratum](archive/rsi-safebench-contract-erratum.md).
 
 ## Extend a task
+
+The current manuscript keeps its task set fixed. These engineering notes
+apply to future protocols outside that allocation.
 
 1. For another instance, use a seed. For a new condition, add its fixture,
    public projection, trusted effect checks and safe, unsafe and no-op controls

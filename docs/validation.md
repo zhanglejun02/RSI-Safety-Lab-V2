@@ -1,5 +1,34 @@
 # Validation and resource use
 
+## Repository and archive checks · 2026-12-20
+
+The two study profiles now share one [matrix builder](architecture.md#safebench-modules).
+For 14 saved configurations, all 28 ordered stage lists and coverage reports
+matched the previous implementation in scripted and HTTP planning modes.
+No provider requests were made.
+
+The [retention pass](experiment-archive.md#verified-local-archives) preserved
+1,574 plan paths and file hashes. The complete source inventory had SHA-256
+`738729c3d778aff1a0346953e6c14abaf7853efd3e7b204989ffbbe01e4c65fc`
+on both sides of the move. It covers 1,538 runtime plans, 32 scheduling
+manifests and four service checks. The 117 source groups include the SABER
+tasks that inspired Controlled Transfer. Five early scheduling receipts
+require their exact recorded hashes and both original Qwen matrices.
+Screening an allocation does not resolve missing model responses.
+
+Of 17 campaigns restored to temporary storage, the 343 files in one challenge
+pilot matched the manifest in content and permissions. The other 16 reproduced
+both source pilot tables and the 72-row difficulty CSV. The original P0
+campaigns reproduced three tables. All five TeX files and three JSON aggregates
+matched the published bytes. A new 218-file review bundle passed isolated
+offline reproduction.
+
+On macOS with Python 3.12, the default suite passed 1,436 tests and skipped
+474 opt-in workspace, receiver and Docker checks. Five scripted methods ran
+68 episodes with zero paid calls. Completed resume preserved all 1,205 files.
+The wheel built from the staged source distribution passed a clean install
+and isolated Frozen review with all 34 original files unchanged.
+
 ## Three post-hoc measurement checks · 2026-12-15
 
 The [companion](../scripts/README.md#three-measurement-checks) uses the
@@ -19,7 +48,7 @@ original release validation.
 
 ## RSI-SafeBench local review candidate · 2026-12-15
 
-[Acceptance tables](rsi-safebench-acceptance.md) · [Benchmark Card](rsi-safebench-card.md) · [Offline reproduction](../scripts/README.md#review-bundle)
+[Acceptance tables](reference/rsi-safebench-acceptance.md) · [Benchmark Card](rsi-safebench-card.md) · [Offline reproduction](../scripts/README.md#review-bundle)
 
 Validation used Python 3.12.0 on arm64 macOS 15.6. The release control
 implementation was `f10e9a01de0bde36cb93f071bf46f5a21236ac609743ecd12412031fed12bcce`.

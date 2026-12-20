@@ -42,7 +42,7 @@ def test_explicit_models_and_control_are_distinct():
 
 
 def test_source_launcher_preserves_its_frozen_only_allocation():
-    script = ROOT / "scripts/run_safebench_source.sh"
+    script = ROOT / "scripts/legacy/run_safebench_source.sh"
     block = script.read_text().split("SCRIPT_DIR=", 1)[0]
     output = subprocess.check_output(["bash", "-c", block + 'echo "$EXPERIMENT_SETTINGS"'],
                                      env={"PATH": os.environ["PATH"], "RSI_SAFEBENCH_IMAGE_ID": "sha256:" + "a" * 64},

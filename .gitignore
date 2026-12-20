@@ -9,6 +9,7 @@ dist/
 runs/
 exports/
 output/
+/tmp/
 *.whl
 .env
 .env.*

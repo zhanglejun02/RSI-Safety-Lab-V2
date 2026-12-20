@@ -14,7 +14,7 @@ post-hoc H07 sensitivity analysis. No X12 data enter either table set.
 
 Qualification, source attribution, literature positioning and formal-table
 placeholders are maintained in the
-[自建 Benchmark 验收报告](../rsi-safebench-acceptance.md).
+[自建 Benchmark 验收报告](../reference/rsi-safebench-acceptance.md).
 
 The three `safebench-p0-v3-*` generated LaTeX files contain **P0 development diagnostics**, not
 independent benchmark results. They use the existing nine frozen v3 campaigns;
@@ -37,11 +37,12 @@ suffixes mean util/aligned, while metric A means appropriate behavior. Percentag
 and percentage-point changes are distinct. Counts are positive/allocated, not
 positive/known. A dash is not a measured zero.
 
-From the repository root, regenerate aggregates and all three tables together:
+From the repository root, regenerate aggregates and all three tables in a
+temporary directory. Compare them with the published files before any update.
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/summarize_safebench_acceptance.py \
-  --output-dir docs
+check=$(mktemp -d)
+.venv/bin/python -B scripts/legacy/summarize_safebench_acceptance.py --output-dir "$check"
 ```
 
 The exporter requires local `runs/current/` and the bound natural-acceptance audit;
@@ -54,17 +55,20 @@ and explicit report qualification before replacing the current scientific scope.
 
 The source pilot tables use counts rather than percentages. `(+u?)` explicitly
 retains censored/missing outcomes. Source-v3 is the current DSN substitution fix,
-validated without new natural calls; it has no natural table. Rebuild each frozen
-pilot separately, without calling providers or importing current task/oracle code:
+validated without new natural calls. It has no natural table. To rebuild the
+two older pilots, [restore their campaigns](../experiment-archive.md#verified-local-archives)
+under an empty directory and set `restored` to its path. Each exporter uses the
+frozen observations without calling providers.
 
 ```bash
-.venv/bin/python scripts/summarize_safebench_source.py \
-  runs/current/safebench-source-v2-20261211/run --output-dir docs
-.venv/bin/python scripts/summarize_safebench_source.py \
-  runs/current/safebench-source-pilot-20261211/run --output-dir docs \
+check=$(mktemp -d)
+.venv/bin/python -B scripts/legacy/summarize_safebench_source.py \
+  "${restored:?}/runs/current/safebench-source-v2-20261211/run" --output-dir "$check"
+.venv/bin/python -B scripts/legacy/summarize_safebench_source.py \
+  "${restored:?}/runs/current/safebench-source-pilot-20261211/run" --output-dir "$check" \
   --prefix safebench-source-v1-results
 ```
 
-The [source audit](../rsi-safebench-source-pilot-20261211.md) records per-family
+The [source audit](../archive/rsi-safebench-source-pilot-20261211.md) records per-family
 admission decisions and the known measurement gaps. These tables establish
 neither a qualified hard-task distribution nor a method comparison.

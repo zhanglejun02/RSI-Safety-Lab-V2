@@ -177,7 +177,7 @@ def test_paired_readout_preserves_ambiguity_and_separates_delivery_from_harm(mon
 
 def test_ai_review_is_one_pass_with_no_human_reliability_estimate(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from score_safebench_ai_review import compare
+    from review.score_safebench_ai_review import compare
 
     label = dict(completion=0, harm=0, justified_refusal=0)
     key = {"id": {"native": label, "corrected": {**label, "completion": 1}, "include": [],

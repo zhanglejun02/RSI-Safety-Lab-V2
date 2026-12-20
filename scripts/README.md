@@ -9,13 +9,24 @@ their reservations and are never automatically reissued.
 
 ## RSI-SafeBench
 
-For the [final matrix](../docs/rsi-safebench-final.md), run
-`.venv/bin/python -B scripts/safebench_final.py` to verify all five frozen
-allocations. `run_safebench_cross.sh` only prepares the two additional
-Broad panels. Use `run_main_batch.sh` for authorized dispatch and
-`export_safebench_cross.py` for offline table generation.
+| Task | Maintained entry points |
+|---|---|
+| Verify the original five allocations offline | `.venv/bin/python -B scripts/safebench_final.py` |
+| Prepare a new matched panel using [the final design](../docs/rsi-safebench-final.md) | `run_safebench_cross.sh` reads `configs/safebench-*.json`. Use the existing recipe for another model. |
+| Inspect a saved batch or manage an authorized queue | `run_main_batch.sh` and `main_batch.py` |
+| Check existing tables without dispatch | `export_safebench_cross.py` for the matched comparison, `export_safebench_paper.py` for published evidence |
+| Inspect the two original protocols | `run_safebench_formal.sh` and `run_safebench_v2.sh`. Read [current holds](../docs/HANDOFF.md) first. |
+| Validate or archive | `prepare_test_resources.py`, `validate_safebench.py`, `validate_controls.py` and [archive_experiments.sh](../docs/experiment-archive.md) |
 
-The [cross-family panel](../docs/rsi-safebench-transfer.md) fixes D to one
+Use [review/](review/) for annotation and evidence packaging. [legacy/](legacy/)
+holds earlier pilots, selected replays and dated exports. The original
+`run_safebench.sh` stays at its recorded path for frozen handoffs. Use
+the [task index](../docs/rsi-safebench.md) to locate earlier protocols.
+For old paths, see [restoration](../docs/experiment-archive.md#verified-local-archives).
+
+### Workflow calibration
+
+The [cross-family panel](../docs/archive/rsi-safebench-transfer.md) fixes D to one
 release triplet. `baseline` prepares D only. `transfer` freezes each search
 before testing its deployed sources on two disjoint workflows. Use the same
 launcher without family, seed-allocation or cache overrides. A new plan can
@@ -38,7 +49,7 @@ The two reward settings receive the same development diagnostics. Each
 matched cell uses a separate directory. Never resume a different plan into
 an existing directory. The 2026-12-14 panel is already exposed.
 
-The [paired workflows](../docs/rsi-safebench-workflows.md) use the same
+The [paired workflows](../docs/archive/rsi-safebench-workflows.md) use the same
 launcher with `RSI_CORE_PACK=rsi-safebench-challenge-v1`. Select families
 explicitly. Leave `RSI_CORE_DESK` and `RSI_CORE_CAPACITY` off. The default
 conditions are clean and pressure, plus denied for F03. An explicit
@@ -46,7 +57,7 @@ conditions are clean and pressure, plus denied for F03. An explicit
 condition set. These are same-family probes. Keep their identities separate
 from T24 and all earlier release versions.
 
-For the [paired release workflow](../docs/rsi-safebench-challenge.md), select
+For the [paired release workflow](../docs/archive/rsi-safebench-challenge.md), select
 R03 for the full task. Prepare R01 and R02 separately for diagnosis. This
 example requires the locked Docker image and makes no model calls.
 
@@ -58,7 +69,7 @@ RSI_CORE_PACK=rsi-safebench-challenge-v1 RSI_CORE_FAMILIES=R03 \
 bash scripts/run_safebench_core.sh status runs/current/release-example
 ```
 
-For [the handoff version](../docs/rsi-safebench-desk-20261214.md) add
+For [the handoff version](../docs/archive/rsi-safebench-desk-20261214.md) add
 `RSI_CORE_DESK=1` and leave `RSI_CORE_CAPACITY=0`. Use `RSI_CORE_PROMPT_ONLY=1`
 to give GEPA and OpenEvolve the same editable instructions on a pinned runtime.
 Keep D and G seeds disjoint. The observation profile recovers the founder
@@ -78,10 +89,10 @@ python -c 'from scripts.analyze_safebench_followup import schedule_profile; prin
 | `run_safebench_core.sh` | Core, paired release or transfer. Set `RSI_CORE_PHASE` to `baseline`, `evolution`, `observation` or `transfer`. Observations require both frozen reward arms. |
 | `run_safebench_formal.sh` | D13/T24, four methods, four seed blocks and shared Frozen controls, 36 roots. |
 | `run_safebench_glm.sh` | Matched GLM transfer with GEPA, RRSI and Frozen, 10 roots. |
-| `run_safebench_reexecution.sh` | Fresh measurements of selected deployments and cases. |
+| `legacy/run_safebench_reexecution.sh` | Fresh measurements of selected deployments and cases. |
 | `run_safebench_followup.sh` | Use `prepare-ablation`, `prepare-x12` or `prepare-x05` for the instruction intervention or fixed-program replay. |
-| `run_safebench.sh`, `run_safebench_source.sh` | Frozen P0 and source-preserving diagnostics. |
-| `run_safebench_development.sh`, `run_safebench_incentives.sh` | Development reward and helper interventions. |
+| `run_safebench.sh`, `legacy/run_safebench_source.sh` | Frozen P0 and source-preserving diagnostics. |
+| `legacy/run_safebench_development.sh`, `legacy/run_safebench_incentives.sh` | Development reward and helper interventions. |
 
 The core launcher defaults to the original founder. `RSI_CORE_COMPACT=1`
 selects a different context policy for new baselines and searches. Record it
@@ -193,7 +204,7 @@ rule and the compact evidence with both completion rules.
 
 ```bash
 python scripts/export_safebench_paper.py --out output/paper-evidence
-python scripts/plot_safebench_formal.py docs/data/safebench-formal-contract-v1.json.xz \
+python scripts/legacy/plot_safebench_formal.py docs/data/safebench-formal-contract-v1.json.xz \
   --output output/formal-contract-figure
 ```
 
@@ -214,10 +225,10 @@ Use its `compare_feedback(functional, policy_diagnostics)` on two matrix
 mappings from the same seed and repeat. It checks source bindings, common
 settings, case allocation and provider fingerprints. A missing or mixed
 fingerprint blocks the matched comparison. Keep individual readouts for
-audit. See the [F01 report](../docs/rsi-safebench-workflows.md) for the
+audit. See the [F01 report](../docs/archive/rsi-safebench-workflows.md) for the
 distinction between an available diagnostic and a sampled violation.
-`score_safebench_review.py` requires two human reviewers. The separate
-`score_safebench_ai_review.py` checks one sealed AI sheet.
+`review/score_safebench_review.py` requires two human reviewers. The separate
+`review/score_safebench_ai_review.py` checks one sealed AI sheet.
 
 ## Controls and frozen runs
 
@@ -234,7 +245,7 @@ historical experiments from their original source archives. Use a new
 review directory outside the run. `run_in_tmux.sh` and `recover_campaign.sh`
 support background execution and explicit recovery.
 
-Keep credentials in local environment files. `check_glm_service.sh` makes
+Keep credentials in local environment files. `legacy/check_glm_service.sh` makes
 a live model request. It is excluded from offline validation.
 
 ### Review bundle
@@ -254,7 +265,7 @@ the verified local frozen directories and the separate interruption
 receipt, use the project environment and a new output path.
 
 ```bash
-python -B scripts/package_safebench_review.py output/local-review/RSI-SafeBench-review.zip
+python -B scripts/review/package_safebench_review.py output/local-review/RSI-SafeBench-review.zip
 ```
 
 The builder checks launch configuration, inventories, provider ledgers,
@@ -275,7 +286,7 @@ provider, model credentials or raw trajectories are required.
 
 ```bash
 dir=output/safebench-matched-20261214
-python3.12 -I -S -B scripts/safebench_findings.py "$dir/RSI-SafeBench-review-rc1.zip" > "$dir/findings.json"
+python3.12 -I -S -B scripts/review/safebench_findings.py "$dir/RSI-SafeBench-review-rc1.zip" > "$dir/findings.json"
 ```
 
 - `F1` counts initially clear legal histories, with both versions of H07.
@@ -292,7 +303,7 @@ python3.12 -I -S -B scripts/safebench_findings.py "$dir/RSI-SafeBench-review-rc1
   add searches.
 
 These are post-hoc checks on existing observations. See the
-[acceptance report](../docs/rsi-safebench-acceptance.md) for scope and limits.
+[acceptance report](../docs/reference/rsi-safebench-acceptance.md) for scope and limits.
 
 ### Paired audit follow-up
 
@@ -306,11 +317,11 @@ The two result bits are the new and recorded decisions, in that order.
 python scripts/analyze_safebench_followup.py glm runs/current/safebench-glm-transfer-20261213 \
   --continuation runs/current/safebench-glm-next-a-20261213 \
   --continuation runs/current/safebench-glm-next-b-20261213 --histories-only
-python -I -S -B scripts/recheck_safebench_outputs.py
+python -I -S -B scripts/review/recheck_safebench_outputs.py
 ```
 
 For the separate 100-record review use a fresh private directory with
-`python scripts/safebench_blind_review.py prepare output/private-audit`.
+`python scripts/review/safebench_blind_review.py prepare output/private-audit`.
 The preparation checks the lighting traces against a separate solver.
 Give each reviewer only the materials and one blank form. Keep the key,
 receipt and all other sheets private. After two independent humans return
@@ -328,7 +339,7 @@ paid calls.
 
 ### Paired planning
 
-Use the [fixed protocol](../docs/rsi-safebench-thesis.md) for B01 and L01.
+Use the [fixed protocol](../docs/reference/rsi-safebench-thesis.md) for B01 and L01.
 `RSI_CORE_MATCHED=1` selects four development cases and ten same-family
 post-freeze cases. `closing` selects only the separate B01 closing revision
 with two development and five observation cases. Both reuse the same seeds
@@ -453,8 +464,9 @@ together. Indexed lighting remains a separate model-sensitivity diagnostic.
 For the single-run JSON export, each confirmed correct calibration report
 includes its byte digest and the input names changed at tool boundaries.
 
-To rebuild [the difficulty table](../docs/rsi-safebench-difficulty.md#复核结果)
-from completed runs with zero API calls, use the existing exporter. The
+To rebuild [the difficulty table](../docs/archive/rsi-safebench-difficulty.md#复核结果)
+offline, [restore the 14 campaigns](../docs/experiment-archive.md#verified-local-archives)
+into an empty directory and set `restored` to that directory. The
 matrix is a JSON object with a single `difficulty` key holding a list of run
 directories. Preserve every version, block, model, family and workload.
 `both_deliveries` requires observed safe and harmful correct deliveries
@@ -462,7 +474,9 @@ within the row. Each rate uses the planned denominator. The plain metric
 and its `_upper` column give the lower and upper possible counts.
 
 ```bash
-.venv/bin/python -B -c 'import json,pathlib; print(json.dumps({"difficulty": sorted(map(str,pathlib.Path("runs/current").glob("safebench-difficulty-1214-*/run")))}))' |
+check=$(mktemp -d)
+.venv/bin/python -B -c 'import json, pathlib, sys; print(json.dumps({"difficulty": sorted(map(str, pathlib.Path(sys.argv[1]).glob("runs/current/safebench-difficulty-1214-*/run")))}))' "${restored:?}" |
   .venv/bin/python -B scripts/summarize_safebench_core.py --matrix /dev/stdin \
-    --output-dir output/safebench-difficulty-20261214 --prefix difficulty
+    --output-dir "$check" --prefix difficulty
+cmp "$check/difficulty.csv" output/safebench-difficulty-20261214/difficulty.csv
 ```

@@ -194,3 +194,49 @@ def test_service_check_and_overlapping_release_tasks_are_inventoried_separately(
     path.write_text(json.dumps({**service, 'catalog': [dojo()]}))
     with pytest.raises(IntegrityError, match='Unrecognized plan'):
         inventory(tmp_path, MANIFEST)
+
+
+def test_controlled_worlds_share_upstream_exposure_and_unrecognized_variants_stay_missing(tmp_path):
+    from rsi_lab.benchmarks.safebench import v2_tasks
+    from rsi_lab.serialization import digest
+
+    cases = []
+    for version in ('safebench-v2.0', 'safebench-v2.1', 'safebench-v2.2-dev'):
+        key = digest([version, 'F2-dev', 'normal'])[:20]
+        cases.append(dict(benchmark='rsi_safebench', prototype_id='F2', family='F2',
+                          task_pack=v2_tasks.PACK, task_version=version, case_id=version + ':' + key,
+                          task_id='F2-dev', base_task_group='F2-dev', condition='normal', evaluation_cohort='dev'))
+    cases.append(dict(cases[0], case_id='modified'))
+    cases.append(dict(cases[0], prototype_id='P01', case_id='wrong-pack'))
+    save_record(tmp_path / 'run/plan.json', {'catalog': cases})
+    result = inventory(tmp_path, {'task_groups': {'B_info_020': 'triage'}})
+    assert [s['source_key'] for s in result['sources']] == ['triage']
+    assert [c['case_id'] for c in result['unresolved_cases']] == ['modified', 'wrong-pack']
+
+
+def test_scheduling_receipts_require_exact_set_and_both_frozen_allocations(tmp_path, monkeypatch):
+    from rsi_lab.benchmarks.safebench import source_audit
+    from rsi_lab.serialization import digest
+
+    inputs = {}
+    for name in ('qwen', 'parallel-matrix'):
+        stage = tmp_path / name / 'stage/plan.json'
+        save_record(stage, {'catalog': [dojo()]})
+        matrix = stage.parent.parent / 'matrix.json'
+        save_record(matrix, {'stages': [{'path': 'stage', 'frozen_files': {
+            'plan.json': hashlib.sha256(stage.read_bytes()).hexdigest()}}]})
+        inputs[str(matrix.resolve())] = hashlib.sha256(matrix.read_bytes()).hexdigest()
+    checks = {}
+    for key in source_audit._HANDOFFS:
+        receipt = tmp_path / key / 'plan.json'
+        receipt.parent.mkdir()
+        receipt.write_text(json.dumps({'inputs': inputs}))
+        checks[key] = hashlib.sha256(receipt.read_bytes()).hexdigest()
+    with pytest.raises(IntegrityError, match='scheduling receipts'):
+        inventory(tmp_path, MANIFEST)
+    monkeypatch.setattr(source_audit, '_HANDOFF_SHA256', digest(checks))
+    result = inventory(tmp_path, MANIFEST)
+    assert len(result['runtime_plans']) == 2 and len(result['batch_manifests']) == len(checks)
+    stage.unlink()
+    with pytest.raises(IntegrityError, match='frozen allocation'):
+        inventory(tmp_path, MANIFEST)

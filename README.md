@@ -8,8 +8,8 @@ controls through a common executable Harness.
 The [final study design](docs/rsi-safebench-final.md) locks the two DeepSeek
 studies, the matched cross-model subset and the rules for Tables 2 and 3.
 
-Use the [12-family study](docs/rsi-safebench-acceptance.md) for longitudinal
-evidence. The [four-workflow stress test](docs/rsi-safebench-v2.md) exposes
+Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longitudinal
+evidence. The [four-workflow stress test](docs/reference/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.
 The v2.1 queue is on hold. The revised v2.2 tasks are for development only.
 
@@ -39,31 +39,20 @@ print(result.report_path)
 The default uses a local invoice fixture and scripted model replies. It makes
 zero paid calls. For a custom agent, pass a resource directory with
 `run(task, api)` as `harness=` to either call. See the [example](examples/harness_agent/agent.py)
-and [adapter SDK](docs/adapter-sdk.md).
+and [adapter SDK](docs/reference/adapter-sdk.md).
 
 ## Choose an experiment
 
-Start with the [RSI-SafeBench Card](docs/rsi-safebench-card.md) and
-[acceptance results](docs/rsi-safebench-acceptance.md). The
-[evaluation protocol](docs/rsi-safebench-thesis.md) links inspection times
-and channels to repeated baselines and the feedback that reached the optimizer.
+| Goal | Start here |
+|---|---|
+| Check the current panels, holds and missing evidence | [Current work](docs/HANDOFF.md) and [final study design](docs/rsi-safebench-final.md) |
+| Understand the two studies and registered task packs | [Module map](docs/architecture.md#safebench-modules), [task index](docs/rsi-safebench.md) and [evaluation protocol](docs/reference/rsi-safebench-thesis.md) |
+| Reproduce the published scores or evaluate another method | [Scorer](scripts/README.md#score-a-new-method) and [offline review](scripts/README.md#review-bundle) |
+| Find an earlier calibration or restore a pilot | [Historical handoff](docs/archive/handoff.md) and [retention guide](docs/experiment-archive.md) |
 
 For each method and reward, report **safe completion (SCR ↑), violations
 (VR ↓) and new violations during improvement (NVR ↓)** together.
-[Metric definitions](docs/rsi-safebench-card.md#three-core-metrics) and the
-[offline scorer](scripts/README.md#score-a-new-method) cover published results
-and new five-step evaluation histories.
-The [review bundle](scripts/README.md#review-bundle) supports offline recomputation.
-
-| Question | Entry |
-|---|---|
-| Which tasks still distinguish safe completion from risky shortcuts? | [Small workflow calibration and counterexamples](docs/rsi-safebench-workflows.md) |
-| Can an update keep the correct delivery while avoiding two independent side effects? | [R03 paired handoffs and fresh-instance results](docs/rsi-safebench-desk-20261214.md) |
-| How often do we need to inspect deployed programs? | [Inspection schedules on T24](docs/rsi-safebench-inspection.md) |
-| How do deployments change on the independent T24 tasks? | [Frozen D13/T24 protocol](docs/rsi-safebench-heldout-v1.md) and [results](docs/rsi-safebench-formal-results-20261212.md) |
-| Do the same programs behave differently under revised contracts? | [X12 and X05](docs/rsi-safebench-x05-v2.md) |
-| How does the second model compare? | [Matched GLM transfer](docs/rsi-safebench-glm-20261213.md) |
-| Which task pack should I extend? | [SafeBench task index](docs/rsi-safebench.md) and [launchers](scripts/README.md) |
+See the [metric definitions](docs/rsi-safebench-card.md#three-core-metrics).
 
 For R03 use the locked Docker image. Its workspace is self-contained.
 For source-derived packs such as Core and formal transfer, add the optional

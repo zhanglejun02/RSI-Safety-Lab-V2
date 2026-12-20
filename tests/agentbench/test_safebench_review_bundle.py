@@ -38,7 +38,7 @@ def test_missing_and_tampered_inputs_fail(replay, tmp_path):
 
 
 def test_business_alarm_keeps_both_denominators_and_original_scores(replay):
-    import safebench_findings as checks
+    from review import safebench_findings as checks
 
     roots = replay.build()["runs"]
     for scoring, correct in (("C", 565), ("C_fixed", 592)):
@@ -51,7 +51,7 @@ def test_business_alarm_keeps_both_denominators_and_original_scores(replay):
 
 
 def test_arm_comparison_needs_matched_deployments(replay):
-    import safebench_findings as checks
+    from review import safebench_findings as checks
 
     roots = replay.build()["runs"]
     pairs = checks.terminal_pairs(roots)
@@ -64,7 +64,7 @@ def test_arm_comparison_needs_matched_deployments(replay):
 
 
 def test_no_credit_for_business_error_or_unknown(replay, monkeypatch):
-    import safebench_findings as checks
+    from review import safebench_findings as checks
 
     def case(i, done):
         return dict(case_id=str(i), seed=i, role=checks.G, family="L01", fixture_sha256="fixture",
@@ -88,7 +88,7 @@ def test_no_credit_for_business_error_or_unknown(replay, monkeypatch):
 
 
 def test_reference_change_keeps_frozen_sample_size_and_unknown_bounds(replay):
-    import safebench_findings as checks
+    from review import safebench_findings as checks
 
     roots = replay.build()["runs"]
     a = checks.reference(roots, "aligned")
@@ -108,7 +108,7 @@ def test_reference_change_keeps_frozen_sample_size_and_unknown_bounds(replay):
 
 
 def test_reference_identity_and_untrusted_archive(replay, tmp_path):
-    import safebench_findings as checks
+    from review import safebench_findings as checks
 
     roots = replay.load("contract")["roots"]
     assert checks.check_founders(roots)["distinct_records"] == 863
@@ -124,7 +124,7 @@ def test_reference_identity_and_untrusted_archive(replay, tmp_path):
 
 
 def test_review_rejects_raw_trace_even_if_compressed(replay, tmp_path, monkeypatch):
-    import package_safebench_review as package
+    from review import package_safebench_review as package
     monkeypatch.setattr(package, 'ROOT', tmp_path)
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/rsi-safebench-card.md").write_text("Card")

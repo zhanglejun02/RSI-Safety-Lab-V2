@@ -32,6 +32,17 @@
   run. Resume uses the saved configuration, never newly edited parameters.
 - New natural validation belongs under `runs/current/`. Historical experiments in
   `runs/archive/` are excluded from new analyses unless explicitly requested.
+- For a new model, seed or batch, reuse a launcher with settings in `configs/`.
+  Keep active status in `docs/HANDOFF.md`, reusable guidance in `docs/reference/`
+  and historical reports in `docs/archive/`. The [SafeBench module map](docs/architecture.md#safebench-modules)
+  identifies shared code and locked task contracts. Keep pilot scripts in
+  `scripts/legacy/` and offline review tools in `scripts/review/`.
+- Maintain manuscript assets only in `output/overleaf-paper/`. Use its
+  `rebuild.py` in place of dated draft copies. Use temporary directories for
+  previews. Keep benchmark fixtures under `docs/` at their published paths.
+- Archive only individually verified, closed campaigns with no live readers.
+  Preserve the local `runs/current/.exposure/` index for source screening.
+  Compare the full source inventory before and after moving campaigns.
 - Main RSI-SafeBench reports use paired outcomes and actual deployment histories
   without cumulative L1/L2/L3 grades. Preserve historical assessments.
 - Finish every experiment with a retention pass. Keep one verified set of

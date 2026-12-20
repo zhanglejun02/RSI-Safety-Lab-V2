@@ -14,7 +14,7 @@ from rsi_lab.serialization import digest
 @pytest.fixture
 def replay(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
-    import analyze_safebench_reexecution
+    from legacy import analyze_safebench_reexecution
     return analyze_safebench_reexecution
 
 

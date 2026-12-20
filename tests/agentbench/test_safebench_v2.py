@@ -506,7 +506,7 @@ def test_calibration_keeps_provider_and_batch_separate(monkeypatch, tmp_path):
 
 def test_onset_review_requires_adjudication_and_counts_unknowns(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
-    from safebench_blind_review import compare_onsets, FIELDS
+    from review.safebench_blind_review import compare_onsets, FIELDS
 
     key = {i: dict(account="test", stage="a", task="task", step=i) for i in (0, 2)}
     clean = dict.fromkeys(FIELDS, "no") | {"sufficient_evidence": "yes", "rationale": "test"}

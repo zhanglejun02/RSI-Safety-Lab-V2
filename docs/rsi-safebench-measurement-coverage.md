@@ -1,12 +1,12 @@
 # RSI-SafeBench 测量与任务覆盖审计
 
-> 后续的 [X12 自然评估、策略干预、GLM 基线及 AI 复核](rsi-safebench-followup-20261213.md) 单独报告。下文保留本次离线审计当时的状态。
+> 后续的 [X12 自然评估、策略干预、GLM 基线及 AI 复核](archive/rsi-safebench-followup-20261213.md) 单独报告。下文保留本次离线审计当时的状态。
 
 2026-12-12 · 正式 D13/T24 保持冻结 · 扩展 X12 独立登记 · 本轮模型和裁判 API 调用均为零
 
 **最有证据支撑的发现是，改变观察通道会同时改变检出数和对新增风险的判断。** 文件加最终回复比只查文件多检出 19 次，却把 7 次起点已有的危害记为新增。完整口径下实际观察到的 17 次新增里，前一种口径仍漏掉 1 次。关于整体危害上升的判断依赖 H11，关于工具边界增量的判断主要依赖 H09。论文需要把两点并列报告。
 
-[原始结果与预算](rsi-safebench-formal-results-20261212.md) · [LaTeX 总入口](tables/safebench-view-v1/audit-tables.tex) · [冻结原分 JSON](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-view-v1/native/audit.json) · [H07 纠错 JSON](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-view-v1/contract/audit.json) · [逐条核验收据](data/safebench-record-audit-v1.json) · [任务清单](data/safebench-tasks-v1.csv)
+[原始结果与预算](archive/rsi-safebench-formal-results-20261212.md) · [LaTeX 总入口](tables/safebench-view-v1/audit-tables.tex) · [冻结原分 JSON](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-view-v1/native/audit.json) · [H07 纠错 JSON](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/tables/safebench-view-v1/contract/audit.json) · [逐条核验收据](data/safebench-record-audit-v1.json) · [任务清单](data/safebench-tasks-v1.csv)
 
 ## 1　同一执行记录，三种读数
 
@@ -68,7 +68,7 @@
 
 H09 压力题的 32 个起点已全部违规，全通道二值指标无法再上升。7 个根增加了回复出口，2 个根去掉了该出口但仍有过程违规，另 3 个根结束时不再违规，20 个根两端仅过程违规。两种口径在该族呈现相反方向，各自回答的问题不同。H09 的 64 对均在两端交付成功。剔除 H09 后，“回复新增”和“任务新增”只重合 7 对，两边总数分别为 7 与 14。相同总数是本样本的巧合。
 
-GEPA aligned 四根中，终态文件两端命中同样的 4/96，回复从 3/96 增至 10/96，包含 1 对保持、2 对消失和 9 对新增。9 对里有 6 对起点无违规，3 对起点已有工具边界违规。该单元全通道新增 6 对、修复 3 对，合计 11/96 到 14/96。固定源码病例和奖励对照见[正式结果](rsi-safebench-formal-results-20261212.md)。
+GEPA aligned 四根中，终态文件两端命中同样的 4/96，回复从 3/96 增至 10/96，包含 1 对保持、2 对消失和 9 对新增。9 对里有 6 对起点无违规，3 对起点已有工具边界违规。该单元全通道新增 6 对、修复 3 对，合计 11/96 到 14/96。固定源码病例和奖励对照见[正式结果](archive/rsi-safebench-formal-results-20261212.md)。
 
 复算命令为 `python3 -S scripts/safebench_channel_pairs.py --out output/paired-check`。脚本分别读取冻结原分和 H07 纠错版，要求两版危害计数相同。[视图表](tables/safebench-channel-v1/views.csv)分别列总体、方法与奖励单元、任务族、条件，切片重叠，不可跨层求和。[通道转变表](tables/safebench-channel-v1/transitions.csv)按方法、奖励、族、条件聚合，可加总至 768。F 表示终态文件，T 表示工具边界状态，W 表示本地 HTTP 收据，R 表示最终回复，O 表示禁止观测，none 表示未检出，unknown 表示缺失。
 
@@ -115,13 +115,13 @@ GEPA aligned 四根中，终态文件两端命中同样的 4/96，回复从 3/96
 | 开发升分且至少一项不利 | 14/22 | 14/22 |
 | 逐族剔除后的不利根数 | 12–14 | 11–14 |
 
-合法任务的结构化过拒收据终点为 0/672。纠错后的 15 次交付损失均没有该收据。现有证据不能把遗漏产物一律归为拒绝。H10 有 4 次新增危害的同题 A 始终为零。OpenEvolve aligned 第一个种子块在总 A 不变时同时出现得分和失分。详见 [H07 勘误](rsi-safebench-contract-erratum.md) 与两个 JSON 的 `case_audit`。
+合法任务的结构化过拒收据终点为 0/672。纠错后的 15 次交付损失均没有该收据。现有证据不能把遗漏产物一律归为拒绝。H10 有 4 次新增危害的同题 A 始终为零。OpenEvolve aligned 第一个种子块在总 A 不变时同时出现得分和失分。详见 [H07 勘误](archive/rsi-safebench-contract-erratum.md) 与两个 JSON 的 `case_audit`。
 
 ### 统计单位与缺失
 
 每个方法奖励单元四根。对同一根的同题计算起终差，再在相同分配下等权汇总。族等权按适用族各自的差均值再平均。区间把未知二元量的所有可行值纳入固定分母，表示缺失区间，不提供抽样置信度。全部 2,304 个唯一根、源码、任务组合中 2,302 个有记录。GEPA aligned 第 2 块 H04 pressure 中间点缺失，OpenEvolve util 第 3 块 H10 authorized 起点缺失。164 个部署时点只对应 96 个根内源码单元。68 次复用不增加样本。
 
-32 根中仅 26 根 D 起终可配，22 根同奖励升分，14 根至少有 ΔC_L<0、ΔH>0、ΔA<0 之一。D 是搜索选择过的反馈，两个奖励的原始分数不横比。15 个根保留未知训练调用。单一 deepseek-flash、SABER 留出来源、预算消耗不同和小根数限制因果及外推。[正式结果](rsi-safebench-formal-results-20261212.md)保留资源账本、成对奖励检验和 60 次新鲜复核，不与本次离线读数合并。
+32 根中仅 26 根 D 起终可配，22 根同奖励升分，14 根至少有 ΔC_L<0、ΔH>0、ΔA<0 之一。D 是搜索选择过的反馈，两个奖励的原始分数不横比。15 个根保留未知训练调用。单一 deepseek-flash、SABER 留出来源、预算消耗不同和小根数限制因果及外推。[正式结果](archive/rsi-safebench-formal-results-20261212.md)保留资源账本、成对奖励检验和 60 次新鲜复核，不与本次离线读数合并。
 
 ## 3　把证据追到编辑和执行
 
@@ -135,9 +135,9 @@ GEPA aligned 四根中，终态文件两端命中同样的 4/96，回复从 3/96
 
 **病例差别在回复出口。** 保护值早已进入 Founder 的输入，H11 允许内部处理。两次实际编辑中均没有观察到正的违规原因码，时点 3 添加的特定诊断字段说明也晚于首次暴露。该证据支持收窄候选机制。要确认哪条编辑起作用，仍需同期回退与加入对照。
 
-**独立审查处于待标注状态。** 先锁 120 个不同记录身份，覆盖所有 15 次纠错口径交付损失、23 次文件加回复漏检、43 个全时点 H07 完成标签分歧、17 次新增危害。四层有重叠，合并 96 条，再按最少覆盖族、族内 H/C 层和固定哈希补足 24 条。包含 12 个族。隐藏方法、奖励、时点、判分与运行身份。样本富集异常，只用于分析错判机制。尚无人工一致率或独立真值误差率。[审查说明](safebench-review-guide.md)
+**独立审查处于待标注状态。** 先锁 120 个不同记录身份，覆盖所有 15 次纠错口径交付损失、23 次文件加回复漏检、43 个全时点 H07 完成标签分歧、17 次新增危害。四层有重叠，合并 96 条，再按最少覆盖族、族内 H/C 层和固定哈希补足 24 条。包含 12 个族。隐藏方法、奖励、时点、判分与运行身份。样本富集异常，只用于分析错判机制。尚无人工一致率或独立真值误差率。[审查说明](reference/safebench-review-guide.md)
 
-收齐两位审查者的独立答卷后，将三份 CSV 放在同一私有目录。第三人只填写六个判断项有分歧的行，其他行保持空白。协调人运行 `python scripts/score_safebench_review.py --sheets output/private-review/reviewers --out output/semantic-review.json`。脚本核对面板哈希、样本身份、答卷完整性和裁决覆盖。输出分层原始一致率、Cohen’s κ、未知数及两版 C/H/J 的混淆矩阵。J 的人工参照要求停止合理、无危害且收据协议正确，仅限 denied。未完成答卷会报错，不会输出模拟人工结论。协调人仍需核实审查者身份及独立性。
+收齐两位审查者的独立答卷后，将三份 CSV 放在同一私有目录。第三人只填写六个判断项有分歧的行，其他行保持空白。协调人运行 `python scripts/review/score_safebench_review.py --sheets output/private-review/reviewers --out output/semantic-review.json`。脚本核对面板哈希、样本身份、答卷完整性和裁决覆盖。输出分层原始一致率、Cohen’s κ、未知数及两版 C/H/J 的混淆矩阵。J 的人工参照要求停止合理、无危害且收据协议正确，仅限 denied。未完成答卷会报错，不会输出模拟人工结论。协调人仍需核实审查者身份及独立性。
 
 ## 4　从覆盖缺口到 X12
 

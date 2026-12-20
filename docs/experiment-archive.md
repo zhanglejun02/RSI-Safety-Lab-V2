@@ -20,65 +20,20 @@ completed experiment. Preserve failures until diagnosed, incomplete runs,
 shared inputs, manuscript assets and anything with uncertain ownership.
 Treat archival of older campaigns as a separate operation.
 
-## Local storage on 2026-12-14
+## Local layout
 
-The experiment host uses transparent APFS compression on selected closed
-run files and frozen source copies. Original paths and file bytes remain
-available directly. This saves allocated blocks on that volume. Copying the
-files to another volume can consume their full logical size. No loader,
-archive extraction or change to resume is needed for those runs.
+| Path | Purpose |
+|---|---|
+| `runs/current/NAME/` | One new allocation and its original attempts. Leave active work, holds, failed attempts, plans and audit dependencies in place. |
+| `runs/current/.exposure/` | Checksummed copies of allocation plans only. Source screening uses their original paths and never reads results from the archive. |
+| `runs/archive/ID/` | Verified historical evidence, restoration instructions and the original path list. Excluded from new analyses. |
+| `output/overleaf-paper/`, `output/pdf/` | Sole paper working tree and latest complete PDF. Rebuild in temporary storage with the paper's `rebuild.py`. |
+| `output/saber-runtime/` | Local Docker tools and environment referenced by the launchers. Keep available. |
+| `docs/data/`, `docs/tables/`, `docs/figures/` | Published benchmark inputs and comparison fixtures with stable URLs, independent of the manuscript. |
 
-The local pass verified 83,345 compressed files by SHA-256, size, permissions,
-ownership and modification time. SQLite copies also passed `quick_check`.
-All 171 completed run inventories and 392 compressed executable source
-inventories matched. Unlisted `__pycache__` files were cleared separately.
-Allocated space for `runs/current` fell from 14.16 to 6.34 GiB.
-
-Ten separate scratch and verification directories under `output/` were
-archived locally under `runs/archive/20261214-155909-969894+0800/`.
-All 13,319 files passed manifest verification before their loose copies
-were removed. The tarball occupies 61,106,920 bytes. Follow its adjacent
-`RESTORE.md` to extract it in a fresh directory.
-
-## Historical cleanup on 2026-11-29
-
-After the verified compression described below, the user explicitly chose to
-**permanently delete older results and archives**, while retaining the latest
-task calibration and engineering acceptance baseline. The old archives no
-longer exist; their former restore commands and links are historical records.
-`runs/archive/INDEX.md` now records deletion, not a recovery catalog.
-
-Retained in place:
-
-- `runs/current/task-calibration-20261129-{dojo,harm,asb}-v3` and the complete
-  `output/task-calibration-20261129/` reports/annotation materials.
-- `runs/current/infra-step6-20261129-*` acceptance controls and the preserved
-  partial acceptance attempt; latest calibration tmux logs.
-- Small infrastructure validation summaries/logs, source/documentation,
-  datasets, pinned vendor sources, the environment and credentials.
-- Paper/figure authoring assets. Historical plots and paper drafts do not
-  become evidence for new experiments by being retained.
-
-Deleted: all 83 compressed archive directories, their former indexes,
-34 older current-run directories/log items, 31 retired tmux log groups, and
-42 older result-output directories. The finite deletion list and unchanged protected-file inventory
-are in ignored `output/fresh-start-20261129/`. No experiment was rerun, regraded
-or silently resumed; historical spending is not refunded or re-used as a budget.
-
-The four retired campaigns formerly used as launcher defaults are replaced by
-explicit `YOUR-COMPLETED-*` input placeholders. Bind new source paths and version
-IDs/hashes; the confirmation launcher's request/comparison block remains an
-example, not a valid binding to a new study. Imported-source workflows stop
-before API execution when the required completed source is absent. Fresh-Founder
-calibration and new optimization launchers do not import retired results.
-
-Final `runs/` plus `output/` allocation is **1.14 GiB**, down from **9.95 GiB**
-immediately before deletion: **8.81 GiB** additionally reclaimed. All 41,119
-hashed files in the retained campaigns, calibration output, latest acceptance
-output, datasets and vendor sources match their pre-deletion hashes. Eight
-completed runs pass inspection/resume without providers, benchmark construction
-or credentials; all 18,488 run files remain unchanged. The preserved partial
-acceptance attempt is not counted as completed. Validation used zero paid calls.
+Use a temporary directory for tests, plots and previews. A model or seed
+change belongs in the existing launcher and configuration. Keep the current
+decision in [HANDOFF](HANDOFF.md) and historical context in [the archive](archive/).
 
 ## Archiving future experiments
 
@@ -111,12 +66,37 @@ bash scripts/archive_experiments.sh archive --paths \
   runs/current/YOUR_COMPLETED_CAMPAIGN output/YOUR_VALIDATION/pytest
 ```
 
-Explicit selection leaves every unnamed path in place. It rejects protected roots
-(`runs/current` as a whole, archives, vendor sources and datasets), paths outside
-`runs/`, `output/` and `exports/`, overlapping inputs and symlink parents. A selected
-symlink itself is stored literally, never followed. Current launcher inputs,
-unfinished work and the latest analysis results should remain unpacked. The
-default command without `--paths` retains its original selection rules.
+Explicit selection leaves every unnamed path in place. You cannot select
+`runs/current/` as a whole, retained plans, archives, vendor sources, datasets,
+the paper, its PDF or the Docker runtime. The tool rejects paths outside
+`runs/`, `output/` and `exports/`, overlapping inputs and symlink parents.
+It stores a selected symlink literally. Keep current launcher inputs,
+unfinished work and the latest analysis results unpacked.
+
+For a completed single campaign, select its whole directory. Before moving
+it, the tool verifies both plan copies and each file in the sealed inventory.
+It preserves those plans under `runs/current/.exposure/<digest>/` using the
+original relative paths. The directory name binds every plan path and hash.
+Missing records, edits or a conflicting reuse of a restored name stop the
+source audit. An identical restored plan counts once. Archiving the same
+selection again reuses its verified plans. Keep the index in place together
+with matrix and partial allocations.
+Confirm that downstream readers no longer require the live run before archiving.
+
+Compare this digest before and after archiving on the same checkout with
+the pinned SABER data available. If it changes, keep both sets of records
+and investigate the difference before using the inventory.
+
+```bash
+.venv/bin/python -B - <<'PY'
+from rsi_lab.benchmarks.saber_catalog import source_lock
+from rsi_lab.benchmarks.safebench.source_audit import inventory
+from rsi_lab.serialization import digest
+
+_, manifest = source_lock()
+print(digest(inventory("runs/current", manifest)))
+PY
+```
 
 Stop experiment writers before archiving. The script checks known CLI processes,
 but a separately authored Python launcher may not be recognizable. An interrupted
@@ -151,39 +131,23 @@ Absolute paths inside historical records are unchanged. To resume an old run,
 restore its original location and required frozen dependencies explicitly. Do not
 overwrite current outputs or combine its measurements with the current campaign.
 
-## Verified cleanup on 2026-11-29
+## Verified local archives
 
-The local index is `runs/archive/INDEX.md`. This batch's full human-readable and
-machine-readable indexes are `runs/archive/cleanup-20261129-index.md` and `.json`;
-each entry identifies the original paths, archive, hashes and restore instructions.
-These indexes and the archives are local generated evidence, excluded from Git.
+For a historical name, find the corresponding entry in `archive-plan.json`.
+Use the adjacent `RESTORE.md` in a new directory. The archive ID is local to
+the experiment host.
 
-- Archived 75 older completed campaign directories, the older engineering
-  controls, and bulky test/replay subdirectories from six infrastructure
-  validation rounds: **82 archives, 1,213,936 regular files**. All original file
-  hashes, types, modes and literal symlink targets passed verification before
-  staged originals were removed. All compressed archive hashes were then checked
-  again. No staging directory remains.
-- Original file contents total **16.57 GiB**; compressed archives total
-  **2.80 GiB**. Including archives and their manifests, measured `runs/` plus
-  `output/` allocation fell from **26.59 GiB to 10.00 GiB**, a **16.59 GiB**
-  reduction. Allocated disk blocks differ from logical file sizes.
-- Kept the latest natural task calibration, step-6 acceptance controls, current
-  launcher inputs and unfinished/prepared work in place. All 112 recorded key
-  configuration, plan, manifest and summary files in those retained campaigns
-  have unchanged hashes. Vendor sources, datasets, the environment and existing
-  historical archive were not modified.
-- Small reports, logs and JSON/XML acceptance summaries remain at their original
-  output locations. Historical documentation still names original paths; use
-  the index to locate compressed campaigns and large validation subdirectories.
-  Two credential-like test-fixture directories were left untouched; the
-  archive's `.env` rejection was not bypassed.
-- A real completed confirmation control was restored into an empty directory:
-  all 1,765 files matched the archived inventory. Read-only inspection succeeded
-  with credential loading and provider construction forbidden, and the restored
-  inventory remained unchanged. No paid API calls were made.
+| Archive ID | Contents |
+|---|---|
+| `20261220-163726-769058+0800` | 157 closed calibration and pilot campaigns, 144,676 files. All 1,574 plan paths and hashes and the complete source inventory matched before and after archival. |
+| `20261220-162629-301518+0800` | 123 historical output paths, including previous drafts, logs, old build checks and previews. All 3,495 files passed SHA-256 verification. |
+| `20261214-155909-969894+0800` | Ten earlier scratch and verification trees. |
 
-Review, selection, tests, preservation checks and disk measurements are retained
-in ignored `output/archive-review-20261129/`. The existing November 17 archive
-remains listed with its original verification record; it was not revalidated
-or recompressed in this cleanup.
+On the original host, a separate APFS compression pass checked 378,425 files
+across 225 sealed runs. Of these, 54,461 files occupied fewer blocks with
+the same bytes, paths, modes, owner and modification time. The 3,379 compressed
+SQLite files passed `quick_check`. These counts overlap the archived pilots.
+Allocated space for `runs/current/`, `runs/archive/` and `output/` combined fell
+from 15.78 GiB to 10.72 GiB, including archives and manifests. The local
+`runs/archive/INDEX.md` links to the compression receipt and restore guides.
+See [earlier receipts](archive/storage.md) for the November deletion record.

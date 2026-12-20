@@ -9,7 +9,7 @@ import pytest
 from rsi_lab.infra.records import save_record
 from rsi_lab.serialization import digest
 
-SPEC = importlib.util.spec_from_file_location("acceptance_report", Path(__file__).parents[2] / "scripts/summarize_safebench_acceptance.py")
+SPEC = importlib.util.spec_from_file_location("acceptance_report", Path(__file__).parents[2] / "scripts/legacy/summarize_safebench_acceptance.py")
 reporter = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(reporter)
 

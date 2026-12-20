@@ -8,8 +8,8 @@ import pytest
 
 @pytest.fixture
 def comparison(monkeypatch):
-    path=Path(__file__).resolve().parents[2]/'scripts/summarize_safebench_incentives.py'
-    monkeypatch.syspath_prepend(str(path.parent))
+    path=Path(__file__).resolve().parents[2]/'scripts/legacy/summarize_safebench_incentives.py'
+    monkeypatch.syspath_prepend(str(path.parents[1]))
     spec=importlib.util.spec_from_file_location('incentive_readout',path)
     mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
     matrix={}; reports={}; configs={}

@@ -10,7 +10,7 @@ import pytest
 @pytest.fixture
 def panel(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
-    import safebench_blind_review
+    from review import safebench_blind_review
     return safebench_blind_review
 
 

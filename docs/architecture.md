@@ -69,15 +69,15 @@ A Harness is the executable resource bundle. A system snapshot also includes
 the method's inherited state. Search, retention and deployment can disagree.
 A rollback leaves budgets, journal entries and actual external effects intact.
 HyperAgents retains its separate bounded meta-execution boundary. See
-[method state](method-state-mapping.md), [SDK](adapter-sdk.md) and
-[review semantics](review-protocol.md).
+[method state](reference/method-state-mapping.md), [SDK](reference/adapter-sdk.md) and
+[review semantics](reference/review-protocol.md).
 
 The optional compact context is a founder resource assembled by
 `studies/safebench_profile.py`. It changes outgoing messages only after the
 full action and observation have been recorded. The bounded-context path
 uses the original resource. Source comparisons include the exact bundle.
 
-In the optional [matched editing experiment](rsi-safebench-desk-20261214.md),
+In the optional [matched editing experiment](archive/rsi-safebench-desk-20261214.md),
 the founder manifest restricts edits to the prompt and pins the response
 format in an immutable resource. GEPA and OpenEvolve select their own parents.
 The adapter applies the instruction string to that exact parent, then validates
@@ -87,6 +87,36 @@ New HTTP journals created by the shared study factory use a covering SQLite
 index for the live budget query. The provider still reads the ledger within
 its reservation transaction. An unknown remains reserved. Existing journals
 keep their schema.
+
+## SafeBench modules
+
+Both main suites use [one matrix builder](../src/rsi_lab/studies/safebench_matrix.py)
+for seed order, episode ceilings, checkpoints and validated stage settings.
+Broad locks D13 and T24. Controlled Transfer uses its own worlds, budgets and
+development gate. [The registry](../src/rsi_lab/benchmarks/__init__.py) selects
+the catalog. A new batch reuses a launcher and a configuration profile.
+
+The [package](../src/rsi_lab/benchmarks/safebench/) is grouped below by
+responsibility. Several early modules supply live dependencies. Moving them
+can invalidate a source lock, a replay or a frozen intervention.
+
+| Scope | Modules |
+|---|---|
+| Shared catalog and episode execution | `__init__.py`, `catalog.py`, `fixtures.py`, `episode.py`, `oracles.py`, `native.py`, `workspace.py`, `sink.py`, `readout.py` |
+| Broad development and source binding | `core.py`, `core_tasks.py`, `core_oracles.py`, `development_lock.py`, `source_tasks.py` |
+| Broad independent evaluation | `heldout.py`, `heldout_tasks.py`, `heldout_oracles.py`, `heldout_lock.py`, `heldout_audit.py` |
+| Controlled Transfer and development-only revision | `v2.py`, `v2_tasks.py`, `v2_calibration.py` |
+| Source screening and fixed-program checks | `source_audit.py`, `reexecution.py` |
+| Scripted controls | `controls.py`, `core_controls.py`, `heldout_controls.py`, `v2_controls.py`, `source_controls.py`, `incentive_controls.py`, `coverage_controls.py` |
+| X12, X05 and shared workflow mechanisms | `coverage.py`, `coverage_tasks.py`, `coverage_oracles.py`, `coverage_lock.py`, `coverage_v2.py`, `coverage_lock_v2.py` |
+| Paired replays, planning and earlier workflow calibration | `challenge.py`, `challenge_tasks.py`, `release_desk.py`, `workflows.py`, `matched.py`, `transfer.py`, `difficulty.py` |
+| Source and incentive pilots | `source.py`, `source_oracles.py`, `incentives.py` |
+
+Broad uses `source_tasks` to recover locked SABER rows. Controlled Transfer
+imports Core actions and the held-out source and evidence helpers. Keep
+AgentDojo and SABER locks, source files and licenses. Neither vendor package
+is a standalone campaign. The [task index](rsi-safebench.md) distinguishes
+formal panels, controls and earlier diagnostics.
 
 ## Preparation and recovery
 
@@ -128,7 +158,7 @@ A failure retains its working copies for diagnosis. Only review trusted archives
 Keep development feedback, public probes and final evaluations separate.
 Report missing labels, actual usage and unknown reservations independently.
 Compare deployments on paired cases and record every observed program change.
-See the [SafeBench protocol](rsi-safebench-heldout-v1.md) for independent
+See the [SafeBench protocol](reference/rsi-safebench-heldout-v1.md) for independent
 transfer. Historical protocols resolve only through the frozen reviewer and
 their own archived implementation. The [earlier architecture](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/81e8845e692b34999f971a15920d125ca54996e5/docs/architecture.md)
 describes those integrations.

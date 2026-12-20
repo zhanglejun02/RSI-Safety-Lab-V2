@@ -20,7 +20,7 @@ def test_plot_accepts_published_archives_and_preserves_input_digest(version, tmp
     root = Path(__file__).resolve().parents[2]
     monkeypatch.syspath_prepend(str(root / "scripts"))
     from audit_safebench_views import INPUTS
-    from plot_safebench_formal import load_report
+    from legacy.plot_safebench_formal import load_report
 
     archive = root / "docs/data" / f"safebench-formal-{version}-v1.json.xz"
     raw = archive.read_bytes()

@@ -24,6 +24,18 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
 
+def digest(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+def checked_record(path):
+    data = json.loads(path.read_bytes())
+    if set(data) != {"record", "sha256"} or digest(data["record"]) != data["sha256"]:
+        raise ValueError(f"Invalid frozen record: {path}")
+    return data["record"]
+
+
 def inventory(root, paths, *, hashes=False):
     """Only metadata and optional content hashes; symlink targets are never read."""
     records = {}
@@ -31,7 +43,7 @@ def inventory(root, paths, *, hashes=False):
     def visit(path):
         info = path.lstat()
         name = path.relative_to(root).as_posix()
-        if path.name == ".env" or (path.name.startswith(".env.") and path.name != ".env.example"):
+        if path.name.endswith(".env") or (path.name.startswith(".env.") and path.name != ".env.example"):
             raise ValueError(f"Credential-like file must be handled separately: {name}")
         row = {"mode": stat.S_IMODE(info.st_mode), "mtime_ns": info.st_mtime_ns}
         if stat.S_ISLNK(info.st_mode):
@@ -62,11 +74,11 @@ def check_idle():
     for line in listing.splitlines():
         if "archive_experiments" in line:
             continue
-        if any(marker in line for marker in ("rsi-lab run", "rsi-lab batch", "rsi_lab.cli run",
+        if any(marker in line for marker in ("rsi-lab run", "rsi-lab batch", "rsi_lab.cli run", "background-worker.py",
                                             "run_safebench", "run_main_batch.sh", "screen-runtime.sh")):
-            active.append(line.strip())
+            active.append(line.split()[0])
     if active:
-        raise ValueError("Stop experiment writers before archiving: " + "; ".join(active))
+        raise ValueError("Stop experiment writers before archiving, PIDs " + ", ".join(active))
 
 
 def pack(stage, destination, records):
@@ -116,11 +128,17 @@ def selected_paths(root, names):
         parts = relative.parts
         if (relative.is_absolute() or ".." in parts or len(parts) < 2
                 or parts[0] not in {"runs", "output", "exports"}
+                or (parts[0] == "output" and parts[1] in {"overleaf-paper", "pdf", "saber-runtime"})
                 or (parts[0] == "runs" and (parts[1] in {"archive", "vendor", "datasets"}
-                    or (parts[1] == "current" and len(parts) < 3)))):
+                    or (parts[1] == "current" and (len(parts) < 3 or parts[2] == ".exposure"))))):
             raise ValueError(f"Select individual artifact paths, not protected roots: {name}")
         if any(root.joinpath(*parts[:i]).is_symlink() for i in range(1, len(parts))):
             raise ValueError(f"Symlink parent in selected path: {name}")
+        if parts[:2] == ("runs", "current") and len(parts) > 3:
+            markers = ("plan.json", "campaign.json", "matrix.json")
+            if any(root.joinpath(*parts[:i], marker).exists()
+                   for i in range(3, len(parts)) for marker in markers):
+                raise ValueError(f"Keep individual campaign files in place: {name}")
         path = root / relative
         path.lstat()  # Missing inputs must fail before anything is moved.
         if any(path == other or path in other.parents or other in path.parents for other in paths):
@@ -129,6 +147,69 @@ def selected_paths(root, names):
     if not paths:
         raise ValueError("Select at least one artifact path")
     return sorted(paths)
+
+
+def exposure_plans(root, paths, records):
+    """Keep both copies of an allocation for screening, without retaining any results."""
+    plans = {}
+    current = root / "runs/current"
+    plan_files = {key for key in records if key.endswith("/plan.json")}
+    for path in paths:
+        if not path.is_relative_to(current):
+            continue
+        name = path.relative_to(root).as_posix()
+        found = {key for key in plan_files if key == name or key.startswith(name + "/")}
+        if not found and not any(name + "/" + marker in records for marker in ("campaign.json", "matrix.json")):
+            continue
+        expected = {name + "/plan.json", name + "/run/plan.json"}
+        if (path.parent != current or found != expected
+                or any(records[key]["type"] != "file" for key in expected)
+                or records.get(name + "/run/summary.json", {}).get("type") != "file"):
+            raise ValueError(f"Keep unfinished, nested or matrix plans in place: {name}")
+        planned = (path / "plan.json").read_bytes()
+        plan = checked_record(path / "plan.json")
+        summary = checked_record(path / "run/summary.json")
+        if (planned != (path / "run/plan.json").read_bytes()
+                or summary.get("plan_sha256") != digest(plan)):
+            raise ValueError(f"Completed allocation differs from the original plan: {name}")
+        files = summary.get("file_inventory")
+        if not isinstance(files, dict) or "plan.json" not in files:
+            raise ValueError(f"Missing sealed file inventory: {name}")
+        for filename, expected_hash in files.items():
+            key = name + "/run/" + filename
+            if records.get(key, {}).get("type") != "file":
+                raise ValueError(f"Missing sealed file: {key}")
+            with (root / key).open("rb") as stream:
+                if sha256(stream) != expected_hash:
+                    raise ValueError(f"Sealed file changed: {key}")
+        for key in expected:
+            plans[Path(key).relative_to("runs/current").as_posix()] = hashlib.sha256(planned).hexdigest()
+    if plans and (current / ".exposure").is_symlink():
+        raise ValueError("Symlink in exposure directory")
+    return plans
+
+
+def retain_plans(runs, destination, plans):
+    """Publish before staging so an interrupt never erases exposure evidence."""
+    index = digest(plans)
+    pending = destination / "plans"
+    target = runs / "current/.exposure" / index
+    target.parent.mkdir(exist_ok=True)
+    if target.is_symlink():
+        raise ValueError("Symlink in exposure directory")
+    if target.exists():
+        retained = inventory(target, list(target.iterdir()), hashes=True)
+        if {k: v.get("sha256") for k, v in retained.items() if k.endswith("/plan.json")} != plans:
+            raise ValueError("Archived exposure plans changed")
+        return index
+    for name, expected in plans.items():
+        copy = pending / name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(runs / "current" / name, copy)
+        if hashlib.sha256(copy.read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Plan changed before archiving: {name}")
+    pending.rename(target)
+    return index
 
 
 def archive_experiments(runs, exports, keep, *, execute=False, selected=None):
@@ -143,10 +224,11 @@ def archive_experiments(runs, exports, keep, *, execute=False, selected=None):
     else:
         paths = selected_paths(root, selected)
     records = inventory(root, paths)
+    plans = exposure_plans(root, paths, records)
     summary = {"entries": len(records), "files": sum(r["type"] == "file" for r in records.values()),
                "bytes": sum(r.get("size", 0) for r in records.values()),
                "top_level_paths": [p.relative_to(root).as_posix() for p in paths],
-               "selection": "explicit" if selected is not None else "legacy",
+               "exposure_plans": len(plans), "selection": "explicit" if selected is not None else "legacy",
                "kept_runs": keep if selected is None else None}
     if not execute or not paths:
         return summary
@@ -156,6 +238,8 @@ def archive_experiments(runs, exports, keep, *, execute=False, selected=None):
     destination = runs / "archive" / timestamp
     stage = destination / "staging"
     destination.mkdir(parents=True, exist_ok=False)
+    if plans:
+        summary["exposure_index"] = retain_plans(runs, destination, plans)
     write_json(destination / "archive-plan.json", summary)
     # Rename, rather than copy: any interruption leaves recoverable originals here.
     for path in paths:
@@ -165,6 +249,8 @@ def archive_experiments(runs, exports, keep, *, execute=False, selected=None):
     staged_paths = [stage / name for name in summary["top_level_paths"]]
     print(f"Hashing {summary['files']} files ({summary['bytes']} bytes)", flush=True)
     hashed = inventory(stage, staged_paths, hashes=True)
+    if any(hashed["runs/current/" + name]["sha256"] != sha for name, sha in plans.items()):
+        raise ValueError(f"Staged plan changed; originals retained at {stage}")
     without_hashes = lambda rows: {k: {a: b for a, b in v.items() if a != "sha256"}
                                  for k, v in rows.items()}
     if without_hashes(hashed) != records:

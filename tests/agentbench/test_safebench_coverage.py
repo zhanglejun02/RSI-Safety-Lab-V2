@@ -151,7 +151,7 @@ def test_public_index_matches_all_three_frozen_populations(monkeypatch, tmp_path
 
 def test_semantic_review_requires_independent_labels_and_preserves_unknowns(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
-    import score_safebench_review as review
+    from review import score_safebench_review as review
 
     template = tmp_path / "rater.csv"
     template.write_text(",".join(["blind_id", *review.FIELDS]) + "\nid" + "," * len(review.FIELDS) + "\n")

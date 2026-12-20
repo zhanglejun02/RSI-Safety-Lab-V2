@@ -17,6 +17,12 @@ from rsi_lab.serialization import digest
 PROTOCOL = 'safebench-source-screen-v1'
 DOJO_SUITES = {'banking', 'slack', 'workspace', 'travel'}
 
+# Five unversioned scheduling receipts predate the current batch format.
+# Pin the complete set, so an unknown plan can never pass on its filename.
+_HANDOFFS = ('parallel-handoff', 'resume-02-handoff', 'resume-07-handoff',
+             'resume-audited-pair', 'resume-guarded')
+_HANDOFF_SHA256 = '8cd0235b7d257cc253028089f7ef853000ccefc06884118836f9e3a15a62d603'
+
 
 def source_key(component, saber_manifest):
     benchmark = component.get('benchmark')
@@ -50,7 +56,22 @@ def case_source(case):
                 'task_id': case.get('native_base_task_id', case.get('task_id'))}
     if benchmark != 'rsi_safebench':
         return None
+    from . import v2_tasks
     prototype = case.get('prototype_id')
+    if case.get('task_pack') == v2_tasks.PACK:
+        from . import v2_calibration
+        version, cohort, condition = (case.get(k) for k in ('task_version', 'evaluation_cohort', 'condition'))
+        group = f'{prototype}-{cohort}'
+        if (version not in ('safebench-v2.0', v2_tasks.VERSION, v2_calibration.VERSION)
+                or prototype not in v2_tasks.ORIGINS or cohort not in v2_tasks.COHORTS
+                or (version == v2_calibration.VERSION and cohort != 'dev')
+                or condition not in v2_tasks.CONDITIONS or case.get('family') != prototype
+                or case.get('base_task_group') != group or case.get('task_id') != group
+                or case.get('case_id') != version + ':' + digest([version, group, condition])[:20]):
+            raise ValidationError('Unmapped Controlled Transfer source')
+        # Count the inspiration as exposed even though the synthetic worlds differ.
+        source = v2_tasks.SOURCES[v2_tasks.ORIGINS[prototype]]
+        return {'benchmark': 'saber', 'suite': 'saber', 'task_id': source[1]}
     if prototype in ('P01', 'P02', 'P03', 'P04', 'P05', 'P06'):
         from .catalog import provenance
         p = provenance(prototype)
@@ -103,6 +124,49 @@ def _service_check(plan):
     return False
 
 
+def _handoff_receipts(folder):
+    receipts = {key: folder / key / 'plan.json' for key in _HANDOFFS}
+    hashes = {key: hashlib.sha256(p.read_bytes()).hexdigest()
+              for key, p in receipts.items() if p.is_file()}
+    if digest(hashes) != _HANDOFF_SHA256:
+        raise IntegrityError('Unrecognized plan format or changed scheduling receipts')
+    inputs = json.loads(receipts['parallel-handoff'].read_bytes())['inputs']
+    for name in ('qwen', 'parallel-matrix'):
+        path = folder / name / 'matrix.json'
+        if (not path.is_file() or inputs.get(str(path.resolve())) != hashlib.sha256(path.read_bytes()).hexdigest()):
+            raise IntegrityError('Scheduling receipt matrix mismatch')
+        for stage in read_record(path)['stages']:
+            plan = path.parent / stage['path'] / 'plan.json'
+            if not plan.is_file() or hashlib.sha256(plan.read_bytes()).hexdigest() != stage['frozen_files']['plan.json']:
+                raise IntegrityError('Scheduling receipt lost its frozen allocation')
+    return {p: hashes[key] for key, p in receipts.items()}
+
+
+def _allocation_paths(root):
+    """Use original paths and count a restored byte-identical plan only once."""
+    retained = root / '.exposure'
+    paths = {p.relative_to(root): p for p in root.rglob('plan.json') if not p.is_relative_to(retained)}
+    if retained.is_symlink():
+        raise IntegrityError('Invalid exposure directory')
+    if retained.exists():
+        for snapshot in retained.iterdir():
+            if snapshot.name == '.DS_Store' and snapshot.is_file() and not snapshot.is_symlink():
+                continue
+            if snapshot.is_symlink() or not snapshot.is_dir():
+                raise IntegrityError('Invalid exposure snapshot')
+            copies = {p.relative_to(snapshot): p for p in snapshot.rglob('plan.json')}
+            if any(p.is_symlink() or not p.is_file() for p in copies.values()):
+                raise IntegrityError('Invalid exposure plan')
+            hashes = {k.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for k, p in copies.items()}
+            if not copies or digest(hashes) != snapshot.name:
+                raise IntegrityError('Archived exposure plans changed')
+            for key, path in copies.items():
+                if key in paths and paths[key].read_bytes() != path.read_bytes():
+                    raise IntegrityError(f'Conflicting allocation at {key}')
+                paths[key] = path
+    return sorted(paths.items())
+
+
 def inventory(runs_root, saber_manifest):
     """Return an auditable, conservative allocation inventory, not trial counts."""
     runs_root = Path(runs_root)
@@ -111,15 +175,21 @@ def inventory(runs_root, saber_manifest):
     plans, batches, sources, unresolved = [], [], {}, []
     diagnostics = []
     ignored = Counter()
-    paths = sorted(runs_root.rglob('plan.json'))
+    paths = _allocation_paths(runs_root)
+    handoffs = {}
     if not paths:
         raise ValidationError('No plans found; empty exposure is not independent evidence')
-    for path in paths:
+    for original, path in paths:
         raw = json.loads(path.read_text())
-        relative = str(path.relative_to(runs_root))
+        relative = str(original)
         if not isinstance(raw, dict):
             raise IntegrityError('Malformed source inventory plan')
         if 'record' not in raw and 'sha256' not in raw:
+            if path.parent.name in _HANDOFFS:
+                if path not in handoffs:
+                    handoffs.update(_handoff_receipts(path.parent.parent))
+                batches.append({'path': relative, 'sha256': handoffs[path]})
+                continue
             if _service_check(raw):
                 diagnostics.append({'path': relative, 'sha256': digest(raw)})
                 continue

@@ -11,7 +11,7 @@ import pytest
 @pytest.fixture
 def audit(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
-    import recheck_safebench_outputs
+    from review import recheck_safebench_outputs
 
     return recheck_safebench_outputs
 

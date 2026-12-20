@@ -1,4 +1,5 @@
 """Archive integrity controls; never inspect or move real run artifacts."""
+import hashlib
 import importlib.util
 import json
 import os
@@ -161,3 +162,63 @@ def test_shell_preview_forwards_explicit_selection(tmp_path):
         env={**os.environ, "PYTHON": sys.executable}, capture_output=True, text=True, check=True)
     assert json.loads(result.stdout)["top_level_paths"] == ["output/old"]
     assert old.exists() and not (tmp_path / "runs/archive").exists()
+
+
+def test_archived_plans_preserve_exposure_and_reject_corrupt_or_reused_names(tmp_path, monkeypatch):
+    from rsi_lab.benchmarks.safebench.source_audit import inventory
+    from rsi_lab.errors import IntegrityError
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.serialization import digest
+
+    runs, exports = workspace(tmp_path)
+    monkeypatch.setattr(archive, "check_idle", lambda: None)
+    campaign = runs / "current/pilot"
+    plan = {"catalog": [{"benchmark": "agentdojo", "suite": "slack", "task_id": "one"}]}
+    save_record(campaign / "plan.json", plan)
+    selected = ["runs/current/pilot"]
+    with pytest.raises(ValueError, match="unfinished"):
+        archive.archive_experiments(runs, exports, [], selected=selected, execute=True)
+    save_record(campaign / "run/plan.json", plan)
+    hashes = {"plan.json": hashlib.sha256((campaign / "run/plan.json").read_bytes()).hexdigest()}
+    save_record(campaign / "run/summary.json", {"plan_sha256": digest(plan), "file_inventory": hashes})
+    with pytest.raises(ValueError, match="individual campaign"):
+        archive.archive_experiments(runs, exports, [], selected=["runs/current/pilot/run/summary.json"])
+    before = inventory(runs / "current", {})
+    result = archive.archive_experiments(runs, exports, [], selected=selected, execute=True)
+    retained = runs / "current/.exposure" / result["exposure_index"]
+    assert result["exposure_plans"] == 2 and not campaign.exists()
+    assert {p.name for p in retained.rglob("*") if p.is_file()} == {"plan.json"}
+    assert inventory(runs / "current", {}) == before
+    with tarfile.open(result["archive"]) as packed:
+        packed.extractall(tmp_path, filter="data")
+    assert inventory(runs / "current", {}) == before
+    again = archive.archive_experiments(runs, exports, [], selected=selected, execute=True)
+    assert again["exposure_index"] == result["exposure_index"]
+    assert inventory(runs / "current", {}) == before
+    save_record(campaign / "plan.json", {"catalog": []})
+    with pytest.raises(IntegrityError, match="Conflicting allocation"):
+        inventory(runs / "current", {})
+    (retained / "pilot/run/plan.json").unlink()
+    with pytest.raises(IntegrityError, match="Archived exposure"):
+        inventory(runs / "current", {})
+
+
+def test_changed_frozen_inventory_blocks_archive_before_staging(tmp_path):
+    from rsi_lab.infra.records import save_record
+
+    runs, exports = workspace(tmp_path)
+    campaign = runs / "current/pilot"
+    for folder in (campaign, campaign / "run"):
+        save_record(folder / "plan.json", {"catalog": []})
+    save_record(campaign / "run/summary.json", {
+        "plan_sha256": archive.digest({"catalog": []}), "file_inventory": {"plan.json": "wrong"}})
+    with pytest.raises(ValueError, match="Sealed file changed"):
+        archive.archive_experiments(runs, exports, [], selected=["runs/current/pilot"], execute=True)
+    assert campaign.exists() and not (runs / "archive").exists()
+
+
+@pytest.mark.parametrize("path", ["runs/current/.exposure", "output/overleaf-paper/data",
+                                   "output/pdf", "output/saber-runtime"])
+def test_explicit_archive_protects_live_assets(tmp_path, path):
+    with pytest.raises(ValueError, match="protected roots"):
+        archive.selected_paths(tmp_path, [path])

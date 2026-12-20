@@ -312,7 +312,7 @@ def test_observation_launcher_completed_resume_does_not_reopen_source_runs(compl
     spec = importlib.util.spec_from_file_location("safebench_observation_builder", root / "scripts/authorization_experiment_config.py")
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
-    campaign, script = tmp_path / "observation", root / "scripts/run_safebench_development.sh"
+    campaign, script = tmp_path / "observation", root / "scripts/legacy/run_safebench_development.sh"
     builder.prepare(campaign, observation_settings(roots, "util-final"), mode="scripted",
                     launcher=script, runtime=root / "scripts/experiment_campaign.sh")
     env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}

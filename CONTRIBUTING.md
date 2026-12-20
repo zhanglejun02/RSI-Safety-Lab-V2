@@ -26,7 +26,7 @@ never downloads missing resources. CI uses these same commands.
 Keep first-party code local to the affected interface. Share registries and
 runners; add a configuration profile instead of another experiment CLI. Register
 methods in `methods.py`; review modules follow the
-[versioned review contract](docs/review-protocol.md). A placeholder interface is
+[versioned review contract](docs/reference/review-protocol.md). A placeholder interface is
 not a validated safety method.
 
 Run relevant tests after changes. Execution changes must preserve unknown model

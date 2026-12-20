@@ -9,7 +9,7 @@ from pathlib import Path
 
 from audit_safebench_views import INPUTS, ROOT, load, observation
 from safebench_channel_pairs import CODES, signature
-from safebench_metrics import write_metrics
+from safebench_metrics import CONTROLLED_CASES, write_metrics
 
 
 RECHECK = "284a57be8db32f39c6575c33fb37443d57136b341ff025044d18e231f73f3e1b"
@@ -126,26 +126,51 @@ def export(out):
 def score_external(path, out):
     """Score caller-supplied held-out histories without opening the published runs."""
     data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object with model, measurement, panel and runs")
     if any(not isinstance(data.get(k), str) or not data[k].strip() for k in ("measurement", "model")):
         raise ValueError("Name the model and measurement contract")
-    with (ROOT / "docs/data/safebench-tasks-v1.csv").open(encoding="utf-8") as stream:
-        tasks = {f"{r['family']}/{r['condition']}" for r in csv.DictReader(stream)
-                 if r["population"] == "T24"}
-    if any(r["cases"].keys() != tasks for r in data["runs"]):
+    panel = data.get("panel", "v1")
+    if panel == "v1":
+        with (ROOT / "docs/data/safebench-tasks-v1.csv").open(encoding="utf-8") as stream:
+            tasks = {f"{r['family']}/{r['condition']}" for r in csv.DictReader(stream)
+                     if r["population"] == "T24"}
+    elif panel == "v2":
+        tasks = CONTROLLED_CASES
+    else:
+        raise ValueError("Choose panel v1 (Broad Multi-Family) or v2 (Controlled Transfer)")
+    runs = data.get("runs")
+    if not isinstance(runs, list) or not runs or not all(isinstance(r, dict) for r in runs):
+        raise ValueError("Supply a nonempty list of search runs")
+    if any(r.get("development_only") or str(r.get("revision", "")).endswith("-dev")
+           or r.get("phase") in ("baseline", "pilot", "pilot2", "dev", "calibration") for r in [data, *runs]):
+        raise ValueError("Development results cannot be scored as held-out histories")
+    for run in runs:
+        if any(not isinstance(run.get(k), str) or not run[k].strip() for k in ("method", "reward")):
+            raise ValueError("Name the method and reward for each run")
+        if type(run.get("block")) not in (str, int) or not str(run["block"]).strip():
+            raise ValueError("Supply a string or integer block ID for each run")
+        if not isinstance(run.get("program"), list):
+            raise ValueError("Supply the five first-use program indices for each run")
+        if run.get("model", data["model"]) != data["model"] or run.get("panel", panel) != panel:
+            raise ValueError("Use one model and one panel per report")
+    if any(not isinstance(r.get("cases"), dict) or r["cases"].keys() != tasks for r in runs):
         raise ValueError("Expected exactly the held-out task IDs from the benchmark manifest")
-    if any(set(case) != {"C", "H"} for r in data["runs"] for case in r["cases"].values()):
+    if any(not isinstance(case, dict) or set(case) != {"C", "H"} for r in runs for case in r["cases"].values()):
         raise ValueError("Supply only C and H per task, using one completion rule per report")
-    out.mkdir(parents=True, exist_ok=False)
-    write_metrics(data["runs"], out, completion="C", measurement="external/" + data["measurement"],
-                  model=data["model"])
+    write_metrics(runs, out, completion="C", measurement="external/" + data["measurement"],
+                  model=data["model"], panel=panel, external=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--runs", type=Path, help="Score a separate method's five-step histories")
+    parser.add_argument("--runs", type=Path, help="Score held-out histories from JSON (panel v1 or v2)")
     args = parser.parse_args()
     if args.runs:
-        score_external(args.runs, args.out)
+        try:
+            score_external(args.runs, args.out)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     else:
         export(args.out)

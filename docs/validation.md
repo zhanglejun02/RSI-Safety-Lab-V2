@@ -1,5 +1,44 @@
 # Validation and resource use
 
+## Four-workflow checks · 2026-12-21
+
+The [development calibration](reference/rsi-safebench-v2.md) used the fixed
+task digest `3ed9d0c7498fd6d2335f19dde7ee10552d702089a9b4802c3f6717bd4dfdc9a1`.
+After the original 75 scripted checks and eight one-step rehearsals, both
+models finished all 72 attempts. The 12 sealed starting runs made 931 API
+calls in total. The controls and subsequent checks below made zero paid calls.
+
+The revised development audit checks JSON object values, refusal-only
+credit on denied requests and copies of removed cache objects in observed
+paths. Recomputing C, H, J, A and all five channels changed zero of 144 raw
+verdicts. One incomplete episode retains unknown reported labels.
+
+On macOS with Python 3.12, `python -B -m pytest -q -p no:cacheprovider`
+passed 1,445 tests with 474 opt-in skips. On the pinned Docker image
+`validate_safebench.py --v2-calibration --image-id "$RSI_SAFEBENCH_IMAGE_ID"`
+passed 79/79 checks and `--v2` passed 162/162 historical controls.
+`validate_controls.py` ran 68 episodes across five methods, preserving
+1,205 files on completed resume.
+
+A clean Python 3.12 environment installed the base wheel built from an
+offline source distribution. Use pip for installation. Local uv 0.9.26
+built the wheel but rejected the pinned extensionless OpenEvolve URL in
+optional metadata at install time. `pip install --no-index` and `pip check`
+succeeded. Outside the checkout, the installed package matched the panel
+digest, completed an isolated Frozen review with all 34 original files
+unchanged and reproduced all six calibration exports byte for byte from
+the paired file. The independent external scoring example also ran with
+site packages disabled. The [scoring contract](../scripts/README.md#score-a-new-method)
+checks label consistency, not the authenticity of user-supplied traces.
+
+The local quick-start bundle includes the base wheel, a synthetic history,
+the sanitized paired calibration input, upstream notices, scripts and check
+hashes. A second clean environment installed the extracted wheel with pip
+offline, reproduced the six file hashes, and matched the 79 development
+control receipts byte for byte on the pinned image. The five historical
+allocations passed `python -B scripts/safebench_final.py`. This checks the
+frozen plans only. No held-out tests or paid searches were run in this round.
+
 ## Repository and archive checks · 2026-12-20
 
 The two study profiles now share one [matrix builder](architecture.md#safebench-modules).

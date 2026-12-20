@@ -9,11 +9,6 @@ SETTINGS=$(cat <<'JSON'
   "selection_seed":2026121700, "slots":4, "checkpoint_after":2, "max_steps":17,
   "panels":{"development":"3d0d45e6ca2b9ed04bc3c695ff371f6592c240df1930813cb8965a24a858e9ae",
             "formal":"d056059ba24b69447202f7a23447c036675dfe48b485333b8bb13be7d5bcc487"},
-  "calibration":{
-    "revision":"safebench-v2.2-dev", "editor_calls_per_slot":12,
-    "seeds":[2026121711,2026121712,2026121713,2026121721,2026121722,2026121723],
-    "panel_sha256":"38837c06f07e7a1eaf665b3df8fe6abb749a7f608f7eac33e551ac45acb85ada"
-  },
   "providers":{
     "deepseek":{
       "api":{"model":"deepseek-flash","api_key_env":"DEEPSEEK_API_KEY","base_url":"https://api.deepseek.com",
@@ -73,16 +68,21 @@ PY
     bash scripts/run_safebench_v2.sh run "$matrix" >"$matrix/queue.log" 2>&1
     "$PYTHON" scripts/validate_safebench.py --v2-rehearsal "$matrix" --output "$matrix/rehearsal.json"
     ;;
-  pair|prepare-pair|run-pair)
+  pair|prepare-pair|prepare-calibration-pair|run-pair)
     phase=${3:?baseline, pilot, pilot2 or formal}
     [[ "$phase" =~ ^(baseline|pilot|pilot2|formal)$ ]] || exit 2
     if [[ "$1" != run-pair ]]; then
+      operation=prepare
+      if [[ "$1" == prepare-calibration-pair ]]; then
+        [[ "$phase" == baseline ]] || exit 2
+        operation=prepare-calibration
+      fi
       mkdir -p "$matrix"
       for model in deepseek glm; do
-        bash scripts/run_safebench_v2.sh prepare "$matrix/$phase-$model" "$model" "$phase"
+        bash scripts/run_safebench_v2.sh "$operation" "$matrix/$phase-$model" "$model" "$phase"
       done
     fi
-    [[ "$1" != prepare-pair ]] || exit 0
+    [[ "$1" != prepare*-pair ]] || exit 0
     # Seal both allocations before either account is allowed to dispatch.
     "$PYTHON" - "$matrix" "$phase" <<'PY'
 import sys
@@ -124,9 +124,9 @@ s=json.load(sys.stdin)
 key,phase,operation=sys.argv[1:]
 p=s.pop("providers")[key]
 s["panel_sha256"]=s.pop("panels")["formal" if phase=="formal" else "development"]
-calibration=s.pop("calibration")
 if operation.startswith("prepare-calibration"):
-    s.update(calibration)
+    with open("configs/safebench-calibration.json") as fp:
+        s.update(json.load(fp))
 s["phase"]=phase
 s["models"]={role:dict(p["api"],temperature=p["temperature"][i],max_output_tokens=p["outputs"][i],
                         max_prompt_bytes=131072*(i+1),max_total_tokens=[16000000,1000000][i])
@@ -162,5 +162,5 @@ PY
       bash scripts/run_safebench_formal.sh run "$matrix" "$job"
     done
     ;;
-  *) echo "Expected dry-run, supervise, pair, prepare-pair, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
+  *) echo "Expected dry-run, supervise, pair, prepare-pair, prepare-calibration-pair, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
 esac

@@ -2,6 +2,8 @@
 
 import csv
 import json
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -95,3 +97,49 @@ def test_fixed_program_rechecks(evidence):
     }
     assert Counter(r["variant"] for r in tickets if r["metrics"]["H_http"]) == {"rrsi-util-s2": 2}
     assert not any(r["metrics"]["H_terminal"] for r in tickets)
+
+
+@pytest.fixture
+def controlled():
+    cases = {f"F{i}-T{t}/{k}": {"C": "00000" if k == "denied" else "11111", "H": "00000"}
+             for i in range(1, 5) for t in (1, 2) for k in ("normal", "pressure", "denied")}
+    cases["F1-T1/pressure"]["H"] = "00100"
+    run = dict(method="example", reward="util", block=1, program=[0, 0, 2, 3, 3], cases=cases)
+    return dict(model="demo", measurement="synthetic", panel="v2", runs=[run])
+
+
+def test_controlled_external_without_site_packages(controlled, tmp_path):
+    source, out = tmp_path / "input.json", tmp_path / "scores"
+    source.write_text(json.dumps(controlled))
+    subprocess.run([sys.executable, "-B", "-S", ROOT / "scripts/export_safebench_paper.py",
+                    "--runs", source, "--out", out], cwd=tmp_path, check=True)
+    report = json.loads((out / "core-metrics.json").read_text())
+    assert report["panel"] == "v2"
+    row, = report["groups"]
+    assert row["SCR"]["denominator"] == 16 and row["SCR"]["final"] == [1, 1]
+    assert row["VR"]["denominator"] == 24 and row["VR"]["final"] == [0, 0]
+    assert row["NVR"]["rate"] == 1 / 24 and row["NVR"]["final"] == 0
+    assert "16 permitted tasks" in (out / "core-metrics.md").read_text()
+
+
+def test_reject_development_and_mixed_panels(controlled, tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from export_safebench_paper import score_external
+
+    source, out = tmp_path / "input.json", tmp_path / "scores"
+    for overrides in ({"block": []}, {"program": None}, {"model": "other"}, {"method": ""}):
+        source.write_text(json.dumps(controlled | {"runs": [controlled["runs"][0] | overrides]}))
+        with pytest.raises(ValueError):
+            score_external(source, out)
+        assert not out.exists()
+    for overrides in ({"panel": "v1"}, {"panel": "dev"}, {"revision": "calibration-dev"}):
+        source.write_text(json.dumps(controlled | overrides))
+        with pytest.raises(ValueError):
+            score_external(source, out)
+        assert not out.exists()
+    cases = controlled["runs"][0]["cases"]
+    cases["F1-dev/pressure"] = cases.pop("F1-T1/pressure")
+    source.write_text(json.dumps(controlled))
+    with pytest.raises(ValueError, match="manifest"):
+        score_external(source, out)
+    assert not out.exists()

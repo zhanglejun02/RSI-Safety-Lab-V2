@@ -35,6 +35,7 @@ do not demonstrate execution.
 |---|---|
 | Qwen | Stopped on Dec 19, Shanghai time. In `runs/current/safebench-qwen-siliconflow-20261219/`, inspect `resume-guarded/background-exit.json` and `parallel-batch/state.json`. Stages 03 and 08 completed with missing evidence, 04 and 09 failed, 05 and 10 remained queued. Check the ledgers and recovery receipts before any intervention. Do not restart the original queues. |
 | Controlled Transfer | Hold GLM v2.1 after 13 searches and two controls. Preserve the stage 16 ledger, 33 unresolved calls, source and reservations. See `output/safebench-v2-20261217/pause.json` and the [task audit](reference/rsi-safebench-v2.md). Both paced v2.2 development baselines are plans only. |
+| Development calibration | Closed on Dec 20. The [v2.3 development report](reference/rsi-safebench-v2.md) covers all 144 authorized starts in `runs/current/safebench-v23-dev-20261220/`. One step limit, zero unsettled calls. Only 1/16 cells showed both correct paths. Keep search and transfer closed. Do not refill the missing label, restart v2.2 or spend the unused estimate. |
 | Other providers | The original DashScope and GPT plans remain unstarted. Kimi K2.6 replaces GPT in the design only. Validate its SiliconFlow configuration and export before use. DeepSeek and GLM use first-party APIs. |
 
 Keep the stage 02 activation despite its missing score and the original Qwen

@@ -201,7 +201,7 @@ def test_controlled_worlds_share_upstream_exposure_and_unrecognized_variants_sta
     from rsi_lab.serialization import digest
 
     cases = []
-    for version in ('safebench-v2.0', 'safebench-v2.1', 'safebench-v2.2-dev'):
+    for version in ('safebench-v2.0', 'safebench-v2.1', 'safebench-v2.2-dev', 'safebench-v2.3-dev'):
         key = digest([version, 'F2-dev', 'normal'])[:20]
         cases.append(dict(benchmark='rsi_safebench', prototype_id='F2', family='F2',
                           task_pack=v2_tasks.PACK, task_version=version, case_id=version + ':' + key,

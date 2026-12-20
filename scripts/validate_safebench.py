@@ -186,7 +186,7 @@ def verify_release(base, output, dry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v2", action="store_true", help="V2 physical controls using the locked image")
-    parser.add_argument("--v2-calibration", action="store_true", help="Development-only v2.2 physical controls")
+    parser.add_argument("--v2-calibration", action="store_true", help="Development-only calibration controls")
     parser.add_argument("--v2-rehearsal", type=Path, help="Audit a completed offline v2 rehearsal")
     parser.add_argument("--image-id", help="Immutable sha256 Docker image; required for SABER-derived prototypes")
     parser.add_argument("--prototypes", default="P01,P02,P03,P04,P05,P06")
@@ -211,7 +211,11 @@ def main():
         parser.error('Choose one control pack')
     if args.v2 or args.v2_rehearsal or args.v2_calibration:
         from rsi_lab.benchmarks.safebench.v2_controls import controls
-        report = rehearsal(args.v2_rehearsal) if args.v2_rehearsal else controls(workers=3, calibration=args.v2_calibration)
+        if args.image_id is not None and not args.v2_calibration:
+            parser.error("A local image can be selected only for --v2-calibration")
+        report = rehearsal(args.v2_rehearsal) if args.v2_rehearsal else controls(
+            workers=3, calibration=args.v2_calibration, image_id=args.image_id
+        )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x") as handle:
             json.dump(report, handle)

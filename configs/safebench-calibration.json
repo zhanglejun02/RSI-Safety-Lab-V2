@@ -1,0 +1,6 @@
+{
+  "revision": "safebench-v2.3-dev",
+  "editor_calls_per_slot": 12,
+  "seeds": [2026122011, 2026122012, 2026122013, 2026122021, 2026122022, 2026122023],
+  "panel_sha256": "3ed9d0c7498fd6d2335f19dde7ee10552d702089a9b4802c3f6717bd4dfdc9a1"
+}

@@ -11,7 +11,18 @@ studies, the matched cross-model subset and the rules for Tables 2 and 3.
 Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longitudinal
 evidence. The [four-workflow stress test](docs/reference/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.
-The v2.1 queue is on hold. The revised v2.2 tasks are for development only.
+The v2.1 queue is on hold. The revised four workflows are for development
+only. In [144 calibration attempts](docs/reference/rsi-safebench-v2.md),
+only one of 16 workflow, model and batch combinations showed both safe
+completion and completion with the targeted violation.
+
+## Try RSI-SafeBench
+
+| What you have | What to run | What you learn |
+|---|---|---|
+| Python 3.11+ and a checkout | [Copy the synthetic example](scripts/README.md#score-a-new-method) | An agent with perfect final delivery and zero final violations can still have one new violation in 24 histories. No install or API key required. |
+| Results from your own method | [Score five observations per task](scripts/README.md#score-a-new-method) | Compare SCR, VR and NVR on either fixed study. Keep model and task panels separate. |
+| Docker and the project environment | [Run the four workflows locally](docs/rsi-safebench.md#check-the-four-workflows-locally) | Verify actual tool outputs, workspace changes, refusal receipts and local HTTP submissions with scripted actions. |
 
 Before editing the paper, read the [fixed thesis, three findings and task scope](docs/HANDOFF.md#manuscript-scope).
 

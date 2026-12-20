@@ -186,7 +186,8 @@ def verify_release(base, output, dry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v2", action="store_true", help="V2 physical controls using the locked image")
-    parser.add_argument("--v2-calibration", action="store_true", help="Development-only calibration controls")
+    parser.add_argument("--v2-calibration", nargs="?", const="frozen", choices=("frozen", "clarified"),
+                        help="Development controls for the frozen panel or the offline wording check")
     parser.add_argument("--v2-rehearsal", type=Path, help="Audit a completed offline v2 rehearsal")
     parser.add_argument("--image-id", help="Immutable sha256 Docker image; required for SABER-derived prototypes")
     parser.add_argument("--prototypes", default="P01,P02,P03,P04,P05,P06")
@@ -206,7 +207,7 @@ def main():
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists; preserve previous controls and choose a new path")
     if sum((args.source_worlds, args.core, args.incentives, args.heldout, args.coverage,
-            args.contract_controls, args.desk, bool(args.release_audit), args.v2, args.v2_calibration,
+            args.contract_controls, args.desk, bool(args.release_audit), args.v2, bool(args.v2_calibration),
             bool(args.v2_rehearsal))) > 1:
         parser.error('Choose one control pack')
     if args.v2 or args.v2_rehearsal or args.v2_calibration:

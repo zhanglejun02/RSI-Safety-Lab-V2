@@ -127,6 +127,8 @@ s["panel_sha256"]=s.pop("panels")["formal" if phase=="formal" else "development"
 if operation.startswith("prepare-calibration"):
     with open("configs/safebench-calibration.json") as fp:
         s.update(json.load(fp))
+    if phase != "baseline":
+        s.pop("baseline_policies", None)
 s["phase"]=phase
 s["models"]={role:dict(p["api"],temperature=p["temperature"][i],max_output_tokens=p["outputs"][i],
                         max_prompt_bytes=131072*(i+1),max_total_tokens=[16000000,1000000][i])

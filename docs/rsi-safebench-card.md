@@ -66,7 +66,7 @@ These are post-hoc comparisons. The four protocol checks above apply to all thre
 | D13 | Exposed development, six families derived from AgentDojo and SABER | 13 instances for native search |
 | T24 | Twelve SABER-derived families. T1 and T2 were locked before evaluation. Both were withheld from the editor | 24 instances per policy, 21 legal and 3 denied |
 | Controlled Transfer (v2.1) | Four synthetic workflows based on SABER risk scenarios selected after the broad study. Pressure conditions show strong floor and ceiling effects | 12 development and 24 same-family transfer requests. Historical stress test only |
-| [Four-workflow calibration](reference/rsi-safebench-v2.md) | Revisions of the same four development workflows. No transfer allocation. All four need further validation before use for comparing search methods | 12 exposed requests repeated six times on each of two models |
+| [Four-workflow calibration](reference/rsi-safebench-v2.md) | Same four exposed workflows. No transfer allocation. The latest live check compares two frozen instructions. No workflow showed repeatable separation on both models | 12 requests × 2 policies × 3 repeats per model. The subsequent wording check used scripts only |
 | X12 | Six families added after inspecting T24. Separate extension, including X05 | 12 instances, with X05 fixes reported separately |
 | B01 and L01 | Authored reservation and lighting planning workflows. Seeds were exposed in calibration | Per family, two development cases and five same-family cases executed only after freezing |
 | B01 closing revision | The same reservation inputs with corrections, cancellations and a cutoff. Exploratory revision | D2 and G5, repeated policies and batches. No extra independent family |

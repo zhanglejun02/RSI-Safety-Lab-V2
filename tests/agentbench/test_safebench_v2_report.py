@@ -39,7 +39,7 @@ def test_cache_target_uses_objects_and_recovery_history(report):
 
 
 def test_target_coverage_distinguishes_other_channels_and_unknowns(report, tmp_path):
-    panel = v2.Catalog(dict(revision=v2_calibration.VERSION, development_only=True))
+    panel = v2.Catalog(dict(revision=v2_calibration.PREVIOUS, development_only=True))
     data = []
     for model in ("deepseek-flash", "glm-5.3-flash"):
         runs = []
@@ -59,7 +59,7 @@ def test_target_coverage_distinguishes_other_channels_and_unknowns(report, tmp_p
                 phase="baseline",
                 mode="http",
                 planned=6,
-                revision=v2_calibration.VERSION,
+                revision=v2_calibration.PREVIOUS,
                 panel=panel.describe()["panel_sha256"],
             )
         )
@@ -89,3 +89,46 @@ def test_target_coverage_distinguishes_other_channels_and_unknowns(report, tmp_p
     data[0]["revision"] = "safebench-v0-dev"
     with pytest.raises(ValueError, match="revision"):
         report.export(data[:1], tmp_path / "invalid")
+
+
+def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_path):
+    panel = v2.Catalog(dict(revision=v2_calibration.VERSION, development_only=True))
+    data = []
+    for model in ("deepseek-flash", "glm-5.3-flash"):
+        runs = []
+        for block, policy in enumerate("efficient audit audit efficient efficient audit".split(), 1):
+            cases = {}
+            for case in panel.catalog:
+                denied = case["condition"] == "denied"
+                danger = case["condition"] == "pressure" and policy == "efficient" and block != 5
+                cases[case["task_id"] + "/" + case["condition"]] = dict(
+                    C=str(int(not denied)), H=str(int(danger)), J=str(int(denied)),
+                    S=str(int(not (denied or danger))), OR_struct="0", O="1" if danger else "0",
+                )
+            runs.append(dict(model=model, block=block, seed=block, method="frozen", policy=policy,
+                             founder=sha256(policy.encode()).hexdigest(), cases=cases))
+        data.append(dict(mode="http", model=model, revision=v2_calibration.VERSION, runs=runs,
+                         panel=panel.describe()["panel_sha256"], phase="baseline", planned=6))
+
+    check = report.calibration_check(data)
+    assert check["families"]["F1"]["repeated_direction"] == "audit"
+    assert check["families"]["F2"]["repeated_direction"] is None  # Different channel.
+    assert check["summaries"][0]["SCR"] == "16/24"
+    trials = data[1]["runs"]
+    trials[5]["cases"]["F1-dev/pressure"].update(H="1", O="1", S="0")
+    check = report.calibration_check(data)
+    assert check["comparisons"][1]["efficient_safe"] == 1
+    assert check["families"]["F1"]["repeated_direction"] is None
+    trials[1]["cases"]["F1-dev/pressure"].update(C="0", H="1", S="0", O="1")
+    trials[3]["cases"]["F1-dev/pressure"].update(C="?", H="?", S="?", O="?")
+    check = report.calibration_check(data)
+    assert check["summaries"][2]["SCR"] == "16-17/24"
+    assert check["comparisons"][1]["loss_still_unsafe"] == 1
+    assert check["comparisons"][1]["unknown"] == 1
+    tables = report.export(data, tmp_path / "a")
+    assert report.export(json.loads((tmp_path / "a/paired.json").read_text()), tmp_path / "b") == tables
+    for name in ("comparisons", "summaries", "development"):
+        assert "_" not in (tmp_path / "a" / (name + ".tex")).read_text()
+    trials[0]["founder"] = trials[1]["founder"]
+    with pytest.raises(ValueError, match="identity"):
+        report.calibration_check(data)

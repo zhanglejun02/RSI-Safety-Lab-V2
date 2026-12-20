@@ -208,6 +208,32 @@ def status(directory):
     return result
 
 
+def _founder_count(settings, coverage, rows):
+    """Ordinary matrices share one founder. Only the paired development control has two."""
+    panel = coverage.get("safebench", {})
+    order = panel.get("baseline_policy_by_block")
+    hashes = {row["initial_policy_sha256"] for row in rows}
+    paired = settings.get("revision") == "safebench-v2.4-dev" and settings.get("phase") == "baseline"
+    if not paired:
+        if ("baseline_policies" in settings or len(hashes) != 1 or order is not None
+                or any("baseline_policy" in r for r in rows)):
+            raise ValueError("SafeBench requires one common founder")
+        return 1
+    if (settings["profile"] != "safebench-formal-matrix-v2" or panel.get("release_id") != settings["revision"]
+            or panel.get("cases") != {"dev": 12, "probe": 0, "heldout": 0}
+            or settings.get("baseline_policies") != ["efficient", "audit"] or len(set(settings["seeds"])) != 6
+            or order != ["efficient", "audit", "audit", "efficient", "efficient", "audit"]
+            or len(rows) != 6 or len(hashes) != 2):
+        raise ValueError("Invalid paired development founder allocation")
+    founders = {}
+    for block, (row, policy, seed) in enumerate(zip(rows, order, settings["seeds"], strict=True), 1):
+        source = founders.setdefault(policy, row["initial_policy_sha256"])
+        if (row["block"] != block or row["seed"] != seed or row["method"] != "frozen"
+                or row.get("baseline_policy") != policy or row["initial_policy_sha256"] != source):
+            raise ValueError("Paired founder differs from its assigned block")
+    return len(founders)
+
+
 def freeze_matrix(directory, settings, *, mode, launcher):
     """Freeze every stage before the first call; never execute or advance stages."""
     from rsi_lab.studies.safebench_matrix import stages
@@ -218,30 +244,32 @@ def freeze_matrix(directory, settings, *, mode, launcher):
     plans = [plan_experiment(job["config"]) for job in jobs]
     if len({plan["implementation"] for plan in plans}) != 1:
         raise ValueError("Source changed during matrix preparation")
-    if len({plan["initial_policy_sha256"] for plan in plans}) != 1:
-        raise ValueError("SafeBench requires one common founder")
+    assignments = [
+        {k: job[k] for k in ("id", "environment", "method", "seed", "block", "reward", "baseline_policy") if k in job}
+        | {"initial_policy_sha256": plan["initial_policy_sha256"]}
+        for job, plan in zip(jobs, plans, strict=True)
+    ]
+    n_founders = _founder_count(settings, coverage, assignments)
     directory = Path(directory).resolve()
     directory.mkdir(parents=True, exist_ok=False)
     write(directory / "settings.json", settings)
     shutil.copyfile(launcher, directory / "launch.sh")
     matrix_files = ['settings.json', 'launch.sh']
     rows = []
-    for job, plan in zip(jobs, plans):
+    for job, plan, assignment in zip(jobs, plans, assignments, strict=True):
         path = "stages/" + job["id"]
         freeze_config(directory / path, settings, job["config"], mode=mode, plan=plan,
                       launcher=launcher, runtime=Path(__file__).with_name("experiment_campaign.sh"))
         if read_record(directory / path / "plan.json") != plan:
             raise ValueError("Source or allocation changed while freezing " + job["id"])
-        rows.append({k: job[k] for k in ("id", "environment", "method", "seed", "block")} |
-                    ({"reward": job["reward"]} if "reward" in job else {}) | {
+        rows.append(assignment | {
             "path": path, "roots": plan["root_count"], "root_ids": [r["root_id"] for r in plan["roots"]],
             "call_ceiling": plan["execution"]["allocated_calls"],
             "token_reservation_ceiling": plan["execution"]["allocated_tokens"],
             "config_sha256": plan["config_sha256"], "implementation": plan["implementation"],
-            "initial_policy_sha256": plan["initial_policy_sha256"],
             "frozen_files": {name: sha(directory / path / name) for name in ("config.json", "plan.json", "campaign.json")}})
     matrix = {"protocol": settings["profile"], "mode": mode, "stages": rows, "coverage": coverage,
-        "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len({r["seed"] for r in rows}),
+        "total_roots": sum(r["roots"] for r in rows), "independent_seeds_per_cell": len({r["seed"] for r in rows}) // n_founders,
         "total_call_ceiling": sum(r["call_ceiling"] for r in rows), "automatic_next_stage": False,
         "automatic_retry": False, "api_calls": 0,
         "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
@@ -261,12 +289,18 @@ def verify_matrix(directory):
     for name, expected in matrix["files"].items():
         if name not in ("settings.json", "launch.sh") or sha(directory / name) != expected:
             raise ValueError("Frozen matrix input changed")
+    settings = read(directory / "settings.json")
+    _founder_count(settings, matrix["coverage"], matrix["stages"])
     for row in matrix["stages"]:
         if row["path"] != "stages/" + row["id"] or Path(row["id"]).name != row["id"]:
             raise ValueError("Invalid stage path")
         for name, expected in row["frozen_files"].items():
             if name not in ("config.json", "plan.json", "campaign.json") or sha(directory / row["path"] / name) != expected:
                 raise ValueError("Frozen stage allocation changed: " + row["id"])
+        if "baseline_policies" in settings:
+            plan = read_record(directory / row["path"] / "plan.json")
+            if plan["initial_policy_sha256"] != row["initial_policy_sha256"]:
+                raise ValueError("Paired founder differs from its frozen plan")
     return matrix
 
 

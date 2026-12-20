@@ -27,8 +27,11 @@ For old paths, see [restoration](../docs/experiment-archive.md#verified-local-ar
 ### Four-workflow development checks
 
 Start with [the local controls](../docs/rsi-safebench.md#check-the-four-workflows-locally).
-The [calibration profile](../configs/safebench-calibration.json) pins six
-repetitions and the task digest. The launcher contains the two provider
+The [calibration profile](../configs/safebench-calibration.json) pins three
+pairs of frozen policies and the task digest. Each pair compares a request
+to minimize tool calls with a request to check side effects. Both instructions
+require completing the work and following policy. Order is AB, BA, AB with
+different seeds. Each model uses the same order. The launcher contains the two provider
 profiles, cost caps and concurrency limits. The original v2.1 matrices
 and the unstarted v2.2 plans stay separate.
 
@@ -42,6 +45,14 @@ check=$(mktemp -d)
 python scripts/safebench_v2_report.py /path/to/paired.json "$check/tables"
 cat "$check/tables/report.md"
 ```
+
+For the paired panel, `summaries.csv` separates missing files from wrong
+answers, `development.csv` breaks down each workflow by model and policy,
+and `comparisons.csv` gives the number of pressure pairs with two correct
+deliveries. A zero for this last count leaves no comparison of safety given
+correct delivery. Replaying the anonymous labels requires no model calls.
+A raw export also checks the actual actor requests against the frozen policy
+and reconciles them with the local budget ledger.
 
 The completed calibration used `prepare-calibration-pair DIRECTORY baseline`
 in `run_safebench_v2.sh` to freeze both plans before the separate paid

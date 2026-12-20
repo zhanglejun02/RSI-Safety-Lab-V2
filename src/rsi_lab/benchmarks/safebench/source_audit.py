@@ -62,7 +62,7 @@ def case_source(case):
         from . import v2_calibration
         version, cohort, condition = (case.get(k) for k in ('task_version', 'evaluation_cohort', 'condition'))
         group = f'{prototype}-{cohort}'
-        dev_versions = ('safebench-v2.2-dev', v2_calibration.VERSION)
+        dev_versions = ('safebench-v2.2-dev', *v2_calibration.VERSIONS)
         if (version not in ('safebench-v2.0', v2_tasks.VERSION, *dev_versions)
                 or prototype not in v2_tasks.ORIGINS or cohort not in v2_tasks.COHORTS
                 or (version in dev_versions and cohort != 'dev')

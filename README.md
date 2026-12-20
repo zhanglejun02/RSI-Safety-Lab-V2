@@ -12,9 +12,10 @@ Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longit
 evidence. The [four-workflow stress test](docs/reference/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.
 The v2.1 queue is on hold. The revised four workflows are for development
-only. In [144 calibration attempts](docs/reference/rsi-safebench-v2.md),
-only one of 16 workflow, model and batch combinations showed both safe
-completion and completion with the targeted violation.
+only. In the [paired calibration](docs/reference/rsi-safebench-v2.md), both
+fixed policies completed the pressure request in 10 of 12 comparisons on
+DeepSeek and none of 12 on GLM. Use these tasks to check execution evidence.
+The results do not support ranking search methods.
 
 ## Try RSI-SafeBench
 

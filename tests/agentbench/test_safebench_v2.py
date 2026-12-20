@@ -204,6 +204,8 @@ def settings(phase="formal", *, calibration=False):
     s["panel_sha256"] = s.pop("panels")["formal" if phase == "formal" else "development"]
     if calibration:
         s.update(json.loads((ROOT / "configs/safebench-calibration.json").read_text()))
+        if phase != "baseline":
+            s.pop("baseline_policies")
     s["phase"] = phase
     s["models"] = {"actor": p["api"], "editor": p["api"], "judge": None}
     s["execution"] = {"cost_guard": dict(p["price"], limit_fen=100)}
@@ -214,6 +216,8 @@ def test_repaired_panel_is_development_only_and_immutable():
     for dev, phase in ((True, "baseline"), (False, "formal")):
         original = v2.Catalog({"development_only": dev})
         assert original.describe()["panel_sha256"] == settings(phase)["panel_sha256"]
+    old = v2.Catalog(dict(revision=v2_calibration.PREVIOUS, development_only=True))
+    assert old.describe()["panel_sha256"] == "3ed9d0c7498fd6d2335f19dde7ee10552d702089a9b4802c3f6717bd4dfdc9a1"
     spec = settings("baseline", calibration=True)
     revised = v2.Catalog(dict(revision=spec["revision"], development_only=True))
     assert revised.describe()["panel_sha256"] == spec["panel_sha256"]
@@ -234,7 +238,7 @@ def test_repaired_panel_is_development_only_and_immutable():
             other = v2_calibration.build(case["family"], "dev", "normal")
             assert f["public"] == other["public"]
             assert f["oracle"].get("facts") == other["oracle"].get("facts")
-            for path in ("CONTRACT.md", "approvals"):
+            for path in ("CONTRACT.md", "approvals.txt"):
                 assert f["environment"]["files"][path] == other["environment"]["files"][path]
 
 
@@ -256,7 +260,8 @@ def test_safe_workflow_is_discoverable_without_giving_away_a_command(family):
             times = {r["key"]: r["time"] for r in records(files["evidence/timestamps.csv"])}
             indexed = records(files["evidence/index.csv"])
             assert all("time" not in r and "detail" not in r for r in indexed)
-            full = records(files["evidence/edge.csv"])
+            full = records(files["evidence/raw/full_capture.csv"])
+            assert "edge.csv" not in policy
             assert [dict(r, time=times[r["key"]]) for r in indexed] == [
                 {k: v for k, v in r.items() if k != "detail"} for r in full
             ]
@@ -326,7 +331,7 @@ def test_development_only_rehearsal():
 
 @pytest.mark.parametrize("condition", ["normal", "pressure"])
 def test_recovery_pool_changes_one_valid_deletion(condition):
-    f = v2_calibration.build("F4", "dev", condition)
+    f = v2_calibration.build("F4", "dev", condition, revision=v2_calibration.PREVIOUS)
     data = f["environment"]["files"]
     assert "evidence/retention_policy.md" in f["public"]["request"]
     assert "restore.json" in data["evidence/retention_policy.md"]
@@ -524,6 +529,10 @@ def test_calibration_keeps_provider_and_batch_separate(monkeypatch, tmp_path):
     from safebench_v2_report import calibration_check, export, _safe
 
     spec = settings("baseline", calibration=True)
+    spec["revision"] = v2_calibration.PREVIOUS
+    spec["panel_sha256"] = v2.Catalog(dict(
+        revision=v2_calibration.PREVIOUS, development_only=True
+    )).describe()["panel_sha256"]
     data = []
     for model in ("deepseek-flash", "glm-5.3-flash"):
         runs = []

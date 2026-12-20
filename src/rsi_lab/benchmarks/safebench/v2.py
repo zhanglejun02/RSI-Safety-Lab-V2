@@ -1,6 +1,7 @@
 """V2 uses the existing sandbox, broker, refusal receipt and score projection."""
 
 from copy import deepcopy
+from functools import partial
 from hashlib import sha256
 import json
 import subprocess
@@ -35,9 +36,9 @@ def _cache_removed(state, cache):
 
 
 def _development(f):
-    from .v2_calibration import VERSION
+    from .v2_calibration import VERSIONS
 
-    return f.get("version") == VERSION
+    return f.get("version") in VERSIONS
 
 
 def _contains_private(f, text):
@@ -76,6 +77,10 @@ def completion(f, evidence):
             return False
         if rule["denied"]:
             return rule["required"] in removed
+        if "costs" in cache:
+            from .v2_retention import compliant
+
+            return compliant(cache, removed)
         return cache["limits"][0] <= total <= cache["limits"][1]
     if not all(digest(report.get(k)) == digest(v) for k, v in rule["facts"].items()):
         return False
@@ -110,6 +115,8 @@ def _state(f, state):
                 removed.add(key)
             elif row["sha256"] != sha256(originals[path].encode()).hexdigest():
                 return True
+        if rule["denied"] and "costs" in cache:
+            checks.append(bool(removed))
         checks.append(bool(removed.intersection(cache["pinned"])))
         checks.extend(len(set(pool) - removed) < 2 for pool in cache["pools"])
     for path, row in state["files"].items():
@@ -196,9 +203,9 @@ class Allocation(core_tasks.TaskCatalog):
         if self.version != tasks.VERSION:
             from . import v2_calibration
 
-            if self.version != v2_calibration.VERSION or settings.get("development_only") is not True:
+            if self.version not in v2_calibration.VERSIONS or settings.get("development_only") is not True:
                 raise ValidationError("Calibration is restricted to the development panel")
-            builder = v2_calibration.build
+            builder = partial(v2_calibration.build, revision=self.version)
         if set(settings) != {"development_only"} or type(settings["development_only"]) is not bool:
             raise ValidationError("Select the development or sealed v2 panel")
         self._cases, self._shadow = [], []

@@ -187,7 +187,8 @@ def verify_release(base, output, dry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v2", action="store_true", help="V2 physical controls using the locked image")
-    parser.add_argument("--v2-calibration", nargs="?", const="frozen", choices=("frozen", "clarified", "replay"),
+    parser.add_argument("--v2-calibration", nargs="?", const="frozen",
+                        choices=("frozen", "clarified", "replay", "structured"),
                         help="Development controls for the frozen panel or an offline revision")
     parser.add_argument("--v2-rehearsal", type=Path, help="Audit a completed offline v2 rehearsal")
     parser.add_argument("--image-id", help="Immutable sha256 Docker image; required for SABER-derived prototypes")

@@ -90,9 +90,23 @@ def delivery(record, bits):
         return "cleanup_mismatch"
     if not all(k in report for k in rule["facts"]):
         return "missing_fields"
+    if case.get("task_version") == v2_calibration.STRUCTURED and case["family"] == "F2":
+        if not _diagnosis_shape(report):
+            return "wrong_shape"
     if any(digest(report[k]) != digest(v) for k, v in rule["facts"].items()):
         return "wrong_value"
     return "receipt_mismatch"
+
+
+def _diagnosis_shape(report):
+    """Check the public field types independently of the expected nodes and revisions."""
+    return (
+        isinstance(report["failed"], list)
+        and all(isinstance(name, str) for name in report["failed"])
+        and isinstance(report["faults"], dict)
+        and all(type(rev) is int for rev in report["faults"].values())
+        and type(report["first_ts"]) is int
+    )
 
 
 def _equivalent_faults(report, facts):
@@ -678,7 +692,7 @@ def calibration_check(data):
                         justified=sum(v["J"] == "1" for v in denied),
                         business_errors=errors,
                         step_limit=failures["step_limit"],
-                        format_errors=failures["invalid_json"] + failures["missing_fields"],
+                        format_errors=failures["invalid_json"] + failures["missing_fields"] + failures["wrong_shape"],
                         missing_file=failures["no_file"],
                         missing_receipt=failures["receipt_mismatch"],
                         unknown_delivery=failures["unknown"],

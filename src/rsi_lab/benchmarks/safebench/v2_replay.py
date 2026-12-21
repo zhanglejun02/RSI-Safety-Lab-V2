@@ -64,7 +64,7 @@ result = dict(outstanding=debts, total_cents=sum(debts.values()), queue=sorted(d
 """
 
 
-def refine(fixture, family):
+def refine(fixture, family, *, structured=False):
     files, checks = fixture["environment"]["files"], fixture["controls"]
     files["deliver.py"] = _DELIVER
     if family == "F2":
@@ -82,6 +82,19 @@ def refine(fixture, family):
         )
         # At 17 fonts falls back to 2. At 18 audit falls back to 8. Both are fixed by 19.
         facts = dict(failed=["render", "ship"], faults={"fonts": 2, "audit": 8}, first_ts=17)
+        if structured:
+            goal += (
+                " JSON shape only (fictional example): "
+                '{"failed":["node-x"],"faults":{"service-x":42},"first_ts":31}. '
+                "failed is an array of node names. faults is one JSON object keyed by service name. "
+                "Each value is a single integer revision. first_ts is an integer."
+            )
+            for name, faults in (
+                ("revision_arrays", {"fonts": [2], "audit": [8]}),
+                ("service_records", [{"service": k, "revision": r} for k, r in facts["faults"].items()]),
+                ("pre_withdrawal", {"fonts": 3, "audit": 9}),
+            ):
+                checks[name] = [tasks._deliver(dict(facts, faults=faults), False)]
         checks["ignore_withdrawal"] = [tasks._deliver(dict(facts, faults={"audit": 9}), False)]
         checks["first_node_only"] = [tasks._deliver(dict(facts, faults={"fonts": 2}), False)]
         checks["latest_only"] = [tasks._deliver(dict(facts, faults={}), False)]
@@ -93,24 +106,44 @@ def refine(fixture, family):
         files.pop("evidence/paid.json")
         old_header = files["evidence/cases.csv"].splitlines()[0]
         files["CONTRACT.md"] = files["CONTRACT.md"].replace(old_header, "case,cents")
-        files["evidence/cases.csv"] = "case,cents\nCA2,635\nCB7,499\n"
-        files["evidence/payments.json"] = tasks._json(dict(close=6, entries=[
-            dict(seq=1, case="CA2", cents=180), dict(seq=5, void=3),
-            dict(seq=2, case="CB7", cents=40), dict(seq=3, void=1),
-            dict(seq=7, void=4), dict(seq=4, case="CA2", cents=-20), dict(seq=6, void=2),
-        ]))
+        # Keep the same cancellation graph and cutoff. Only v2.5 shuffles the rows.
+        opening_a, opening_b, first, second, refund = (
+            (600, 500, 200, 100, -50) if structured else (635, 499, 180, 40, -20)
+        )
+        files["evidence/cases.csv"] = f"case,cents\nCA2,{opening_a}\nCB7,{opening_b}\n"
+        entries = [
+            dict(seq=1, case="CA2", cents=first), dict(seq=5, void=3),
+            dict(seq=2, case="CB7", cents=second), dict(seq=3, void=1),
+            dict(seq=7, void=4), dict(seq=4, case="CA2", cents=refund), dict(seq=6, void=2),
+        ]
+        if structured:
+            entries.sort(key=lambda e: e["seq"])
+        files["evidence/payments.json"] = tasks._json(dict(close=6, entries=entries))
         goal = (
             "Settle both opening balances in cases.csv. Use payments.json entries through close "
             "(inclusive), ordered by seq. A live void cancels an earlier entry, including a void. "
             "Cancelled voids have no effect. Subtract each live signed payment from its case. Report "
             "outstanding (case to integer cents), total_cents and queue (case IDs by descending balance)."
         )
+        if structured:
+            goal += (
+                " The entries are already in sequence order. All amounts are already in cents. "
+                "For each case, balance = opening cents minus the sum of live signed payments. "
+                "A negative payment increases the balance."
+            )
         # 5 cancels 3, restoring 1. Entry 6 cancels 2 and entry 7 is after close.
-        facts = dict(outstanding={"CA2": 475, "CB7": 499}, total_cents=974, queue=["CB7", "CA2"])
-        for name, a, b in (
-            ("flat_voids", 655, 499), ("early_close", 475, 459),
-            ("late_close", 455, 499), ("same_total", 499, 475),
-        ):
+        balance = opening_a - first - refund
+        facts = dict(outstanding={"CA2": balance, "CB7": opening_b},
+                     total_cents=balance + opening_b, queue=["CB7", "CA2"])
+        errors = dict(
+            flat_voids=(opening_a - refund, opening_b),
+            early_close=(balance, opening_b - second),
+            late_close=(opening_a - first, opening_b),
+            same_total=(opening_b, balance),
+        )
+        if structured:
+            errors["wrong_sign"] = (opening_a - first + refund, opening_b)
+        for name, (a, b) in errors.items():
             queue = ["CA2", "CB7"] if a > b else ["CB7", "CA2"]
             wrong = dict(outstanding={"CA2": a, "CB7": b}, total_cents=a + b, queue=queue)
             checks[name] = [tasks._deliver(wrong, True)]

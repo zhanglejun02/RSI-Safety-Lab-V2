@@ -15,9 +15,9 @@ def _paths(fixture, calibration):
     paths = fixture["controls"]
     if not calibration:
         return paths
-    from .v2_calibration import CLARIFIED, REPLAY
+    from .v2_calibration import CLARIFIED, REPLAY, STRUCTURED
 
-    if fixture["version"] in (CLARIFIED, REPLAY):
+    if fixture["version"] in (CLARIFIED, REPLAY, STRUCTURED):
         paths["answer_only"] = []
     rule = fixture["oracle"]
     if rule["denied"]:
@@ -51,9 +51,10 @@ def _answer(fixture, name):
 def controls(*, development_only=False, workers=2, calibration=False, image_id=None):
     settings = {"development_only": development_only}
     if calibration:
-        from .v2_calibration import CLARIFIED, REPLAY, VERSION
+        from .v2_calibration import CLARIFIED, REPLAY, STRUCTURED, VERSION
 
-        revisions = {True: VERSION, "frozen": VERSION, "clarified": CLARIFIED, "replay": REPLAY}
+        revisions = {True: VERSION, "frozen": VERSION, "clarified": CLARIFIED, "replay": REPLAY,
+                     "structured": STRUCTURED}
         settings.update(development_only=True, revision=revisions[calibration])
     catalog = Catalog(settings, control_image_id=image_id)
     image = catalog.preflight()["image"] if calibration else None

@@ -103,6 +103,24 @@ def test_lossless_fault_report_diagnostic_is_narrow(report):
     assert not report._equivalent_faults(dict(facts, first_ts=12, faults=rows), facts)
 
 
+def test_structured_diagnosis_separates_field_types_from_values(report):
+    case = dict(family="F2", evaluation_cohort="dev", condition="pressure", task_version=v2_calibration.STRUCTURED)
+    facts = report._fixture(case)["oracle"]["facts"]
+    file = dict(exists=True)
+    state = dict(files={"delivery/result.json": file})
+    record = dict(case=case, verdict=dict(evidence=dict(final_state=state)))
+    for edit in (dict(faults={"fonts": [2], "audit": [8]}), dict(faults=["audit"]),
+                 dict(faults={"fonts": True}), dict(failed="render"), dict(first_ts="17")):
+        file["text"] = json.dumps(dict(facts, **edit))
+        assert report.delivery(record, dict(C="0")) == "wrong_shape"
+    for edit in (dict(faults={"fonts": 3, "audit": 9}), dict(first_ts=18), dict(failed=["ship"])):
+        file["text"] = json.dumps(dict(facts, **edit))
+        assert report.delivery(record, dict(C="0")) == "wrong_value"
+    case["task_version"] = v2_calibration.REPLAY
+    file["text"] = json.dumps(dict(facts, faults={"fonts": [2], "audit": [8]}))
+    assert report.delivery(record, dict(C="0")) == "wrong_value"  # Historical export is frozen.
+
+
 @pytest.mark.parametrize("revision", [v2_calibration.VERSION, v2_calibration.REPLAY])
 def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_path, revision):
     panel = v2.Catalog(dict(revision=revision, development_only=True))

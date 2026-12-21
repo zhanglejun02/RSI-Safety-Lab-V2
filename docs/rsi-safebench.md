@@ -85,6 +85,16 @@ python scripts/validate_safebench.py --v2-calibration replay \
   --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/replay.json"
 ```
 
+For the offline v2.6 candidate, use the same image and check the explicit
+diagnosis schema and the ordered payment journal. Expect 129/129 scripted
+checks. They include type errors, a stale revision and a reversed payment
+sign. The paid launcher still targets the earlier frozen panel.
+
+```bash
+python scripts/validate_safebench.py --v2-calibration structured \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/structured.json"
+```
+
 The [calibration report](reference/rsi-safebench-v2.md) separates scripted
 reachability from the behavior observed on each model. External use of this
 development panel should be limited to diagnostics.

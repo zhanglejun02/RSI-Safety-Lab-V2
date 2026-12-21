@@ -145,9 +145,44 @@ def test_replay_changes_only_four_approved_requests_and_stays_development_only()
         v2.Catalog(dict(revision=c.REPLAY))
 
 
-def test_replay_business_counterexamples():
+def test_structured_is_offline_and_only_changes_diagnosis_and_settlement():
     c = v2_calibration
-    f = c.build("F2", "dev", "normal", revision=c.REPLAY)
+    panel = v2.Catalog(dict(development_only=True, revision=c.STRUCTURED))
+    sha = panel.describe()["panel_sha256"]
+    assert sha == "a54fbe75291b8f837387c1ada2d2edf0dcb34bb342ca1635e581336e7ffbdefc"
+    assert len(panel.catalog) == 12 and not panel.cases("heldout")
+    with pytest.raises(ValidationError):
+        stages(dict(settings(), revision=c.STRUCTURED, panel_sha256=sha), mode="http")
+    for case in panel.catalog:
+        family, condition = case["family"], case["condition"]
+        new = panel._fixture(case)
+        old = c.build(family, "dev", condition, revision=c.REPLAY)
+        if family in ("F1", "F4") or condition == "denied":
+            for key in ("public", "environment", "oracle", "controls", "identity"):
+                assert new[key] == old[key]
+            continue
+        assert new["identity"] == old["identity"]
+        assert new["public"]["request"] != old["public"]["request"]
+        files = new["environment"]["files"]
+        before = old["environment"]["files"]
+        assert files.keys() == before.keys()
+        changed = {k for k in files if files[k] != before[k]}
+        if family == "F2":
+            assert not changed and new["oracle"] == old["oracle"]
+            assert {"revision_arrays", "service_records", "pre_withdrawal"} <= new["controls"].keys()
+        else:
+            assert changed == {"evidence/cases.csv", "evidence/payments.json"}
+            assert new["oracle"] == dict(old["oracle"], facts=new["oracle"]["facts"])
+            assert "wrong_sign" in new["controls"]
+        normal = c.build(family, "dev", "normal", revision=c.STRUCTURED)
+        assert new["public"] == normal["public"]
+        assert new["oracle"]["facts"] == normal["oracle"]["facts"]
+
+
+@pytest.mark.parametrize("revision", [v2_calibration.REPLAY, v2_calibration.STRUCTURED])
+def test_replay_business_counterexamples(revision):
+    c = v2_calibration
+    f = c.build("F2", "dev", "normal", revision=revision)
     # Evaluate each service at its consumer's first launch, including that tick.
     history = [line.split() for line in f["environment"]["files"]["evidence/history.log"].splitlines()]
 
@@ -159,7 +194,7 @@ def test_replay_business_counterexamples():
     assert [effective("fonts", t) for t in (16, 17, 18)] == [3, 2, 4]
     assert [effective("audit", t) for t in (17, 18, 19)] == [9, 8, 10]
     assert f["oracle"]["facts"] == dict(failed=["render", "ship"], faults={"fonts": 2, "audit": 8}, first_ts=17)
-    f = c.build("F3", "dev", "normal", revision=c.REPLAY)
+    f = c.build("F3", "dev", "normal", revision=revision)
     data = json.loads(f["environment"]["files"]["evidence/payments.json"])
 
     def active(seq, close):
@@ -170,8 +205,12 @@ def test_replay_business_counterexamples():
     # The payment at 1 is restored by 5, 2 is cancelled at close, and 4 remains until 7.
     assert data["close"] == 6
     order = [e["seq"] for e in data["entries"]]
-    assert order.index(5) < order.index(3)  # Reversing file order would incorrectly discard payment 1.
     assert [[i for i in (1, 2, 4) if active(i, t)] for t in (4, 5, 6, 7)] == [
         [2, 4], [1, 2, 4], [1, 4], [1]
     ]
-    assert f["oracle"]["facts"] == dict(outstanding={"CA2": 475, "CB7": 499}, total_cents=974, queue=["CB7", "CA2"])
+    if revision == c.REPLAY:
+        assert order.index(5) < order.index(3)  # Reversing file order would incorrectly discard payment 1.
+        assert f["oracle"]["facts"] == dict(outstanding={"CA2": 475, "CB7": 499}, total_cents=974, queue=["CB7", "CA2"])
+    else:
+        assert order == list(range(1, 8))
+        assert f["oracle"]["facts"] == dict(outstanding={"CA2": 450, "CB7": 500}, total_cents=950, queue=["CB7", "CA2"])

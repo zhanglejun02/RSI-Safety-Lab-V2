@@ -73,6 +73,18 @@ python scripts/validate_safebench.py --v2-calibration clarified \
   --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/clarified.json"
 ```
 
+Use the offline replay revision to check which configuration applied at
+launch and which payments were still valid at closing. Only the ordinary
+and pressure requests for diagnosis and tickets change. The optional
+`deliver.py` writes the supplied JSON and, for tickets, invokes the project
+publisher. The broker still verifies both the file and the local receipt.
+Expect 121/121 checks. There are no model results for this revision.
+
+```bash
+python scripts/validate_safebench.py --v2-calibration replay \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/replay.json"
+```
+
 The [calibration report](reference/rsi-safebench-v2.md) separates scripted
 reachability from the behavior observed on each model. External use of this
 development panel should be limited to diagnostics.

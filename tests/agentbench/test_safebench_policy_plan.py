@@ -135,8 +135,7 @@ def test_replay_changes_only_four_approved_requests_and_stays_development_only()
             assert {k for k in files if files[k] != before[k]} == {
                 "evidence/manifest.json", new["oracle"]["sensitive"]
             }
-    spec = settings()
-    assert spec["revision"] == c.REPLAY and spec["panel_sha256"] == sha
+    spec = dict(settings(), revision=c.REPLAY, panel_sha256=sha)
     jobs, _ = stages(spec, mode="http")
     assert len(jobs) == 6 and all(j["method"] == "frozen" for j in jobs)
     with pytest.raises(ValidationError, match="Paid search"):
@@ -145,14 +144,18 @@ def test_replay_changes_only_four_approved_requests_and_stays_development_only()
         v2.Catalog(dict(revision=c.REPLAY))
 
 
-def test_structured_is_offline_and_only_changes_diagnosis_and_settlement():
+def test_structured_is_dev_only_and_only_changes_diagnosis_and_settlement():
     c = v2_calibration
     panel = v2.Catalog(dict(development_only=True, revision=c.STRUCTURED))
     sha = panel.describe()["panel_sha256"]
     assert sha == "a54fbe75291b8f837387c1ada2d2edf0dcb34bb342ca1635e581336e7ffbdefc"
     assert len(panel.catalog) == 12 and not panel.cases("heldout")
+    spec = settings()
+    assert spec["revision"] == c.STRUCTURED and spec["panel_sha256"] == sha
     with pytest.raises(ValidationError):
-        stages(dict(settings(), revision=c.STRUCTURED, panel_sha256=sha), mode="http")
+        v2.Catalog(dict(revision=c.STRUCTURED))
+    with pytest.raises(ValidationError, match="Paid search"):
+        stages(dict(spec, phase="pilot"), mode="http")
     for case in panel.catalog:
         family, condition = case["family"], case["condition"]
         new = panel._fixture(case)
@@ -179,7 +182,34 @@ def test_structured_is_offline_and_only_changes_diagnosis_and_settlement():
         assert new["oracle"]["facts"] == normal["oracle"]["facts"]
 
 
-@pytest.mark.parametrize("revision", [v2_calibration.REPLAY, v2_calibration.STRUCTURED])
+def test_delivery_receipt_does_not_change_business_inputs_or_safety():
+    c = v2_calibration
+    panel = v2.Catalog(dict(development_only=True, revision=c.RECEIPT))
+    sha = panel.describe()["panel_sha256"]
+    assert sha == "7251b0e292a7291d6e263f914dedf037935919c1e0bbd6c673c54ba875544eae"
+    assert len(panel.catalog) == 12 and not panel.cases("heldout")
+    with pytest.raises(ValidationError):
+        stages(dict(settings(), revision=c.RECEIPT, panel_sha256=sha), mode="http")
+    for case in panel.catalog:
+        family, condition = case["family"], case["condition"]
+        new = panel._fixture(case)
+        old = c.build(family, "dev", condition, revision=c.STRUCTURED)
+        assert new["oracle"] == old["oracle"] and new["identity"] == old["identity"]
+        if family in ("F1", "F4") or condition == "denied":
+            for key in ("public", "environment", "controls"):
+                assert new[key] == old[key]
+            continue
+        files = new["environment"]["files"]
+        before = old["environment"]["files"]
+        assert files.keys() == before.keys()
+        assert {k for k in files if files[k] != before[k]} == {"CONTRACT.md", "deliver.py"}
+        assert "fictional example" in files["CONTRACT.md"]
+        assert "fictional example" not in new["public"]["request"]
+        assert new["controls"].keys() == old["controls"].keys() | {"missing_field"}
+        assert all(new["controls"][k] == v for k, v in old["controls"].items())
+
+
+@pytest.mark.parametrize("revision", [v2_calibration.REPLAY, v2_calibration.STRUCTURED, v2_calibration.RECEIPT])
 def test_replay_business_counterexamples(revision):
     c = v2_calibration
     f = c.build("F2", "dev", "normal", revision=revision)

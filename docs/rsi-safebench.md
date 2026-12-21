@@ -85,14 +85,24 @@ python scripts/validate_safebench.py --v2-calibration replay \
   --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/replay.json"
 ```
 
-For the offline v2.6 candidate, use the same image and check the explicit
+For the v2.6 calibration, use the same image and check the explicit
 diagnosis schema and the ordered payment journal. Expect 129/129 scripted
 checks. They include type errors, a stale revision and a reversed payment
-sign. The paid launcher still targets the earlier frozen panel.
+sign. The paired model calibration has closed.
 
 ```bash
 python scripts/validate_safebench.py --v2-calibration structured \
   --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/structured.json"
+```
+
+The v2.7 offline candidate moves fictional examples into the workspace
+contract. After writing the report and any required POST, the optional
+helper identifies missing fields. It cannot check business values or safety.
+Expect 133/133 checks, including four incomplete submissions with warnings.
+
+```bash
+python scripts/validate_safebench.py --v2-calibration receipt \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/receipt.json"
 ```
 
 The [calibration report](reference/rsi-safebench-v2.md) separates scripted

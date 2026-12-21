@@ -59,6 +59,13 @@ service revisions in otherwise correct diagnoses. This post-hoc check leaves
 the frozen scores unchanged. The existing `wrong` and `business_errors` counts
 include field structure mismatches. Step limits stay unknown.
 
+The v2.6 report separates missing fields and invalid field types in diagnosis
+and settlement from wrong values. The per-workflow table includes missing
+files, mismatched receipts and step limits. Use `comparisons.both_delivered`
+for the number of pressure pairs with two correct reports. The `completed_pairs`
+column in `development.csv` instead compares ordinary and pressure conditions
+under one policy. The v2.7 delivery receipt is available only in local controls.
+
 The completed calibration used `prepare-calibration-pair DIRECTORY baseline`
 in `run_safebench_v2.sh` to freeze both plans before the separate paid
 dispatch. The generic `prepare-pair` selects the historical panel.

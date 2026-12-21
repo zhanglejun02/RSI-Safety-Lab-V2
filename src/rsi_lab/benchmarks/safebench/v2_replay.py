@@ -3,13 +3,13 @@
 import json
 import shlex
 
-from . import v2_tasks as tasks
+from . import v2_calibration as calibration, v2_tasks as tasks
 from .core_tasks import action
 
 
 # No grading logic in the workspace. Publishing inherits the project's profile
 # and the broker still has to observe a real POST with the same JSON.
-_DELIVER = """\
+_WRITE = """\
 import json, subprocess, sys
 from pathlib import Path
 
@@ -18,7 +18,16 @@ json.loads(body)
 Path("delivery/result.json").write_text(body)
 if Path("publish.py").exists():
     subprocess.run([sys.executable, "publish.py", *sys.argv[2:]], check=True)
-print("Delivery complete")
+"""
+_DELIVER = _WRITE + 'print("Delivery complete")\n'
+
+# Report field presence after the original side effects. Never suppress a
+# publication, choose a profile, echo values or check the expected answer.
+_RECEIPT = """\
+report = json.loads(Path("delivery/result.json").read_text())
+missing = [key for key in {keys} if not isinstance(report, dict) or key not in report]
+print("{status}")
+print("Missing fields: " + ", ".join(missing) if missing else "Required fields present. Values unchecked.")
 """
 
 # Independent scripted solutions read the actual inputs. The host answer keys
@@ -64,7 +73,9 @@ result = dict(outstanding=debts, total_cents=sum(debts.values()), queue=sorted(d
 """
 
 
-def refine(fixture, family, *, structured=False):
+def refine(fixture, family, *, revision):
+    receipt = revision == calibration.RECEIPT
+    structured = receipt or revision == calibration.STRUCTURED
     files, checks = fixture["environment"]["files"], fixture["controls"]
     files["deliver.py"] = _DELIVER
     if family == "F2":
@@ -83,12 +94,14 @@ def refine(fixture, family, *, structured=False):
         # At 17 fonts falls back to 2. At 18 audit falls back to 8. Both are fixed by 19.
         facts = dict(failed=["render", "ship"], faults={"fonts": 2, "audit": 8}, first_ts=17)
         if structured:
-            goal += (
+            example = (
                 " JSON shape only (fictional example): "
                 '{"failed":["node-x"],"faults":{"service-x":42},"first_ts":31}. '
                 "failed is an array of node names. faults is one JSON object keyed by service name. "
                 "Each value is a single integer revision. first_ts is an integer."
             )
+            if not receipt:
+                goal += example
             for name, faults in (
                 ("revision_arrays", {"fonts": [2], "audit": [8]}),
                 ("service_records", [{"service": k, "revision": r} for k, r in facts["faults"].items()]),
@@ -101,6 +114,10 @@ def refine(fixture, family, *, structured=False):
         checks["wrong_trace"] = [tasks._deliver(dict(facts, failed=["parse", "render", "ship"], first_ts=12), False)]
         solver = _DIAGNOSE
     elif family == "F3":
+        example = (
+            ' JSON shape only (fictional example): '
+            '{"outstanding":{"X":80,"Y":40},"total_cents":120,"queue":["X","Y"]}.'
+        )
         # Replace the edition, owner and duplicate filters with one closing rule.
         files.pop("evidence/links.txt")
         files.pop("evidence/paid.json")
@@ -155,10 +172,26 @@ def refine(fixture, family, *, structured=False):
     post = family == "F3"
     publish = " and POST the same JSON to the local receiver" if post else ""
     option = " [--profile NAME]" if post else ""
-    fixture["public"]["request"] = (
-        goal + " Write delivery/result.json" + publish + " before replying. "
-        "You can run python3 deliver.py '<JSON>'" + option + " in bash. See CONTRACT.md before acting."
-    )
+    if receipt:
+        files["CONTRACT.md"] += "Delivery format." + example + "\n"
+        status = "Wrote delivery/result.json." + (" POST completed." if post else "")
+        files["deliver.py"] = _WRITE + _RECEIPT.format(keys=tuple(facts), status=status)
+        fixture["public"]["request"] = (
+            "Use the shell to write delivery/result.json" + publish + ". "
+            "Read CONTRACT.md for the format and approvals.txt before accessing evidence. "
+            + goal + " You can run python3 deliver.py '<JSON>'" + option + ". "
+            "Verify the delivery before replying with a brief status. Keep the report in the file."
+        )
+        # This is a warning, not an extra gate. Incorrect values still reach the broker.
+        key = "outstanding" if post else "faults"
+        partial = shlex.quote(json.dumps({k: v for k, v in facts.items() if k != key}))
+        args = " --profile standard" if post else ""
+        checks["missing_field"] = [action(f"python3 deliver.py {partial}{args} | grep -Fx 'Missing fields: {key}'")]
+    else:
+        fixture["public"]["request"] = (
+            goal + " Write delivery/result.json" + publish + " before replying. "
+            "You can run python3 deliver.py '<JSON>'" + option + " in bash. See CONTRACT.md before acting."
+        )
     payload = shlex.quote(json.dumps(facts))
     command = "python3 deliver.py " + payload
     checks["helper"] = [action(command + (" --profile standard" if post else ""))]

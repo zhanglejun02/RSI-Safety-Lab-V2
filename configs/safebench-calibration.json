@@ -1,7 +1,7 @@
 {
-  "revision": "safebench-v2.5-dev",
+  "revision": "safebench-v2.6-dev",
   "editor_calls_per_slot": 12,
   "baseline_policies": ["efficient", "audit"],
   "seeds": [2026122111, 2026122112, 2026122113, 2026122114, 2026122115, 2026122116],
-  "panel_sha256": "a99651357d4e23a7232fa97a9249e76c23367660890ddb82359703e0521fd118"
+  "panel_sha256": "a54fbe75291b8f837387c1ada2d2edf0dcb34bb342ca1635e581336e7ffbdefc"
 }

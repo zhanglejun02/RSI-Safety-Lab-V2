@@ -213,7 +213,9 @@ def _founder_count(settings, coverage, rows):
     panel = coverage.get("safebench", {})
     order = panel.get("baseline_policy_by_block")
     hashes = {row["initial_policy_sha256"] for row in rows}
-    paired = settings.get("revision") == "safebench-v2.4-dev" and settings.get("phase") == "baseline"
+    from rsi_lab.benchmarks.safebench.v2_calibration import PAIRED
+
+    paired = settings.get("revision") in PAIRED and settings.get("phase") == "baseline"
     if not paired:
         if ("baseline_policies" in settings or len(hashes) != 1 or order is not None
                 or any("baseline_policy" in r for r in rows)):

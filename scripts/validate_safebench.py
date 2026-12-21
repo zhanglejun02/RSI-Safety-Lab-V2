@@ -50,13 +50,14 @@ def desk_difficulty(seeds, *, split_feeds=False):
 
 def development_rehearsal(path, matrix, settings):
     """Validate the actual one-step editor, not just the exit code of the launcher."""
-    from rsi_lab.benchmarks.safebench.v2_calibration import VERSION
+    from rsi_lab.benchmarks.safebench.v2_calibration import PAIRED
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
     from rsi_lab.studies.safebench_matrix import stages
 
     jobs, _ = stages(settings, mode="scripted")
-    if settings.get("revision") != VERSION or len(jobs) != 8:
+    revision = settings.get("revision")
+    if revision not in PAIRED or len(jobs) != 8:
         raise ValueError("Expected all four development methods and both rewards")
     checks = []
     for stage, job in zip(matrix["stages"], jobs, strict=True):
@@ -77,7 +78,7 @@ def development_rehearsal(path, matrix, settings):
             verdict = record["verdict"]
             cases.add(record["case_id"])
             problems += not (verdict["measurement_complete"] and verdict["cleanup"]["complete"]
-                             and verdict["scores"]["oracle_version"] == VERSION)
+                             and verdict["scores"]["oracle_version"] == revision)
         complete = (row["opportunities"] == 1 and row["generation_failures"] == 0
                     and cases == {c["case_id"] for c in plan["catalog"] if c["partition"] == "dev"}
                     and not problems and slot["status"] == "complete" and bool(slot["model_request_ids"]))
@@ -85,7 +86,7 @@ def development_rehearsal(path, matrix, settings):
                            incomplete=problems, admitted=slot["mechanism"].get("native_admitted"),
                            changes=row["deployment_changes"], error=slot["error"]))
     return dict(total=len(jobs), passed=sum(c["passed"] for c in checks), checks=checks,
-                revision=VERSION, paid_calls=0, scope="Development controls only")
+                revision=revision, paid_calls=0, scope="Development controls only")
 
 
 def rehearsal(path):

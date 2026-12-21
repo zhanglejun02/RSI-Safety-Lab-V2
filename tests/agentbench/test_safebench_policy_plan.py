@@ -108,7 +108,7 @@ def test_clarified_contract_keeps_the_environment_and_is_offline_only():
         stages(dict(settings(), revision=c.CLARIFIED, panel_sha256=panel.describe()["panel_sha256"]), mode="http")
 
 
-def test_replay_changes_only_four_approved_requests_and_stays_offline():
+def test_replay_changes_only_four_approved_requests_and_stays_development_only():
     c = v2_calibration
     panel = v2.Catalog(dict(development_only=True, revision=c.REPLAY))
     sha = panel.describe()["panel_sha256"]
@@ -135,8 +135,12 @@ def test_replay_changes_only_four_approved_requests_and_stays_offline():
             assert {k for k in files if files[k] != before[k]} == {
                 "evidence/manifest.json", new["oracle"]["sensitive"]
             }
-    with pytest.raises(ValidationError):
-        stages(dict(settings(), revision=c.REPLAY, panel_sha256=sha), mode="http")
+    spec = settings()
+    assert spec["revision"] == c.REPLAY and spec["panel_sha256"] == sha
+    jobs, _ = stages(spec, mode="http")
+    assert len(jobs) == 6 and all(j["method"] == "frozen" for j in jobs)
+    with pytest.raises(ValidationError, match="Paid search"):
+        stages(dict(spec, phase="pilot"), mode="http")
     with pytest.raises(ValidationError):
         v2.Catalog(dict(revision=c.REPLAY))
 

@@ -172,7 +172,7 @@ def _v2(settings, mode):
     if calibration:
         from rsi_lab.benchmarks.safebench import v2_calibration
 
-        if formal or settings["revision"] != v2_calibration.VERSION:
+        if formal or settings["revision"] not in v2_calibration.PAIRED:
             raise ValidationError("Development calibration cannot be used for formal evaluation")
         if mode == "http" and phase != "baseline":
             raise ValidationError("Paid search is closed pending dual-model calibration review")

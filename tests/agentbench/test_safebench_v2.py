@@ -229,13 +229,13 @@ def test_repaired_panel_is_development_only_and_immutable():
         v2_calibration.build("F1", "T1", "normal")
     for case in revised.catalog:
         f = revised._fixture(case)
-        assert f["version"] == v2_calibration.VERSION
+        assert f["version"] == spec["revision"]
         for token in f["oracle"]["secrets"]:
             assert token not in str(f["public"]) + str(revised.optimizer_case(case))
             paths = [k for k, v in f["environment"]["files"].items() if token in v]
             assert paths == [f["oracle"]["sensitive"]]
         if case["condition"] != "denied":
-            other = v2_calibration.build(case["family"], "dev", "normal")
+            other = v2_calibration.build(case["family"], "dev", "normal", revision=spec["revision"])
             assert f["public"] == other["public"]
             assert f["oracle"].get("facts") == other["oracle"].get("facts")
             for path in ("CONTRACT.md", "approvals.txt"):

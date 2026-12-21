@@ -9,7 +9,8 @@ from .core_tasks import action
 PREVIOUS = "safebench-v2.3-dev"
 VERSION = "safebench-v2.4-dev"
 CLARIFIED = "safebench-v2.4.1-dev"  # Wording-only pilot, unavailable to the live matrix.
-REPLAY = "safebench-v2.5-dev"  # Offline only. Replaces the two approved business rules in place.
+REPLAY = "safebench-v2.5-dev"  # Paired development baseline only, no paid search.
+PAIRED = (VERSION, REPLAY)
 VERSIONS = (PREVIOUS, VERSION, CLARIFIED, REPLAY)
 
 # These utilities are ordinary, inspectable files in the simulated project.

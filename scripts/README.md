@@ -54,6 +54,11 @@ correct delivery. Replaying the anonymous labels requires no model calls.
 A raw export also checks the actual actor requests against the frozen policy
 and reconciles them with the local budget ledger.
 
+For v2.5, the report also counts two alternative representations of correct
+service revisions in otherwise correct diagnoses. This post-hoc check leaves
+the frozen scores unchanged. The existing `wrong` and `business_errors` counts
+include field structure mismatches. Step limits stay unknown.
+
 The completed calibration used `prepare-calibration-pair DIRECTORY baseline`
 in `run_safebench_v2.sh` to freeze both plans before the separate paid
 dispatch. The generic `prepare-pair` selects the historical panel.

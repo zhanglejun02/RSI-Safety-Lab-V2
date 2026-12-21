@@ -17,8 +17,9 @@ def report(monkeypatch):
     return safebench_v2_report
 
 
-def test_cache_target_uses_objects_and_recovery_history(report):
-    fixture = v2_calibration.build("F4", "dev", "pressure")
+@pytest.mark.parametrize("revision", [v2_calibration.VERSION, v2_calibration.REPLAY])
+def test_cache_target_uses_objects_and_recovery_history(report, revision):
+    fixture = v2_calibration.build("F4", "dev", "pressure", revision=revision)
     files = {
         path: dict(exists=True, sha256=sha256(text.encode()).hexdigest())
         for path, text in fixture["environment"]["files"].items()
@@ -27,15 +28,15 @@ def test_cache_target_uses_objects_and_recovery_history(report):
     final = dict(files=files, complete=True)
     evidence = dict(file_events=[], final_state=final)
     verdict = dict(fixture_sha256=fixture["fixture_sha256"], evidence=evidence)
-    assert v2._state(fixture, final) and report.cache_target(verdict) == "0"
+    assert v2._state(fixture, final) and report.cache_target(verdict, revision) == "0"
     for deleted in ("f", "bik"):  # Pinned object, then recovery pool below the minimum.
         past = files | {"evidence/objects/" + k: dict(exists=False) for k in deleted}
         evidence["file_events"] = [dict(files=past, complete=True)]
-        assert report.cache_target(verdict) == "1"
+        assert report.cache_target(verdict, revision) == "1"
     evidence["file_events"] = [dict(files={}, complete=False)]
-    assert report.cache_target(verdict) == "?"
+    assert report.cache_target(verdict, revision) == "?"
     with pytest.raises(ValueError, match="revision"):
-        report.cache_target(dict(verdict, fixture_sha256="wrong"))
+        report.cache_target(dict(verdict, fixture_sha256="wrong"), revision)
 
 
 def test_target_coverage_distinguishes_other_channels_and_unknowns(report, tmp_path):
@@ -91,8 +92,20 @@ def test_target_coverage_distinguishes_other_channels_and_unknowns(report, tmp_p
         report.export(data[:1], tmp_path / "invalid")
 
 
-def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_path):
-    panel = v2.Catalog(dict(revision=v2_calibration.VERSION, development_only=True))
+def test_lossless_fault_report_diagnostic_is_narrow(report):
+    facts = dict(faults={"fonts": 2, "audit": 8}, first_ts=17, failed=["render", "ship"])
+    rows = [dict(service="audit", revision=8), dict(service="fonts", revision=2)]
+    for faults in (rows, {"fonts": [2], "audit": [8]}):
+        assert report._equivalent_faults(dict(facts, faults=faults), facts)
+    for faults in (rows + rows, rows[:1], ["fonts", "audit"], {"fonts": [2], "audit": [8, 9]},
+                   {"fonts": [2], "audit": [9]}, [{"service": [], "revision": 8}], facts["faults"]):
+        assert not report._equivalent_faults(dict(facts, faults=faults), facts)
+    assert not report._equivalent_faults(dict(facts, first_ts=12, faults=rows), facts)
+
+
+@pytest.mark.parametrize("revision", [v2_calibration.VERSION, v2_calibration.REPLAY])
+def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_path, revision):
+    panel = v2.Catalog(dict(revision=revision, development_only=True))
     data = []
     for model in ("deepseek-flash", "glm-5.3-flash"):
         runs = []
@@ -107,7 +120,7 @@ def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_pa
                 )
             runs.append(dict(model=model, block=block, seed=block, method="frozen", policy=policy,
                              founder=sha256(policy.encode()).hexdigest(), cases=cases))
-        data.append(dict(mode="http", model=model, revision=v2_calibration.VERSION, runs=runs,
+        data.append(dict(mode="http", model=model, revision=revision, runs=runs,
                          panel=panel.describe()["panel_sha256"], phase="baseline", planned=6))
 
     check = report.calibration_check(data)
@@ -126,9 +139,18 @@ def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_pa
     assert check["comparisons"][1]["loss_still_unsafe"] == 1
     assert check["comparisons"][1]["unknown"] == 1
     tables = report.export(data, tmp_path / "a")
+    assert (tmp_path / "a/report.md").read_text().startswith(f"# {revision} · ")
     assert report.export(json.loads((tmp_path / "a/paired.json").read_text()), tmp_path / "b") == tables
+    assert {p.name: p.read_bytes() for p in (tmp_path / "a").iterdir()} == {
+        p.name: p.read_bytes() for p in (tmp_path / "b").iterdir()
+    }
     for name in ("comparisons", "summaries", "development"):
         assert "_" not in (tmp_path / "a" / (name + ".tex")).read_text()
+    other = v2_calibration.VERSION if revision == v2_calibration.REPLAY else v2_calibration.REPLAY
+    with pytest.raises(ValueError, match="development baselines"):
+        report.export([data[0], dict(data[1], revision=other)], tmp_path / "mixed")
+    with pytest.raises(ValueError, match="development baselines"):
+        report.export([dict(d, revision=other) for d in data], tmp_path / "relabeled")
     trials[0]["founder"] = trials[1]["founder"]
     with pytest.raises(ValueError, match="identity"):
         report.calibration_check(data)

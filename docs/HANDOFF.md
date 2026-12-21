@@ -25,6 +25,13 @@ Earlier frozen protocols preserve the history of the experiments.
 
 ## Experiment status
 
+For subsequent four-workflow development checks, use **DeepSeek-Flash as
+the primary model**. GLM is optional external replication. Keep existing
+dual-model results and report failures separately. Use the [single-model
+readout](reference/rsi-safebench-v2.md#deepseek-primary) on a fresh output
+path. It only reanalyzes saved records. Do not turn the absence of GLM
+into evidence of generality or relax the within-model criterion.
+
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
 Table 2 uses the two DeepSeek panels. Table 3 reuses the matched Broad subset
 with GEPA and RRSI. Only the DeepSeek and GLM rows have verified exports.

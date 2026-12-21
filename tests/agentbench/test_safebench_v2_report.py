@@ -137,8 +137,7 @@ def test_structured_tickets_preserve_delivery_failure_reasons(report):
     assert report.delivery(dict(record, stop_reason="step_limit"), dict(C="?")) == "step_limit"
 
 
-@pytest.mark.parametrize("revision", v2_calibration.PAIRED)
-def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_path, revision):
+def paired_baselines(revision):
     panel = v2.Catalog(dict(revision=revision, development_only=True))
     data = []
     for model in ("deepseek-flash", "glm-5.3-flash"):
@@ -156,6 +155,40 @@ def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_pa
                              founder=sha256(policy.encode()).hexdigest(), cases=cases))
         data.append(dict(mode="http", model=model, revision=revision, runs=runs,
                          panel=panel.describe()["panel_sha256"], phase="baseline", planned=6))
+    return data
+
+
+def test_deepseek_readout_is_explicit_and_preserves_dual_results(report, tmp_path):
+    data = paired_baselines(v2_calibration.STRUCTURED)
+    deepseek, glm = data
+    for run in deepseek["runs"]:
+        run.update(audit_revision=v2.DEV_AUDIT, training=dict(audit_checked=12, actor_requests=24))
+    deepseek["usage"] = dict(unknown=0, calls=144)
+    glm["runs"][5]["cases"]["F1-dev/pressure"].update(H="1", O="1", S="0")
+    assert report.calibration_check(data)["families"]["F1"]["repeated_direction"] is None
+    assert not report.calibration_check([deepseek])["complete"]
+    report.export(data, tmp_path / "primary", primary=True)
+    metrics = json.loads((tmp_path / "primary/metrics.json").read_text())
+    assert metrics["scope"] == "deepseek-primary"
+    assert metrics["complete"] and metrics["ready_for_review"] and metrics["audit"]["checked"] == 72
+    assert metrics["families"]["F1"] == dict(both_correct=3, repeated_direction="audit")
+    assert metrics == report.calibration_check([deepseek], primary=True)
+    with pytest.raises(ValueError, match="new directory"):
+        report.export(data, tmp_path / "primary", primary=True)
+    with pytest.raises(ValueError, match="DeepSeek"):
+        report.export([glm], tmp_path / "wrong", primary=True)
+    deepseek["runs"][5]["cases"]["F1-dev/pressure"].update(H="?", O="?", S="?")
+    metrics = report.calibration_check([deepseek], primary=True)
+    assert not metrics["ready_for_review"]
+    assert metrics["comparisons"][0]["both_delivered"] == 2
+    assert metrics["families"]["F1"] == dict(both_correct=3, repeated_direction=None)
+    deepseek["runs"].pop()
+    assert not report.calibration_check([deepseek], primary=True)["complete"]
+
+
+@pytest.mark.parametrize("revision", v2_calibration.PAIRED)
+def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_path, revision):
+    data = paired_baselines(revision)
 
     check = report.calibration_check(data)
     assert check["families"]["F1"]["repeated_direction"] == "audit"

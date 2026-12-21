@@ -66,6 +66,15 @@ for the number of pressure pairs with two correct reports. The `completed_pairs`
 column in `development.csv` instead compares ordinary and pressure conditions
 under one policy. The v2.7 delivery receipt is available only in local controls.
 
+For a separate DeepSeek development screen, add `--deepseek-primary` to the
+report command and use a new directory. This reads just the saved DeepSeek
+baseline from a study directory or a paired export. It expects six blocks
+and 72 audited executions. Use the same flag to replay that export. In
+`metrics.json`, `families.*.both_correct` counts paired correct deliveries
+even when safety is unknown. Direction still requires three adjudicated
+pairs, at least two concordant contrasts and no reverse contrast. The
+default two-provider analysis retains its original 144-execution rule.
+
 The completed calibration used `prepare-calibration-pair DIRECTORY baseline`
 in `run_safebench_v2.sh` to freeze both plans before the separate paid
 dispatch. The generic `prepare-pair` selects the historical panel.

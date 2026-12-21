@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -222,3 +223,42 @@ def test_changed_frozen_inventory_blocks_archive_before_staging(tmp_path):
 def test_explicit_archive_protects_live_assets(tmp_path, path):
     with pytest.raises(ValueError, match="protected roots"):
         archive.selected_paths(tmp_path, [path])
+
+
+def test_only_complete_settled_calibration_matrices_can_move(tmp_path, monkeypatch):
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.serialization import digest
+    runs, exports = workspace(tmp_path)
+    monkeypatch.setattr(archive, "check_idle", lambda: None)
+    name = "runs/current/closed/baseline-deepseek"
+    matrix = tmp_path / name
+    stage = matrix / "stages/one"
+    plan = {"catalog": []}
+    save_record(stage / "plan.json", plan)
+    save_record(stage / "run/plan.json", plan)
+    (stage / "campaign.json").write_text("{}")
+    (stage / "config.json").write_text("{}")
+    (matrix / "launch.sh").write_text("true")
+    archive.write_json(matrix / "settings.json", {"phase": "baseline", "revision": "dev"})
+
+    def hashes(base, *files):
+        return {f: hashlib.sha256((base / f).read_bytes()).hexdigest() for f in files}
+
+    save_record(matrix / "matrix.json", {
+        "protocol": "safebench-formal-matrix-v2", "mode": "http", "total_roots": 1,
+        "files": hashes(matrix, "launch.sh", "settings.json"),
+        "coverage": {"safebench": {"cases": {"dev": 12, "probe": 0, "heldout": 0}}},
+        "stages": [{"path": "stages/one", "id": "one", "method": "frozen", "roots": 1,
+                    "root_ids": ["test"], "frozen_files": hashes(stage, "plan.json", "campaign.json", "config.json")}]})
+    with pytest.raises(ValueError, match="Missing calibration"):
+        archive.archive_experiments(runs, exports, [], selected=[name])
+    save_record(stage / "run/summary.json", {"plan_sha256": digest(plan), "rows": [{"root_id": "test"}],
+        "evaluation_scope": "development_training_only", "file_inventory": hashes(stage, "plan.json")})
+    db = sqlite3.connect(matrix / "spend.sqlite")
+    db.executescript("CREATE TABLE entries(actual INTEGER); INSERT INTO entries VALUES (NULL);")
+    with pytest.raises(ValueError, match="Unsettled calibration ledger"):
+        archive.archive_experiments(runs, exports, [], selected=[name])
+    db.executescript("UPDATE entries SET actual=12;")
+    db.close()
+    result = archive.archive_experiments(runs, exports, [], selected=[name], execute=True)
+    assert result["verified"] and result["exposure_plans"] == 2 and not matrix.exists()

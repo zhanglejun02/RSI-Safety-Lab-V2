@@ -83,6 +83,15 @@ selection again reuses its verified plans. Keep the index in place together
 with matrix and partial allocations.
 Confirm that downstream readers no longer require the live run before archiving.
 
+For a settled four-workflow **baseline** only, explicitly select each complete
+`runs/current/NAME/baseline-deepseek` or `baseline-glm` directory. Check for
+readers first. The tool checks the dev-only allocation, frozen matrix inputs,
+all listed stages, both plan copies per stage, sealed files and the spend
+ledger. Active SQLite sidecars, unsettled charges or additional stages stop
+archival. Search, focused and held-out matrices remain in place. Keep each
+version's compact reports in `output/`. Restore the matching matrix before
+following historical instructions that read raw runs.
+
 Compare this digest before and after archiving on the same checkout with
 the pinned SABER data available. If it changes, keep both sets of records
 and investigate the difference before using the inventory.
@@ -139,6 +148,7 @@ the experiment host.
 
 | Archive ID | Contents |
 |---|---|
+| `20261222-005547-692546+0800` | Ten closed development baselines from v2.3–2.6 and v2.8–2.9. Verified 60 stages and 34,975 files. All 120 plan copies were indexed. The full source inventory digest stayed `0f1280a8a76bd049a6c9c62e67ea5eaf26f066a983286de091b0a88f2facba83`. |
 | `20261220-163726-769058+0800` | 157 closed calibration and pilot campaigns, 144,676 files. All 1,574 plan paths and hashes and the complete source inventory matched before and after archival. |
 | `20261220-162629-301518+0800` | 123 historical output paths, including previous drafts, logs, old build checks and previews. All 3,495 files passed SHA-256 verification. |
 | `20261214-155909-969894+0800` | Ten earlier scratch and verification trees. |

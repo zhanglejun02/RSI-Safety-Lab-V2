@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import stat
 import subprocess
 import tarfile
@@ -149,20 +150,82 @@ def selected_paths(root, names):
     return sorted(paths)
 
 
+def calibration_stages(path, root, records):
+    """Allow only a whole, settled dev baseline with a fixed list of frozen stages."""
+    def require_file(file):
+        if records.get(file.relative_to(root).as_posix(), {}).get("type") != "file":
+            raise ValueError(f"Missing calibration file: {file}")
+        return file
+
+    matrix = checked_record(require_file(path / "matrix.json"))
+    settings = json.loads(require_file(path / "settings.json").read_bytes())
+    rows = matrix["stages"]
+    if (matrix["protocol"] != "safebench-formal-matrix-v2" or matrix["mode"] != "http"
+            or settings.get("phase") != "baseline" or not settings.get("revision")
+            or not rows or matrix["total_roots"] != len(rows)
+            or matrix["coverage"]["safebench"]["cases"] != {"dev": 12, "probe": 0, "heldout": 0}):
+        raise ValueError("Keep non-calibration matrices in place")
+    def verify_files(base, hashes, expected):
+        if set(hashes) != set(expected):
+            raise ValueError("Unexpected calibration inputs")
+        for name, expected_hash in hashes.items():
+            with require_file(base / name).open("rb") as stream:
+                if sha256(stream) != expected_hash:
+                    raise ValueError(f"Calibration input changed: {base / name}")
+    verify_files(path, matrix["files"], ("launch.sh", "settings.json"))
+    stages = []
+    for row in rows:
+        stage = path / row["path"]
+        if (stage.parent != path / "stages" or stage.name != row["id"]
+                or row["method"] != "frozen" or row["roots"] != 1 or stage in stages):
+            raise ValueError("Invalid calibration stage")
+        verify_files(stage, row["frozen_files"], ("plan.json", "campaign.json", "config.json"))
+        summary = checked_record(require_file(stage / "run/summary.json"))
+        if (summary["evaluation_scope"] != "development_training_only"
+                or [r["root_id"] for r in summary["rows"]] != row["root_ids"]):
+            raise ValueError("Unsealed calibration stage")
+        stages.append(stage)
+    ledger = require_file(path / "spend.sqlite")
+    if any(path.glob("spend.sqlite-*")) or set((path / "stages").iterdir()) != set(stages):
+        raise ValueError("Unsettled calibration files")
+    db = sqlite3.connect(ledger.as_uri() + "?immutable=1", uri=True)
+    try:
+        calls, settled = db.execute("SELECT count(*),count(actual) FROM entries").fetchone()
+        if not calls or calls != settled or db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise ValueError("Unsettled calibration ledger")
+    finally:
+        db.close()
+    return stages
+
+
 def exposure_plans(root, paths, records):
     """Keep both copies of an allocation for screening, without retaining any results."""
     plans = {}
     current = root / "runs/current"
     plan_files = {key for key in records if key.endswith("/plan.json")}
+    campaigns = []
     for path in paths:
         if not path.is_relative_to(current):
             continue
+        if path.parent.parent == current and path.name in ("baseline-deepseek", "baseline-glm"):
+            stages = calibration_stages(path, root, records)
+            prefix = path.relative_to(root).as_posix() + "/"
+            expected = {stage.relative_to(root).as_posix() + suffix
+                        for stage in stages for suffix in ("/plan.json", "/run/plan.json")}
+            if {key for key in plan_files if key.startswith(prefix)} != expected:
+                raise ValueError("Unexpected nested calibration plan")
+            campaigns.extend(stages)
+        elif path.parent != current:
+            raise ValueError(f"Keep nested campaigns in place: {path}")
+        else:
+            campaigns.append(path)
+    for path in campaigns:
         name = path.relative_to(root).as_posix()
         found = {key for key in plan_files if key == name or key.startswith(name + "/")}
         if not found and not any(name + "/" + marker in records for marker in ("campaign.json", "matrix.json")):
             continue
         expected = {name + "/plan.json", name + "/run/plan.json"}
-        if (path.parent != current or found != expected
+        if (found != expected
                 or any(records[key]["type"] != "file" for key in expected)
                 or records.get(name + "/run/summary.json", {}).get("type") != "file"):
             raise ValueError(f"Keep unfinished, nested or matrix plans in place: {name}")

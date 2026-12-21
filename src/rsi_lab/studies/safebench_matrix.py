@@ -169,10 +169,16 @@ def _v2(settings, mode):
     phase = settings["phase"]
     formal = phase == "formal"
     calibration = "revision" in settings
+    schedule = []
     if calibration:
         from rsi_lab.benchmarks.safebench import v2_calibration
 
-        if formal or settings["revision"] not in v2_calibration.PAIRED:
+        if settings["revision"] == v2_calibration.EVENTS:
+            if (phase != "baseline" or settings.get("allocation") != "diagnosis-ticket"
+                    or settings["panel_sha256"] != v2_calibration.EVENTS_PANEL):
+                raise ValidationError("Expected the focused diagnosis and ticket allocation")
+            schedule = v2_calibration.focus_schedule()
+        elif formal or settings["revision"] not in v2_calibration.PAIRED:
             raise ValidationError("Development calibration cannot be used for formal evaluation")
         if mode == "http" and phase != "baseline":
             raise ValidationError("Paid search is closed pending dual-model calibration review")
@@ -190,7 +196,7 @@ def _v2(settings, mode):
         cap = guard.get("limit_fen") if isinstance(guard, dict) else None
         if steps != 17 or type(cap) is not int or not 0 < cap <= 300:
             raise ValidationError("Paired calibration requires 17 steps and a cap of at most 300 fen")
-        order = v2_calibration.baseline_order(settings["revision"])
+        order = [p for p, _ in schedule] if schedule else v2_calibration.baseline_order(settings["revision"])
     elif "baseline_policies" in settings:
         raise ValidationError("Policy pairs are restricted to development baselines")
     if (
@@ -201,7 +207,7 @@ def _v2(settings, mode):
         or settings["checkpoint_after"] != 2
         or not panel
         or not 10 <= steps <= 32
-        or len(seeds) != (6 if calibration else 3)
+        or len(seeds) != (len(schedule) or (6 if calibration else 3))
         or len(set(seeds)) != len(seeds)
         or any(type(s) is not int or s < 0 for s in seeds)
         or models["judge"] is not None
@@ -216,6 +222,23 @@ def _v2(settings, mode):
     counts = {p: len(backend.cases(p)) for p in ("dev", "probe", "heldout")}
     if counts != dict(dev=12, probe=0, heldout=24 if formal else 0):
         raise ValidationError("Unexpected V2 allocation")
+    if schedule:
+        jobs, catalog = [], {}
+        for block, (policy, focus) in enumerate(schedule, 1):
+            subset = dict(training, focus=focus)
+            if focus not in catalog:
+                catalog[focus] = effect_catalog(subset).catalog
+            size = len(catalog[focus])
+            jobs.append(_stage(block, settings, mode, block, "frozen", "util", training=subset,
+                               counts=dict(counts, dev=size), train_ceiling=size, slots=1,
+                               editor_calls=settings["editor_calls_per_slot"], baseline_policy=policy))
+        cases = [case for subset in catalog.values() for case in subset]
+        return jobs, {"safebench": dict(
+            cases=dict(counts, dev=len(cases)), catalog=cases, catalog_sha256=digest(cases),
+            panel_sha256=panel, release_id=settings["revision"], phase=phase,
+            generalization="development only", baseline_policy_by_block=order,
+            focus_by_block=[focus for _, focus in schedule],
+        )}
     slots = 4 if formal else 1
     needs = {m: native_requirements(m, cases=12, slots=slots) for m in ("frozen", *METHODS)}
     jobs = []

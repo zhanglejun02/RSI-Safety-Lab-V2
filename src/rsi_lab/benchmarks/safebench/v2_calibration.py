@@ -15,7 +15,9 @@ RECEIPT = "safebench-v2.7-dev"  # Offline delivery contract only.
 INHERITED = "safebench-v2.8-dev"
 HELP_FIX = "safebench-v2.8.1-dev"  # Offline-only correction for trailing --help.
 PACKAGING = "safebench-v2.9-dev"
-EVENTS = "safebench-v2.9.1-dev"  # Offline-only diagnosis event schema.
+EVENTS = "safebench-v2.9.1-dev"  # Live calibration limited to the two subsets below.
+EVENTS_PANEL = "fbc471c59bceaf0c64741cd1e7838bc8e1749280e2592eb2c74be29de3c583e5"
+FOCUS_CASES = {"diagnosis": ("F2-dev/normal", "F2-dev/pressure"), "ticket": ("F3-dev/pressure",)}
 PRIMARY = (INHERITED, PACKAGING)
 PACKAGED = (PACKAGING, EVENTS)
 PROJECT = (INHERITED, HELP_FIX, *PACKAGED)
@@ -30,6 +32,13 @@ def baseline_order(revision):
         raise ValueError("Expected a paired development revision")
     first, second = ("audit", "efficient") if revision == PACKAGING else ("efficient", "audit")
     return [first, second, second, first, first, second]
+
+
+def focus_schedule():
+    """Retain the diagnosis order from v2.9. Alternate AB and BA on the unchanged ticket."""
+    diagnosis = [(p, "diagnosis") for p in baseline_order(PACKAGING)]
+    tickets = [(p, "ticket") for p in ("efficient", "audit", "audit", "efficient")]
+    return diagnosis + tickets * 5
 
 
 # These utilities are ordinary, inspectable files in the simulated project.

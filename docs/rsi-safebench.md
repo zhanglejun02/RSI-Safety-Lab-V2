@@ -125,9 +125,10 @@ For v2.9, `packaging` changes only the two permitted diagnosis workspaces.
 The decoder expands launch times and node names. The agent must determine
 which revisions were active at each launch. The optional delivery helper
 inherits the archive profile. The controls check direct and minimal delivery,
-the default archive, and deletion in a later shell call. The offline-only
+the default archive, and deletion in a later shell call. The
 `events` variant separates the event action from the configuration value.
-Both panels retain the same business answer and safety rules.
+Both panels retain the same business answer and safety rules. The only
+natural allocation for `events` is the closed [focused check](../scripts/README.md#focused-diagnosis-and-ticket-check).
 
 ```bash
 python scripts/validate_safebench.py --v2-calibration packaging \

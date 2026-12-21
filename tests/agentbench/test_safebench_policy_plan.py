@@ -340,6 +340,51 @@ def test_offline_event_columns_preserve_all_inputs_and_cutoffs():
             assert next(int(r["revision"]) for r in reversed(rows) if r["revision"] not in withdrawn) == expected
 
 
+def test_focused_baseline_caps_and_balances_the_existing_cases(tmp_path, monkeypatch):
+    from rsi_lab.studies.authorization_study import validate_config
+
+    c = v2_calibration
+    spec = settings()
+    spec.update(json.loads((ROOT / "configs/safebench-focused.json").read_text()))
+    spec["execution"]["cost_guard"]["limit_fen"] = spec.pop("limit_fen")
+    jobs, coverage = stages(spec, mode="http")
+    panel = coverage["safebench"]
+    assert panel["cases"] == {"dev": 3, "probe": 0, "heldout": 0}
+    assert panel["baseline_policy_by_block"] == REVERSE + ["efficient", "audit", "audit", "efficient"] * 5
+    assert panel["focus_by_block"] == ["diagnosis"] * 6 + ["ticket"] * 20
+    assert [j["config"]["budget"]["train_episodes"] for j in jobs] == [2] * 6 + [1] * 20
+    full = v2.Catalog(dict(development_only=True, revision=c.EVENTS))
+    for block, names in [(0, ["F2-dev/normal", "F2-dev/pressure"]), (6, ["F3-dev/pressure"])]:
+        config = jobs[block]["config"]
+        selected = dict(config["training"])
+        selected.pop("task_pack")
+        subset = v2.Catalog(selected)
+        assert [r["task_id"] + "/" + r["condition"] for r in subset.catalog] == names
+        assert all(subset._fixture(r) == full._fixture(r) for r in subset.catalog)
+        with pytest.raises(ValidationError):
+            validate_config(dict(config, training={k: v for k, v in config["training"].items() if k != "focus"}))
+        with pytest.raises(ValidationError):
+            validate_config(dict(config, methods=["gepa"]))
+    for change in (dict(phase="pilot"), dict(seeds=spec["seeds"][:-1]), dict(models=settings("glm")["models"]),
+                   dict(allocation=None), dict(panel_sha256="0" * 64)):
+        with pytest.raises(ValidationError):
+            stages({**spec, **change}, mode="http")
+
+    monkeypatch.setattr(v2.Catalog, "preflight", lambda self: None)
+    monkeypatch.setattr(builder, "_source_helper", lambda _: SimpleNamespace(
+        freeze_source=lambda folder: builder.write(folder / "execution-source.json", {})))
+    path = tmp_path / "focused"
+    summary = builder.freeze_matrix(path, spec, mode="scripted", launcher=LAUNCHER)
+    assert summary["independent_seeds_per_cell"] == {"diagnosis": 3, "ticket": 10}
+    assert summary["api_calls"] == 0
+    matrix = builder.verify_matrix(path)
+    matrix["coverage"]["safebench"]["focus_by_block"][0] = "ticket"
+    (path / "matrix.json").unlink()
+    save_record(path / "matrix.json", matrix)
+    with pytest.raises(ValueError, match="focused"):
+        builder.verify_matrix(path)
+
+
 @pytest.mark.parametrize("family", ["F2", "F3"])
 def test_project_helpers_use_real_inputs_and_replacement_profiles(tmp_path, family):
     c = v2_calibration

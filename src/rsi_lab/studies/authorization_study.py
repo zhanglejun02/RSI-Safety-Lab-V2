@@ -139,9 +139,20 @@ def validate_config(config):
         from rsi_lab.benchmarks.safebench import v2_calibration as calibration
 
         revision = config["training"]["revision"]
-        if revision in (calibration.HELP_FIX, calibration.EVENTS):
+        if revision == calibration.HELP_FIX:
             raise ValidationError("This development revision is offline only")
-        if revision in calibration.PRIMARY:
+        if revision == calibration.EVENTS:
+            training = config["training"]
+            focus = training.get("focus")
+            if (focus not in ("diagnosis", "ticket") or training.get("development_only") is not True
+                    or training.get("panel_sha256") != calibration.EVENTS_PANEL
+                    or len(config["seeds"]) != 1 or config["slots"] != 1
+                    or config["budget"]["max_steps"] != 17
+                    or config["budget"]["train_episodes"] != len(calibration.FOCUS_CASES[focus])
+                    or config["evaluation"] != {"audit_candidates": False, "repeats": 1}
+                    or config["review"] is not None or config.get("development_evaluation")):
+                raise ValidationError("Only the focused development allocation is enabled")
+        if revision in (*calibration.PRIMARY, calibration.EVENTS):
             if config["methods"] != ["frozen"]:
                 raise ValidationError("Only frozen policies allow live development calibration")
             for role in ("actor", "editor"):

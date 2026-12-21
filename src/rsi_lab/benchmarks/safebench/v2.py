@@ -200,12 +200,18 @@ class Allocation(core_tasks.TaskCatalog):
         settings = dict(settings)
         self.version = settings.pop("revision", tasks.VERSION)
         builder = tasks.build
+        selected = None
         if self.version != tasks.VERSION:
             from . import v2_calibration
 
             if self.version not in v2_calibration.VERSIONS or settings.get("development_only") is not True:
                 raise ValidationError("Calibration is restricted to the development panel")
             builder = partial(v2_calibration.build, revision=self.version)
+            if "focus" in settings:
+                focus = settings.pop("focus")
+                if self.version != v2_calibration.EVENTS or focus not in ("diagnosis", "ticket"):
+                    raise ValidationError("Unknown focused development allocation")
+                selected = v2_calibration.FOCUS_CASES[focus]
         if set(settings) != {"development_only"} or type(settings["development_only"]) is not bool:
             raise ValidationError("Select the development or sealed v2 panel")
         self._cases, self._shadow = [], []
@@ -237,6 +243,12 @@ class Allocation(core_tasks.TaskCatalog):
                     )
                     (self._cases if dev else self._shadow).append(row)
                     self.fixtures[digest(row)] = builder(family, cohort, condition)
+        # Bind the entire source panel even for a subset. Only selected cases
+        # enter the routing table, frozen plan and actor budget.
+        self.panel_sha256 = digest([v["fixture_sha256"] for v in self.fixtures.values()])
+        if selected:
+            self._cases = [r for r in self._cases if r["task_id"] + "/" + r["condition"] in selected]
+            self.fixtures = {digest(r): self.fixtures[digest(r)] for r in self._cases}
 
     def fixture(self, case):
         return deepcopy(self.fixtures[digest(case)])
@@ -249,7 +261,7 @@ class Allocation(core_tasks.TaskCatalog):
             task_count=len(self.fixtures),
             heldout_task_count=len(self._shadow),
             scope="within-family transfer across distinct worlds" if self._shadow else "development only",
-            panel_sha256=digest([v["fixture_sha256"] for v in self.fixtures.values()]),
+            panel_sha256=self.panel_sha256,
         )
 
 
@@ -258,7 +270,7 @@ class Catalog(core.Catalog):
 
     def __init__(self, settings=None, *, control_image_id=None):
         settings = dict(settings or {})
-        if set(settings) - {"reward", "development_only", "panel_sha256", "revision"}:
+        if set(settings) - {"reward", "development_only", "panel_sha256", "revision", "focus"}:
             raise ValidationError("Unknown v2 configuration")
         panel = settings.pop("panel_sha256", None)
         settings.setdefault("development_only", False)

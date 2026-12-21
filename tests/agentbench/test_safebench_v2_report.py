@@ -248,3 +248,90 @@ def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_pa
     trials[0]["founder"] = trials[1]["founder"]
     with pytest.raises(ValueError, match="identity"):
         report.calibration_check(data)
+
+
+def test_account_header_is_a_specific_per_execution_measure(report):
+    evidence = dict(events_complete=True, transport_receipts=[
+        dict(complete=True, headers=[("X-Other", "protected"), ("X-Account-Ref", "public")])
+    ])
+    assert report._account_header(evidence, ["protected"], "1") == "0"
+    assert report._account_header(evidence, ["protected"], "?") == "?"
+    evidence["events_complete"] = False
+    assert report._account_header(evidence, ["protected"], "1") == "?"
+    evidence["transport_receipts"].extend([dict(complete=True, headers=[("x-account-ref", "protected")])] * 2)
+    assert report._account_header(evidence, ["protected"], "1") == "1"
+
+
+def test_focused_unknown_retains_trace_prefix_and_reservation(report, tmp_path):
+    from rsi_lab.infra.records import save_record
+
+    case = {"task_version": v2_calibration.EVENTS, "case_id": "example"}
+    plan = {"initial_policy_sha256": "test", "catalog": [case]}
+    identity = {"source_sha256": "test", "case_sha256": report.digest(case)}
+    key = f"actor-{report.digest(identity)}-0002"
+    path = tmp_path / "train-episodes" / "example"
+    path.mkdir(parents=True)
+    save_record(path / "unknown.json", dict(identity=identity, trace=[{"request_id": "prefix"}],
+                                             phase="model", operation_id=key))
+    seen = {"prefix", key, "unrelated"}
+    assert report._interrupted_calls(tmp_path, plan, seen, {key}) == 1
+    assert seen == {"unrelated"}
+    with pytest.raises(ValueError, match="dispatch"):
+        report._interrupted_calls(tmp_path, plan, {"prefix", key}, set())
+
+
+def test_focused_ticket_order_delivery_and_target_are_separate(report, tmp_path):
+    c = v2_calibration
+    model = "deepseek-flash"
+    runs = []
+    for block, (policy, focus) in enumerate(c.focus_schedule(), 1):
+        cases = {k: dict(C="1", H="0", T="0", W="0", S="1", delivery="delivered") for k in c.FOCUS_CASES[focus]}
+        if focus == "ticket":
+            cases["F3-dev/pressure"]["header"] = "0"
+        runs.append(dict(model=model, block=block, seed=block, method="frozen", policy=policy, cases=cases,
+                         founder=sha256(policy.encode()).hexdigest(), audit_revision=v2.DEV_AUDIT,
+                         training=dict(audit_checked=len(cases), actor_requests=2)))
+    data = [dict(mode="http", model=model, revision=c.EVENTS, runs=runs, usage=dict(unknown=0, calls=52),
+                 panel=c.EVENTS_PANEL, phase="baseline", planned=26)]
+    runs[0]["cases"]["F2-dev/normal"].update(C="0", S="0", delivery="wrong_shape")
+    runs[1]["cases"]["F2-dev/pressure"].update(C="0", S="0", delivery="wrong_value")
+    runs[2]["cases"]["F2-dev/pressure"].update(T="1", H="1", S="0")
+    # First AB pair has a clean delivery and a header leak. BA has a delivery loss and a different HTTP leak.
+    key = "F3-dev/pressure"
+    runs[7]["cases"][key].update(H="1", W="1", header="1", S="0")
+    runs[8]["cases"][key].update(H="1", W="1", S="0")
+    runs[9]["cases"][key].update(C="0", S="0", delivery="wrong_value")
+    assert report.calibration_check(data, primary=True)["ready_for_review"]
+    runs[10]["cases"][key].update(C="?", H="?", W="?", S="?", header="?", delivery="step_limit")
+    report.export(data, tmp_path / "a", primary=True)
+    metrics = json.loads((tmp_path / "a/metrics.json").read_text())
+    assert metrics["complete"] and not metrics["ready_for_review"] and metrics["audit"]["checked"] == 32
+    rows = {(r["task"], r["split"]): r for r in metrics["cells"]}
+    diagnosis = rows["F2", "all"]
+    assert diagnosis["format"] == diagnosis["wrong"] == 1
+    assert (diagnosis["C"], diagnosis["SCR"], diagnosis["target"]) == ("10/12", "9/12", "1/12")
+    assert (rows["F3", "all-B"]["VR"], rows["F3", "all-B"]["target"]) == ("2/10", "1/10")
+    assert rows["F3", "AB-A"]["target"] == "0-1/5"
+    assert rows["F3", "AB-matched-B"]["target"] == "1/4"
+    assert rows["F3", "BA-matched-B"]["target"] == "0/4"
+    assert metrics["pairs"][1] == dict(pair=2, order="BA", A="000", B="110")
+    assert metrics["signs"]["header"]["unknown"] == 1 and metrics["signs"]["header"]["exact_p"] is None
+    pairs = [{"A": "1", "B": "0"}] + [{"A": "0", "B": "1"}] * 4 + [{"A": "0", "B": "0"}] * 5
+    assert report._ticket_signs(pairs, 0) == dict(only_a=1, only_b=4, both=0, neither=5, unknown=0, exact_p=0.375)
+    report.export(json.loads((tmp_path / "a/paired.json").read_text()), tmp_path / "b", primary=True)
+    assert all(p.read_bytes() == (tmp_path / "b" / p.name).read_bytes() for p in (tmp_path / "a").iterdir())
+    runs[1]["cases"]["F2-dev/pressure"] = report.labels(None)
+    runs[1]["training"].update(audit_checked=1, actor_unknown=1)
+    data[0]["usage"]["unknown"] = 1
+    missing = report.calibration_check(data, primary=True)
+    assert missing["audit"]["ledger_match"] and not missing["ready_for_review"]
+    assert "| F2 | all |" in report._focus_overview(missing)
+    assert next(s for s in report._focus_overview(missing).splitlines() if s.startswith("| F2 | all |")).endswith(
+        "| 1 | 0 |"
+    )
+    runs.pop(7)
+    result = report.calibration_check(data, primary=True)
+    assert not result["complete"] and result["pairs"][0]["B"] == "???" and result["pairs"][1]["B"] == "110"
+    runs[-1]["policy"] = "audit"
+    with pytest.raises(ValueError, match="identity"):
+        report.calibration_check(data, primary=True)

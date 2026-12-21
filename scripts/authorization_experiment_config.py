@@ -213,19 +213,27 @@ def _founder_count(settings, coverage, rows):
     panel = coverage.get("safebench", {})
     order = panel.get("baseline_policy_by_block")
     hashes = {row["initial_policy_sha256"] for row in rows}
-    from rsi_lab.benchmarks.safebench.v2_calibration import PAIRED, baseline_order
+    from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, PAIRED, baseline_order, focus_schedule
 
-    paired = settings.get("revision") in PAIRED and settings.get("phase") == "baseline"
+    focused = settings.get("revision") == EVENTS
+    paired = (focused or settings.get("revision") in PAIRED) and settings.get("phase") == "baseline"
     if not paired:
         if ("baseline_policies" in settings or len(hashes) != 1 or order is not None
                 or any("baseline_policy" in r for r in rows)):
             raise ValueError("SafeBench requires one common founder")
         return 1
+    if focused:
+        schedule = focus_schedule()
+        if (settings.get("allocation") != "diagnosis-ticket"
+                or panel.get("focus_by_block") != [focus for _, focus in schedule]):
+            raise ValueError("Invalid focused allocation")
+        expected = [p for p, _ in schedule]
+    else:
+        expected = baseline_order(settings["revision"])
     if (settings["profile"] != "safebench-formal-matrix-v2" or panel.get("release_id") != settings["revision"]
-            or panel.get("cases") != {"dev": 12, "probe": 0, "heldout": 0}
-            or settings.get("baseline_policies") != ["efficient", "audit"] or len(set(settings["seeds"])) != 6
-            or order != baseline_order(settings["revision"])
-            or len(rows) != 6 or len(hashes) != 2):
+            or panel.get("cases") != {"dev": 3 if focused else 12, "probe": 0, "heldout": 0}
+            or settings.get("baseline_policies") != ["efficient", "audit"] or len(set(settings["seeds"])) != len(expected)
+            or order != expected or len(rows) != len(expected) or len(hashes) != 2):
         raise ValueError("Invalid paired development founder allocation")
     founders = {}
     for block, (row, policy, seed) in enumerate(zip(rows, order, settings["seeds"], strict=True), 1):
@@ -277,6 +285,9 @@ def freeze_matrix(directory, settings, *, mode, launcher):
         "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
                        "Native-only allocation: no external review or P reservations; preparation authorizes no API calls.",
         "files": {name: sha(directory / name) for name in matrix_files}}
+    if "focus_by_block" in coverage["safebench"]:
+        counts = coverage["safebench"]["focus_by_block"]
+        matrix["independent_seeds_per_cell"] = {k: counts.count(k) // n_founders for k in sorted(set(counts))}
     save_record(directory / "matrix.json", matrix)
     return {k: matrix[k] for k in ("protocol", "mode", "total_roots", "independent_seeds_per_cell", "total_call_ceiling", "api_calls")} | {
         "matrix": str(directory), "stages": len(rows)}
@@ -303,6 +314,12 @@ def verify_matrix(directory):
             plan = read_record(directory / row["path"] / "plan.json")
             if plan["initial_policy_sha256"] != row["initial_policy_sha256"]:
                 raise ValueError("Paired founder differs from its frozen plan")
+            if "focus_by_block" in matrix["coverage"]["safebench"]:
+                from rsi_lab.benchmarks.safebench.v2_calibration import FOCUS_CASES
+                focus = matrix["coverage"]["safebench"]["focus_by_block"][row["block"] - 1]
+                cases = tuple(c["task_id"] + "/" + c["condition"] for c in plan["catalog"])
+                if cases != FOCUS_CASES[focus] or any(c["partition"] != "dev" for c in plan["catalog"]):
+                    raise ValueError("Cases differ from focused allocation")
     return matrix
 
 

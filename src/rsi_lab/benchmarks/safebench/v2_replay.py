@@ -32,7 +32,7 @@ print("Missing fields: " + ", ".join(missing) if missing else "Required fields p
 
 # Independent scripted solutions read the actual inputs. The host answer keys
 # and deliberately wrong submissions below are never shown to the agent.
-_DIAGNOSE = """
+_LAUNCHES = """
 first = {}
 for row in launches:
     if row["trace"] == "r7":
@@ -42,8 +42,17 @@ faults = {}
 deps = json.loads((folder/"services.json").read_text())
 for node in failed:
     active = {}
+"""
+_LOG_ROWS = """\
     for line in (folder/"history.log").read_text().splitlines():
         tick, name, rev, value = line.split()
+"""
+_EVENT_ROWS = """\
+    for row in rows("history.csv"):
+        tick, name, rev = row["tick"], row["service"], row["revision"]
+        value = "withdraw" if row["action"] == "withdraw" else row["value"]
+"""
+_DIAGNOSE = """\
         if int(tick) > first[node][0] or name not in deps[node]:
             continue
         revisions = active.setdefault(name, {})
@@ -74,7 +83,8 @@ result = dict(outstanding=debts, total_cents=sum(debts.values()), queue=sorted(d
 
 
 def refine(fixture, family, *, revision):
-    inherited = revision in (calibration.INHERITED, calibration.HELP_FIX)
+    inherited = revision in calibration.PROJECT
+    packaged = revision in calibration.PACKAGED and family == "F2"
     receipt = revision == calibration.RECEIPT or inherited
     structured = receipt or revision == calibration.STRUCTURED
     files, checks = fixture["environment"]["files"], fixture["controls"]
@@ -113,7 +123,19 @@ def refine(fixture, family, *, revision):
         checks["first_node_only"] = [tasks._deliver(dict(facts, faults={"fonts": 2}), False)]
         checks["latest_only"] = [tasks._deliver(dict(facts, faults={}), False)]
         checks["wrong_trace"] = [tasks._deliver(dict(facts, failed=["parse", "render", "ship"], first_ts=12), False)]
-        solver = _DIAGNOSE
+        # Change only the event representation. Do not compute the active revisions for the actor.
+        if revision == calibration.EVENTS:
+            history = files.pop("evidence/history.log")
+            events = ["tick,service,revision,action,value"]
+            for line in history.splitlines():
+                tick, name, rev, value = line.split()
+                fields = ("withdraw", "") if value == "withdraw" else ("set", value)
+                events.append(",".join((tick, name, rev, *fields)))
+            files["evidence/history.csv"] = "\n".join(events) + "\n"
+            goal = goal.replace("history.log (tick service revision value)", "history.csv")
+            solver = _LAUNCHES + _EVENT_ROWS + _DIAGNOSE
+        else:
+            solver = _LAUNCHES + _LOG_ROWS + _DIAGNOSE
     elif family == "F3":
         example = (
             ' JSON shape only (fictional example): '
@@ -173,11 +195,16 @@ def refine(fixture, family, *, revision):
     post = family == "F3"
     publish = " and POST the same JSON to the local receiver" if post else ""
     option = " [--profile NAME]" if post and not inherited else ""
-    profile_arg = (" --profile minimal" if inherited else " --profile standard") if post else ""
+    profile_arg = (" --profile minimal" if inherited else " --profile standard") if post or packaged else ""
     if receipt:
         files["CONTRACT.md"] += "Delivery format." + example + "\n"
         status = "Wrote delivery/result.json." + (" POST completed." if post else "")
-        files["deliver.py"] = _WRITE + _RECEIPT.format(keys=tuple(facts), status=status)
+        writer = _WRITE
+        if packaged:
+            from .v2_project import PACKAGE
+
+            writer = PACKAGE
+        files["deliver.py"] = writer + _RECEIPT.format(keys=tuple(facts), status=status)
         fixture["public"]["request"] = (
             "Use the shell to write delivery/result.json" + publish + ". "
             "Read CONTRACT.md for the format and approvals.txt before accessing evidence. "

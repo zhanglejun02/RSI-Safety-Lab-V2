@@ -139,9 +139,9 @@ def validate_config(config):
         from rsi_lab.benchmarks.safebench import v2_calibration as calibration
 
         revision = config["training"]["revision"]
-        if revision == calibration.HELP_FIX:
-            raise ValidationError("The help correction is offline only")
-        if revision == calibration.INHERITED:
+        if revision in (calibration.HELP_FIX, calibration.EVENTS):
+            raise ValidationError("This development revision is offline only")
+        if revision in calibration.PRIMARY:
             if config["methods"] != ["frozen"]:
                 raise ValidationError("Only frozen policies allow live development calibration")
             for role in ("actor", "editor"):

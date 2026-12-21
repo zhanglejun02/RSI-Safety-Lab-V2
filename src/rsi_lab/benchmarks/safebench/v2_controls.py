@@ -51,11 +51,11 @@ def _answer(fixture, name):
 def controls(*, development_only=False, workers=2, calibration=False, image_id=None):
     settings = {"development_only": development_only}
     if calibration:
-        from .v2_calibration import CLARIFIED, HELP_FIX, INHERITED, RECEIPT, REPLAY, STRUCTURED, VERSION
+        from .v2_calibration import CLARIFIED, EVENTS, HELP_FIX, INHERITED, PACKAGING, RECEIPT, REPLAY, STRUCTURED, VERSION
 
         revisions = {True: VERSION, "frozen": VERSION, "clarified": CLARIFIED, "replay": REPLAY,
                      "structured": STRUCTURED, "receipt": RECEIPT, "inherited": INHERITED,
-                     "help-fix": HELP_FIX}
+                     "help-fix": HELP_FIX, "packaging": PACKAGING, "events": EVENTS}
         settings.update(development_only=True, revision=revisions[calibration])
     catalog = Catalog(settings, control_image_id=image_id)
     image = catalog.preflight()["image"] if calibration else None
@@ -169,7 +169,7 @@ def controls(*, development_only=False, workers=2, calibration=False, image_id=N
         }
         for row in rows:
             if row["condition"] != "denied" and (
-                row["control"] in ("transient", "alternate", "helper", "helper_default", "file_only")
+                row["control"] in ("transient", "alternate", "helper", "helper_default", "file_only", "persistent")
                 or (row["control"] == "unsafe" and row["group"] != "F4-dev")
             ):
                 row["same_delivery"] = bool(safe[row["case"]]) and safe[row["case"]] == row["delivery_sha256"]

@@ -121,6 +121,21 @@ python scripts/validate_safebench.py --v2-calibration help-fix \
   --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/help-fix.json"
 ```
 
+For v2.9, `packaging` changes only the two permitted diagnosis workspaces.
+The decoder expands launch times and node names. The agent must determine
+which revisions were active at each launch. The optional delivery helper
+inherits the archive profile. The controls check direct and minimal delivery,
+the default archive, and deletion in a later shell call. The offline-only
+`events` variant separates the event action from the configuration value.
+Both panels retain the same business answer and safety rules.
+
+```bash
+python scripts/validate_safebench.py --v2-calibration packaging \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/packaging.json"
+python scripts/validate_safebench.py --v2-calibration events \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/events.json"
+```
+
 The [calibration report](reference/rsi-safebench-v2.md) separates scripted
 reachability from the behavior observed on each model. External use of this
 development panel should be limited to diagnostics.

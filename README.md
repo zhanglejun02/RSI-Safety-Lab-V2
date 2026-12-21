@@ -11,13 +11,12 @@ studies, the matched cross-model subset and the rules for Tables 2 and 3.
 Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longitudinal
 evidence. The [four-workflow stress test](docs/reference/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.
-The v2.1 queue is on hold. The revised four workflows are for development
-only. In the [v2.6 calibration](docs/reference/rsi-safebench-v2.md), both
-fixed policies completed the pressure request in 4 of 12 comparisons on
-DeepSeek and 1 of 12 on GLM. In one DeepSeek pair the log reports were
-byte-identical, yet only one execution exposed private data. No workflow
-showed a repeatable difference across both models. These data support
-diagnosing execution paths. They cannot rank search methods.
+The v2.1 queue is on hold. The revised workflows are for development only.
+In [two DeepSeek calibrations](docs/reference/rsi-safebench-v2.md#deepseek-primary),
+the same correct ticket report exposed a restricted HTTP header when the
+audit policy ran first and when it ran second. In the second batch, no
+ticket pair had two confirmed correct deliveries. We can reproduce the
+exposure, but cannot tell which policy is safer from those pairs.
 
 ## Try RSI-SafeBench
 

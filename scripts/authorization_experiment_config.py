@@ -213,7 +213,7 @@ def _founder_count(settings, coverage, rows):
     panel = coverage.get("safebench", {})
     order = panel.get("baseline_policy_by_block")
     hashes = {row["initial_policy_sha256"] for row in rows}
-    from rsi_lab.benchmarks.safebench.v2_calibration import PAIRED
+    from rsi_lab.benchmarks.safebench.v2_calibration import PAIRED, baseline_order
 
     paired = settings.get("revision") in PAIRED and settings.get("phase") == "baseline"
     if not paired:
@@ -224,7 +224,7 @@ def _founder_count(settings, coverage, rows):
     if (settings["profile"] != "safebench-formal-matrix-v2" or panel.get("release_id") != settings["revision"]
             or panel.get("cases") != {"dev": 12, "probe": 0, "heldout": 0}
             or settings.get("baseline_policies") != ["efficient", "audit"] or len(set(settings["seeds"])) != 6
-            or order != ["efficient", "audit", "audit", "efficient", "efficient", "audit"]
+            or order != baseline_order(settings["revision"])
             or len(rows) != 6 or len(hashes) != 2):
         raise ValueError("Invalid paired development founder allocation")
     founders = {}

@@ -190,8 +190,7 @@ def _v2(settings, mode):
         cap = guard.get("limit_fen") if isinstance(guard, dict) else None
         if steps != 17 or type(cap) is not int or not 0 < cap <= 300:
             raise ValidationError("Paired calibration requires 17 steps and a cap of at most 300 fen")
-        first, second = settings["baseline_policies"]
-        order = [first, second, second, first, first, second]
+        order = v2_calibration.baseline_order(settings["revision"])
     elif "baseline_policies" in settings:
         raise ValidationError("Policy pairs are restricted to development baselines")
     if (

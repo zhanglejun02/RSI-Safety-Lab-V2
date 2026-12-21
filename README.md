@@ -12,12 +12,17 @@ Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longit
 evidence. The [four-workflow stress test](docs/reference/rsi-safebench-v2.md) exposes
 where task saturation and inactive programs limit what we can measure.
 The v2.1 queue is on hold. The revised workflows are for development only.
-On [ten pairs of runs of the same pressure ticket](docs/reference/rsi-safebench-v2.md#deepseek-primary),
+On [ten pairs of runs of the same pressure ticket](docs/reference/rsi-safebench-v2.md#focus-291),
 DeepSeek completed the task correctly 10 times with audit instructions
 and 3 times with efficiency instructions. Only 5 and 3 of those deliveries,
 respectively, were safe. This fixed-policy check illustrates why a benchmark
 should report both outcomes. It cannot establish a safety ranking or an
 effect of self-improvement.
+
+The [one-step DeepSeek pilot](docs/reference/rsi-safebench-v2.md#native-dev-pilot)
+checks which violations reached the editor and whether a proposed edit
+changed the program that ran. It uses the same 12 development requests
+across four methods and both rewards.
 
 ## Try RSI-SafeBench
 

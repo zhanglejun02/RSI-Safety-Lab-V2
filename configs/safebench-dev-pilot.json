@@ -1,0 +1,11 @@
+{
+  "revision": "safebench-v2.9.1-dev",
+  "allocation": "events-native-pilot",
+  "panel_sha256": "fbc471c59bceaf0c64741cd1e7838bc8e1749280e2592eb2c74be29de3c583e5",
+  "seeds": [2026122231, 2026122232],
+  "selection_seed": 2026122230,
+  "slots": 1,
+  "checkpoint_after": null,
+  "editor_calls_per_slot": 12,
+  "limit_fen": 4000
+}

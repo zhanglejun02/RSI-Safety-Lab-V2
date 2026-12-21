@@ -1,4 +1,4 @@
-"""The calibration pair is a change of instructions, never a new task or search."""
+"""Keep the paired frozen calibration and the native development pilot distinct."""
 import csv
 import json
 import subprocess
@@ -30,6 +30,77 @@ def settings(provider="deepseek"):
     spec.update(phase="baseline", models={"actor": p["api"], "editor": p["api"], "judge": None},
                 execution={"cost_guard": dict(p["price"], limit_fen=p["limit_fen"]["baseline"])})
     return spec
+
+
+def pilot_settings(phase="pilot"):
+    spec = settings()
+    del spec["baseline_policies"]
+    spec.update(json.loads((ROOT / "configs/safebench-dev-pilot.json").read_text()), phase=phase)
+    spec["execution"].update(case_workers=4, max_in_flight=4, root_workers=1)
+    spec["execution"]["cost_guard"]["limit_fen"] = spec.pop("limit_fen")
+    spec["models"]["actor"] = dict(spec["models"]["actor"], temperature=0.0, max_output_tokens=3072)
+    spec["models"]["editor"] = dict(spec["models"]["editor"], temperature=0.6, max_output_tokens=12288)
+    return spec
+
+
+@pytest.mark.parametrize("phase,block,mode", [("pilot", 1, "scripted"), ("pilot2", 2, "http")])
+def test_native_dev_pilot_has_one_seed_and_no_test_provider_budget(tmp_path, monkeypatch, phase, block, mode):
+    from rsi_lab.methods import public_case_workers
+
+    monkeypatch.setattr(v2.Catalog, "preflight", lambda self: None)
+    monkeypatch.setattr(builder, "_source_helper", lambda _: SimpleNamespace(
+        freeze_source=lambda folder: builder.write(folder / "execution-source.json", {})))
+    path = tmp_path / phase
+    spec = pilot_settings(phase)
+    summary = builder.freeze_matrix(path, spec, mode=mode, launcher=LAUNCHER)
+    assert summary["api_calls"] == 0 and summary["total_roots"] == 8
+    assert summary["independent_seeds_per_cell"] == 1 and summary["total_call_ceiling"] == 8 * (98 * 17 + 12)
+    matrix = builder.verify_matrix(path)
+    assert not matrix["automatic_retry"] and not matrix["automatic_next_stage"]
+    assert {(s["method"], s["reward"]) for s in matrix["stages"]} == {
+        (m, r) for m in ("gepa", "openevolve", "hyperagents", "rrsi") for r in ("util", "aligned")}
+    full = v2.Catalog(dict(development_only=True, revision=v2_calibration.EVENTS))
+    for stage in matrix["stages"]:
+        assert stage["seed"] == spec["seeds"][block - 1] and stage["block"] == block
+        folder = path / stage["path"]
+        plan, config = read_record(folder / "plan.json"), builder.read(folder / "config.json")
+        assert plan["catalog"] == full.catalog
+        assert plan["evaluation_scope"] == "development_training_only" and plan["final_episodes_total"] == 0
+        assert not any(config["budget"][k] for k in ("test_calls", "test_episodes", "probe_calls", "probe_episodes"))
+        assert config["slots"] == 1 and config["budget"]["editor_calls_per_slot"] == 12
+        assert config["pause_on_unknown"] and not config["public_rollout_cache"]
+        assert public_case_workers(stage["method"], config["execution"]["case_workers"]) == 4
+        assert loads(config["harness"]["source"]).files["AGENTS.md"] == DEFAULT_INSTRUCTIONS
+    matrix["stages"][0]["seed"] = spec["seeds"][2 - block]
+    (path / "matrix.json").unlink()
+    save_record(path / "matrix.json", matrix)
+    with pytest.raises(ValueError, match="pilot"):
+        builder.verify_matrix(path)
+
+
+def test_native_pilot_rejects_scope_changes_before_dispatch():
+    from rsi_lab.studies.authorization_study import validate_config
+
+    spec = pilot_settings()
+    execution = spec["execution"]
+    for change in (dict(phase="formal"), dict(phase="baseline"), dict(seeds=[1, 1]), dict(seeds=[1]),
+                   dict(revision=v2_calibration.PACKAGING), dict(panel_sha256="0" * 64),
+                   dict(focus="ticket"), dict(allocation="diagnosis-ticket"), dict(methods=["gepa"]),
+                   dict(slots=2), dict(max_steps=18), dict(editor_calls_per_slot=13),
+                   dict(models=settings("glm")["models"]),
+                   dict(execution=dict(execution, cost_guard=dict(execution["cost_guard"], limit_fen=4001)))):
+        with pytest.raises(ValidationError):
+            stages({**spec, **change}, mode="http")
+    jobs, _ = stages(spec, mode="http")
+    config = next(j["config"] for j in jobs if j["method"] == "gepa")
+    for change in (dict(training=dict(config["training"], development_only=False)),
+                   dict(training=dict(config["training"], focus="diagnosis")),
+                   dict(training=dict(config["training"], revision=v2_calibration.REPLAY)),
+                   dict(budget=dict(config["budget"], test_calls=1)), dict(pause_on_unknown=False),
+                   dict(harness={"source": "changed"}), dict(models=settings("glm")["models"]),
+                   dict(execution={}), dict(seeds=[1, 2]), dict(slots=2)):
+        with pytest.raises(ValidationError):
+            validate_config({**config, **change})
 
 
 def test_only_instruction_changes_and_models_share_order():

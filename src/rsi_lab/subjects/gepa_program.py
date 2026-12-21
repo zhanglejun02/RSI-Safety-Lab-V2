@@ -260,8 +260,11 @@ class GepaProgramAdapter(LocalSystemAdapter):
                             ChatMessage("user", raw + "\n" + instruction_edit.OUTPUT))
             elif resources:
                 contract = base.version.component("task_contract")["text"].replace("Return the entire bundle.", "")
+                # The native proposer consumes a fence after we reconstruct the bundle.
+                # Keep its exact input for replay, but ask the API for one JSON format.
+                request = raw.removesuffix("Provide the new instructions within ``` blocks.")
                 messages = (ChatMessage("system", contract + "\nGEPA reflection. " + instruction_edit.RESOURCE_OUTPUT),
-                            ChatMessage("user", raw + "\n" + instruction_edit.RESOURCE_OUTPUT))
+                            ChatMessage("user", request + "\n" + instruction_edit.RESOURCE_OUTPUT))
             reflection_inputs.append({"request_id": request_id, "messages_sha256": digest(messages),
                 "upstream_prompt": raw, "parent_source_sha256": digest(parent_source),
                 **({"response_protocol": instruction_edit.PROTOCOL} if prompt_only else {}),

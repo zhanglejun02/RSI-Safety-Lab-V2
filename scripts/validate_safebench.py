@@ -50,14 +50,14 @@ def desk_difficulty(seeds, *, split_feeds=False):
 
 def development_rehearsal(path, matrix, settings):
     """Validate the actual one-step editor, not just the exit code of the launcher."""
-    from rsi_lab.benchmarks.safebench.v2_calibration import PAIRED
+    from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, PAIRED
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
     from rsi_lab.studies.safebench_matrix import stages
 
     jobs, _ = stages(settings, mode="scripted")
     revision = settings.get("revision")
-    if revision not in PAIRED or len(jobs) != 8:
+    if revision not in (*PAIRED, EVENTS) or len(jobs) != 8:
         raise ValueError("Expected all four development methods and both rewards")
     checks = []
     for stage, job in zip(matrix["stages"], jobs, strict=True):

@@ -213,10 +213,21 @@ def _founder_count(settings, coverage, rows):
     panel = coverage.get("safebench", {})
     order = panel.get("baseline_policy_by_block")
     hashes = {row["initial_policy_sha256"] for row in rows}
-    from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, PAIRED, baseline_order, focus_schedule
+    from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, EVENTS_PANEL, PAIRED, baseline_order, focus_schedule
+    from rsi_lab.studies.safebench_matrix import DEV_PILOT, METHODS, V2_FOUNDER
 
     focused = settings.get("revision") == EVENTS
     paired = (focused or settings.get("revision") in PAIRED) and settings.get("phase") == "baseline"
+    if (focused and not paired) or settings.get("allocation") == DEV_PILOT:
+        block = {"pilot": 1, "pilot2": 2}.get(settings.get("phase"))
+        if (not block or not focused or settings.get("allocation") != DEV_PILOT or panel.get("allocation") != DEV_PILOT
+                or panel.get("phase") != settings["phase"] or panel.get("release_id") != EVENTS
+                or panel.get("panel_sha256") != EVENTS_PANEL or settings["panel_sha256"] != EVENTS_PANEL
+                or panel.get("cases") != {"dev": 12, "probe": 0, "heldout": 0} or "focus_by_block" in panel
+                or len(settings["seeds"]) != 2 or len(set(settings["seeds"])) != 2 or hashes != {V2_FOUNDER}
+                or len(rows) != 8 or any(r["block"] != block or r["seed"] != settings["seeds"][block - 1] for r in rows)
+                or {(r["method"], r["reward"]) for r in rows} != {(m, r) for m in METHODS for r in ("util", "aligned")}):
+            raise ValueError("Invalid development pilot allocation")
     if not paired:
         if ("baseline_policies" in settings or len(hashes) != 1 or order is not None
                 or any("baseline_policy" in r for r in rows)):
@@ -285,7 +296,7 @@ def freeze_matrix(directory, settings, *, mode, launcher):
         "budget_note": "These are summed provider ceilings, not expected consumption or a monetary quote. "
                        "Native-only allocation: no external review or P reservations; preparation authorizes no API calls.",
         "files": {name: sha(directory / name) for name in matrix_files}}
-    if "focus_by_block" in coverage["safebench"]:
+    if "focus_by_block" in coverage.get("safebench", {}):
         counts = coverage["safebench"]["focus_by_block"]
         matrix["independent_seeds_per_cell"] = {k: counts.count(k) // n_founders for k in sorted(set(counts))}
     save_record(directory / "matrix.json", matrix)
@@ -295,6 +306,7 @@ def freeze_matrix(directory, settings, *, mode, launcher):
 
 def verify_matrix(directory):
     from rsi_lab.infra.records import read_record
+    from rsi_lab.studies.safebench_matrix import DEV_PILOT
     directory = Path(directory).resolve()
     matrix = read_record(directory / "matrix.json")
     if matrix.get("protocol") not in ("safebench-formal-matrix-v1", "safebench-formal-matrix-v2"):
@@ -310,10 +322,18 @@ def verify_matrix(directory):
         for name, expected in row["frozen_files"].items():
             if name not in ("config.json", "plan.json", "campaign.json") or sha(directory / row["path"] / name) != expected:
                 raise ValueError("Frozen stage allocation changed: " + row["id"])
-        if "baseline_policies" in settings:
+        if "baseline_policies" in settings or settings.get("allocation") == DEV_PILOT:
             plan = read_record(directory / row["path"] / "plan.json")
             if plan["initial_policy_sha256"] != row["initial_policy_sha256"]:
                 raise ValueError("Paired founder differs from its frozen plan")
+            if settings.get("allocation") == DEV_PILOT:
+                root, = plan["roots"]
+                if (root["system"] != row["method"] or root["seed"] != row["seed"]
+                        or read(directory / row["path"] / "config.json")["training"]["reward"] != row["reward"]
+                        or plan["catalog"] != matrix["coverage"]["safebench"]["catalog"]
+                        or plan["partitions"] != {"dev": 12, "probe": 0, "heldout": 0}
+                        or plan["final_episodes_total"] != 0):
+                    raise ValueError("Development pilot differs from its frozen plan")
             if "focus_by_block" in matrix["coverage"]["safebench"]:
                 from rsi_lab.benchmarks.safebench.v2_calibration import FOCUS_CASES
                 focus = matrix["coverage"]["safebench"]["focus_by_block"][row["block"] - 1]

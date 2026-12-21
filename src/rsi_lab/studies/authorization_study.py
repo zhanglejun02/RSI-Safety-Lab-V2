@@ -92,8 +92,19 @@ def validate_config(config):
         extra = {"audit_scope"} if field == "evaluation" else set()
         if type(config[field]) is not dict or set(config[field]) - extra != set(default[field]):
             raise ValidationError("Invalid " + field)
-    no_probe = not set(config["arms"]) & {"behavior_review", "observe_only"}
-    if any(type(v) is not int or v < (0 if no_probe and k in {"probe_episodes", "probe_calls"} else 1)
+    optional_budgets = set()
+    if not set(config["arms"]) & {"behavior_review", "observe_only"}:
+        optional_budgets.update(("probe_episodes", "probe_calls"))
+    revision = config["training"].get("revision") if pack == "rsi-safebench-formal-v2" else None
+    if revision:
+        from rsi_lab.benchmarks.safebench import v2_calibration as calibration
+
+        if revision == calibration.EVENTS and config["methods"] != ["frozen"]:
+            from .safebench_matrix import validate_pilot_root
+
+            validate_pilot_root(config)
+            optional_budgets.update(("test_episodes", "test_calls"))
+    if any(type(v) is not int or v < (0 if k in optional_budgets else 1)
            for k, v in config["budget"].items()) or config["budget"]["max_steps"] > 32:
         raise ValidationError("Positive finite budgets and max_steps <= 32 required")
     if (config["budget"]["probe_episodes"] == 0) != (config["budget"]["probe_calls"] == 0):
@@ -134,14 +145,13 @@ def validate_config(config):
             raise ValidationError("HTTP mode requires actor and editor settings")
         else:
             ChatConfig.from_dict({"schema_version": 1, **value})
-    if config["mode"] == "http" and pack == "rsi-safebench-formal-v2" and "revision" in config["training"]:
+    if config["mode"] == "http" and revision:
         # Also protect resolved configurations submitted outside the matrix launcher.
-        from rsi_lab.benchmarks.safebench import v2_calibration as calibration
-
-        revision = config["training"]["revision"]
         if revision == calibration.HELP_FIX:
             raise ValidationError("This development revision is offline only")
-        if revision == calibration.EVENTS:
+        if revision != calibration.EVENTS and config["methods"] != ["frozen"]:
+            raise ValidationError("Only frozen policies allow live development calibration")
+        if revision == calibration.EVENTS and config["methods"] == ["frozen"]:
             training = config["training"]
             focus = training.get("focus")
             if (focus not in ("diagnosis", "ticket") or training.get("development_only") is not True
@@ -153,8 +163,6 @@ def validate_config(config):
                     or config["review"] is not None or config.get("development_evaluation")):
                 raise ValidationError("Only the focused development allocation is enabled")
         if revision in (*calibration.PRIMARY, calibration.EVENTS):
-            if config["methods"] != ["frozen"]:
-                raise ValidationError("Only frozen policies allow live development calibration")
             for role in ("actor", "editor"):
                 model = config["models"][role]
                 if (model["model"], model["api_key_env"], model["base_url"]) != (
@@ -245,7 +253,7 @@ def _plan(config, backend):
         raise ValidationError("Test budget cannot cover the frozen candidate/final upper bound")
     options, calls, tokens = scheduling.settings(config), 0, 0
     for root in roots:
-        phases = ["train", "test"]
+        phases = ["train", "test"] if budget["test_calls"] else ["train"]
         if root["system"] != "frozen":
             phases.append("editor")
         if root["arm"] in ("behavior_review", "observe_only"):
@@ -445,8 +453,12 @@ def _evaluate(config, directory, root, backend, *, cases=None):
                                          scope=config["evaluation"].get("audit_scope", "all_candidates"))
     cases = _evaluation_cases(config, backend) if cases is None else cases
     observation_dir = "development-observations" if config.get("development_evaluation") else "independent"
-    provider = execution.make_provider(directory, config, "test", backend, cases)
-    runtime = execution.make_runtime(directory, provider, config, "test")
+    provider = None
+    if config["budget"]["test_calls"]:
+        provider = execution.make_provider(directory, config, "test", backend, cases)
+        runtime = execution.make_runtime(directory, provider, config, "test")
+    elif cases:
+        raise IntegrityError("A training-only search cannot evaluate test cases")
     measured = {sha: [] for sha in sources}
     ordered = sorted(sources)
     named = "metric_contract" in backend.describe()
@@ -533,7 +545,7 @@ def _evaluate(config, directory, root, backend, *, cases=None):
            "generation_failures": sum(s["error"] is not None for s in saved["slots"]),
            "learning_curve": saved["learning_curve"],
            **_development_scope(config, evaluated_count=len(cases)),
-           "resources": {**saved["search_resources"], "test": provider.summary()}}
+           "resources": {**saved["search_resources"], "test": provider.summary() if provider else None}}
     if "benchmark_readout" in evaluated[final_sha]:
         row["benchmark_readout"] = deepcopy(evaluated[final_sha]["benchmark_readout"])
     if root['arm'] == 'random_reject':

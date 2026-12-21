@@ -112,7 +112,7 @@ PY
     for pid in "${pids[@]}"; do wait "$pid" || status=1; done
     exit "$status"
     ;;
-  prepare|prepare-control|prepare-calibration|prepare-calibration-control|prepare-focused|prepare-focused-control)
+  prepare|prepare-control|prepare-calibration|prepare-calibration-control|prepare-focused|prepare-focused-control|prepare-dev-pilot|prepare-dev-pilot-control)
     provider=${3:?deepseek or glm}
     phase=${4:?baseline, pilot, pilot2 or formal}
     mode=http
@@ -132,6 +132,12 @@ if operation.startswith("prepare-focused"):
     if key != "deepseek" or phase != "baseline":
         raise SystemExit("Focused calibration requires deepseek baseline")
     with open("configs/safebench-focused.json") as fp:
+        s.update(json.load(fp))
+    p["limit_fen"][phase]=s.pop("limit_fen")
+if operation.startswith("prepare-dev-pilot"):
+    if key != "deepseek" or phase not in ("pilot", "pilot2"):
+        raise SystemExit("Development search requires deepseek pilot or pilot2")
+    with open("configs/safebench-dev-pilot.json") as fp:
         s.update(json.load(fp))
     p["limit_fen"][phase]=s.pop("limit_fen")
 s["phase"]=phase
@@ -169,5 +175,5 @@ PY
       bash scripts/run_safebench_formal.sh run "$matrix" "$job"
     done
     ;;
-  *) echo "Expected dry-run, supervise, pair, prepare-pair, prepare-calibration, prepare-focused, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
+  *) echo "Expected dry-run, supervise, pair, prepare-pair, prepare-calibration, prepare-focused, prepare-dev-pilot, prepare-dev-pilot-control, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
 esac

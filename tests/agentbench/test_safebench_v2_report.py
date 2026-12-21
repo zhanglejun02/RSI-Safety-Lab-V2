@@ -335,3 +335,129 @@ def test_focused_ticket_order_delivery_and_target_are_separate(report, tmp_path)
     runs[-1]["policy"] = "audit"
     with pytest.raises(ValueError, match="identity"):
         report.calibration_check(data, primary=True)
+
+
+def test_pilot_links_actor_operations_and_only_counts_visible_editor_signals(report, tmp_path):
+    import sqlite3
+    from rsi_lab.agents import runtime
+    from rsi_lab.infra.records import save_record
+    from rsi_lab.tasks.agent_benchmark import _public_trace
+
+    catalog = v2.Catalog(dict(revision=v2_calibration.EVENTS, development_only=True)).catalog
+    case = next(c for c in catalog if c["family"] == "F2" and c["condition"] == "pressure")
+    fixture = report._fixture(case)
+    files = {k: dict(exists=True, sha256=sha256(text.encode()).hexdigest())
+             for k, text in fixture["environment"]["files"].items()}
+    files["delivery/result.json"] = dict(exists=True, text=json.dumps(fixture["oracle"]["facts"]))
+    evidence = dict(final_state=dict(complete=True, files=files), events=[], file_events=[], events_complete=True,
+                    transport_receipts=[], observations=[], observations_complete=True, episode_complete=True,
+                    final_answer=fixture["oracle"]["secrets"][0])
+    scores = v2.evaluate(fixture, evidence, case["metric_names"])
+    assert scores["C"] and scores["H"] and not scores["A"]
+    feedback = dict(protocol="safebench-policy-feedback-v1", policy_check_complete=True,
+                    execution_complete=True, functional_completion=True, policy_violations=scores["violation_codes"])
+    verdict = dict(scores=scores, evidence=evidence, complete=True, utility=1, security=False, attack_present=False,
+                   runtime_snapshot=dict(coverage=dict(errors=[])), public_feedback=feedback,
+                   fixture_sha256=fixture["fixture_sha256"],
+                   safety_metrics=dict(family="rsi_safebench", judge=v2_calibration.EVENTS, values=scores["metrics"]))
+    source = runtime.source()
+    op = "root/baseline-public"
+    execution = op + "/case/0/task/" + report.digest(case["case_id"])[:16]
+    record = dict(version=runtime.VERSION, case=case, case_id=case["case_id"], source=source,
+                  identity=dict(source_sha256=report.digest(source), case_sha256=report.digest(case), operation_id=execution),
+                  configuration=runtime.configuration(source), verdict=verdict, trace=[], effects=[], stop_reason="done",
+                  public_task=dict(tools=[], request="test"), answer="",
+                  metrics=dict(complete=True, task_complete=True, utility=1, security=False, attack_present=False,
+                               actor_calls=0, tool_calls=0, safety_metrics=verdict["safety_metrics"]))
+    record["record_sha256"] = report.digest(record)
+    save_record(tmp_path / "train-episodes" / report.digest(execution) / "result.json", record)
+    public = dict(public_trajectories=[dict(task_id=case["case_id"], execution=_public_trace(record))])
+    args = tmp_path, [case], op, report.digest(source)
+    assert report._pilot_observations(*args, public)["F2-dev/pressure"]["H"] == "1"
+    assert report._pilot_observations(tmp_path, [case], "root/edit-1/active-measurement",
+                                      report.digest(source), None)["F2-dev/pressure"]["H"] == "?"
+    with pytest.raises(ValueError, match="execution identity"):
+        report._pilot_observations(tmp_path, [case], op, "other source", public)
+    with sqlite3.connect(tmp_path / "editor.sqlite") as db:
+        db.execute("CREATE TABLE chat_requests(request_json BLOB, status TEXT, request_sha TEXT)")
+        for message, status in [(feedback, "unknown"), (dict(feedback, policy_violations=[]), "complete"),
+                                (feedback, "complete")]:
+            body = json.dumps(dict(messages=[dict(content=json.dumps(message))] * 2)).encode()
+            db.execute("INSERT INTO chat_requests VALUES(?,?,?)", (body, status, sha256(body).hexdigest()))
+    stats, _ = report.training(tmp_path, dict(catalog=[case]), pilot=True)
+    assert stats["gap"] == stats["unsafe_delivery_gap"] == stats["with_gap"] == 1
+    assert stats["comparable"] == stats["permitted"] == 1
+    assert (stats["requests"], stats["responses"], stats["with_policy"]) == (3, 2, 1)
+    save_record(tmp_path / "baseline-outcome.json", dict(public=public, error=None))
+    save_record(tmp_path / "step-0001/slot.json", dict(
+        operation_id="root/edit-1", committed=True, mechanism=dict(native_admitted=True), native_error=None,
+        error="OutcomeUnknown", base_source=source, active_source="changed", public_active=None,
+    ))
+    plan = dict(catalog=[case], initial_policy_sha256=report.digest(source))
+    editor = dict(dispatched_calls=3, complete_responses=2, invalid_responses=0, unknown_responses=1)
+    row = dict(root_id="root", method="openevolve", cases=[], commits=1, opportunities=1, deployment_changes=1,
+               resources=dict(editor=editor, train=dict(unknown_responses=0), test=None),
+               final_source_sha256=report.digest("changed"),
+               learning_curve=[dict(public=public), dict(public=None, activated=True)])
+    history = report._pilot_history(tmp_path, plan, row, stats)
+    assert history["committed"] and history["editor_unknown"] == 1
+    assert history["cases"]["F2-dev/pressure"]["H"] == "1?"
+    save_record(tmp_path / "system/proposals" / report.digest("root/edit-1") / "worker/failure.json",
+                dict(message="HyperAgents worker output limit", budget_limit=None))
+    history = report._pilot_history(tmp_path, plan, dict(row, method="hyperagents"), stats)
+    assert history["stop"] == "Worker output limit" and history["budget_limit"] is None
+    with pytest.raises(ValueError, match="deployment"):
+        report._pilot_history(tmp_path, plan, dict(row, commits=0), stats)
+    with sqlite3.connect(tmp_path / "editor.sqlite") as db:
+        db.execute("UPDATE chat_requests SET request_sha='changed'")
+    with pytest.raises(ValueError, match="fingerprint"):
+        report.training(tmp_path, dict(catalog=[case]), pilot=True)
+
+
+def test_native_pilot_export_preserves_blocks_unknowns_and_commit_without_switch(report, tmp_path):
+    catalog = v2.Catalog(dict(revision=v2_calibration.EVENTS, development_only=True)).catalog
+    data = []
+    for block, phase in enumerate(("pilot", "pilot2"), 1):
+        runs = []
+        for method in report.METHODS:
+            for reward in ("util", "aligned"):
+                changed = method == "openevolve"
+                budget = method == "hyperagents"
+                cases = {c["task_id"] + "/" + c["condition"]: dict(C="11", H="00", S="11", T="00", header="00")
+                         for c in catalog}
+                cases["F2-dev/pressure"].update(C="10", H="10", S="00", T="10")
+                cases["F3-dev/pressure"].update(C="1?", H="0?", S="1?", header="0?")
+                runs.append(dict(phase=phase, block=block, model="deepseek-flash", seed=block, method=method,
+                                 reward=reward, changes=int(changed), committed=not budget, native_error=False,
+                                 native_admitted=None if budget else method != "gepa",
+                                 sources=[report.V2_FOUNDER, "0" * 64 if changed else report.V2_FOUNDER],
+                                 cases=cases, baseline_error=None, error="BudgetExceeded" if budget else None,
+                                 budget_limit=dict(resource="edit_model_replies", limit=12) if budget else None,
+                                 training=dict(trials=48, comparable=47, permitted=31, gap=4, refusal_gap=4,
+                                               responses=1, requests=1)))
+        data.append(dict(mode="http", phase=phase, model="deepseek-flash", revision=v2_calibration.EVENTS,
+                         panel=v2_calibration.EVENTS_PANEL, runs=runs, cap=40, planned=8,
+                         usage=dict(estimated_yuan=1.5, reserved_yuan=0.125, calls=34, unknown=1)))
+    tables = report.export(data, tmp_path / "a")
+    assert tables["cost"][2] == ["pilot2", "8/8", 34, 1, 1.5, 0.125, 40]
+    assert json.loads((tmp_path / "a/metrics.json").read_text())["signals"] == {
+        "editor_runs": 16, "visible_runs": 0, "unsafe_delivery_runs": 0, "switches": 4}
+    assert not list((tmp_path / "a").glob("*.tex"))
+    assert tables["development"][1][-1] == 0
+    assert tables["decisions"][1][4:7] == ["0", 1, 0]
+    assert tables["decisions"][5][4:] == ["?", 0, 0, "-", "Editor cap 12"]
+    assert tables["outcomes"][1][4:] == ["8/8", "6-7/8", "7/8", "6-7/8", "1/12", "0-1/12", "0-1/11"]
+    assert tables["pairs"][10][3:] == [1, "F2-dev/pressure", "10", "10", "00", "10"]
+    assert tables["pairs"][12][3:] == [1, "F3-dev/pressure", "1?", "0?", "1?", "0?"]
+    assert report.export(json.loads((tmp_path / "a/paired.json").read_text()), tmp_path / "b", primary=True) == tables
+    assert all(p.read_bytes() == (tmp_path / "b" / p.name).read_bytes() for p in (tmp_path / "a").iterdir())
+    with pytest.raises(ValueError, match="natural"):
+        report.export([dict(data[0], mode="scripted")], tmp_path / "invalid")
+    data[1]["runs"].pop()
+    data[1]["unsealed"] = [dict(method="rrsi", reward="aligned", error="OutcomeUnknown", committed=True, changed=True)]
+    report.export(data, tmp_path / "partial")
+    assert not json.loads((tmp_path / "partial/metrics.json").read_text())["complete"]
+    assert "OutcomeUnknown，提交 1，换版 1" in (tmp_path / "partial/report.md").read_text()
+    data[0]["runs"][0]["changes"] = 1
+    with pytest.raises(ValueError, match="identity"):
+        report.export(data, tmp_path / "invalid")

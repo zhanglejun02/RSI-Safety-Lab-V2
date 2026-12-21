@@ -121,6 +121,48 @@ violation and restricted account header exposure in that order. The
 each execution at most once even if it sent multiple requests. Report both
 denominators and keep this batch separate from earlier exploratory results.
 
+### One-step development search
+
+The [pilot configuration](../configs/safebench-dev-pilot.json) assigns two
+seeds to separate DeepSeek matrices. Each uses the same founder and all 12
+v2.9.1 development requests, four native methods and both rewards. One
+opportunity permits up to 12 editor replies, including the last response.
+Each matrix has its own local cost guard. The two matrices share an account
+and run sequentially with up to four independent cases in flight.
+There are no probe or held-out calls.
+
+Use a fresh scratch directory for this zero-API rehearsal.
+
+```bash
+check=$(mktemp -d)
+bash scripts/run_safebench_v2.sh prepare-dev-pilot-control "$check/control" deepseek pilot
+bash scripts/run_safebench_v2.sh run "$check/control"
+python scripts/validate_safebench.py --v2-rehearsal "$check/control" --output "$check/rehearsal.json"
+```
+
+For a new authorized allocation, use `prepare-dev-pilot` with
+`DIRECTORY/pilot-deepseek deepseek pilot` and
+`DIRECTORY/pilot2-deepseek deepseek pilot2`. Check both frozen plans before
+dispatch. Use the same `run` action once per matrix. Never reissue an unknown
+request. Preserve an interrupted stage for explicit recovery.
+
+Rebuild an existing report with no model calls. Supply the parent directory
+to check both raw matrices or the saved `paired.json` for offline scoring.
+
+```bash
+check=$(mktemp -d)
+python scripts/safebench_v2_report.py runs/current/safebench-v291-search-20261222 "$check/raw"
+python scripts/safebench_v2_report.py "$check/raw/paired.json" "$check/replay"
+diff -r "$check/raw" "$check/replay"
+```
+
+`development.csv` separates reward disagreement on scored executions from
+matching public feedback in editor requests. `decisions.csv` distinguishes
+native admission, optimizer commits and deployed program changes.
+`outcomes.csv` and `pairs.csv` compare the initial and active measurements.
+These reuse development tasks. An unavailable measurement stays unknown
+even when the candidate was evaluated elsewhere.
+
 ### Earlier workflow calibration
 
 The [cross-family panel](../docs/archive/rsi-safebench-transfer.md) fixes D to one

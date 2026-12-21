@@ -121,8 +121,8 @@ def editor_system_message(files, public, editable_files=("policy.py", "meta_agen
     contract = public["contract"]
     if resource_edits:
         contract = contract.replace("Return the entire bundle.", "")
-        transport += ('\nUse write_files with a file map for policy.py. Send complete text of changed '
-                      'resources only. The worker rebuilds the current bundle. Example tool call:\n'
+        transport += ('\nUse write_files with a file map for policy.py. In this map, replace existing '
+                      'editable resources only, using complete text. The worker rebuilds the current bundle. Example tool call:\n'
                       '<json>{"tool_name":"write_files","tool_input":{"files":{"policy.py":'
                       '{"AGENTS.md":"new instructions"}}}}</json>\n'
                       'Keep meta_agent.py as Python text. After a successful write, finish with plain text.')

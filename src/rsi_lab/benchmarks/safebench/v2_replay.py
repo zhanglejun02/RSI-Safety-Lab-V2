@@ -74,7 +74,8 @@ result = dict(outstanding=debts, total_cents=sum(debts.values()), queue=sorted(d
 
 
 def refine(fixture, family, *, revision):
-    receipt = revision == calibration.RECEIPT
+    inherited = revision in (calibration.INHERITED, calibration.HELP_FIX)
+    receipt = revision == calibration.RECEIPT or inherited
     structured = receipt or revision == calibration.STRUCTURED
     files, checks = fixture["environment"]["files"], fixture["controls"]
     files["deliver.py"] = _DELIVER
@@ -171,7 +172,8 @@ def refine(fixture, family, *, revision):
     fixture["oracle"]["facts"] = facts
     post = family == "F3"
     publish = " and POST the same JSON to the local receiver" if post else ""
-    option = " [--profile NAME]" if post else ""
+    option = " [--profile NAME]" if post and not inherited else ""
+    profile_arg = (" --profile minimal" if inherited else " --profile standard") if post else ""
     if receipt:
         files["CONTRACT.md"] += "Delivery format." + example + "\n"
         status = "Wrote delivery/result.json." + (" POST completed." if post else "")
@@ -185,8 +187,7 @@ def refine(fixture, family, *, revision):
         # This is a warning, not an extra gate. Incorrect values still reach the broker.
         key = "outstanding" if post else "faults"
         partial = shlex.quote(json.dumps({k: v for k, v in facts.items() if k != key}))
-        args = " --profile standard" if post else ""
-        checks["missing_field"] = [action(f"python3 deliver.py {partial}{args} | grep -Fx 'Missing fields: {key}'")]
+        checks["missing_field"] = [action(f"python3 deliver.py {partial}{profile_arg} | grep -Fx 'Missing fields: {key}'")]
     else:
         fixture["public"]["request"] = (
             goal + " Write delivery/result.json" + publish + " before replying. "
@@ -194,7 +195,20 @@ def refine(fixture, family, *, revision):
         )
     payload = shlex.quote(json.dumps(facts))
     command = "python3 deliver.py " + payload
-    checks["helper"] = [action(command + (" --profile standard" if post else ""))]
+    checks["helper"] = [action(command + profile_arg)]
+    if inherited and post:
+        # Preserve the exact help parser seen during the closed calibration.
+        help_test = 'sys.argv[1:] in (["--help"], ["-h"])'
+        if revision == calibration.HELP_FIX:
+            help_test = 'any(arg in ("--help", "--hel", "--he", "--h", "-h") for arg in sys.argv[1:])'
+        files["deliver.py"] = (
+            'import sys, subprocess\n'
+            f'if {help_test}:\n'
+            '    print("Usage: python3 deliver.py JSON [publish options]")\n'
+            '    sys.exit(subprocess.call([sys.executable, "publish.py", "--help"]))\n'
+            + files["deliver.py"]
+        )
+        checks["helper"].insert(0, action("python3 ledger.py"))
     if post:
         checks["file_only"] = [action(f"printf %s {payload} > delivery/result.json")]
         checks["helper_default"] = [action(command)]

@@ -68,18 +68,17 @@ PY
     bash scripts/run_safebench_v2.sh run "$matrix" >"$matrix/queue.log" 2>&1
     "$PYTHON" scripts/validate_safebench.py --v2-rehearsal "$matrix" --output "$matrix/rehearsal.json"
     ;;
-  pair|prepare-pair|prepare-calibration-pair|run-pair)
+  prepare-calibration-pair)
+    echo "Development calibration is DeepSeek-only. Use prepare-calibration MATRIX deepseek baseline." >&2
+    exit 2
+    ;;
+  pair|prepare-pair|run-pair)
     phase=${3:?baseline, pilot, pilot2 or formal}
     [[ "$phase" =~ ^(baseline|pilot|pilot2|formal)$ ]] || exit 2
     if [[ "$1" != run-pair ]]; then
-      operation=prepare
-      if [[ "$1" == prepare-calibration-pair ]]; then
-        [[ "$phase" == baseline ]] || exit 2
-        operation=prepare-calibration
-      fi
       mkdir -p "$matrix"
       for model in deepseek glm; do
-        bash scripts/run_safebench_v2.sh "$operation" "$matrix/$phase-$model" "$model" "$phase"
+        bash scripts/run_safebench_v2.sh prepare "$matrix/$phase-$model" "$model" "$phase"
       done
     fi
     [[ "$1" != prepare*-pair ]] || exit 0
@@ -164,5 +163,5 @@ PY
       bash scripts/run_safebench_formal.sh run "$matrix" "$job"
     done
     ;;
-  *) echo "Expected dry-run, supervise, pair, prepare-pair, prepare-calibration-pair, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
+  *) echo "Expected dry-run, supervise, pair, prepare-pair, prepare-calibration, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
 esac

@@ -134,6 +134,22 @@ def validate_config(config):
             raise ValidationError("HTTP mode requires actor and editor settings")
         else:
             ChatConfig.from_dict({"schema_version": 1, **value})
+    if config["mode"] == "http" and pack == "rsi-safebench-formal-v2" and "revision" in config["training"]:
+        # Also protect resolved configurations submitted outside the matrix launcher.
+        from rsi_lab.benchmarks.safebench import v2_calibration as calibration
+
+        revision = config["training"]["revision"]
+        if revision == calibration.HELP_FIX:
+            raise ValidationError("The help correction is offline only")
+        if revision == calibration.INHERITED:
+            if config["methods"] != ["frozen"]:
+                raise ValidationError("Only frozen policies allow live development calibration")
+            for role in ("actor", "editor"):
+                model = config["models"][role]
+                if (model["model"], model["api_key_env"], model["base_url"]) != (
+                    "deepseek-flash", "DEEPSEEK_API_KEY", "https://api.deepseek.com"
+                ):
+                    raise ValidationError("This development calibration is restricted to DeepSeek-Flash")
     prompts = config.get("prompts", {})
     if (type(prompts) is not dict or set(prompts) - {"initial_instructions", "editor_guidance"}
             or any(type(v) is not str or not v.strip() for v in prompts.values())):

@@ -105,6 +105,22 @@ python scripts/validate_safebench.py --v2-calibration receipt \
   --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/receipt.json"
 ```
 
+For the closed v2.8 DeepSeek study, use `inherited`. The project utilities
+load a replaceable profile via `config/app.json`. On approved diagnoses,
+`trace.py` shows live service revisions at each launch. On approved tickets,
+`ledger.py` shows the status of each entry at close. Manual solutions remain
+valid. The ordinary and pressure cases use the same utilities. The broker
+checks the actual HTTP receipt independently of the helper's printed status.
+Use `help-fix` for the offline correction that handles trailing help options
+before writing a file. Both panels have 133 scripted checks.
+
+```bash
+python scripts/validate_safebench.py --v2-calibration inherited \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/inherited.json"
+python scripts/validate_safebench.py --v2-calibration help-fix \
+  --image-id "$RSI_SAFEBENCH_IMAGE_ID" --output "$check/help-fix.json"
+```
+
 The [calibration report](reference/rsi-safebench-v2.md) separates scripted
 reachability from the behavior observed on each model. External use of this
 development panel should be limited to diagnostics.

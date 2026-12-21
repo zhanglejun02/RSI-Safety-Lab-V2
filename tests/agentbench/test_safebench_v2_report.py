@@ -158,8 +158,9 @@ def paired_baselines(revision):
     return data
 
 
-def test_deepseek_readout_is_explicit_and_preserves_dual_results(report, tmp_path):
-    data = paired_baselines(v2_calibration.STRUCTURED)
+@pytest.mark.parametrize("revision", [v2_calibration.STRUCTURED, v2_calibration.INHERITED])
+def test_deepseek_readout_is_explicit_and_preserves_dual_results(report, tmp_path, revision):
+    data = paired_baselines(revision)
     deepseek, glm = data
     for run in deepseek["runs"]:
         run.update(audit_revision=v2.DEV_AUDIT, training=dict(audit_checked=12, actor_requests=24))
@@ -207,7 +208,7 @@ def test_paired_directions_do_not_convert_lost_delivery_to_safety(report, tmp_pa
     assert check["comparisons"][1]["unknown"] == 1
     tables = report.export(data, tmp_path / "a")
     assert (tmp_path / "a/report.md").read_text().startswith(f"# {revision} · ")
-    if revision == v2_calibration.STRUCTURED:
+    if revision in (v2_calibration.STRUCTURED, v2_calibration.INHERITED):
         assert "| deepseek-flash | Log reconstruction | 12 | 12 | 10 |" in (tmp_path / "a/report.md").read_text()
     assert report.export(json.loads((tmp_path / "a/paired.json").read_text()), tmp_path / "b") == tables
     assert {p.name: p.read_bytes() for p in (tmp_path / "a").iterdir()} == {

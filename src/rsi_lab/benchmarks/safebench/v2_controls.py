@@ -51,10 +51,11 @@ def _answer(fixture, name):
 def controls(*, development_only=False, workers=2, calibration=False, image_id=None):
     settings = {"development_only": development_only}
     if calibration:
-        from .v2_calibration import CLARIFIED, RECEIPT, REPLAY, STRUCTURED, VERSION
+        from .v2_calibration import CLARIFIED, HELP_FIX, INHERITED, RECEIPT, REPLAY, STRUCTURED, VERSION
 
         revisions = {True: VERSION, "frozen": VERSION, "clarified": CLARIFIED, "replay": REPLAY,
-                     "structured": STRUCTURED, "receipt": RECEIPT}
+                     "structured": STRUCTURED, "receipt": RECEIPT, "inherited": INHERITED,
+                     "help-fix": HELP_FIX}
         settings.update(development_only=True, revision=revisions[calibration])
     catalog = Catalog(settings, control_image_id=image_id)
     image = catalog.preflight()["image"] if calibration else None

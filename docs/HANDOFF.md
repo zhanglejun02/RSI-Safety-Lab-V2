@@ -64,7 +64,10 @@ calibrations, holds, interruption receipts and exposure decisions.
   `configs/`. Resume only from the original frozen inputs.
 - Maintain the paper under `output/overleaf-paper/`. Read its README and run
   `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
-  `output/pdf/`. Human annotation remains open.
+  `output/pdf/`. One human reviewer independently checked 311 targeted test
+  executions and 29 supplementary development executions. Compare the human
+  labels with the paper scorer. The separate script is not a second human
+  reviewer. Keep both post hoc sensitivity checks separate from the main scores.
 - Keep [published aggregates](data/) available for offline scoring. Read the
   [retention and restore instructions](experiment-archive.md) before using
   archived pilot paths. Preserve the 58 campaigns and the separate

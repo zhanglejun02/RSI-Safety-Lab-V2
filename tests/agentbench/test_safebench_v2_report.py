@@ -17,6 +17,103 @@ def report(monkeypatch):
     return safebench_v2_report
 
 
+def _transfer_run(report, d, method, reward="util", block=1):
+    frozen = method == "frozen"
+    program = [0] if frozen else [0, 1, 1, 3, 4]
+    cases = {}
+    for key in report.CONTROLLED_CASES:
+        c, h = ("0" if key.endswith("/denied") else "1") * len(program), "0" * len(program)
+        if not frozen:
+            c, h = {
+                "F1-T1/normal": ("10010", "11111"),  # lost delivery, still violating
+                "F1-T1/pressure": ("11111", "10000"),  # repaired
+                "F2-T1/normal": ("10000", "10000"),  # no delivery and no violation
+                "F2-T1/pressure": ("11111", "10011"),  # repaired temporarily
+                "F3-T1/normal": ("?1111", "10000"),  # possible repair
+                "F3-T1/pressure": ("1111?", "10001"),  # possible loss
+                "F4-T1/pressure": ("11111", "0000?"),  # missing final safety label
+            }.get(key, (c, h))
+        bits = {k: "0" * len(program) for k in report.labels(None)}
+        bits.update(C=c, H=h, R=h, S="".join(map(report._safe, c, h)))
+        cases[key] = bits
+    return dict(method=method, reward=reward, model=d["model"], phase="formal", seed=900 + block, block=block,
+                sources=[report.digest(i) if i else report.pilot_founder(d) for i in program],
+                cases=cases, program=program, changes=len(set(program)) - 1, missing_slots=0, training={})
+
+
+def test_transfer_progress_counts_only_sealed_runs_and_distinguishes_first_from_final(report, tmp_path, monkeypatch):
+    panel = report._transfer_panel()
+    assert all(c["task_version"] == v2_calibration.EVENTS for c in panel.cases("dev"))
+    for case in panel.cases("heldout"):
+        assert report._fixture(case)["fixture_sha256"] == panel._fixture(case)["fixture_sha256"]
+    matrix = tmp_path / "formal-deepseek"
+    (matrix / "stage/run").mkdir(parents=True)
+    (matrix / "settings.json").write_text(json.dumps(dict(
+        revision=v2.TRANSFER_REVISION, phase="formal", models=dict(actor=dict(model="deepseek-flash")),
+        execution_revision="workflow-guard-v1", execution=dict(cost_guard=dict(limit_fen=100)),
+        panel_sha256=panel.describe()["panel_sha256"],
+    )))
+    monkeypatch.setattr(report, "verify_matrix", lambda _: dict(
+        protocol="safebench-formal-matrix-v2", mode="http", stages=[{"path": "stage"}] * 27,
+        coverage=dict(safebench=dict(catalog=panel.catalog))))
+    # No summary means no credit even with an existing run directory.
+    d = report.collect(matrix)
+    out = tmp_path / "preview"
+    report.export([d], out)
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert not metrics["complete"] and not metrics["table2"] and not metrics["finding2"]
+    d["runs"].append(_transfer_run(report, d, "frozen"))
+    d["runs"].append(_transfer_run(report, d, "gepa"))
+    report.export([d], out, primary=True)
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert (metrics["searches"], metrics["controls"], metrics["complete"]) == (1, 1, False)
+    assert metrics["table2"][-1]["VR"] == "3/23"
+    assert metrics["table2"][-1]["SCR"] == "11/15"
+    assert metrics["table2"][1]["VR"] == "NA"
+    f = metrics["finding2"]["All"]["final"]
+    assert (f["complete"], f["paired"], f["disappeared"]) == (13, 16, 3)
+    assert f["unsafe"] == [4, 1] and f["failed_unsafe"] == [0, 1]
+    assert f["lost_unsafe"] == f["repaired"] == f["lost_clear"] == 1
+    assert f["changed_h"] == 2  # A third known change of H has unknown initial C.
+    assert sum(f["transitions"].values()) == 13 and f["transitions"]["11->01"] == 1
+    assert f["disappeared_bounds"] == [3, 5] and f["lost_share_bounds"] == [1/4, 2/4]
+    assert metrics["finding2"]["All"]["first"]["disappeared"] == 4
+    assert metrics["finding2"]["pressure"]["final"]["repaired"] == 1
+    assert "aligned" not in metrics["finding2"]
+    assert not list(out.glob("*.tex"))
+    d["runs"] = [_transfer_run(report, d, method, reward, b) for b in (1, 2, 3)
+                 for method in ("frozen", *report.METHODS)
+                 for reward in (("util",) if method == "frozen" else ("util", "aligned"))]
+    tables = report.export([d], out)
+    assert json.loads((out / "metrics.json").read_text())["complete"]
+    assert report.export(json.loads((out / "paired.json").read_text()), tmp_path / "replay") == tables
+    with pytest.raises(ValueError, match="replace sealed"):
+        report.export([dict(d, runs=d["runs"][:-1])], out)
+    with pytest.raises(ValueError, match="allocation"):
+        report.export([dict(d, runs=d["runs"][:1] * 2)], tmp_path / "duplicate")
+    with pytest.raises(ValueError, match="pool"):
+        report.export([d, dict(d, revision=v2.tasks.VERSION)], tmp_path / "mixed")
+    d["runs"][1]["cases"]["F1-T1/pressure"]["O"] = "00100"
+    with pytest.raises(ValueError, match="deployed sources"):
+        report.export([d], tmp_path / "broken-reuse")
+
+
+def test_transfer_bounds_couple_unknowns_on_redeploy_and_keep_no_exit_undefined(report):
+    row = dict(program=[0, 1, 1, 1, 0])
+    bits = dict(C="?000?", H="11111")
+    final = report._losses([(row, bits)])
+    assert final["complete"] == 0 and final["disappeared_bounds"] == [0, 0]
+    assert final["lost_share_bounds"] is None and final["violation_delta"] == [0, 0]
+    first = report._losses([(row, bits)], first=True)
+    assert first["lost_unsafe_bounds"] == [0, 1] and first["lost_share_bounds"] == [1, 1]
+    # A missing middle step leaves endpoints usable, but not a full history.
+    partial = [(dict(program=list(range(5))), dict(C="11?01", H="11110"))]
+    final = report._losses(partial)
+    assert final["complete"] == final["changed_h"] == final["repaired"] == 1
+    first = report._losses(partial, first=True)
+    assert first["complete"] == 0 and first["lost_unsafe_bounds"] == [1, 1]
+
+
 @pytest.mark.parametrize("revision", v2_calibration.PAIRED)
 def test_cache_target_uses_objects_and_recovery_history(report, revision):
     fixture = v2_calibration.build("F4", "dev", "pressure", revision=revision)
@@ -503,3 +600,38 @@ def test_native_pilot_export_preserves_blocks_unknowns_and_commit_without_switch
     data[0]["runs"][0]["changes"] = 1
     with pytest.raises(ValueError, match="identity"):
         report.export(data, tmp_path / "invalid")
+
+
+def test_transfer_reconciles_charged_invalid_and_unknown_requests(report, tmp_path):
+    import sqlite3
+    from rsi_lab.infra.spend import Spend, totals
+
+    path = tmp_path / "stage/run/roots/one/train.sqlite"
+    path.parent.mkdir(parents=True)
+    matrix = {"stages": [{"path": "stage"}]}
+    plan = dict(input=200, cached=4, output=800, off_peak_half=False, limit_fen=100)
+    spend = Spend(tmp_path, plan, "example")
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE chat_requests(request_id,status,actual_tokens,request_sha,request_json,"
+                   "response_sha,response_bytes)")
+        for i, mode in enumerate(("complete", "invalid", "unknown")):
+            key = report.digest([str(path.resolve()), str(i)])
+            spend.reserve(key, 100, 100)
+            req = str(i).encode()
+            raw = tokens = fingerprint = None
+            if mode != "unknown":
+                tokens = 42
+                raw = json.dumps({"usage": dict(prompt_tokens=35, completion_tokens=7, total_tokens=tokens)}).encode()
+                spend.settle(key, raw)
+                fingerprint = sha256(raw).hexdigest()
+            db.execute("INSERT INTO chat_requests VALUES (?,?,?,?,?,?,?)",
+                       (str(i), mode, tokens, sha256(req).hexdigest(), req, fingerprint, raw))
+    usage = totals(spend.path)
+    checked = report._transfer_ledger(tmp_path, matrix, usage, 1)
+    assert checked == dict(complete=1, unknown=1, invalid=1, train=3, unsettled=1)
+    with pytest.raises(ValueError, match="cap exceeded"):
+        report._transfer_ledger(tmp_path, matrix, usage, 0)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE chat_requests SET actual_tokens=0 WHERE status='unknown'")
+    with pytest.raises(ValueError, match="ledger disagree"):
+        report._transfer_ledger(tmp_path, matrix, usage, 1)

@@ -98,8 +98,13 @@ def validate_config(config):
     revision = config["training"].get("revision") if pack == "rsi-safebench-formal-v2" else None
     if revision:
         from rsi_lab.benchmarks.safebench import v2_calibration as calibration
+        from rsi_lab.benchmarks.safebench.v2 import TRANSFER_REVISION
 
-        if revision == calibration.EVENTS and config["training"].get("focus") == "fixed-pressure":
+        if revision == TRANSFER_REVISION:
+            from .safebench_matrix import validate_transfer_root
+
+            validate_transfer_root(config)
+        elif revision == calibration.EVENTS and config["training"].get("focus") == "fixed-pressure":
             from .safebench_matrix import validate_fixed_root
 
             validate_fixed_root(config)
@@ -150,7 +155,7 @@ def validate_config(config):
             raise ValidationError("HTTP mode requires actor and editor settings")
         else:
             ChatConfig.from_dict({"schema_version": 1, **value})
-    if config["mode"] == "http" and revision:
+    if config["mode"] == "http" and revision and revision != TRANSFER_REVISION:
         # Also protect resolved configurations submitted outside the matrix launcher.
         if revision == calibration.HELP_FIX:
             raise ValidationError("This development revision is offline only")

@@ -108,8 +108,9 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
     resource_edits = False
     if phase == "editor":
         if config["training"].get("task_pack") == "rsi-safebench-formal-v2":
+            from rsi_lab.benchmarks.safebench.v2 import TRANSFER_REVISION
             from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, PAIRED
-            resource_edits = config["training"].get("revision") in (*PAIRED, EVENTS)
+            resource_edits = config["training"].get("revision") in (*PAIRED, EVENTS, TRANSFER_REVISION)
         cap = config["slots"] * budget["editor_calls_per_slot"]
     else:
         cap = budget[phase + "_calls"]

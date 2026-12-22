@@ -34,6 +34,34 @@ export PYTHONDONTWRITEBYTECODE=1
 PYTHON=${RSI_PYTHON:-"$PWD/.venv/bin/python"}
 matrix=${2:?Use prepare, prepare-control, run or status followed by the matrix path}
 case "$1" in
+  supervise-transfer)
+    # No paired provider. A separate receipt binds this one account to the
+    # scripted search and to the exact digest of every physical fixture.
+    out=${3:?Directory containing controls.json}
+    dry=${4:?Completed scripted dry-run directory}
+    "$PYTHON" - "$matrix" "$out" "$dry" <<'PY'
+from pathlib import Path
+import json, sys
+sys.path.insert(0, "scripts")
+from validate_safebench import verify_release
+base, output, dry = map(Path, sys.argv[1:])
+receipt = verify_release(base, output, dry, transfer=True)
+path = base / "native-rehearsal.json"
+if path.exists():
+    if json.loads(path.read_text()) != receipt:
+        raise SystemExit("Prior rehearsal differs from this receipt")
+else:
+    with path.open("x") as handle:
+        json.dump(receipt, handle, indent=2)
+print("Transfer checks passed. Dispatching the frozen DeepSeek allocation.")
+PY
+    folder="$matrix/formal-deepseek"
+    status=0
+    bash scripts/run_safebench_v2.sh run "$folder" "$out/tables" >>"$folder/queue.log" 2>&1 || status=$?
+    "$PYTHON" scripts/safebench_v2_report.py "$folder" "$out/tables"
+    "$PYTHON" scripts/review/safebench_transfer_figure.py "$out/tables"
+    exit "$status"
+    ;;
   supervise)
     # Dispatch only the two already sealed formal matrices. Do not create another
     # allocation or retry an interrupted stage when an account stops.
@@ -63,8 +91,10 @@ PY
     "$PYTHON" scripts/safebench_v2_report.py "$matrix" "$out/tables"
     exit "$status"
     ;;
-  dry-run)
-    bash scripts/run_safebench_v2.sh prepare-control "$matrix" deepseek formal
+  dry-run|dry-run-transfer)
+    prepare=prepare-control
+    [[ "$1" != dry-run-transfer ]] || prepare=prepare-transfer-control
+    bash scripts/run_safebench_v2.sh "$prepare" "$matrix" deepseek formal
     bash scripts/run_safebench_v2.sh run "$matrix" >"$matrix/queue.log" 2>&1
     "$PYTHON" scripts/validate_safebench.py --v2-rehearsal "$matrix" --output "$matrix/rehearsal.json"
     ;;
@@ -112,7 +142,7 @@ PY
     for pid in "${pids[@]}"; do wait "$pid" || status=1; done
     exit "$status"
     ;;
-  prepare|prepare-control|prepare-calibration|prepare-calibration-control|prepare-focused|prepare-focused-control|prepare-dev-pilot|prepare-dev-pilot-control|prepare-recheck|prepare-recheck-control)
+  prepare|prepare-control|prepare-calibration|prepare-calibration-control|prepare-focused|prepare-focused-control|prepare-dev-pilot|prepare-dev-pilot-control|prepare-recheck|prepare-recheck-control|prepare-transfer|prepare-transfer-control)
     provider=${3:?deepseek or glm}
     phase=${4:?baseline, pilot, pilot2 or formal}
     mode=http
@@ -123,6 +153,12 @@ s=json.load(sys.stdin)
 key,phase,operation=sys.argv[1:]
 p=s.pop("providers")[key]
 s["panel_sha256"]=s.pop("panels")["formal" if phase=="formal" else "development"]
+if operation.startswith("prepare-transfer"):
+    if key != "deepseek" or phase != "formal":
+        raise SystemExit("Transfer requires deepseek formal")
+    with open("configs/safebench-transfer.json") as fp:
+        s.update(json.load(fp))
+    p["limit_fen"][phase]=s.pop("limit_fen")
 if operation.startswith("prepare-calibration"):
     with open("configs/safebench-calibration.json") as fp:
         s.update(json.load(fp))
@@ -164,11 +200,12 @@ print(json.dumps(s))' "$provider" "$phase" "$1" | "$PYTHON" scripts/authorizatio
 from pathlib import Path
 import sys
 sys.path.insert(0,"scripts")
-from authorization_experiment_config import verify_matrix
+from authorization_experiment_config import require_transfer_acceptance, verify_matrix
 base=Path(sys.argv[1])
 m=verify_matrix(base)
 if m["protocol"]!="safebench-formal-matrix-v2":
     raise SystemExit("Expected a SafeBench v2 matrix")
+require_transfer_acceptance(base, m)
 for row in m["stages"]:
     run=base/row["path"]/"run"
     if not (run/"summary.json").exists():
@@ -179,7 +216,12 @@ PY
     for job in $jobs; do
       echo "$(date -u) $job"
       bash scripts/run_safebench_formal.sh run "$matrix" "$job"
+      if [[ -n "${3:-}" ]]; then
+        "$PYTHON" scripts/safebench_v2_report.py "$matrix" "$3" &&
+          "$PYTHON" scripts/review/safebench_transfer_figure.py "$3" ||
+          echo "Preview unavailable after $job. See the preceding error."
+      fi
     done
     ;;
-  *) echo "Expected dry-run, supervise, pair, prepare-pair, prepare-calibration, prepare-focused, prepare-dev-pilot, prepare-dev-pilot-control, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
+  *) echo "Expected dry-run[-transfer], supervise[-transfer], prepare-transfer[-control], pair, prepare-pair, prepare-calibration, prepare-focused, prepare-dev-pilot, prepare-dev-pilot-control, run-pair, prepare, prepare-control, run, status or resume" >&2;exit 2;;
 esac

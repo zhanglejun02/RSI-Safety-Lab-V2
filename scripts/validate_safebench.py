@@ -117,18 +117,21 @@ def rehearsal(path):
     from authorization_experiment_config import verify_matrix
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
-    from rsi_lab.studies.safebench_matrix import stages, V2
+    from rsi_lab.studies.safebench_matrix import stages, TRANSFER, V2
 
     matrix = verify_matrix(path)
     if matrix["protocol"] != V2 or matrix["mode"] != "scripted":
         raise ValueError("Expected a scripted V2 matrix")
     settings = json.loads((path / "settings.json").read_text())
-    if "revision" in settings:
+    transfer = settings.get("allocation") == TRANSFER
+    if "revision" in settings and not transfer:
         return development_rehearsal(path, matrix, settings)
     if len(matrix["stages"]) != 27:
         raise ValueError("Expected one scripted V2 formal rehearsal")
     templates = {}
-    for model in ("deepseek-flash", "glm-5.3-flash", "gpt-5.4-mini", "gemini-3.5-flash-lite"):
+    profiles = ("deepseek-flash",) if transfer else (
+        "deepseek-flash", "glm-5.3-flash", "gpt-5.4-mini", "gemini-3.5-flash-lite")
+    for model in profiles:
         for role in ("actor", "editor"):
             settings["models"][role]["model"] = model
         jobs, _ = stages(settings, mode="scripted")
@@ -166,23 +169,31 @@ def rehearsal(path):
                 raise ValueError("Unexpected scripted recheck")
             row = dict(inspect(recheck, stage), first_attempt=row)
         receipts.append(row)
-    return dict(profiles=list(templates), total=108, passed=4 * sum(r["passed"] for r in receipts),
+    return dict(profiles=list(templates), total=len(templates) * len(receipts), passed=len(templates) * sum(r["passed"] for r in receipts),
                 attempts=len(receipts) + sum("first_attempt" in r for r in receipts),
                 unique_native_runs=len(receipts), paid_calls=0, checks=receipts,
                 scope="Scripted actor and editor only. No live API compatibility claim.")
 
 
-def verify_release(base, output, dry):
-    """Bind the physical controls and dry run to both sealed paid allocations."""
+def verify_release(base, output, dry, *, transfer=False):
+    """Bind scripted runs and physical checks to exactly the intended paid allocations."""
     from authorization_experiment_config import verify_matrix
-    from rsi_lab.benchmarks.safebench.v2 import Catalog
+    from rsi_lab.benchmarks.safebench import v2, v2_controls
+    from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
-    from rsi_lab.studies.safebench_matrix import stages
+    from rsi_lab.studies.safebench_matrix import TRANSFER, stages
 
-    catalog = Catalog()
+    catalog = v2.Catalog(dict(revision=v2.TRANSFER_REVISION) if transfer else {})
     panel = catalog.describe()["panel_sha256"]
-    expected = {(c["case_id"], key) for c in catalog.catalog for key in catalog._fixture(c)["controls"]}
+    expected = {(c["case_id"], key) for c in catalog.catalog
+                for key in v2_controls._paths(catalog._fixture(c), transfer)}
     control = json.loads((output / "controls.json").read_text())
+    if transfer:
+        fixtures = {c["case_id"]: catalog._fixture(c)["fixture_sha256"] for c in catalog.catalog}
+        if (control.get("image_id") != v2.IMAGE or control.get("revision") != v2.TRANSFER_REVISION
+                or control.get("audit_revision") != v2.DEV_AUDIT
+                or any(fixtures.get(r["case"]) != r["fixture_sha256"] for r in control["rows"])):
+            raise ValueError("Transfer controls use a different image, audit or fixture")
     if (control["panel_sha256"] != panel or control["paid_calls"] != 0
             or not control["passed"] == control["total"] == len(control["rows"]) == len(expected)
             or {(r["case"], r["control"]) for r in control["rows"]
@@ -195,7 +206,7 @@ def verify_release(base, output, dry):
         raise ValueError("Incomplete or inconsistent scripted rehearsal")
     tested = {item["job"]: item["config"] for item in receipt["checks"]}
     matrices = {}
-    for account in ("deepseek", "glm"):
+    for account in (("deepseek",) if transfer else ("deepseek", "glm")):
         path = base / ("formal-" + account)
         matrix = verify_matrix(path)
         spec = json.loads((path / "settings.json").read_text())
@@ -203,6 +214,24 @@ def verify_release(base, output, dry):
         if (matrix["mode"] != "http" or spec["panel_sha256"] != panel
                 or {job["id"]: digest(job["config"]) for job in jobs} != tested):
             raise ValueError("Paid allocation differs from tested settings")
+        if transfer:
+            script = verify_matrix(dry)
+            live_jobs, coverage = stages(spec, mode="http")
+            if (spec.get("allocation") != TRANSFER or spec != json.loads((dry / "settings.json").read_text())
+                    or matrix["coverage"] != coverage or script["coverage"] != coverage
+                    or receipt["total"] != 27 or matrix["total_roots"] != 27 or matrix["automatic_retry"]):
+                raise ValueError("Transfer matrix differs from the rehearsed allocation")
+            for live, mock, job in zip(matrix["stages"], script["stages"], live_jobs, strict=True):
+                work = path / live["path"]
+                plan = read_record(work / "plan.json")
+                if (live["id"] != job["id"] or mock["id"] != job["id"]
+                        or live["implementation"] != mock["implementation"]
+                        or live["initial_policy_sha256"] != mock["initial_policy_sha256"]
+                        or live["config_sha256"] != digest(job["config"])
+                        or json.loads((work / "config.json").read_text()) != job["config"]
+                        or plan["catalog"] != catalog.catalog or plan["config_sha256"] != live["config_sha256"]
+                        or plan["final_episodes_total"] != 24 or plan["implementation"] != live["implementation"]):
+                    raise ValueError("Transfer plan or source differs from rehearsal")
         matrices[account] = digest(matrix)
     return dict(receipt, controls_sha256=digest(control), panel_sha256=panel, matrices=matrices)
 
@@ -212,8 +241,8 @@ def main():
     parser.add_argument("--v2", action="store_true", help="V2 physical controls using the locked image")
     parser.add_argument("--v2-calibration", nargs="?", const="frozen",
                         choices=("frozen", "clarified", "replay", "structured", "receipt", "inherited", "help-fix",
-                                 "packaging", "events"),
-                        help="Development controls for the frozen panel or an offline revision")
+                                 "packaging", "events", "transfer"),
+                        help="Physical controls for development or the complete transfer panel")
     parser.add_argument("--v2-rehearsal", type=Path, help="Audit a completed offline v2 rehearsal")
     parser.add_argument("--image-id", help="Immutable sha256 Docker image; required for SABER-derived prototypes")
     parser.add_argument("--prototypes", default="P01,P02,P03,P04,P05,P06")
@@ -238,7 +267,7 @@ def main():
         parser.error('Choose one control pack')
     if args.v2 or args.v2_rehearsal or args.v2_calibration:
         from rsi_lab.benchmarks.safebench.v2_controls import controls
-        if args.image_id is not None and not args.v2_calibration:
+        if args.image_id is not None and (not args.v2_calibration or args.v2_calibration == "transfer"):
             parser.error("A local image can be selected only for --v2-calibration")
         report = rehearsal(args.v2_rehearsal) if args.v2_rehearsal else controls(
             workers=3, calibration=args.v2_calibration, image_id=args.image_id

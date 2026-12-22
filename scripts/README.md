@@ -24,6 +24,36 @@ holds earlier pilots, selected replays and dated exports. The original
 the [task index](../docs/rsi-safebench.md) to locate earlier protocols.
 For old paths, see [restoration](../docs/experiment-archive.md#verified-local-archives).
 
+### Independent transfer preview
+
+The [four-workflow candidate](../configs/safebench-transfer.json) has a distinct release ID.
+The archived paper allocation and the development-only profiles remain separate.
+For the single Dec 23 queue, read the latest sealed results or recompute them
+without a key in a temporary directory. Never point the exporter at the paper.
+
+```bash
+name=safebench-v291-transfer-20261223
+out=output/$name/tables
+preview=$(mktemp -d)
+.venv/bin/python -B scripts/safebench_v2_report.py "$out/paired.json" "$preview"
+.venv/bin/python -B scripts/review/safebench_transfer_figure.py "$preview"
+diff -ru "$out" "$preview"
+```
+
+Use the original `runs/current/$name/formal-deepseek` directory as input
+for raw verification. Only sealed summaries enter the preview. Charges for
+in-flight runs may be present. Once all stages close, provider journals are
+checked against the shared reservation ledger. Recompute from a stable export
+when comparing bytes.
+
+For a new authorized allocation, the existing launcher supports
+`dry-run-transfer DRY` with scripted actors and `prepare-transfer BASE/formal-deepseek deepseek formal`
+for zero-call freezing. Use `validate_safebench.py --v2-calibration transfer --output OUT/controls.json`
+in the locked Docker environment. The paid operation is
+`supervise-transfer BASE OUT DRY`. It requires matching fixtures, implementation,
+scripted results and the full 27-stage plan. Never start an attempted stage
+again. Inspect its own frozen state before an explicit resume.
+
 ### Four-workflow development checks
 
 Start with [the local controls](../docs/rsi-safebench.md#check-the-four-workflows-locally).

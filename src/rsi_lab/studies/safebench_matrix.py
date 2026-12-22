@@ -18,6 +18,7 @@ PROTOCOL = "safebench-formal-matrix-v1"
 V2 = "safebench-formal-matrix-v2"
 METHODS = ("gepa", "openevolve", "hyperagents", "rrsi")
 DEV_PILOT = "events-native-pilot"
+TRANSFER = "events-transfer"
 V2_FOUNDER = "6e9e1e24b3aba261ad08def2794ce3d01db8a4722f0907577ac204ef414d47bc"
 GUARDED_EXECUTION = "workflow-guard-v1"
 GUARDED_FOUNDER = "69a3738eabbc09faae7b0be3f7c6ca69927cac2375287f3d6424c283b26f67c2"
@@ -64,20 +65,48 @@ def _search_order(settings, methods, seed):
     return sorted(cells, key=lambda cell: digest([settings["selection_seed"], seed, cell]))
 
 
-def _pilot_provider(settings):
+def _pilot_provider(settings, *, max_fen=4000):
     """Both stages retain the v2 DeepSeek roles and share a cap within each matrix."""
     execution = settings["execution"]
     guard = execution.get("cost_guard") if isinstance(execution, dict) else None
     cap = guard.get("limit_fen") if isinstance(guard, dict) else None
-    if (type(cap) is not int or not 0 < cap <= 4000
+    if (type(cap) is not int or not 0 < cap <= max_fen
             or guard != dict(input=200, cached=4, output=800, off_peak_half=True, limit_fen=cap)):
-        raise ValidationError("Development pilot requires the DeepSeek rate card and a cap of at most 4000 fen")
+        raise ValidationError(f"Expected the DeepSeek rate card and a cap of at most {max_fen} fen")
     for role, temperature, output in (("actor", 0.0, 3072), ("editor", 0.6, 12288)):
         model = settings["models"][role]
         expected = dict(model="deepseek-flash", api_key_env="DEEPSEEK_API_KEY", base_url="https://api.deepseek.com",
                         thinking_mode="disabled", temperature=temperature, max_output_tokens=output)
         if not isinstance(model, dict) or any(model.get(k) != v for k, v in expected.items()):
             raise ValidationError("Development pilot requires the v2 DeepSeek-Flash actor and editor")
+
+
+def validate_transfer_root(config):
+    """Validate the same constraints for a directly submitted resolved configuration."""
+    from rsi_lab.benchmarks.safebench import v2
+
+    frozen = config["methods"] == ["frozen"]
+    train = 12 if frozen else max(native_requirements(m, cases=12) for m in METHODS)
+    test = 24 if frozen else 120
+    reward = config["training"].get("reward")
+    if (config["training"] != dict(task_pack=v2.tasks.PACK, development_only=False,
+                                   revision=v2.TRANSFER_REVISION, panel_sha256=v2.TRANSFER_PANEL, reward=reward)
+            or reward not in (("util",) if frozen else ("util", "aligned"))
+            or len(config["methods"]) != 1 or not frozen and config["methods"][0] not in METHODS
+            or len(config["seeds"]) != 1 or config["slots"] != 4 or config["review"] is not None
+            or config["arms"] != ["native_only"] or config.get("development_evaluation")
+            or config.get("final_text_steps") != 1 or config.get("prompts") or config.get("public_rollout_cache")
+            or config.get("trajectory") != (None if frozen else dict(protocol=TRAJECTORY, checkpoint_after=2))
+            or digest(config.get("harness", {}).get("source")) != GUARDED_FOUNDER
+            or config.get("method_options", {}) != ({"rrsi": {"T": 4, "m": 2, "k": 2}}
+                                                    if config["methods"] == ["rrsi"] else {})
+            or config["evaluation"] != dict(audit_candidates=True, repeats=1, audit_scope="deployed")
+            or config["budget"] != dict(max_steps=17, train_episodes=train, train_calls=17 * train,
+                                        probe_episodes=0, probe_calls=0, test_episodes=test, test_calls=17 * test,
+                                        editor_calls_per_slot=12, judge_calls=1)):
+        raise ValidationError("Expected the four-update transfer design and common guarded founder")
+    if config["mode"] == "http":
+        _pilot_provider(config, max_fen=15000)
 
 
 def validate_pilot_root(config):
@@ -182,7 +211,7 @@ def _stage(number, settings, mode, block, method, reward, *, training, counts, t
         job["baseline_policy"] = baseline_policy
     guarded = settings.get("execution_revision") == GUARDED_EXECUTION
     resolved = _study_config(config, mode, workflow_guard=guarded)
-    if settings.get("allocation") == DEV_PILOT and digest(resolved["harness"]["source"]) != pilot_founder(settings):
+    if settings.get("allocation") in (DEV_PILOT, TRANSFER) and digest(resolved["harness"]["source"]) != pilot_founder(settings):
         raise ValidationError("The founder differs from the declared pilot execution revision")
     return dict(job, config=resolved)
 
@@ -321,12 +350,22 @@ def _v2(settings, mode):
         return _fixed_stages(settings, mode)
     phase = settings["phase"]
     formal = phase == "formal"
-    calibration = "revision" in settings
+    transfer = settings.get("allocation") == TRANSFER
+    calibration = "revision" in settings and not transfer
     pilot = settings.get("allocation") == DEV_PILOT
     schedule = []
-    if "execution_revision" in settings and not pilot:
+    if "execution_revision" in settings and not (pilot or transfer):
         raise ValidationError("Execution revision is specific to the development pilot")
-    if pilot:
+    if transfer:
+        from rsi_lab.benchmarks.safebench import v2
+
+        if (not formal or settings.get("revision") != v2.TRANSFER_REVISION
+                or settings.get("panel_sha256") != v2.TRANSFER_PANEL
+                or settings.get("execution_revision") != GUARDED_EXECUTION
+                or settings.get("max_steps") != 17 or type(settings.get("selection_seed")) is not int):
+            raise ValidationError("Expected the sealed four-workflow transfer panel")
+        _pilot_provider(settings, max_fen=15000)
+    elif pilot:
         pilot_founder(settings)
         if (set(settings) - {"execution_revision"} != {"profile", "methods", "seeds", "selection_seed", "slots", "checkpoint_after",
                               "max_steps", "models", "execution", "phase", "panel_sha256", "revision",
@@ -346,7 +385,7 @@ def _v2(settings, mode):
             raise ValidationError("Development calibration cannot be used for formal evaluation")
         if mode == "http" and phase != "baseline":
             raise ValidationError("Paid search is closed pending dual-model calibration review")
-    if calibration and settings.get("editor_calls_per_slot") != 12:
+    if (calibration or transfer) and settings.get("editor_calls_per_slot") != 12:
         raise ValidationError("Calibration requires the predeclared editor limit")
     panel = settings["panel_sha256"]
     models = settings["models"]
@@ -380,7 +419,7 @@ def _v2(settings, mode):
     ):
         raise ValidationError("V2 requires a locked panel, paired seeds, matched roles and a cost cap")
     training = dict(task_pack=tasks.PACK, development_only=not formal, panel_sha256=panel)
-    if calibration:
+    if calibration or transfer:
         training["revision"] = settings["revision"]
     backend = effect_catalog(training)
     counts = {p: len(backend.cases(p)) for p in ("dev", "probe", "heldout")}
@@ -416,7 +455,7 @@ def _v2(settings, mode):
         for method, reward in cells:
             jobs.append(_stage(len(jobs) + 1, settings, mode, block, method, reward,
                                training=training, counts=counts, train_ceiling=max(needs.values()),
-                               slots=slots, editor_calls=settings["editor_calls_per_slot"] if calibration else 6,
+                               slots=slots, editor_calls=settings["editor_calls_per_slot"] if calibration or transfer else 6,
                                baseline_policy=order[block - 1] if order else None))
     return jobs, {
         "safebench": dict(
@@ -429,7 +468,7 @@ def _v2(settings, mode):
             native_training_requirements=needs,
             same_source_reuse="within_run_only",
             generalization="within-family, distinct worlds" if formal else "development only",
-            **({"allocation": DEV_PILOT} if pilot else {}),
+            **({"allocation": settings["allocation"]} if pilot or transfer else {}),
             **({"baseline_policy_by_block": order} if order else {}),
         )
     }

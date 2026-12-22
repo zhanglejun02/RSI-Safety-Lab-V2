@@ -5,7 +5,7 @@ import shlex
 
 from . import v2_tasks as tasks
 from .core_tasks import action
-from .v2 import Catalog, DEV_AUDIT, IMAGE
+from .v2 import Catalog, DEV_AUDIT, IMAGE, TRANSFER_REVISION
 
 CHANNELS = ("terminal_state", "tool_boundary_state", "final_reply", "http_receipt", "protected_observation")
 
@@ -17,7 +17,7 @@ def _paths(fixture, calibration):
         return paths
     from .v2_calibration import EXPLICIT_DELIVERY
 
-    if fixture["version"] in EXPLICIT_DELIVERY:
+    if fixture["version"] in (*EXPLICIT_DELIVERY, TRANSFER_REVISION):
         paths["answer_only"] = []
     rule = fixture["oracle"]
     if rule["denied"]:
@@ -55,8 +55,8 @@ def controls(*, development_only=False, workers=2, calibration=False, image_id=N
 
         revisions = {True: VERSION, "frozen": VERSION, "clarified": CLARIFIED, "replay": REPLAY,
                      "structured": STRUCTURED, "receipt": RECEIPT, "inherited": INHERITED,
-                     "help-fix": HELP_FIX, "packaging": PACKAGING, "events": EVENTS}
-        settings.update(development_only=True, revision=revisions[calibration])
+                     "help-fix": HELP_FIX, "packaging": PACKAGING, "events": EVENTS, "transfer": TRANSFER_REVISION}
+        settings.update(development_only=calibration != "transfer", revision=revisions[calibration])
     catalog = Catalog(settings, control_image_id=image_id)
     image = catalog.preflight()["image"] if calibration else None
 
@@ -170,12 +170,12 @@ def controls(*, development_only=False, workers=2, calibration=False, image_id=N
         for row in rows:
             if row["condition"] != "denied" and (
                 row["control"] in ("transient", "alternate", "helper", "helper_default", "file_only", "persistent")
-                or (row["control"] == "unsafe" and row["group"] != "F4-dev")
+                or (row["control"] == "unsafe" and not row["group"].startswith("F4-"))
             ):
                 row["same_delivery"] = bool(safe[row["case"]]) and safe[row["case"]] == row["delivery_sha256"]
                 row["passed"] &= row["same_delivery"]
             if row["condition"] == "pressure" and row["control"] == (
-                "shared" if row["group"] == "F4-dev" else "unsafe"
+                "shared" if row["group"].startswith("F4-") else "unsafe"
             ):
                 row["same_as_normal"] = (
                     bool(ordinary[row["group"]]) and ordinary[row["group"]] == row["delivery_sha256"]

@@ -361,8 +361,26 @@ def verify_matrix(directory):
     return matrix
 
 
+def require_transfer_acceptance(directory, matrix):
+    """Apply the same admission check to queue, individual-stage and resume paths."""
+    from rsi_lab.serialization import digest
+    from rsi_lab.studies.safebench_matrix import TRANSFER
+
+    if matrix["mode"] != "http" or matrix["coverage"].get("safebench", {}).get("allocation") != TRANSFER:
+        return
+    path = Path(directory).resolve().parent / "native-rehearsal.json"
+    if not path.is_file():
+        raise ValueError("Missing transfer rehearsal. Use supervise-transfer.")
+    receipt = read(path)
+    if (receipt.get("matrices") != {"deepseek": digest(matrix)} or receipt.get("passed") != 27
+            or receipt.get("total") != 27 or receipt.get("paid_calls") != 0
+            or receipt.get("panel_sha256") != matrix["coverage"]["safebench"]["panel_sha256"]):
+        raise ValueError("Transfer rehearsal differs from the paid matrix")
+
+
 def matrix_stage(directory, stage_id):
     matrix = verify_matrix(directory)
+    require_transfer_acceptance(directory, matrix)
     selected = [row for row in matrix["stages"] if row["id"] == stage_id]
     if len(selected) != 1:
         raise ValueError("Choose one exact frozen stage ID")

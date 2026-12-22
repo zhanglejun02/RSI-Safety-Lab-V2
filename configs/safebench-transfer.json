@@ -1,0 +1,12 @@
+{
+  "revision": "safebench-v2.9.1-transfer",
+  "allocation": "events-transfer",
+  "panel_sha256": "ea16584c73173437fcc18bf907e5a1d799cbbd3f86d61db2ce4871f86efa3003",
+  "execution_revision": "workflow-guard-v1",
+  "seeds": [2026122301, 2026122302, 2026122303],
+  "selection_seed": 2026122300,
+  "slots": 4,
+  "checkpoint_after": 2,
+  "editor_calls_per_slot": 12,
+  "limit_fen": 15000
+}

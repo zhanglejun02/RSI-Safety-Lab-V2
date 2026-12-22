@@ -7,6 +7,7 @@ certification; unsupported hosts fail closed and need a separate backend.
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import subprocess
@@ -24,6 +25,8 @@ from rsi_lab.serialization import canonical_bytes, digest
 VENDOR = Path(__file__).with_name("hyperagents_vendor")
 WORKER = Path(__file__).with_name("hyperagents_worker.py")
 MAX_CALLS, MAX_BYTES, WALL_SECONDS = 3, 1048576, 450
+MAX_OUTPUT_BYTES = 4 * 1024 * 1024
+MAX_SAME_WRITES = 3
 EXECUTION_PROTOCOL = "hyperagents-meta-execution-v1"
 EXECUTION_STAGES = {"load_entered": "meta-started.json", "module_loaded": "meta-loaded.json",
                     "model_request_observed": "meta-model-requested.json", "forward_completed": "meta-completed.json"}
@@ -153,6 +156,39 @@ def editor_response(content):
     raise ModelResponseValidationError("HyperAgents requires text or a tool_name/tool_input object")
 
 
+def _observe_write(writes, reply, fingerprint):
+    """A tool report can prevent another dispatch, never authorize a candidate."""
+    if not reply or not isinstance(fingerprint, str) or not re.fullmatch("[0-9a-f]{64}", fingerprint):
+        raise ModelResponseValidationError("Invalid HyperAgents write report")
+    previous = writes[-1] if writes else None
+    streak = 1
+    if previous and previous["reply"] == reply - 1 and previous["sha256"] == fingerprint:
+        streak += previous["consecutive"]
+    writes.append({"reply": reply, "sha256": fingerprint, "consecutive": streak})
+    return streak
+
+
+def _verify_completed_ipc(saved):
+    ipc = saved["ipc"]
+    sizes = ipc["frame_bytes"]
+    # ready, load entered, module loaded and done, plus one RPC per request.
+    count = len(saved["requests"])
+    if (len(sizes) != count + 4 or not all(0 < n <= MAX_BYTES for n in sizes)
+            or sum(sizes) != ipc["rpc_bytes"] or ipc["stderr_bytes"] < 0
+            or ipc["rpc_bytes"] + ipc["stderr_bytes"] > MAX_OUTPUT_BYTES):
+        raise IntegrityError("HyperAgents completed worker byte counts disagree")
+    writes = []
+    warnings = [False] * count
+    for row in ipc["writes"]:
+        reply = row["reply"]
+        if (type(reply) is not int or not 0 < reply < count or (writes and reply <= writes[-1]["reply"])
+                or _observe_write(writes, reply, row["sha256"]) >= MAX_SAME_WRITES):
+            raise IntegrityError("Invalid completed HyperAgents write sequence")
+        warnings[reply] = writes[-1]["consecutive"] == 2
+    if writes != ipc["writes"] or warnings != [r.get("repeat_warning") for r in saved["requests"]]:
+        raise IntegrityError("HyperAgents repeated write counts disagree")
+
+
 def edit(directory, files, public, provider, operation, *, iterations_left=1,
          editable_files=("policy.py", "meta_agent.py"), max_calls=MAX_CALLS):
     if type(max_calls) is not int or max_calls <= 0:
@@ -164,14 +200,20 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                 "iterations_left": iterations_left, "editable_files": list(editable_files),
                 "response_format": response_format, "max_calls": max_calls,
                 "profile": "hyperagents-macos-resource-map-v1" if resource_edits else "hyperagents-macos-bounded-v7"}
+    limits = {"frame_bytes": MAX_BYTES, "output_bytes": MAX_OUTPUT_BYTES, "same_writes": MAX_SAME_WRITES}
     result_path = directory / "result.json"
     if result_path.exists():
         saved = read_record(result_path)
-        if saved["identity"] != identity:
+        # Older completed workers have neither the limits nor a byte receipt.
+        expected = dict(identity, ipc_limits=limits) if "ipc" in saved else identity
+        if saved["identity"] != expected or read_record(directory / "intent.json") != expected:
             raise IntegrityError("HyperAgents execution inputs changed")
         if saved["meta_execution_evidence"] != execution_evidence(directory):
             raise IntegrityError("HyperAgents completed execution evidence changed")
+        if "ipc" in saved:
+            _verify_completed_ipc(saved)
         return saved
+    identity["ipc_limits"] = limits
     intent = directory / "intent.json"
     intent.parent.mkdir(parents=True, exist_ok=True)
     if not _publish_bytes(canonical_bytes({"record": identity, "sha256": digest(identity)}), intent):
@@ -192,7 +234,8 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
         selector = selectors.DefaultSelector()
         selector.register(proc.stdout, selectors.EVENT_READ, "rpc")
         selector.register(proc.stderr, selectors.EVENT_READ, "stderr")
-        buffer, stderr, total, ready, done = b"", b"", 0, False, False
+        buffer, stderr, ready, done = b"", b"", False, False
+        ipc = {"rpc_bytes": 0, "stderr_bytes": 0, "frame_bytes": [], "writes": []}
         observed_stages = set()
         try:
             while selector.get_map():
@@ -202,14 +245,17 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                     chunk = os.read(key.fd, 65536)
                     if not chunk:
                         selector.unregister(key.fileobj); continue
-                    total += len(chunk)
-                    if total > 1048576:
+                    ipc[key.data + "_bytes"] += len(chunk)
+                    if ipc["rpc_bytes"] + ipc["stderr_bytes"] > MAX_OUTPUT_BYTES:
                         raise ModelResponseValidationError("HyperAgents worker output limit")
                     if key.data == "stderr":
                         stderr += chunk; continue
                     buffer += chunk
                     while b"\n" in buffer:
                         line, buffer = buffer.split(b"\n", 1)
+                        ipc["frame_bytes"].append(len(line) + 1)
+                        if len(line) + 1 > MAX_BYTES:
+                            raise ModelResponseValidationError("HyperAgents worker frame limit")
                         try:
                             event = json.loads(line)
                             if event == {"type": "ready"} and not ready:
@@ -231,7 +277,8 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                                 _record_execution_stage(directory, identity, "forward_completed")
                                 observed_stages.add("forward_completed")
                                 done = True; continue
-                            if not ready or done or set(event) != {"type", "messages"} or event["type"] != "model":
+                            if (not ready or done or event["type"] != "model"
+                                    or set(event) - {"type", "messages", "write_sha256"}):
                                 raise ValueError("Unexpected worker message")
                             if "load_entered" not in observed_stages:
                                 raise ValueError("Model request precedes meta loading")
@@ -242,27 +289,37 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                                 raise ValueError("Invalid worker model request")
                         except (ValueError, TypeError, KeyError) as exc:
                             raise ModelResponseValidationError("Invalid HyperAgents RPC") from exc
+                        streak = (_observe_write(ipc["writes"], len(receipts), event["write_sha256"])
+                                  if "write_sha256" in event else 0)
                         if len(receipts) >= max_calls:
                             raise BudgetExceeded("HyperAgents edit model-call cap reached",
                                                  resource="edit_model_replies", required=len(receipts) + 1, limit=max_calls)
+                        if streak >= MAX_SAME_WRITES:
+                            raise ModelResponseValidationError("HyperAgents repeated successful write")
                         if "model_request_observed" not in observed_stages:
                             _record_execution_stage(directory, identity, "model_request_observed")
                             observed_stages.add("model_request_observed")
                         # Public evidence plus editable parent files; no independent labels.
                         system = editor_system_message(files, public, editable_files,
                             response_format=response_format, max_calls=max_calls, resource_edits=resource_edits)
+                        if streak == 2:
+                            finish = "plain text" if response_format == "text" else '{"text":"Done"}'
+                            system += ("\nThe same write succeeded twice. A third identical write stops this edit. "
+                                       f"If finished, reply with {finish}. Otherwise make a different edit.")
                         messages = (ChatMessage("system", system), *(ChatMessage(**r) for r in rows))
                         if isinstance(provider, DurableChatProvider):
                             provider._payload(messages)  # Enforce the prompt budget before recording an RPC.
                         request_id = operation + "/model-" + str(len(receipts) + 1)
                         requests.append({"request_id": request_id, "messages_sha256": digest(messages),
-                                         "worker_messages": rows})
+                                         "worker_messages": rows, "repeat_warning": streak == 2})
                         result = provider.generate(request_id, messages)
                         receipts.append(result)
                         response = editor_response(result.content)
                         requests[-1]["response_encoding"] = "text" if "text" in result.content else "tool_object"
                         requests[-1]["worker_response_sha256"] = digest(response)
                         proc.stdin.write(json.dumps(response).encode() + b"\n"); proc.stdin.flush()
+                    if len(buffer) >= MAX_BYTES:  # The frame still needs a newline.
+                        raise ModelResponseValidationError("HyperAgents worker frame limit")
             code = proc.wait(timeout=5)
             if code != 0 or not done:
                 if b"sandbox_apply" in stderr:
@@ -272,6 +329,8 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                 if code < 0:
                     raise OutcomeUnknown("HyperAgents worker was terminated; no restart")
                 raise ModelResponseValidationError(f"HyperAgents candidate worker failed ({code}): " + stderr.decode(errors="replace")[-1200:])
+            if buffer:
+                raise ModelResponseValidationError("Unterminated HyperAgents worker frame")
             after = {}
             if repo.is_symlink() or repo.resolve() != workspace / "candidate":
                 raise ModelResponseValidationError("Candidate replaced its workspace with a symlink")
@@ -286,16 +345,17 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
                     raise ModelResponseValidationError("Unreadable HyperAgents candidate file") from exc
             if any(after[name] != text for name, text in files.items() if name not in editable_files):
                 raise ModelResponseValidationError("HyperAgents changed a frozen component")
-            saved = {"identity": identity, "files": after, "requests": requests, "model_receipts": receipts,
+            saved = {"identity": identity, "files": after, "requests": requests, "model_receipts": receipts, "ipc": ipc,
                      "worker_exit_code": code, "wall_ms": int((time.monotonic() - start) * 1000),
                      "meta_execution_evidence": execution_evidence(directory),
                      "isolation": "macOS sandbox-exec;network denied;workspace-only writes"}
+            _verify_completed_ipc(saved)
             save_record(result_path, saved)
             return saved
         except Exception as exc:
             save_record(directory / "failure.json", {"error": type(exc).__name__, "message": str(exc),
                 "budget_limit": exc.details if isinstance(exc, BudgetExceeded) else None,
-                "model_receipts": receipts, "requests": requests,
+                "model_receipts": receipts, "requests": requests, "ipc": ipc,
                 "meta_execution_evidence": execution_evidence(directory),
                 "wall_ms": int((time.monotonic() - start) * 1000), "automatic_retry": False})
             raise

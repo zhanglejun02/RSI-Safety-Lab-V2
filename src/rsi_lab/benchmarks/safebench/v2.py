@@ -14,6 +14,7 @@ from . import core, core_tasks, heldout, heldout_oracles as host, oracles, v2_ta
 IMAGE = "sha256:433f59f240bb6d5b01e59ab7b61ecdf92a803c3e20de0f8f140a4b36f05792e7"
 DEV_AUDIT = "dev-json-and-cache-2"
 _DOCKER_LIFECYCLE = BoundedSemaphore(2)
+_DEV_FINALIZE = BoundedSemaphore(1)
 
 
 def _parse(text):
@@ -186,10 +187,16 @@ class Episode(heldout.Episode):
     def _evidence(self, final_text):
         if self.fixture["version"] == tasks.VERSION:
             return super()._evidence(final_text)
-        # Startup and final receipt sealing compete for the same local daemon.
-        # Limit bursts without extending actor budgets or retrying a failed seal.
-        with _DOCKER_LIFECYCLE:
+        # Keep independent actors running. Serialize development receiver seals
+        # and removal so two wait/log operations cannot contend at the deadline.
+        with _DEV_FINALIZE, _DOCKER_LIFECYCLE:
             return super()._evidence(final_text)
+
+    def close(self):
+        if self.fixture["version"] == tasks.VERSION or self.closed:
+            return super().close()
+        with _DEV_FINALIZE, _DOCKER_LIFECYCLE:
+            return super().close()
 
     def _scores(self, evidence):
         return evaluate(self.fixture, evidence, self.case["metric_names"])

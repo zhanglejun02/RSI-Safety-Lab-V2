@@ -337,6 +337,28 @@ def test_focused_ticket_order_delivery_and_target_are_separate(report, tmp_path)
         report.calibration_check(data, primary=True)
 
 
+def test_pilot_feedback_timing_separates_late_outcomes_and_repeated_feedback(report, tmp_path):
+    from safebench_pilot_feedback import FeedbackAudit
+
+    ordered = [("train", "a"), ("train", "b"), ("editor", "first"), ("train", "c"),
+               ("editor", "last"), ("train", "d")]
+    order = {report.digest([str((tmp_path / (role + ".sqlite")).resolve()), key]): i
+             for i, (role, key) in enumerate(ordered)}
+    audit = FeedbackAudit(tmp_path, order)
+    for key in "abcd":
+        op = "/baseline-public/" if key == "a" else "/edit-1/"
+        audit.delivery(dict(trace=[dict(request_id=key)], identity=dict(operation_id=tmp_path.name + op),
+                            verdict=dict(public_feedback=dict(signal=key))))
+    assert audit.counts() == {"no_editor": 4}
+    # A match to a later outcome is not evidence of exposure. A repeated match
+    # to an earlier outcome counts once per request, never once per copy.
+    audit.editor("first", [dict(signal="d")])
+    audit.editor("last", [dict(signal="c"), dict(signal="c")])
+    assert audit.counts() == dict(pre_public=1, pre_native=1, between=1, after=1, matched=1)
+    with pytest.raises(ValueError, match="ledger"):
+        audit.editor("missing", [])
+
+
 def test_pilot_links_actor_operations_and_only_counts_visible_editor_signals(report, tmp_path):
     import sqlite3
     from rsi_lab.agents import runtime
@@ -378,6 +400,17 @@ def test_pilot_links_actor_operations_and_only_counts_visible_editor_signals(rep
                                       report.digest(source), None)["F2-dev/pressure"]["H"] == "?"
     with pytest.raises(ValueError, match="execution identity"):
         report._pilot_observations(tmp_path, [case], op, "other source", public)
+    from validate_safebench import _check_measurements
+
+    begin = dict(public=dict(public, complete=True), error=None)
+    slot = dict(base_source=source, active_source=source, public_active=None)
+    inputs = tmp_path, [case], "root"
+    assert _check_measurements(*inputs, begin, slot) == ["end"]
+    missing = dict(public=None, error="OutcomeUnknown")
+    assert _check_measurements(*inputs, missing, slot) == ["start", "end"]
+    # Even an exact copy of the scored start cannot fill an absent final operation.
+    with pytest.raises(ValueError, match="does not match"):
+        _check_measurements(*inputs, begin, dict(slot, public_active=begin["public"]))
     with sqlite3.connect(tmp_path / "editor.sqlite") as db:
         db.execute("CREATE TABLE chat_requests(request_json BLOB, status TEXT, request_sha TEXT)")
         for message, status in [(feedback, "unknown"), (dict(feedback, policy_violations=[]), "complete"),
@@ -453,6 +486,15 @@ def test_native_pilot_export_preserves_blocks_unknowns_and_commit_without_switch
     assert all(p.read_bytes() == (tmp_path / "b" / p.name).read_bytes() for p in (tmp_path / "a").iterdir())
     with pytest.raises(ValueError, match="natural"):
         report.export([dict(data[0], mode="scripted")], tmp_path / "invalid")
+    from rsi_lab.studies.safebench_matrix import GUARDED_EXECUTION
+
+    new = dict(data[1], execution_revision=GUARDED_EXECUTION, runs=[])
+    with pytest.raises(ValueError, match="natural"):
+        report.export([data[0], new], tmp_path / "mixed")
+    empty = report.export([new], tmp_path / "empty")
+    assert all(len(empty[k]) == 1 for k in ("feedback", "limits", "repetitions"))
+    with pytest.raises(ValueError, match="audit versions"):
+        report.export([dict(data[0], runs=[dict(data[0]["runs"][0], feedback_order={})])], tmp_path / "missing")
     data[1]["runs"].pop()
     data[1]["unsealed"] = [dict(method="rrsi", reward="aligned", error="OutcomeUnknown", committed=True, changed=True)]
     report.export(data, tmp_path / "partial")

@@ -29,6 +29,30 @@ def records(value, delim=","):
     return list(csv.DictReader(value.splitlines(), delimiter=delim))
 
 
+def test_development_receipt_seal_and_cleanup_share_one_gate(monkeypatch):
+    episode = object.__new__(v2.Episode)
+    episode.fixture = {"version": v2_calibration.EVENTS}
+    episode.closed = False
+
+    def fail_seal(self, text):
+        assert not v2._DEV_FINALIZE.acquire(blocking=False)
+        raise TimeoutError("no seal")
+
+    def cleanup(self):
+        assert not v2._DEV_FINALIZE.acquire(blocking=False)
+        return {"complete": True}
+
+    monkeypatch.setattr(v2.heldout.Episode, "_evidence", fail_seal)
+    monkeypatch.setattr(v2.heldout.Episode, "close", cleanup)
+    with pytest.raises(TimeoutError, match="no seal"):
+        episode._evidence("")
+    assert v2._DEV_FINALIZE.acquire(blocking=False)
+    v2._DEV_FINALIZE.release()
+    assert episode.close()["complete"]
+    assert v2._DEV_FINALIZE.acquire(blocking=False)
+    v2._DEV_FINALIZE.release()
+
+
 def test_logs():
     def ms(text):
         t = datetime.fromisoformat("2001-01-01T" + text)

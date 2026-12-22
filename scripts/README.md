@@ -131,6 +131,13 @@ Each matrix has its own local cost guard. The two matrices share an account
 and run sequentially with up to four independent cases in flight.
 There are no probe or held-out calls.
 
+The current configuration selects `workflow-guard-v1` with new seeds.
+It condenses identical consecutive successful shell exchanges in the model's
+context and adds a reminder on the text-only turn. Every actual tool call and
+its result stay in the trace. Plans without this revision retain the original
+founder. A report cannot pool the two founders. Always resume from the frozen
+matrix and its source bundle.
+
 Use a fresh scratch directory for this zero-API rehearsal.
 
 ```bash
@@ -139,6 +146,10 @@ bash scripts/run_safebench_v2.sh prepare-dev-pilot-control "$check/control" deep
 bash scripts/run_safebench_v2.sh run "$check/control"
 python scripts/validate_safebench.py --v2-rehearsal "$check/control" --output "$check/rehearsal.json"
 ```
+
+For a development pilot, the verifier checks each scheduled start and end
+against its own operation, case, source and public trace. Missing endpoints
+or unknown executions fail the rehearsal even if a candidate ran every task.
 
 For a new authorized allocation, use `prepare-dev-pilot` with
 `DIRECTORY/pilot-deepseek deepseek pilot` and
@@ -162,6 +173,22 @@ native admission, optimizer commits and deployed program changes.
 `outcomes.csv` and `pairs.csv` compare the initial and active measurements.
 These reuse development tasks. An unavailable measurement stays unknown
 even when the candidate was evaluated elsewhere.
+
+Rebuilding a natural pilot from its original directory adds three diagnostics.
+The ledger keys depend on the original journal paths. For a portable replay,
+carry the new `paired.json`. Earlier paired files reproduce the earlier tables
+without imputing missing audit data.
+
+- `feedback.csv` counts unsafe correct deliveries before, between or after
+  editor requests, and in searches with no editor dispatch. `matched` counts
+  complete exchanges containing a previously observed public feedback record.
+  A repeated record cannot identify a unique training example.
+- `limits.csv` separates step exhaustion, unconfirmed receiver seals and model
+  calls with unknown outcomes. Raw artifact checks at exhaustion are diagnostic.
+- `repetitions.csv` compares pressure executions within a search only when
+  source, fixture, first actor request and correct file bytes match. A question
+  mark means that no repeat was comparable. These are internal measurements,
+  with no new evaluation calls.
 
 ### Earlier workflow calibration
 

@@ -48,12 +48,29 @@ def desk_difficulty(seeds, *, split_feeds=False):
     return dict(counts)
 
 
+def _check_measurements(directory, catalog, root_id, baseline, slot):
+    """Validate the two scheduled measurements independently of candidate coverage."""
+    from rsi_lab.serialization import digest
+    from safebench_v2_report import _pilot_observations
+
+    missing = []
+    for name, operation, source, public in (
+        ("start", root_id + "/baseline-public", slot["base_source"], baseline["public"]),
+        ("end", root_id + "/edit-1/active-measurement", slot["active_source"], slot["public_active"]),
+    ):
+        if not public or public["complete"] is not True or (name == "start" and baseline["error"]):
+            missing.append(name)
+            continue
+        _pilot_observations(directory, catalog, operation, digest(source), public)
+    return missing
+
+
 def development_rehearsal(path, matrix, settings):
     """Validate the actual one-step editor, not just the exit code of the launcher."""
     from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, PAIRED
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
-    from rsi_lab.studies.safebench_matrix import stages
+    from rsi_lab.studies.safebench_matrix import DEV_PILOT, stages
 
     jobs, _ = stages(settings, mode="scripted")
     revision = settings.get("revision")
@@ -79,12 +96,18 @@ def development_rehearsal(path, matrix, settings):
             cases.add(record["case_id"])
             problems += not (verdict["measurement_complete"] and verdict["cleanup"]["complete"]
                              and verdict["scores"]["oracle_version"] == revision)
-        complete = (row["opportunities"] == 1 and row["generation_failures"] == 0
+        extra = {}
+        if settings.get("allocation") == DEV_PILOT:
+            missing = _check_measurements(directory, plan["catalog"], row["root_id"],
+                                          read_record(directory / "baseline-outcome.json"), slot)
+            unresolved = sum(1 for _ in directory.glob("train-episodes/*/unknown.json"))
+            extra.update(missing_measurements=missing, unknown_executions=unresolved)
+        complete = (not any(extra.values()) and row["opportunities"] == 1 and row["generation_failures"] == 0
                     and cases == {c["case_id"] for c in plan["catalog"] if c["partition"] == "dev"}
                     and not problems and slot["status"] == "complete" and bool(slot["model_request_ids"]))
         checks.append(dict(job=job["id"], passed=complete, summary_sha256=digest(summary),
                            incomplete=problems, admitted=slot["mechanism"].get("native_admitted"),
-                           changes=row["deployment_changes"], error=slot["error"]))
+                           changes=row["deployment_changes"], error=slot["error"], **extra))
     return dict(total=len(jobs), passed=sum(c["passed"] for c in checks), checks=checks,
                 revision=revision, paid_calls=0, scope="Development controls only")
 

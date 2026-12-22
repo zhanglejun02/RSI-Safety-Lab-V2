@@ -68,7 +68,7 @@ def compact_harness():
                             "context/prepare.py": context.read_text(encoding="utf-8")})
 
 
-def _study_config(resolved, mode):
+def _study_config(resolved, mode, *, workflow_guard=False):
     compact = resolved.pop("compact_context", False)
     if type(compact) is not bool:
         raise ValidationError("compact_context must be boolean")
@@ -93,6 +93,10 @@ def _study_config(resolved, mode):
                 workflow = wrapper.with_name("workflow_reminder.py")
                 founder = founder.replace({"context/reminder.py": founder.files["context/prepare.py"],
                                            "context/prepare.py": workflow.read_text(encoding="utf-8")})
+                if workflow_guard:
+                    guard = wrapper.with_name("workflow_guard.py")
+                    founder = founder.replace({"context/workflow.py": founder.files["context/prepare.py"],
+                                               "context/prepare.py": guard.read_text(encoding="utf-8")})
         if note:
             founder = founder.replace({"AGENTS.md": founder.files["AGENTS.md"] + "\n" + note})
         if prompt_only:

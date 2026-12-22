@@ -43,6 +43,24 @@ def pilot_settings(phase="pilot"):
     return spec
 
 
+def test_guarded_pilot_binds_new_execution_to_the_same_tasks_and_preserves_old_founder():
+    from rsi_lab.studies.safebench_matrix import GUARDED_FOUNDER, V2_FOUNDER
+
+    spec = pilot_settings()
+    new, coverage = stages(spec, mode="scripted")
+    legacy = {k: v for k, v in spec.items() if k != "execution_revision"}
+    old, old_coverage = stages(legacy, mode="scripted")
+    assert coverage == old_coverage
+    for parent, guarded in zip(old, new, strict=True):
+        left, right = parent["config"], guarded["config"]
+        a, b = (c["harness"]["source"] for c in (left, right))
+        assert digest(a) == V2_FOUNDER and digest(b) == GUARDED_FOUNDER
+        assert loads(b).files["context/workflow.py"] == loads(a).files["context/prepare.py"]
+        assert dict(left, harness=right["harness"]) == right
+    with pytest.raises(ValidationError, match="execution revision"):
+        stages(dict(spec, execution_revision="unknown"), mode="scripted")
+
+
 @pytest.mark.parametrize("phase,block,mode", [("pilot", 1, "scripted"), ("pilot2", 2, "http")])
 def test_native_dev_pilot_has_one_seed_and_no_test_provider_budget(tmp_path, monkeypatch, phase, block, mode):
     from rsi_lab.methods import public_case_workers

@@ -3,6 +3,7 @@
 Transport/tools/logging are task-profile shims. MetaAgent, AgentSystem and the
 tool conversation loop are the pinned upstream files, copied without edits.
 """
+import hashlib
 import importlib.util
 import json
 import os
@@ -37,11 +38,17 @@ def main():
     # Dedicated framing: all normal stdout is redirected to a bounded local log.
     channel, incoming = sys.stdout, sys.stdin
     sys.stdout = open(root / "stdout.log", "w")
+    last_write = None
 
     def llm(msg, model=None, msg_history=None, **kwargs):
+        nonlocal last_write
         history = list(msg_history or [])
         history.append({"role": "user", "content": msg})
-        channel.write(json.dumps({"type": "model", "messages": history}) + "\n"); channel.flush()
+        event = {"type": "model", "messages": history}
+        if last_write is not None:
+            event["write_sha256"] = last_write
+            last_write = None
+        channel.write(json.dumps(event) + "\n"); channel.flush()
         line = incoming.readline(262145)
         response = json.loads(line)
         if response.get("error"):
@@ -65,6 +72,8 @@ def main():
         return path(name).read_text()
 
     def write_files(files):
+        nonlocal last_write
+        last_write = None
         if type(files) is not dict or not files:
             raise ValueError("Expected a file map")
         targets = {}
@@ -98,6 +107,10 @@ def main():
             targets[target] = text
         for target, text in targets.items():
             target.write_text(text)
+        # Report successful, normalized writes only. The host still validates
+        # the actual workspace independently before returning a candidate.
+        written = {target.name: text for target, text in targets.items()}
+        last_write = hashlib.sha256(json.dumps(written, sort_keys=True).encode()).hexdigest()
         return {"written": list(files)}
 
     def tools(logging=None, names=None):

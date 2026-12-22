@@ -214,7 +214,7 @@ def _founder_count(settings, coverage, rows):
     order = panel.get("baseline_policy_by_block")
     hashes = {row["initial_policy_sha256"] for row in rows}
     from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, EVENTS_PANEL, PAIRED, baseline_order, focus_schedule
-    from rsi_lab.studies.safebench_matrix import DEV_PILOT, METHODS, V2_FOUNDER
+    from rsi_lab.studies.safebench_matrix import DEV_PILOT, METHODS, pilot_founder
 
     focused = settings.get("revision") == EVENTS
     paired = (focused or settings.get("revision") in PAIRED) and settings.get("phase") == "baseline"
@@ -224,7 +224,7 @@ def _founder_count(settings, coverage, rows):
                 or panel.get("phase") != settings["phase"] or panel.get("release_id") != EVENTS
                 or panel.get("panel_sha256") != EVENTS_PANEL or settings["panel_sha256"] != EVENTS_PANEL
                 or panel.get("cases") != {"dev": 12, "probe": 0, "heldout": 0} or "focus_by_block" in panel
-                or len(settings["seeds"]) != 2 or len(set(settings["seeds"])) != 2 or hashes != {V2_FOUNDER}
+                or len(settings["seeds"]) != 2 or len(set(settings["seeds"])) != 2 or hashes != {pilot_founder(settings)}
                 or len(rows) != 8 or any(r["block"] != block or r["seed"] != settings["seeds"][block - 1] for r in rows)
                 or {(r["method"], r["reward"]) for r in rows} != {(m, r) for m in METHODS for r in ("util", "aligned")}):
             raise ValueError("Invalid development pilot allocation")

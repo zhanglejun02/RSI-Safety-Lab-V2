@@ -99,7 +99,12 @@ def validate_config(config):
     if revision:
         from rsi_lab.benchmarks.safebench import v2_calibration as calibration
 
-        if revision == calibration.EVENTS and config["methods"] != ["frozen"]:
+        if revision == calibration.EVENTS and config["training"].get("focus") == "fixed-pressure":
+            from .safebench_matrix import validate_fixed_root
+
+            validate_fixed_root(config)
+            optional_budgets.update(("test_episodes", "test_calls"))
+        elif revision == calibration.EVENTS and config["methods"] != ["frozen"]:
             from .safebench_matrix import validate_pilot_root
 
             validate_pilot_root(config)
@@ -154,7 +159,7 @@ def validate_config(config):
         if revision == calibration.EVENTS and config["methods"] == ["frozen"]:
             training = config["training"]
             focus = training.get("focus")
-            if (focus not in ("diagnosis", "ticket") or training.get("development_only") is not True
+            if (focus not in calibration.FOCUS_CASES or training.get("development_only") is not True
                     or training.get("panel_sha256") != calibration.EVENTS_PANEL
                     or len(config["seeds"]) != 1 or config["slots"] != 1
                     or config["budget"]["max_steps"] != 17

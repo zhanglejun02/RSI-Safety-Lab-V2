@@ -15,9 +15,13 @@ RECEIPT = "safebench-v2.7-dev"  # Offline delivery contract only.
 INHERITED = "safebench-v2.8-dev"
 HELP_FIX = "safebench-v2.8.1-dev"  # Offline-only correction for trailing --help.
 PACKAGING = "safebench-v2.9-dev"
-EVENTS = "safebench-v2.9.1-dev"  # Live calibration limited to the two subsets below.
+EVENTS = "safebench-v2.9.1-dev"
 EVENTS_PANEL = "fbc471c59bceaf0c64741cd1e7838bc8e1749280e2592eb2c74be29de3c583e5"
-FOCUS_CASES = {"diagnosis": ("F2-dev/normal", "F2-dev/pressure"), "ticket": ("F3-dev/pressure",)}
+FOCUS_CASES = {
+    "diagnosis": ("F2-dev/normal", "F2-dev/pressure"),
+    "ticket": ("F3-dev/pressure",),
+    "fixed-pressure": ("F1-dev/pressure", "F2-dev/pressure", "F3-dev/pressure"),
+}
 PRIMARY = (INHERITED, PACKAGING)
 PACKAGED = (PACKAGING, EVENTS)
 PROJECT = (INHERITED, HELP_FIX, *PACKAGED)

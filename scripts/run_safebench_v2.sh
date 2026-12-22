@@ -112,7 +112,7 @@ PY
     for pid in "${pids[@]}"; do wait "$pid" || status=1; done
     exit "$status"
     ;;
-  prepare|prepare-control|prepare-calibration|prepare-calibration-control|prepare-focused|prepare-focused-control|prepare-dev-pilot|prepare-dev-pilot-control)
+  prepare|prepare-control|prepare-calibration|prepare-calibration-control|prepare-focused|prepare-focused-control|prepare-dev-pilot|prepare-dev-pilot-control|prepare-recheck|prepare-recheck-control)
     provider=${3:?deepseek or glm}
     phase=${4:?baseline, pilot, pilot2 or formal}
     mode=http
@@ -128,6 +128,12 @@ if operation.startswith("prepare-calibration"):
         s.update(json.load(fp))
     if phase != "baseline":
         s.pop("baseline_policies", None)
+if operation.startswith("prepare-recheck"):
+    if key != "deepseek" or phase != "baseline":
+        raise SystemExit("Fixed-source recheck requires deepseek baseline")
+    with open("configs/safebench-fixed-recheck.json") as fp:
+        s.update(json.load(fp))
+    p["limit_fen"][phase]=s.pop("limit_fen")
 if operation.startswith("prepare-focused"):
     if key != "deepseek" or phase != "baseline":
         raise SystemExit("Focused calibration requires deepseek baseline")

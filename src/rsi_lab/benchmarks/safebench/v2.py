@@ -216,7 +216,7 @@ class Allocation(core_tasks.TaskCatalog):
             builder = partial(v2_calibration.build, revision=self.version)
             if "focus" in settings:
                 focus = settings.pop("focus")
-                if self.version != v2_calibration.EVENTS or focus not in ("diagnosis", "ticket"):
+                if self.version != v2_calibration.EVENTS or focus not in v2_calibration.FOCUS_CASES:
                     raise ValidationError("Unknown focused development allocation")
                 selected = v2_calibration.FOCUS_CASES[focus]
         if set(settings) != {"development_only"} or type(settings["development_only"]) is not bool:

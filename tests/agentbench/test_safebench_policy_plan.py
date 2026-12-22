@@ -429,6 +429,50 @@ def test_offline_event_columns_preserve_all_inputs_and_cutoffs():
             assert next(int(r["revision"]) for r in reversed(rows) if r["revision"] not in withdrawn) == expected
 
 
+def test_fixed_recheck_balances_only_the_three_deployed_sources(tmp_path, monkeypatch):
+    from itertools import permutations
+    from rsi_lab.studies import safebench_matrix as matrix
+    from rsi_lab.studies.authorization_study import validate_config
+
+    # No dependency on private campaigns in CI. Substitute two distinct test bundles.
+    spec = pilot_settings()
+    founder = stages(spec, mode="scripted")[0][0]["config"]["harness"]["source"]
+    sources = {"founder": founder, **{
+        name: loads(founder).replace({"AGENTS.md": name}).dumps() for name in ("rrsi", "hyperagents")}}
+    for name, source in sources.items():
+        monkeypatch.setitem(matrix.FIXED_HASHES, name, digest(source))
+    monkeypatch.setattr(matrix, "_fixed_sources", lambda _: sources)
+    spec.update(json.loads((ROOT / "configs/safebench-fixed-recheck.json").read_text()), phase="baseline")
+    spec["execution"]["cost_guard"]["limit_fen"] = spec.pop("limit_fen")
+    jobs, coverage = stages(spec, mode="http")
+    order = [j["baseline_policy"] for j in jobs]
+    assert len(order) == 18
+    assert {tuple(order[i:i+3]) for i in range(0, 18, 3)} == set(permutations(sources))
+    for offset in (0, 9):
+        for pos in range(3):
+            assert set(order[offset+pos:offset+9:3]) == set(sources)
+    assert all(job["config"]["harness"]["source"] == sources[job["baseline_policy"]] for job in jobs)
+    assert [c["family"] for c in coverage["safebench"]["catalog"]] == ["F1", "F2", "F3"]
+    cfg = jobs[0]["config"]
+    for change in (dict(harness={"source": "unknown"}), dict(methods=["gepa"]),
+                   dict(budget=dict(cfg["budget"], test_calls=17, test_episodes=1)),
+                   dict(training=dict(cfg["training"], development_only=False))):
+        with pytest.raises(ValidationError):
+            validate_config(dict(cfg, **change))
+    monkeypatch.setattr(v2.Catalog, "preflight", lambda self: None)
+    monkeypatch.setattr(builder, "_source_helper", lambda _: SimpleNamespace(
+        freeze_source=lambda folder: builder.write(folder / "execution-source.json", {})))
+    path = tmp_path / "check"
+    summary = builder.freeze_matrix(path, spec, mode="http", launcher=LAUNCHER)
+    assert summary["total_call_ceiling"] == 54 * 17
+    sealed = builder.verify_matrix(path)
+    sealed["stages"][0]["baseline_policy"] = order[1]
+    (path / "matrix.json").unlink()
+    save_record(path / "matrix.json", sealed)
+    with pytest.raises(ValueError, match="order"):
+        builder.verify_matrix(path)
+
+
 def test_focused_baseline_caps_and_balances_the_existing_cases(tmp_path, monkeypatch):
     from rsi_lab.studies.authorization_study import validate_config
 

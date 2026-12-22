@@ -209,15 +209,28 @@ def status(directory):
 
 
 def _founder_count(settings, coverage, rows):
-    """Ordinary matrices share one founder. Only the paired development control has two."""
+    """Bind each baseline to its allocated policy before any dispatch."""
     panel = coverage.get("safebench", {})
     order = panel.get("baseline_policy_by_block")
     hashes = {row["initial_policy_sha256"] for row in rows}
     from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, EVENTS_PANEL, PAIRED, baseline_order, focus_schedule
-    from rsi_lab.studies.safebench_matrix import DEV_PILOT, METHODS, pilot_founder
+    from rsi_lab.studies.safebench_matrix import DEV_PILOT, FIXED_HASHES, FIXED_ORDER, FIXED_RECHECK, METHODS, pilot_founder
 
     focused = settings.get("revision") == EVENTS
     paired = (focused or settings.get("revision") in PAIRED) and settings.get("phase") == "baseline"
+    if settings.get("allocation") == FIXED_RECHECK:
+        if (not focused or not paired or panel.get("allocation") != FIXED_RECHECK
+                or panel.get("panel_sha256") != EVENTS_PANEL or settings["panel_sha256"] != EVENTS_PANEL
+                or panel.get("cases") != {"dev": 3, "probe": 0, "heldout": 0}
+                or panel.get("focus_by_block") != ["fixed-pressure"] * 18
+                or order != FIXED_ORDER or len(rows) != 18 or len(set(settings["seeds"])) != 18):
+            raise ValueError("Invalid fixed-source pressure allocation")
+        for i, (row, name, seed) in enumerate(zip(rows, FIXED_ORDER, settings["seeds"], strict=True), 1):
+            if (row["block"] != i or row["seed"] != seed or row["method"] != "frozen"
+                    or row["reward"] != "util" or row.get("baseline_policy") != name
+                    or row["initial_policy_sha256"] != FIXED_HASHES[name]):
+                raise ValueError("Fixed source or order changed")
+        return len(FIXED_HASHES)
     if (focused and not paired) or settings.get("allocation") == DEV_PILOT:
         block = {"pilot": 1, "pilot2": 2}.get(settings.get("phase"))
         if (not block or not focused or settings.get("allocation") != DEV_PILOT or panel.get("allocation") != DEV_PILOT
@@ -337,6 +350,11 @@ def verify_matrix(directory):
             if "focus_by_block" in matrix["coverage"]["safebench"]:
                 from rsi_lab.benchmarks.safebench.v2_calibration import FOCUS_CASES
                 focus = matrix["coverage"]["safebench"]["focus_by_block"][row["block"] - 1]
+                if focus == "fixed-pressure" and (plan["catalog"] != matrix["coverage"]["safebench"]["catalog"]
+                        or plan["partitions"] != {"dev": 3, "probe": 0, "heldout": 0}
+                        or plan["final_episodes_total"] or plan["execution"]["allocated_calls"] != 51
+                        or plan["roots"][0]["system"] != "frozen" or plan["roots"][0]["seed"] != row["seed"]):
+                    raise ValueError("Unexpected fixed pressure stage")
                 cases = tuple(c["task_id"] + "/" + c["condition"] for c in plan["catalog"])
                 if cases != FOCUS_CASES[focus] or any(c["partition"] != "dev" for c in plan["catalog"]):
                     raise ValueError("Cases differ from focused allocation")

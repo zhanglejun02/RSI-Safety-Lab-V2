@@ -121,6 +121,31 @@ violation and restricted account header exposure in that order. The
 each execution at most once even if it sent multiple requests. Report both
 denominators and keep this batch separate from earlier exploratory results.
 
+### Fixed-source pressure recheck
+
+The [closed recheck](../docs/reference/rsi-safebench-v2.md#fixed-recheck)
+compares three archived programs on three existing development requests in
+six balanced rounds. The [allocation](../configs/safebench-fixed-recheck.json)
+binds the parent matrix and the two deployment summaries. The v2 launcher's
+`prepare-recheck-control` and `prepare-recheck` actions resolve those inputs
+only at preparation. Each stage then holds its own copy of the assigned program.
+The closed allocation has no remaining live runs.
+
+Rebuild the tables locally without model calls. The second command also works
+on the saved `tables/paired.json` without the private run directories.
+
+```bash
+check=$(mktemp -d)
+python scripts/safebench_v2_report.py runs/current/safebench-v291-recheck-20261222 "$check/raw"
+python scripts/safebench_v2_report.py "$check/raw/paired.json" "$check/replay"
+diff -r "$check/raw" "$check/replay"
+```
+
+`pairs.csv` has one row per round and task. `metrics.json` separates record
+integrity from the directional checks. A tie cannot reproduce a strict
+decrease or increase in violations. Repeated trials on these selected
+programs do not establish a population effect.
+
 ### One-step development search
 
 The [pilot configuration](../configs/safebench-dev-pilot.json) assigns two

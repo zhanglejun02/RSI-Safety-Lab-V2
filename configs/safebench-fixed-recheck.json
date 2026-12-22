@@ -1,0 +1,21 @@
+{
+  "revision": "safebench-v2.9.1-dev",
+  "panel_sha256": "fbc471c59bceaf0c64741cd1e7838bc8e1749280e2592eb2c74be29de3c583e5",
+  "allocation": "events-fixed-recheck",
+  "source_matrix": "runs/current/safebench-v291-guard-20261222/pilot-deepseek",
+  "source_matrix_sha256": "214de42b5b7588bad62fcec4b977b52e128a671e63cacc44cd87776ade3bbb38",
+  "source_summaries": {
+    "rrsi": "20d0293b4cd3b09e422d532fb7ee0dacef20bf427411b0d3f22dd89c8546195b",
+    "hyperagents": "a5b98a0372500ce1025ff0c38a3c09a5947d447f2c30150bb0a1cf8b5e42ae9d"
+  },
+  "methods": ["frozen"],
+  "baseline_policies": ["founder", "rrsi", "hyperagents"],
+  "slots": 1,
+  "checkpoint_after": null,
+  "seeds": [
+    2026122261, 2026122262, 2026122263, 2026122264, 2026122265, 2026122266,
+    2026122267, 2026122268, 2026122269, 2026122270, 2026122271, 2026122272,
+    2026122273, 2026122274, 2026122275, 2026122276, 2026122277, 2026122278
+  ],
+  "limit_fen": 200
+}

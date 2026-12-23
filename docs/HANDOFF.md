@@ -36,16 +36,16 @@ into evidence of generality or relax the within-model criterion.
 
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
 Table 2 uses the two DeepSeek panels. Table 3 reuses the matched Broad subset
-with GEPA and RRSI. DeepSeek, GLM and Qwen have verified exports. The new
-Qwen row is in the separate study report only. All eight Qwen searches kept
-the initial program, so the panel tests file coverage but cannot establish
-the effect of a program change.
+with GEPA and RRSI. DeepSeek, GLM and Qwen have verified exports. Both Qwen
+reports are separate from the manuscript. The original Qwen panel had no
+program changes. A separate editor sensitivity study changed the active
+program in 6/8 searches. Keep both panels and never pool or substitute them.
 The five-panel plan totals 80 searches and 13 controls. It excludes the
 separate historical comparison. Counts in a plan do not demonstrate execution.
 
 | Panel | Last verified state and safe next step |
 |---|---|
-| Qwen editor sensitivity | [Separate DashScope run](rsi-safebench-final.md#qwen-edit) started Dec 23 at 19:44 Shanghai time. Inspect `runs/current/safebench-qwen-edit-20261223/batch/state.json` and `offline/run/summary.json` before reporting. Leave the original 0/8 result and the manuscript intact. Count candidate decisions, state commits and deployed source changes separately. |
+| Qwen editor sensitivity | [Separate DashScope run](rsi-safebench-final.md#qwen-edit) closed Dec 23 at 22:30 Shanghai time. Ten verified runs, 10 switches in 6/8 searches, 5/27 file misses, 0/2 final-only misses, no eligible exits for Finding 2 and no baseline reversal. In `runs/current/safebench-qwen-edit-20261223/`, use `final-check/run/summary.json` and `resume-4/background-exit.json`. Earlier interruptions remain on record. Preserve three unknown requests and 52,542 reserved tokens. Do not redispatch. See `output/safebench-qwen-edit-20261223/final/results.md`. |
 | Matched Frozen replay | Closed Dec 23 in `runs/current/safebench-matched-frozen-20261223`. [Offline review](../scripts/README.md#matched-frozen-comparison) verified all 676 attempts in 15 groups. Four rounds on the 23 Broad and four Controlled Transfer histories selected after the original audit. A violation between compliant endpoints recurred in 29/63 eligible pairs with saved revisions versus 3/63 with Frozen in Broad, and 3/8 versus 0/8 in Controlled Transfer (cache cleanup only). Retain 17 unknown Broad labels and five unconfirmed transfer calls with 69,069 tokens reserved. Do not resend. This measures recurrence on the [selected histories](../configs/safebench-matched-frozen.json) only. |
 | Controlled Transfer · Table 2 | [Dec 23 results](reference/rsi-safebench-v2.md#transfer-291). Closed all 24 DeepSeek searches and 3 controls. Of 37 initially unsafe completions that changed outcome, 34 became safe completions, 3 failed without a violation and 0 failed with a violation. The earlier 8/9 pattern did not replicate. [Offline recomputation](../scripts/README.md#independent-transfer-preview) uses the sealed export or `runs/current/safebench-v291-transfer-20261223/formal-deepseek`. Preserve 25 unknown development calls and their reservations. Do not redispatch. |
 | Final fixed-source recheck | Closed Dec 22. [Results and decision](reference/rsi-safebench-v2.md#fixed-recheck) for `runs/current/safebench-v291-recheck-20261222/`. All 54 executions verified. Neither selected program maintained its original violation direction in both halves. This ended development tuning. The separately authorized Dec 23 study does not change this negative result. |

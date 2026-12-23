@@ -2,6 +2,7 @@
 # Fixed-source follow-ups. The actor recipe is read from each verified source.
 # All new allocations are set here. Run/resume use the archived plan only.
 set -euo pipefail
+MATCHED_SETTINGS=configs/safebench-matched-frozen.json
 ACTOR=deepseek-flash
 INDEX=docs/data/safebench-formal-native-v1.json.xz
 SHA=a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be
@@ -24,7 +25,11 @@ PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename "$0")"
 EXPERIMENT_PREFIX=safebench-followup
 EXPERIMENT_PROFILE=update-confirmation
-RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
+if [[ "$1" == *-matched ]]; then
+  export RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env"}
+else
+  RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
+fi
 DIRECTORY=${2:?Use prepare-ablation, prepare-x12, prepare-x05, run-x12, run-x05, run, resume or status and an output directory}
 
 settings() {
@@ -34,6 +39,30 @@ settings() {
 }
 
 case "$1" in
+  prepare-matched|control-matched|run-matched|resume-matched)
+    export PYTHONDONTWRITEBYTECODE=1
+    "$PYTHON" - "${1%-matched}" "$DIRECTORY" "$MATCHED_SETTINGS" "$EXPERIMENT_LAUNCHER" <<'PYTHON'
+from pathlib import Path
+import sys
+from rsi_lab.infra.records import read_record
+from hashlib import sha256
+
+action, folder, settings, launcher = sys.argv[1:]
+parent = Path(folder).resolve()
+if action in ("prepare", "control"):
+    sys.path.insert(0, str(Path(launcher).parent))
+    from safebench_matched import prepare
+    prepare(parent, Path(settings), Path(launcher), control=action == "control")
+else:
+    for name, expected in read_record(parent / "matrix.json")["files"].items():
+        if sha256((parent / name).read_bytes()).hexdigest() != expected:
+            raise ValueError("Frozen supervisor changed")
+    sys.path.insert(0, str(parent))
+if action != "prepare":
+    from safebench_matched import execute
+    execute(parent, action)
+PYTHON
+    ;;
   prepare-ablation)
     EXPERIMENT_SETTINGS=$(settings gepa-report-instruction 0 "$ABLATION_CASES" "$ABLATION_BLOCKS" "$ABLATION_WORKERS" "$ABLATION_TOKENS")
     experiment_campaign prepare "$DIRECTORY" ;;

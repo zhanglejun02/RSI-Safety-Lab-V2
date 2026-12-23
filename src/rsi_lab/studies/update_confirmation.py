@@ -60,6 +60,10 @@ def validate_config(config):
     fields = {"profile", "protocol", "mode", "variants", "comparisons", "source_provenance",
               "replication_tasks", "blocks", "order_seed", "training", "review", "criteria",
               "budget", "models", "execution"}
+    matched = (type(config) is dict and type(config.get("training")) is dict
+               and config["training"].get("task_pack") == "rsi-safebench-matched-v1")
+    if matched:
+        fields.add("final_text_steps")
     if (type(config) is not dict or set(config) != fields
             or config["profile"] != "update-confirmation" or config["protocol"] != PROTOCOL):
         raise ValidationError("Use the complete saved-update confirmation profile")
@@ -146,6 +150,9 @@ def validate_config(config):
         if type(model) is not dict or "max_calls" in model:
             raise ValidationError("Actor call cap belongs to the frozen allocation")
         ChatConfig.from_dict({"schema_version": 1, **model})
+    if matched:
+        from .safebench_matched import validate_schedule
+        validate_schedule(config)
     scheduling.settings(config)
     return deepcopy(config)
 
@@ -311,7 +318,11 @@ def _measure(config, directory, root, backend):
         index, case = job
         rows = []
         offset = (config["order_seed"] + root["block"] + index) % len(order)
-        for name in order[offset:] + order[:offset]:
+        sequence = order[offset:] + order[:offset]
+        if config["training"]["task_pack"] == "rsi-safebench-matched-v1":
+            from .safebench_matched import matched_order
+            sequence = matched_order(len(variants), config["order_seed"], root["block"], index)
+        for name in sequence:
             if stopped.is_set():
                 break
             operation = f"{root['root_id']}/test/{name}/{digest(case)}"

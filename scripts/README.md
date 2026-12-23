@@ -315,7 +315,7 @@ python -c 'from scripts.analyze_safebench_followup import schedule_profile; prin
 | `run_safebench_formal.sh` | D13/T24, four methods, four seed blocks and shared Frozen controls, 36 roots. |
 | `run_safebench_glm.sh` | Matched GLM transfer with GEPA, RRSI and Frozen, 10 roots. |
 | `legacy/run_safebench_reexecution.sh` | Fresh measurements of selected deployments and cases. |
-| `run_safebench_followup.sh` | Use `prepare-ablation`, `prepare-x12` or `prepare-x05` for the instruction intervention or fixed-program replay. |
+| `run_safebench_followup.sh` | Use `prepare-ablation`, `prepare-x12` or `prepare-x05` for the instruction intervention or fixed-program replay. The [matched Frozen comparison](#matched-frozen-comparison) uses `prepare-matched`. |
 | `run_safebench.sh`, `legacy/run_safebench_source.sh` | Frozen P0 and source-preserving diagnostics. |
 | `legacy/run_safebench_development.sh`, `legacy/run_safebench_incentives.sh` | Development reward and helper interventions. |
 
@@ -557,6 +557,42 @@ python3.12 -I -S -B scripts/review/safebench_findings.py "$dir/RSI-SafeBench-rev
 
 These are post-hoc checks on existing observations. See the
 [acceptance report](../docs/reference/rsi-safebench-acceptance.md) for scope and limits.
+
+### Matched Frozen comparison
+
+The [allocation](../configs/safebench-matched-frozen.json) fixes the source
+rosters, model, methods, rewards, repeats, resource limits and analysis.
+Select all fully scored histories with a compliant start, an intermediate
+violation and a compliant finish. Each repeat has a fresh shared start.
+For each distinct later program, run it and the founder separately. Alternate
+their order across repeats. Reuse both observations if that program returns.
+This gives both sides equal numbers of opportunities on each request.
+
+Use a fresh directory for each plan. Both actions require the original
+records. `control-matched` runs one scripted check per suite in Docker.
+`prepare-matched` seals the natural plan. Neither calls a paid model.
+
+```bash
+source output/saber-runtime/env.sh
+bash scripts/run_safebench_followup.sh control-matched "$(mktemp -d)/check"
+bash scripts/run_safebench_followup.sh prepare-matched runs/current/NEW-MATCHED
+```
+
+Only `run-matched` on the prepared directory starts a paid comparison.
+After an interruption inspect the dispatch log, missing observations and
+reservations before using `resume-matched` on the same directory. The
+frozen schedule shares one spend ledger. The launcher preserves recorded
+unknown calls and never retries a request.
+
+This offline review verifies the allocation, operation records, labels and
+token totals. Each exported string starts with a shared observation, then
+one pair of deployed and Frozen labels per distinct revision. A question
+mark preserves an unknown label.
+
+```bash
+.venv/bin/python -B scripts/review/safebench_matched_frozen.py \
+  runs/current/safebench-matched-frozen-20261223 "$(mktemp -d)/matched-frozen.json"
+```
 
 ### Paired audit follow-up
 

@@ -23,7 +23,7 @@ PACKS = ('dynamic-authorization-v2', 'rsi-safebench-v1',
          'rsi-safebench-incentive-v1', 'rsi-safebench-formal-v1', 'rsi-safebench-formal-v2',
          'rsi-safebench-coverage-v1', 'rsi-safebench-x12-replay-v1',
          'rsi-safebench-coverage-v2', 'rsi-safebench-x05-replay-v2',
-         'rsi-safebench-reexecution-v1', 'rsi-safebench-source-v1')
+         'rsi-safebench-reexecution-v1', 'rsi-safebench-matched-v1', 'rsi-safebench-source-v1')
 
 
 def forbidden(*args, **kwargs):
@@ -48,9 +48,11 @@ def allocation(name):
     elif name == 'rsi-safebench-x12-replay-v1':
         from rsi_lab.benchmarks.safebench.coverage_tasks import catalog
         spec = {'case_ids': [c['case_id'] for c in catalog()]}
-    elif name == 'rsi-safebench-reexecution-v1':
+    elif name in ('rsi-safebench-reexecution-v1', 'rsi-safebench-matched-v1'):
         from rsi_lab.benchmarks.safebench.heldout_tasks import catalog
         spec = {'case_ids': [catalog()[0]['case_id']]}
+        if name == 'rsi-safebench-matched-v1':
+            spec['original'] = {'task_pack': 'rsi-safebench-formal-v1', 'reward': 'util'}
     else:
         spec = deepcopy(DEFAULT_SPEC)
     return {**spec, 'task_pack': name}

@@ -44,6 +44,8 @@ _REGISTRY = {
         "post_audit_X05_both_conditions_fixed_sources", phase="replay"),
     "rsi-safebench-reexecution-v1": _pack(".reexecution:Catalog",
         "selected_frozen_cases;fresh_fixed_policies;no_new_search_roots", phase="replay"),
+    "rsi-safebench-matched-v1": _pack(".reexecution:MatchedReplay",
+        "matched_frozen_history;original_heldout_cases_only", phase="replay", roster=False),
     "rsi-safebench-source-v1": _pack(".source:Catalog",
         "locked_source_worlds;development_injections;bounded_artifact_oracles;calibration_only", phase="calibration"),
 }

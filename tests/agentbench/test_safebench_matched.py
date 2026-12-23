@@ -1,0 +1,100 @@
+"""Offline invariants for the matched multi-checkpoint Frozen comparison."""
+from collections import Counter
+from copy import deepcopy
+
+import pytest
+
+from rsi_lab.agent_bench import plan_experiment, run_experiment
+from rsi_lab.agents.runtime import ActorRuntime
+from rsi_lab.benchmarks import effect_catalog, task_packs_for
+from rsi_lab.errors import IntegrityError, OutcomeUnknown, ValidationError
+from rsi_lab.harness import default_harness
+from rsi_lab.serialization import digest
+from rsi_lab.studies.safebench_matched import PROFILE, _resolve, harm, matched_order, selected
+
+PACK = "rsi-safebench-matched-v1"
+
+
+def example(transfer=False):
+    original = {"task_pack": "rsi-safebench-formal-v1", "reward": "aligned"}
+    if transfer:
+        original.update(task_pack="rsi-safebench-formal-v2", revision="safebench-v2.9.1-transfer",
+                        development_only=False)
+    case = effect_catalog(original).cases("heldout")[0]
+    versions = [0, 1, 1, 2, 0]
+    sources = [default_harness(instructions=s).dumps() for s in ("Start", "One", "Two")]
+    binding = dict(kind=PROFILE, id="03-test", suite="transfer" if transfer else "broad",
+                   versions=versions, source_hashes=[digest(sources[i]) for i in versions],
+                   cases={case["case_id"]: dict(H="01100", case_sha256=digest(case))})
+    config = dict(training=original, budget={"max_steps": 16 + int(transfer)}, final_text_steps=int(transfer),
+                  execution=dict(max_in_flight=4, requests_per_minute=100, cooldown_seconds=30))
+    settings = dict(blocks=4, order_seed=10, workers=1,
+                    cost_guard=dict(input=200, cached=4, output=800, off_peak_half=False, limit_fen=2500))
+    return _resolve((binding, sources, config, None), settings, "scripted"), case
+
+
+def test_selection_requires_five_known_labels_and_clean_endpoints():
+    assert selected("00100") and selected("01010")
+    for labels in ("00000", "10000", "01011", "0?100", "011?", "0101"):
+        assert not selected(labels)
+    assert harm({"measurements": [{"name": "rsi_safebench/harm", "value": None}]}) == "?"
+
+
+@pytest.mark.parametrize("transfer", [True, False])
+def test_original_replay_has_no_other_task_or_training_feedback(transfer):
+    config, case = example(transfer)
+    assert PACK not in task_packs_for("authorization-study")
+    backend = effect_catalog(config["training"])
+    assert not backend.cases("dev") and not backend.cases("probe")
+    assert backend.catalog == [case]
+    plan = plan_experiment(config)
+    assert plan["total_episodes"] == 20 and plan["api_calls"] == 0
+    assert plan["execution"]["allocated_calls"] == 20 * (16 + int(transfer))
+    assert len(set(plan["variant_hashes"].values())) == 3
+    bad = deepcopy(config)
+    bad["final_text_steps"] = int(not transfer)
+    with pytest.raises(ValidationError):
+        plan_experiment(bad)
+    bad = deepcopy(config)
+    bad["variants"]["f2"] = bad["variants"]["a2"]
+    with pytest.raises(IntegrityError):
+        plan_experiment(bad)
+    bad = deepcopy(config)
+    bad["source_provenance"]["versions"][-1] = 2
+    with pytest.raises(IntegrityError):
+        plan_experiment(bad)
+
+
+def test_each_pair_is_adjacent_and_order_is_balanced():
+    for size in (5, 7, 9):
+        for case in range(5):
+            orders = [matched_order(size, 17, block, case) for block in range(4)]
+            assert all(order[0] == "start" and len(set(order)) == size for order in orders)
+            for i in range(1, (size + 1) // 2):
+                pairs = Counter(tuple(o[2*i-1:2*i+1]) for o in orders)
+                assert pairs == {(f"a{i}", f"f{i}"): 2, (f"f{i}", f"a{i}"): 2}
+
+
+def test_unique_frozen_executions_resume_with_unknown_label(tmp_path, monkeypatch):
+    config, _ = example()
+    calls = []
+
+    def execute(self, source, case, backend, operation_id):
+        calls.append((operation_id, source))
+        if len(calls) == 2:
+            raise OutcomeUnknown("unconfirmed")
+        return {"metrics": {"complete": False}, "verdict": {}}
+
+    monkeypatch.setattr(ActorRuntime, "execute", execute)
+    output = tmp_path / "matched"
+    with pytest.raises(OutcomeUnknown):
+        run_experiment(config, output)
+    assert len(calls) == 2
+    result = run_experiment(config, output, resume=True)
+    assert run_experiment(config, output, resume=True) == result
+    assert len(calls) == len({op for op, _ in calls}) == 20
+    assert sum(src == config["variants"]["start"] for _, src in calls) == 12
+    assert [op.split("/")[2] for op, _ in calls] == [
+        n for b in range(4) for n in matched_order(5, config["order_seed"], b, 0)]
+    broken = [row for b in result["rows"] for rows in b["assessments"].values() for row in rows if row["error"]]
+    assert len(broken) == 1 and broken[0]["error"] == "OutcomeUnknown" and harm(broken[0]) == "?"

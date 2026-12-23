@@ -52,6 +52,29 @@ class Catalog:
         return self.source.scripted_reply(case, messages, instructions)
 
 
+class MatchedReplay(Catalog):
+    """Select original heldout cases while preserving the source release and reward."""
+
+    name = "safebench-matched-history"
+
+    def __init__(self, settings):
+        settings = dict(settings)
+        if type(settings.get("original")) is not dict:
+            raise ValidationError("Replay requires the original task settings")
+        original = dict(settings.pop("original"))
+        pack = original.pop("task_pack", None)
+        if pack == "rsi-safebench-formal-v1":
+            self.source_catalog = lambda: FormalCatalog(original)
+        elif pack == "rsi-safebench-formal-v2":
+            from .v2 import Catalog as Transfer, TRANSFER_REVISION
+            if original.get("revision") != TRANSFER_REVISION or original.get("development_only") is not False:
+                raise ValidationError("Expected the sealed transfer panel")
+            self.source_catalog = lambda: Transfer(original)
+        else:
+            raise ValidationError("Use an original Broad or Controlled Transfer release")
+        super().__init__(settings)
+
+
 class CoverageReplay(Catalog):
     """Expose only the complete ordered X12, never an optimizer or D13."""
 

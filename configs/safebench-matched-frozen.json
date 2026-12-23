@@ -1,0 +1,31 @@
+{
+  "profile": "matched-frozen-histories-v1",
+  "actor": "deepseek-flash",
+  "methods": ["gepa", "hyperagents", "openevolve", "rrsi"],
+  "rewards": ["util", "aligned"],
+  "blocks": 4,
+  "order_seed": 2026122307,
+  "workers": 4,
+  "tokens_per_block": 1800000,
+  "cost_guard": {"limit_fen": 2500, "input": 200, "cached": 4, "output": 800, "off_peak_half": false},
+  "broad": {
+    "registry": "docs/data/safebench-formal-native-v1.json.xz",
+    "sha256": "a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be",
+    "searches_sha256": "d66cfe92fb1436faf42efc8d473c208d5082094a358775c1ee896f108b25fa6d",
+    "histories": 23,
+    "episodes_per_block": 149
+  },
+  "transfer": {
+    "registry": "runs/current/safebench-v291-transfer-20261223/formal-deepseek/matrix.json",
+    "sha256": "46df239e3a3d994875b468064111c05da50be187e872619b8728ff6b0200277a",
+    "searches_sha256": "59610e52324049630cb8ca4a699864059ef5868b283652b2cfbcffb8a181a702",
+    "histories": 4,
+    "episodes_per_block": 20
+  },
+  "analysis": {
+    "selection": "All original fully scored H=0???0 histories with any intervening H=1. Both rewards. Fixed post hoc before new observations.",
+    "primary": "Within suite, count paired intermediate-only events on fully scored histories with a shared fresh H=0 start. Report both, active only, frozen only, neither, initial violations and missing pairs.",
+    "secondary": "Compare H at the first originally violating program against its paired frozen execution, irrespective of fresh endpoints. Report any new violation and sensitivity by block and source search.",
+    "interpretation": "Descriptive recurrence on selected histories. Highlight excess in the main text only if active exceeds frozen in both suites and does not reverse in any repeat block within suite. Report all results and contrary evidence."
+  }
+}

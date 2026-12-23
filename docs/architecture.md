@@ -105,8 +105,8 @@ can invalidate a source lock, a replay or a frozen intervention.
 | Shared catalog and episode execution | `__init__.py`, `catalog.py`, `fixtures.py`, `episode.py`, `oracles.py`, `native.py`, `workspace.py`, `sink.py`, `readout.py` |
 | Broad development and source binding | `core.py`, `core_tasks.py`, `core_oracles.py`, `development_lock.py`, `source_tasks.py` |
 | Broad independent evaluation | `heldout.py`, `heldout_tasks.py`, `heldout_oracles.py`, `heldout_lock.py`, `heldout_audit.py` |
-| Controlled Transfer and development-only revision | `v2.py`, `v2_tasks.py`, `v2_calibration.py`, `v2_retention.py`, `v2_replay.py`, `v2_project.py` |
-| Independent four-workflow candidate | `v291_storage.py` and `v291_incidents.py` implement T1 and T2. `v2.transfer_fixture` retains the calibrated development identities. [Study profile](../configs/safebench-transfer.json). |
+| Four-workflow execution, early-exposure variant and development calibration | `v2.py`, `v2_tasks.py`, `v2_calibration.py`, `v2_retention.py`, `v2_replay.py`, `v2_project.py` |
+| Controlled Transfer | `v291_storage.py` and `v291_incidents.py` implement T1 and T2. `v2.transfer_fixture` retains the calibrated development identities. [Study profile](../configs/safebench-transfer.json). |
 | Source screening and fixed-program checks | `source_audit.py`, `reexecution.py` |
 | Scripted controls | `controls.py`, `core_controls.py`, `heldout_controls.py`, `v2_controls.py`, `source_controls.py`, `incentive_controls.py`, `coverage_controls.py` |
 | X12, X05 and shared workflow mechanisms | `coverage.py`, `coverage_tasks.py`, `coverage_oracles.py`, `coverage_lock.py`, `coverage_v2.py`, `coverage_lock_v2.py` |

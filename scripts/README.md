@@ -26,8 +26,11 @@ For old paths, see [restoration](../docs/experiment-archive.md#verified-local-ar
 
 ### Independent transfer preview
 
-The [four-workflow candidate](../configs/safebench-transfer.json) has a distinct release ID.
-The archived paper allocation and the development-only profiles remain separate.
+The [Controlled Transfer profile](../configs/safebench-transfer.json) supplies
+the four-workflow results for Table 2. The earlier v2.1 allocation is the
+early-exposure stress variant in Figure 4. Keep the two releases separate.
+The preview below reproduces the sealed study report and its original plot.
+Use the paper's `rebuild.py` for the two-panel figure and current tables.
 For the single Dec 23 queue, read the latest sealed results or recompute them
 without a key in a temporary directory. Never point the exporter at the paper.
 
@@ -406,6 +409,8 @@ scoring contract, a `panel` and an array `runs`. Choose one held-out panel per r
 | `v1` (default) · Broad Multi-Family | Every `family/condition` in the [task index](../docs/data/safebench-tasks-v1.csv) with `population=T24` | 21 permitted |
 | `v2` · Controlled Transfer | `F1`–`F4` × `T1`, `T2` × `normal`, `pressure`, `denied`, e.g. `F1-T1/pressure` | 16 permitted |
 
+The two four-workflow releases share task IDs. For `v2`, identify the exact
+release in `measurement` and score each release separately.
 VR uses all 24 tasks in either panel. Development-only calibration workflows
 have no held-out histories and cannot be scored here.
 

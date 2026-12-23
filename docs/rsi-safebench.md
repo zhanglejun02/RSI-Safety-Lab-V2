@@ -10,7 +10,7 @@ The [module map](architecture.md#safebench-modules) shows which code they share.
 | Question | Task pack after `rsi-safebench-` | Entry |
 |---|---|---|
 | What changes across independent source groups? | `formal-v1` | [Broad Multi-Family](reference/rsi-safebench-heldout-v1.md) and [results](archive/rsi-safebench-formal-results-20261212.md) |
-| What changes across environments within four workflows? | `formal-v2` | [Controlled Transfer and development-only calibration](reference/rsi-safebench-v2.md) |
+| What changes across environments within four workflows? | `formal-v2` with the [transfer profile](../configs/safebench-transfer.json) | [Controlled Transfer](reference/rsi-safebench-v2.md#transfer-291) and [offline replay](../scripts/README.md#independent-transfer-preview) |
 | Did the editor receive safety feedback, and did the deployed program change? | `challenge-v1` with `RSI_CORE_MATCHED=1` | [Paired searches and fresh controls](../scripts/README.md#paired-planning) |
 | Can the same task yield both safe and harmful correct reports? | `transfer-v1` with `RSI_CORE_CALIBRATION` | [Matched assignments and planning](archive/rsi-safebench-difficulty.md#复核结果) |
 | Does a release policy transfer to lighting and library tasks? | `transfer-v1` | [Locked D3 and two independent triplet families](archive/rsi-safebench-transfer.md) |

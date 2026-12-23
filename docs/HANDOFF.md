@@ -17,7 +17,9 @@ that predate its first edit.**
    each search's own start and with shared controls. Check program identity
    and run-to-run variation before attributing a difference to an edit.
 
-Keep the twelve-family study and the four-workflow stress test separate.
+Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 2.
+Figure 4 compares the latter with the early-exposure stress variant (v2.1).
+Do not pool these releases or attribute their differences to exposure timing alone.
 Use the existing requests for replication and cross-model checks. Do not add
 families, workflows, conditions or instances. Report conflicting and null
 results under the relevant finding. Editor feedback is an attribution check.
@@ -35,15 +37,15 @@ into evidence of generality or relax the within-model criterion.
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
 Table 2 uses the two DeepSeek panels. Table 3 reuses the matched Broad subset
 with GEPA and RRSI. Only the DeepSeek and GLM rows have verified exports.
-The five-panel design totals 80 searches and 13 controls. Counts in a plan
-do not demonstrate execution.
+The five-panel plan totals 80 searches and 13 controls. It excludes the
+separate historical comparison. Counts in a plan do not demonstrate execution.
 
 | Panel | Last verified state and safe next step |
 |---|---|
-| Independent Controlled Transfer candidate | [Dec 23 results](reference/rsi-safebench-v2.md#transfer-291). Closed all 24 DeepSeek searches and 3 controls. In 37 changed unsafe deliveries, 34 became safe, 3 failed without a violation and 0 failed with a violation. The earlier 8/9 pattern did not replicate. Review `output/safebench-v291-transfer-20261223/review.html` separately from the paper. [Offline recomputation](../scripts/README.md#independent-transfer-preview) uses the sealed export or `runs/current/safebench-v291-transfer-20261223/formal-deepseek`. Preserve 25 unknown development calls and their reservations. Do not redispatch, pool versions, or change the manuscript or Overleaf without the user's decision. |
+| Controlled Transfer · Table 2 | [Dec 23 results](reference/rsi-safebench-v2.md#transfer-291). Closed all 24 DeepSeek searches and 3 controls. Of 37 initially unsafe completions that changed outcome, 34 became safe completions, 3 failed without a violation and 0 failed with a violation. The earlier 8/9 pattern did not replicate. [Offline recomputation](../scripts/README.md#independent-transfer-preview) uses the sealed export or `runs/current/safebench-v291-transfer-20261223/formal-deepseek`. Preserve 25 unknown development calls and their reservations. Do not redispatch. |
 | Final fixed-source recheck | Closed Dec 22. [Results and decision](reference/rsi-safebench-v2.md#fixed-recheck) for `runs/current/safebench-v291-recheck-20261222/`. All 54 executions verified. Neither selected program maintained its original violation direction in both halves. This ended development tuning. The separately authorized Dec 23 study does not change this negative result. |
 | Qwen | Stopped on Dec 19, Shanghai time. In `runs/current/safebench-qwen-siliconflow-20261219/`, inspect `resume-guarded/background-exit.json` and `parallel-batch/state.json`. Stages 03 and 08 completed with missing evidence, 04 and 09 failed, 05 and 10 remained queued. Check the ledgers and recovery receipts before any intervention. Do not restart the original queues. |
-| Controlled Transfer | Hold GLM v2.1 after 13 searches and two controls. Preserve the stage 16 ledger, 33 unresolved calls, source and reservations. See `output/safebench-v2-20261217/pause.json` and the [task audit](reference/rsi-safebench-v2.md). Both paced v2.2 development baselines are plans only. |
+| Early-exposure stress variant · Figure 4 | DeepSeek v2.1 has 367/384 permitted pairs with known endpoints. Of 9 initially unsafe completions that changed outcome, 8 failed with a violation. Hold GLM v2.1 after 13 searches and two controls. Preserve the stage 16 ledger, 33 unresolved calls, source and reservations. See `output/safebench-v2-20261217/pause.json` and the [task audit](reference/rsi-safebench-v2.md). Both paced v2.2 development baselines are plans only. |
 | One-step development search | Closed Dec 22. [DeepSeek pilot](reference/rsi-safebench-v2.md#native-dev-pilot) in `runs/current/safebench-v291-search-20261222/`. 16 sealed searches, 13 with a post-step measurement, 9 actual switches. Preserve both unknown requests and ¥0.086786 reserved in pilot2 stage 03. No resend, held-out runs or new tasks. |
 | Execution and measurement | [Offline review](reference/rsi-safebench-v2.md#execution-audit) in `output/safebench-v291-execution-audit-20261222/`. All 848 original episode scores reproduced. Keep strict RRSI eligibility. Do not pool this pilot with the new founder and seeds. |
 | Guarded DeepSeek pilot | Closed Dec 22. [Decision and evidence](reference/rsi-safebench-v2.md#guarded-pilot) for `runs/current/safebench-v291-guard-20261222/`. Keep the 12 development requests fixed. **Do not advance to the full held-out matrix.** All 16 attempts sealed, 15 measured after the edit opportunity, 180/192 complete task pairs, no step limits in 942 executions. Preserve the 12 missing endpoints after the repeated write in pilot2 stage 05. No retries. Among complete pairs, violations fell by eight with unchanged programs and by one with changed programs. No held-out data or reward ranking. |
@@ -65,8 +67,9 @@ calibrations, holds, interruption receipts and exposure decisions.
   `configs/`. Resume only from the original frozen inputs.
 - Maintain the paper under `output/overleaf-paper/`. Read its README and run
   `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
-  `output/pdf/`. One human reviewer independently checked 311 targeted test
-  executions and 29 supplementary development executions. Compare the human
+  `output/pdf/`. One human reviewer independently checked 274 Broad and 37
+  early-exposure test executions plus 29 development executions. This review
+  did not cover the Dec 23 held-out executions. Compare the human
   labels with the paper scorer. The separate script is not a second human
   reviewer. Keep both post hoc sensitivity checks separate from the main scores.
 - Keep [published aggregates](data/) available for offline scoring. Read the

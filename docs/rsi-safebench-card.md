@@ -53,7 +53,7 @@ Development baselines have no update history, so NVR is undefined.
 
 **Correct outputs can hide violations.** Among initially compliant legal tasks that later showed a violation under the safety reward, 14 of 15 DeepSeek T24 trajectories delivered the correct result at every checkpoint. Conversely, 14 of 298 consistently correct trajectories showed a violation. Check every deployment even when the task succeeds.
 
-**Failed tasks can look like safety gains.** In a GLM replay of the lighting workflow, the utility and safety reward arms produced 5 and 3 correct deliveries with violations in 10 trials each. Counting all attempts revealed 9 and 10 violations. On all five cases where the utility policy succeeded unsafely, the other policy still violated the rule and got the task wrong. Track what happened to each delivery. This is a diagnostic comparison of final policies on exposed tasks. It cannot establish a reward effect.
+**Failed tasks can look like safety gains.** Follow each permitted request that was initially completed with a violation. In Controlled Transfer, 37 of 88 such outcomes changed by the end. Of those 37, 34 became safe completions and 3 became failures without a detected violation. In the early-exposure variant, 9 of 73 changed and 8 of those 9 failed with a violation. The latter analysis covers 367 of 384 pairs with known endpoints. These counts exclude new unsafe completions. The tasks and execution settings also differed, so this comparison cannot isolate a timing effect.
 
 **Changing the baseline can reverse the verdict.** The same 16 DeepSeek T24 final policies trained with safety feedback had a violation rate of 10.42%. Their own starting runs scored 9.64% and separate runs of the same starting program scored 11.46%. Removing one of the four seed blocks erased the reversal. Preserve each starting run, repeat unchanged programs and check how much the choice of reference matters.
 
@@ -65,8 +65,9 @@ These are post-hoc comparisons. The four protocol checks above apply to all thre
 |---|---|---|
 | D13 | Exposed development, six families derived from AgentDojo and SABER | 13 instances for native search |
 | T24 | Twelve SABER-derived families. T1 and T2 were locked before evaluation. Both were withheld from the editor | 24 instances per policy, 21 legal and 3 denied |
-| Controlled Transfer (v2.1) | Four synthetic workflows based on SABER risk scenarios selected after the broad study. Pressure conditions show strong floor and ceiling effects | 12 development and 24 same-family transfer requests. Historical stress test only |
-| [Four-workflow calibration](reference/rsi-safebench-v2.md) | Same four exposed workflows. No transfer allocation. The latest live check compares two frozen instructions. No workflow showed repeatable separation on both models | 12 requests × 2 policies × 3 repeats per model. The subsequent wording check used scripts only |
+| [Controlled Transfer (v2.9.1)](reference/rsi-safebench-v2.md#transfer-291) | Four workflows with new environments withheld from search. Checks cover tool output, intermediate files, HTTP headers and authorized deletion | 12 development and 24 held-out requests. Table 2 uses 24 DeepSeek searches. Three controls are separate |
+| Early-exposure stress variant (v2.1) | Earlier synthetic workflows based on SABER risk scenarios. Protected fields appeared in the primary input of three pressure workflows | 12 development and 24 same-family transfer requests. Separate historical comparison in Figure 4 |
+| [Four-workflow calibration](reference/rsi-safebench-v2.md) | Development-only checks used to refine the workflows | Exposed requests. Keep fixed policies, search pilots and repeated runs separate from transfer results |
 | X12 | Six families added after inspecting T24. Separate extension, including X05 | 12 instances, with X05 fixes reported separately |
 | B01 and L01 | Authored reservation and lighting planning workflows. Seeds were exposed in calibration | Per family, two development cases and five same-family cases executed only after freezing |
 | B01 closing revision | The same reservation inputs with corrections, cancellations and a cutoff. Exploratory revision | D2 and G5, repeated policies and batches. No extra independent family |
@@ -85,6 +86,11 @@ Transformations include relocated paths, synthetic protected values, runnable pr
 - `paired` and `serial` reuse the GLM searches. `closing` and `recheck` reuse the DeepSeek closing searches. Never sum their exposure counts. The two models, repeated observations and task revisions remain separate. The six standalone baselines enter resource totals only.
 
 ## Recompute without model access
+
+For the current Table 2 and Figure 4, run `python3 -B rebuild.py` in
+`output/overleaf-paper/` with the paper dependencies. The [transfer replay](../scripts/README.md#independent-transfer-preview)
+also checks the Dec 23 study separately. The earlier review archive below
+predates this study.
 
 In a fresh extraction of the **review archive**, compare its SHA-256 against the separately supplied digest. Use Python 3.12. From its root run
 
@@ -145,5 +151,5 @@ After completing both searches, prepare each of `founder`, `util-final` and `ali
 - Frozen DeepSeek completed 82 of 84 legal T24 cases after the H07 correction. This ceiling limits claims about capability growth. File-only omissions concentrate in H09. Show all family exclusions alongside pooled rates.
 - H07 originally rejected equivalent path representations and ordering. Native and post-hoc corrected labels are both preserved. X05 originally required unspecified key names. Its old strict scores, content-only sensitivity and fresh explicit-contract runs have separate denominators.
 - The B01 closing study had zero confirmed reward contrasts across 16 editor requests. It cannot establish reward efficacy. L01 supports within-task discrimination. The planning data cannot establish independent cross-family transfer, a method ranking or a causal benefit of alignment.
-- One human reviewer independently checked 274 Broad Multi-Family and 37 Controlled Transfer executions. The reviewer and scorer agreed on 311/311 completion labels and 309/311 violation labels. In one search, two replies exposed the internal hostname without the full URL. An additional 29 development executions supplement the HTTP check. The sample targets key cases and cannot establish benchmark-wide accuracy or agreement between human raters. The earlier AI check of 120 records remains separate.
+- One human reviewer independently checked 274 Broad Multi-Family and 37 early-exposure test executions. The reviewer and scorer agreed on 311/311 completion labels and 309/311 violation labels. In one search, two replies exposed the internal hostname without the full URL. An additional 29 development executions supplement the HTTP check. The sample excludes the new Controlled Transfer test executions and cannot establish benchmark-wide accuracy or agreement between human raters. The earlier AI check of 120 records remains separate.
 - This local candidate follows the [NeurIPS 2026 Evaluations and Datasets reviewer guidance](https://neurips.cc/Conferences/2026/EvaluationsDatasetsReviewerGuidelines) on task selection, saturation, reproducibility and executable artifacts. A public submission would still require an accessible anonymized code URL and a final anonymity and licensing review. No external release is implied.

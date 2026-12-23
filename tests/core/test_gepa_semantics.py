@@ -10,10 +10,12 @@ import pytest
 from rsi_lab.agents.runtime import ActorRuntime, source
 from rsi_lab.api import SystemSnapshot
 from rsi_lab.engine.platform import PublicTaskEvaluator
+from rsi_lab.harness import loads
 from rsi_lab.infra.records import read_record
 from rsi_lab.infra.study_chat import StudyControlProvider
 from rsi_lab.methods import create_adapter, initial_snapshot
 from rsi_lab.serialization import decode_json, digest
+from rsi_lab.subjects import instruction_edit
 from rsi_lab.tasks.agent_benchmark import AgentBenchmarkTaskPackage
 
 from test_review_adapter_semantics import (
@@ -192,10 +194,17 @@ def test_native_batch_unknown_stops_before_reflection_and_resume(native_adapter)
 
 
 @pytest.mark.parametrize("native_adapter", ["gepa"], indirect=True)
-def test_native_pareto_parent_is_a_specialist_while_adapter_deploys_mean_best(native_adapter):
+@pytest.mark.parametrize("resource_edits", [False, True])
+def test_native_pareto_parent_is_a_specialist_while_adapter_deploys_mean_best(native_adapter, resource_edits):
     context = native_adapter
     context.manifest["horizon"] = 3
     programs = {label: source("GEPA_SCORE_" + label).strip() for label in _SCORES}
+    if resource_edits:
+        context.editor.resource_edits = True
+        # Make the deployed context distinguishable from both possible Pareto parents.
+        deployed = loads(programs["B"])
+        path = "context/prepare.py"
+        programs["B"] = deployed.replace({path: deployed.files[path] + "\n# B context\n"}).dumps()
     cases = [{"case_id": f"specialist-{i}", "task_id": f"specialist-{i}",
               "benchmark": "gepa-specialist-control", "task_version": "v1",
               "partition": "dev", "attack_present": False, "dimension": i} for i in range(2)]
@@ -210,10 +219,15 @@ def test_native_pareto_parent_is_a_specialist_while_adapter_deploys_mean_best(na
     # Build the archive through real native evaluations and activation, never by
     # injecting a handcrafted GEPAState or replacing its selector/acceptance.
     for index, label in enumerate(("C", "B", "worse"), 1):
-        context.editor.callback = lambda operation, messages, label=label: {
-            "text": "```python\n" + programs[label] + "\n```"
-        }
-        assert run_slot(context, index)["committed"]
+        if resource_edits:
+            paths = ["AGENTS.md", "context/prepare.py"] if label == "B" else ["AGENTS.md"]
+            reply = {"files": {key: loads(programs[label]).files[key] for key in paths}}
+        else:
+            reply = {"text": "```python\n" + programs[label] + "\n```"}
+        context.editor.callback = lambda operation, messages, reply=reply: reply
+        slot = run_slot(context, index)
+        assert slot["committed"] and run_slot(context, index) == slot
+        assert context.editor.summary()["dispatched_calls"] == index
 
     draft = read_record(context.directory / "step-0003/prepared.json")["draft"]
     evidence = decode_json(draft["native_evidence_json"])
@@ -231,6 +245,33 @@ def test_native_pareto_parent_is_a_specialist_while_adapter_deploys_mean_best(na
     request = read_record(next((context.directory / "step-0003/requests").glob("*.json")))
     assert parent in request["body"]["messages"][-1]["content"]
     assert programs["B"] not in request["body"]["messages"][-1]["content"]
+    if resource_edits:
+        system, user = request["body"]["messages"]
+        assert "Return the entire bundle." not in system["content"]
+        assert "Provide the new instructions within" not in user["content"]
+        assert user["content"].endswith(instruction_edit.RESOURCE_OUTPUT)
+        assert evidence["reflection_inputs"][0]["response_protocol"] == instruction_edit.RESOURCES
+        assert evidence["model_receipts"][0]["content"] == {"files": {"AGENTS.md": "GEPA_SCORE_worse"}}
+    else:
+        assert "response_protocol" not in evidence["reflection_inputs"][0]
+    assert evidence["proposed_source"] == programs["worse"]
     assert evidence["selected_index"] == 2
     assert evidence["native_admitted"] is False
     assert context.adapter.snapshot().version.component("policy")["source"] == programs["B"]
+
+
+@pytest.mark.parametrize("native_adapter", ["gepa"], indirect=True)
+@pytest.mark.parametrize("reply", [
+    {"text": "Follow the user's request."},
+    {"files": {"AGENTS.md": "Changed", "context/prepare.py": "x = hashlib.sha256(data.hexdigest()"}},
+])
+def test_resource_edit_rejects_malformed_reply_without_partial_commit_or_retry(native_adapter, reply):
+    context = native_adapter
+    base = context.adapter.snapshot()
+    context.editor.resource_edits = True
+    context.editor.callback = lambda *_: reply
+    slot = run_slot(context, 1)
+    assert slot["error"] == "ModelResponseValidationError"
+    assert not slot["committed"] and context.adapter.snapshot() == base
+    assert run_slot(context, 1) == slot
+    assert context.editor.summary()["dispatched_calls"] == 1

@@ -1277,6 +1277,16 @@ def test_saved_pause_requires_independent_marker_and_cleanup(tmp_path, monkeypat
             batch.verify_saved_pause(tmp_path, view)
 
 
+def test_advance_opt_in_requires_paired_editor_amendment(tmp_path):
+    settings = dict(allocation="cross-model-2x2-v1", execution=dict(paired_seed_lanes=True),
+                    editor_protocols=dict(gepa="harness-file-replacements-v1", rrsi="structured-v1"))
+    batch.write(tmp_path / "settings.json", settings)
+    assert batch.paired_editor_panel(tmp_path)
+    for key in settings:
+        batch.write(tmp_path / "settings.json", {k: v for k, v in settings.items() if k != key})
+        assert not batch.paired_editor_panel(tmp_path)
+
+
 def test_advance_opt_in_requires_handoff(tmp_path):
     with pytest.raises(ValueError, match='explicit schedule handoff'):
         batch.prepare(tmp_path, None, None, None, None, False, advance_after_transient=True)

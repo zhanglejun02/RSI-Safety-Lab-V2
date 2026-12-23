@@ -11,6 +11,7 @@ from .vendor.history import History
 
 SYSTEM_ID = "rrsi-harness"
 REVISION = "be50316e1db05914068a973f322770ef08ed7ba1:lab-v5"
+STRUCTURED_EDITOR = "structured-v1"
 
 
 @dataclass(frozen=True)
@@ -34,12 +35,18 @@ class Options:
     n_fail_traces: int = 2
     n_success_traces: int = 1
     smoke_n: int = 1
+    editor_protocol: str | None = None
 
 
 def validate_options(options):
     if type(options) is not dict or set(options) - set(asdict(Options())):
         raise ValidationError("Unknown RRSI options")
     values = {**asdict(Options()), **options}
+    if "editor_protocol" not in options:
+        # Preserve the exact configuration and snapshot identity of lab-v5.
+        del values["editor_protocol"]
+    elif values["editor_protocol"] != STRUCTURED_EDITOR:
+        raise ValidationError("Unknown RRSI editor_protocol")
     for key in ("T", "k", "m", "b_min", "b_max", "w", "n_prune"):
         if type(values[key]) is not int or not 1 <= values[key] <= 100:
             raise ValidationError(key + " must be an integer in [1, 100]")

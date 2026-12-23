@@ -1,5 +1,6 @@
 """One bounded HTTP exchange; private stdin/stdout protocol, no retries or logging."""
 import base64
+from http.client import RemoteDisconnected
 import json
 import socket
 import sys
@@ -32,6 +33,17 @@ def exchange(value):
     return {"kind": "response", "body": base64.b64encode(data).decode("ascii")}
 
 
+def network_kind(exc):
+    # Preserve only a known failure category. Generic OS errors, TLS failures
+    # and malformed workers must not authorize automated advancement.
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, RemoteDisconnected,
+                        ConnectionRefusedError, BrokenPipeError)):
+        return "connection_lost"
+    return "network_error"
+
+
 def main():
     try:
         result = exchange(json.loads(sys.stdin.buffer.read()))
@@ -48,9 +60,9 @@ def main():
     except (TimeoutError, socket.timeout):
         result = {"kind": "timeout"}
     except URLError as exc:
-        result = {"kind": "timeout" if isinstance(exc.reason, TimeoutError) else "network_error"}
-    except Exception:
-        result = {"kind": "network_error"}
+        result = {"kind": network_kind(exc.reason)}
+    except Exception as exc:
+        result = {"kind": network_kind(exc)}
     sys.stdout.buffer.write(json.dumps(result, separators=(",", ":")).encode("utf-8"))
     sys.stdout.buffer.flush()
 

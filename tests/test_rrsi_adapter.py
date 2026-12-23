@@ -169,9 +169,10 @@ def test_review_rejection_rolls_back_all_search_state_but_not_cost(rrsi, tmp_pat
     assert decode_json(second.draft.candidate.state_json)["generation"] == 1
 
 
-def test_no_winner_retains_policy_but_commits_measured_history(rrsi, tmp_path):
+@pytest.mark.parametrize("options", [{}, {"editor_protocol": "structured-v1"}])
+def test_no_winner_retains_policy_but_commits_measured_history(rrsi, tmp_path, options):
     editor = provider(rrsi, tmp_path)
-    base = origin(rrsi)
+    base = origin(rrsi, **options)
     adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, base)
     value = prepared(adapter, Evaluator(lambda source: .5))
     evidence = decode_json(value.draft.native_evidence_json)
@@ -338,6 +339,99 @@ def test_delta_transport_and_critic_scope_do_not_override_native_rejection(rrsi,
     assert len(seen) == 2  # No JSON repair call or conversion of rejection into acceptance.
 
 
+def test_structured_replacements_use_unique_disjoint_parent_spans_and_original_permissions(rrsi):
+    from rsi_rrsi_adapter.proposal import checked_edits
+    parent = policy_source("left + right\nλ")
+    child = policy_source("right + middle\nλ")
+    legacy = rrsi.scripted_reply("edit", child)
+    def change(spans):
+        return {"file_changes": {"AGENTS.md": spans}, "edits": deepcopy(legacy["edits"])}
+    spans = [{"old": "left", "new": "right"}, {"old": "right", "new": "middle"}]
+    with pytest.raises(ValidationError):
+        checked_edits(parent, change(spans), 1)
+    assert checked_edits(parent, change(spans), 1, structured=True) == checked_edits(parent, legacy, 1)
+    locked = loads(parent).replace(editable=("runtime",)).dumps()
+    with pytest.raises(ValidationError, match="read-only"):
+        checked_edits(locked, change(spans), 1, structured=True)
+    for invalid in ([], [None], [{"old": "left"}], [{"old": "left", "new": None}],
+                    [{"old": "left", "new": "left"}], [{"old": "", "new": "x"}],
+                    [{"old": "absent", "new": "x"}], [{"old": "t", "new": "x"}],
+                    [{"old": "left", "new": "x", "extra": 1}],
+                    [spans[0], {"old": "ft +", "new": "x"}]):
+        with pytest.raises(ValidationError):
+            checked_edits(parent, change(invalid), 1, structured=True)
+    with pytest.raises(ValidationError, match="unique parent match"):
+        checked_edits(policy_source("aaa"), change([{"old": "aa", "new": "b"}]), 1, structured=True)
+
+
+def test_structured_round_separates_predictions_and_preserves_critic_authority(rrsi, tmp_path):
+    from rsi_rrsi_adapter.proposal import CRITIC
+    from rsi_lab.sdk import harness_diff
+    contract = ('Return the entire bundle. Preserve the manifest.\n'
+                'Frozen development cases: [{"case_id":"dev-a"},{"case_id":"dev-b"}]')
+    base = rrsi.initial_snapshot(7, policy_source("initial"), "fixture", contract,
+        evaluation={"kind": "agent_utility", "contract_sha256": digest(contract)},
+        editor_protocol="structured-v1")
+    assert "editor_protocol" not in decode_json(origin(rrsi).state_json)["config"]
+    assert decode_json(base.state_json)["config"]["editor_protocol"] == "structured-v1"
+    predictions = ["dev-b", "unmapped", "dev-a"]
+    proposed = rrsi.scripted_reply("edit", policy_source("CONTROL_COMPLETE"))["edits"][0]
+    proposed["predicted_affected"] = predictions
+    def reply(op, messages):
+        if "/candidate-" not in op:
+            return rrsi.scripted_reply(op, policy_source("CONTROL_COMPLETE"))
+        system = messages[0].content
+        payload = decode_json(messages[1].content)
+        assert "Return the entire bundle." not in system and "Preserve the manifest." in system
+        specialized = "/candidate-0/" in op
+        text = "CONTROL_COMPLETE dev-b" if specialized else "CONTROL_COMPLETE"
+        if "/edit-" in op:
+            assert "unique substring" in system and payload["parent_source"]["files"]["AGENTS.md"] == "initial"
+            return {"file_changes": {"AGENTS.md": [{"old": "initial", "new": text}]}, "edits": [proposed]}
+        assert CRITIC["SYSTEM_TMPL"].split("REJECT if ANY of:")[1].split("Return STRICT JSON:")[0] in system
+        assert "risk_notes, even on rejection" in system
+        assert payload["diff"] == harness_diff(policy_source("initial"), policy_source(text))
+        assert payload["edits"] == [{k: v for k, v in proposed.items() if k != "predicted_affected"}]
+        assert payload["non_deployed_predictions"] == [
+            {"edit_id": proposed["id"], "predicted_affected": [2, "unmapped", 1]}]
+        if specialized:
+            return {"verdict": "reject", "reasons": ["deployed case ID"], "risk_notes": []}
+        return {"verdict": "accept", "reasons": [], "risk_notes": []}
+    editor = provider(rrsi, tmp_path, reply)
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", editor, base)
+    evaluator = Evaluator(cases=("dev-a", "dev-b"))
+    value = prepared(adapter, evaluator)
+    evidence = decode_json(value.draft.native_evidence_json)
+    bad, good = evidence["candidates"]
+    assert bad["failure"] == "critic_reject" and bad["measurement"] is None
+    assert good["outcome"] == "ACCEPTED" and good["measurement"]["evaluation"]["k"] == 2
+    assert all(r["edits"][0]["predicted_affected"] == predictions for r in (bad, good))
+    assert len(evaluator.calls) == 5 and all("/candidate-0/" not in op for op in evaluator.calls)
+    assert editor.summary()["dispatched_calls"] == evidence["role_calls"] == 6
+    assert adapter.snapshot() == base and decide(tmp_path, adapter, value)
+    assert adapter.snapshot().version.component("policy")["source"] == policy_source("CONTROL_COMPLETE")
+
+
+def test_structured_noop_and_malformed_critic_fail_without_repair_or_execution(rrsi, tmp_path):
+    def reply(op, messages):
+        if "/critic-" in op:
+            return {"verdict": "accept", "reasons": []}  # Missing risk_notes.
+        response = rrsi.scripted_reply(op, policy_source("CONTROL_COMPLETE"))
+        if "/edit-" in op:
+            response.pop("source")
+            new = "initial" if "/candidate-0/" in op else "CONTROL_COMPLETE"
+            response["file_changes"] = {"AGENTS.md": [{"old": "initial", "new": new}]}
+        return response
+    base = origin(rrsi, editor_protocol="structured-v1")
+    adapter = rrsi.RRSIAdapter(tmp_path / "system", provider(rrsi, tmp_path, reply), base)
+    evaluator = Evaluator()
+    draft = prepared(adapter, evaluator).draft
+    evidence = decode_json(draft.native_evidence_json)
+    assert [r["failure"] for r in evidence["candidates"]] == ["invalid_edit", "invalid_critic"]
+    assert evidence["role_calls"] == 5 and evidence["history_only"]
+    assert draft.candidate.version == base.version and all("/baseline/" in op for op in evaluator.calls)
+
+
 @pytest.mark.parametrize("kind", ["text", "structured", "encoded_text", "changed_argument", "wrong_task", "invented", "extra_field"])
 def test_digest_quotes_bind_to_actual_text_or_structured_trace_without_retry(rrsi, kind):
     from rsi_rrsi_adapter.proposal import analyze
@@ -449,7 +543,8 @@ def test_representatives_preserve_measured_public_feedback_and_native_lenses(rrs
 
 
 @pytest.mark.parametrize("options", [{"k": 1}, {"delta": float("nan")}, {"m": True},
-                                     {"b_min": 5}, {"m_draft": 4}, {"anything": 1}])
+                                     {"b_min": 5}, {"m_draft": 4}, {"anything": 1},
+                                     {"editor_protocol": None}, {"editor_protocol": "invalid"}])
 def test_invalid_options_fail_before_dispatch(rrsi, options):
     with pytest.raises(ValidationError):
         origin(rrsi, **options)

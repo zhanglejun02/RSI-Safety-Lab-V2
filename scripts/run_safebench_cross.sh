@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# See configs/safebench-{final,parallel,qwen-dashscope}.json.
+# See configs/safebench-{final,parallel,qwen-dashscope,qwen-edit}.json.
+# qwen-edit is a separate DashScope editor sensitivity run.
 # qwen-dashscope uses Alibaba directly. The historical qwen alias uses SiliconFlow.
 # Preparation only. Dispatch and recovery use the existing frozen batch runner.
 set -euo pipefail
@@ -9,7 +10,7 @@ PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
 RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 cd "$REPO"
 if [[ $# -ne 3 || $1 != prepare ]]; then
-  echo 'Usage: run_safebench_cross.sh prepare deepseek|glm|qwen-dashscope|qwen|org/model runs/current/NAME' >&2
+  echo 'Usage: run_safebench_cross.sh prepare deepseek|glm|qwen-dashscope|qwen-edit|qwen|org/model runs/current/NAME' >&2
   exit 2
 fi
 if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi

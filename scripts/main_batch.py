@@ -219,10 +219,23 @@ def parallel_remainder(matrix, resolved, previous, continuation, *, preview=Fals
             'stopped_lane': child['stopped_lane']}, queued
 
 
+def paired_editor_panel(matrix):
+    """Only a separate, paired editor sensitivity can opt in on its first dispatch."""
+    if not matrix or not (matrix / 'settings.json').is_file():
+        return False
+    settings = read(matrix / 'settings.json')
+    return (settings.get('allocation') == 'cross-model-2x2-v1' and
+            settings.get('execution', {}).get('paired_seed_lanes') is True and
+            settings.get('editor_protocols') == {'gepa': 'harness-file-replacements-v1',
+                                                 'rrsi': 'structured-v1'})
+
+
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
     if 'advance_delays' in plan and (
-            'handoff' not in plan or plan['advance_delays'] != ADVANCE_DELAYS
+            ('handoff' not in plan and (plan['protocol'] != 'm1-full-batch-v1'
+                                        or not paired_editor_panel(Path(plan['matrix']))))
+            or plan['advance_delays'] != ADVANCE_DELAYS
             or not plan.get('retain_generation_unknown') or not plan.get('retain_evaluation_unknown')
             or plan.get('automatic_retry') is not False or plan.get('automatic_resume') is not True
             or 'campaign_recovery.py' not in plan['files']):
@@ -778,8 +791,8 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
     previous = None
     if handoff and continuation_from:
         raise ValueError('A schedule handoff is separate from a frozen continuation')
-    if advance_after_transient and not handoff:
-        raise ValueError('Bounded advancement requires an explicit schedule handoff')
+    if advance_after_transient and not handoff and (continuation_from or not paired_editor_panel(matrix)):
+        raise ValueError('Bounded advancement requires an explicit schedule handoff or paired editor panel')
     if retain_generation_unknown and not continuation_from:
         raise ValueError('Retaining failed search calls requires an explicit continuation')
     if retain_evaluation_unknown and not (continuation_from and retain_generation_unknown):
@@ -962,7 +975,7 @@ def run_stage(stage, plan, log, verify_stage, *, recovery=None, resume=False):
             raise ValueError('Explicit recovery policy required')
         return launch('run', log)
     # An explicit resume of a normal batch permits one entry at its checkpoint.
-    # Only a frozen handoff can schedule additional advances after a transport loss.
+    # Only the opt-in frozen policy can advance past a sealed missing observation.
     delays = plan.get('advance_delays', ())
     output = log.with_suffix('.recovery')
     output.mkdir()

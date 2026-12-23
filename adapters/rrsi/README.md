@@ -67,6 +67,21 @@ an explicit boundary: task IDs in required, non-deployed edit metadata are not
 themselves executable hard-coding. The diff can still be rejected for actual
 specialization or any other native criterion; the adapter never flips a verdict.
 
+Setting `method_options.rrsi.editor_protocol` to `"structured-v1"` opts a new
+run into compact edits. A changed file can use a list of replacements such as
+`[{"old":"exact parent text","new":"revised text"}]`. Each anchor must match
+exactly once in the same parent, and spans must be disjoint. Full file contents,
+deletions and legacy source replies still undergo the same Harness, declaration
+and budget checks. Empty diffs fail before review. Omitting the option preserves
+the original lab-v5 configuration and prompts.
+
+The structured critic receives the complete diff and all mechanism reasoning.
+It sees affected-task predictions separately, keyed by edit ID. Integers refer
+to one-based positions in the public development list. Unmapped references stay
+verbatim. Saved declarations retain the original IDs. The native criteria and
+verdict schema remain in force. A missing field invalidates the verdict. The
+transport introduces no additional model calls or selection exceptions.
+
 ## Selection and provenance
 
 Official sources: [paper](https://arxiv.org/abs/2609.24972),

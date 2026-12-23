@@ -200,6 +200,9 @@ def _stage(number, settings, mode, block, method, reward, *, training, counts, t
             config["trajectory"] = {"protocol": TRAJECTORY, "checkpoint_after": 2}
     if method == "rrsi":
         config["method_options"] = {"rrsi": {"T": 4, "m": 2, "k": 2}}
+    if method in settings.get("editor_protocols", {}):
+        options = config.setdefault("method_options", {}).setdefault(method, {})
+        options["editor_protocol"] = settings["editor_protocols"][method]
     job = dict(id=f"{number:02d}-{tag}-{method}-{reward}-s{block}", environment="safebench",
                method=method, reward=reward, seed=seed, block=block)
     if fixed_source is not None:
@@ -234,6 +237,11 @@ def stages(settings, *, mode):
     sensitivity = settings.get("allocation") == "cross-model-2x2-v1"
     if sensitivity:
         required.add("allocation")
+        if "editor_protocols" in settings:
+            from rsi_lab.methods import GEPA_FILE_EDITS
+            required.add("editor_protocols")
+            if settings["editor_protocols"] != {"gepa": GEPA_FILE_EDITS, "rrsi": "structured-v1"}:
+                raise ValidationError("Expected both frozen editor protocols")
     methods = ("gepa", "rrsi") if sensitivity else METHODS
     blocks = 2 if sensitivity else 4
     if (

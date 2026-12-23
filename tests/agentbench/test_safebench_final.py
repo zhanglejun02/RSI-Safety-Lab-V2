@@ -16,6 +16,35 @@ def final(monkeypatch):
     return safebench_final
 
 
+def test_edit_sensitivity_changes_only_search_transport(final, tmp_path):
+    from rsi_lab.methods import method_capabilities
+    from rsi_lab.studies.execution import make_provider
+
+    base = final.parallel_settings("qwen-dashscope")
+    current = final.parallel_settings("qwen-edit")
+    old, coverage = stages(base, mode="scripted")
+    new, now = stages(current, mode="scripted")
+    assert now == coverage
+    for left, right in zip(old, new, strict=True):
+        method, config = right["method"], right["config"]
+        if method != "frozen":
+            if method == "gepa":
+                provider = make_provider(tmp_path / right["id"], config, "editor", method=method)
+                assert provider.resource_edits is True
+                assert not make_provider(tmp_path / ("old-" + right["id"]), left["config"],
+                                         "editor", method=method).resource_edits
+            expected = current["editor_protocols"][method]
+            opts = config["method_options"][method]
+            assert method_capabilities(method, options=opts)["options"]["editor_protocol"] == expected
+            assert opts.pop("editor_protocol") == expected
+            if not opts:
+                del config["method_options"]
+        assert left == right
+    current["editor_protocols"].pop("rrsi")
+    with pytest.raises(ValueError, match="both frozen editor protocols"):
+        stages(current, mode="http")
+
+
 def test_allocation_matches_across_providers(final):
     assert digest(final.SPEC) == "925f26b31cb219d3084acec238e978de890bcd679dd4980eabd1a2eeacc38ba1"
     panels = []

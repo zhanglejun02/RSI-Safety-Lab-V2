@@ -21,7 +21,7 @@ import sys
 import time
 from typing import Callable, Protocol
 from urllib.parse import urlsplit
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 from rsi_lab.contracts import CandidateOrigin, StrictRecord, require_count, require_id
 from rsi_lab.errors import (BudgetExceeded, ConflictError, IntegrityError,
@@ -206,6 +206,8 @@ def http_transport(url: str, headers: dict, body: bytes, timeout: float) -> byte
             raise ValidationError("Model response exceeds the 4 MiB limit")
         if kind == "timeout":
             raise TimeoutError("Model HTTP exchange timed out")
+        if kind == "connection_lost":
+            raise URLError("Model HTTP connection interrupted")
         if kind == "network_error":
             raise OSError("Model HTTP exchange failed")
         raise ValueError("Unknown worker result")

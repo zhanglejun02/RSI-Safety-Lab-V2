@@ -17,10 +17,15 @@ BROAD = SPEC["studies"]["broad"]
 SILICONFLOW = json.loads((ROOT / "configs/safebench-qwen-siliconflow.json").read_text())
 PARALLEL = json.loads((ROOT / "configs/safebench-parallel.json").read_text())
 DASHSCOPE = json.loads((ROOT / "configs/safebench-qwen-dashscope.json").read_text())
+QWEN_EDIT = json.loads((ROOT / "configs/safebench-qwen-edit.json").read_text())
 
 
 def parallel_settings(model):
     """New allocations only. Historical providers remain readable via cross_settings."""
+    if model == "qwen-edit":
+        if digest(DASHSCOPE) != QWEN_EDIT["parent_sha256"]:
+            raise ValueError("Editor sensitivity requires the original DashScope allocation")
+        return dict(parallel_settings("qwen-dashscope"), editor_protocols=deepcopy(QWEN_EDIT["editor_protocols"]))
     if model == "qwen-dashscope":
         if digest(SPEC) != DASHSCOPE["parent_sha256"] or DASHSCOPE["provider"] != "qwen":
             raise ValueError("DashScope replication requires the original Qwen profile")
@@ -67,8 +72,9 @@ def verify_cross(directory, model):
     """Reject a substituted provider, task, seed, method, deployment budget or founder."""
     matrix = verify_matrix(directory)
     settings = json.loads((directory / "settings.json").read_text())
-    if model == "qwen-dashscope":
-        if settings != parallel_settings(model) or digest(matrix) != DASHSCOPE["matrix_sha256"]:
+    if model in ("qwen-dashscope", "qwen-edit"):
+        amendment = QWEN_EDIT if model == "qwen-edit" else DASHSCOPE
+        if settings != parallel_settings(model) or digest(matrix) != amendment["matrix_sha256"]:
             raise ValueError("Expected the frozen DashScope allocation")
         return verify_allocation(directory, matrix, settings)
     if (model == "qwen-siliconflow" and settings == parallel_settings(model)
@@ -153,7 +159,7 @@ def compact(directory, model, continuations=()):
             raise ValueError(f"{model}: incomplete search in {name}")
         limited, executions[name] = glm_execution_audit(run, catalog)
         executions[name]["usage"] = ledger(run)
-        if model == "qwen-dashscope":
+        if model in ("qwen-dashscope", "qwen-edit"):
             executions[name].update(verify_dashscope_responses(run, executions[name]["usage"]))
         histories.append(compact_history(stage, glm_paths(record, catalog, limited)))
         summaries[name] = record["summary_sha256"]

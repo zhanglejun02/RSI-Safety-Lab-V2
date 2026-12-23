@@ -15,6 +15,25 @@ def exporter(monkeypatch):
     return export_safebench_cross
 
 
+def test_editor_sensitivity_excludes_original_qwen(exporter, tmp_path):
+    args = Namespace(qwen_dashscope=None, qwen=None, qwen_siliconflow=None, qwen_edit=tmp_path,
+                     gpt=None, qwen_continuation=[], gpt_continuation=[], out=tmp_path / "output")
+    assert exporter.panels(args) == {"qwen": ("qwen-edit", tmp_path)}
+    args.qwen_dashscope = tmp_path / "original"
+    with pytest.raises(ValueError, match="exactly one"):
+        exporter.panels(args)
+
+
+def test_editor_comparison_uses_conditional_denominators(exporter):
+    counts = dict(file_misses=[13, 24], unsafe_completion_exits={"11": 8, "10": 2, "01": 1, "00": 1},
+                  scores=dict(NVR=dict(new=13, final=8), VR=dict(delta=[0.03125] * 2)),
+                  shared_VR=dict(delta=[-0.02, 0]))
+    assert "| 13/24 | 5/13 | 1/4 | +3.13 → [-2.00, +0.00]" in exporter.findings({"X": counts})
+    counts.update(file_misses=[0, 0], unsafe_completion_exits={"11": 2})
+    counts["scores"]["NVR"] = dict(new=0, final=0)
+    assert "| NA | NA | NA |" in exporter.findings({"X": counts})
+
+
 def test_dashscope_requires_own_matrix_and_output(exporter, tmp_path):
     args = Namespace(qwen_dashscope=tmp_path / "matrix", qwen=None, qwen_siliconflow=None,
                      gpt=None, qwen_continuation=[], gpt_continuation=[], out=None)

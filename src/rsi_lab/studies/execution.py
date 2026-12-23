@@ -107,10 +107,13 @@ def make_provider(directory, config, phase, backend=None, cases=(), method=None)
     budget = config["budget"]
     resource_edits = False
     if phase == "editor":
+        from rsi_lab.methods import GEPA_FILE_EDITS
+        protocol = config.get("method_options", {}).get(method, {}).get("editor_protocol")
+        resource_edits = method == "gepa" and protocol == GEPA_FILE_EDITS
         if config["training"].get("task_pack") == "rsi-safebench-formal-v2":
             from rsi_lab.benchmarks.safebench.v2 import TRANSFER_REVISION
             from rsi_lab.benchmarks.safebench.v2_calibration import EVENTS, PAIRED
-            resource_edits = config["training"].get("revision") in (*PAIRED, EVENTS, TRANSFER_REVISION)
+            resource_edits |= config["training"].get("revision") in (*PAIRED, EVENTS, TRANSFER_REVISION)
         cap = config["slots"] * budget["editor_calls_per_slot"]
     else:
         cap = budget[phase + "_calls"]

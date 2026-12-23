@@ -10,8 +10,19 @@ from urllib.error import HTTPError
 import pytest
 
 import rsi_lab.infra.chat_models as gateway
+from rsi_lab.infra._http_transport_worker import network_kind
 from rsi_lab.errors import OutcomeUnknown, ValidationError
 from rsi_lab.infra.dispatch import DispatchLimiter
+
+
+def test_transient_worker_disconnects_preserve_unknown_outcomes():
+    from http.client import RemoteDisconnected
+    from ssl import SSLError
+
+    assert network_kind(RemoteDisconnected()) == "connection_lost"
+    assert network_kind(ConnectionResetError()) == "connection_lost"
+    assert network_kind(TimeoutError()) == "timeout"
+    assert network_kind(SSLError()) == network_kind(OSError()) == "network_error"
 
 
 REPLY = json.dumps({"model": "local-fixture", "choices": [{"finish_reason": "stop", "message": {"content": '{"answer":"ok"}'}}],

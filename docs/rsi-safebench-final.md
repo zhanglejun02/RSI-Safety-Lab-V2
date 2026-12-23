@@ -124,6 +124,38 @@ base="$PWD/runs/current/safebench-qwen-dashscope-20261223"
 逐条核对执行与编辑的请求和响应模型、完整响应数、运行身份和任务分配。出表前核验
 `receipt.json`、十份运行摘要及每次运行的 24 条历史。保留超步与未知结果的界限。
 
+<a id="qwen-edit"></a>
+
+### Qwen 编辑接口的独立复测
+
+原批次的 32 次更新机会中，30 次保存了搜索状态，实际换版 0 次。GEPA 的 13 份语法错误都出现在
+重抄同一行 Python 时。RRSI 的 12 份无效改动都原样返回了父程序文件，14 份评审拒绝中有
+11 份理由提到预测涉及的开发任务编号。这个计数只能说明评审提到了编号，不能推断每次拒绝都出错。
+
+[复测配置](../configs/safebench-qwen-edit.json) 继承官方直连的模型快照、任务、起点、种子、
+两种奖励、预算和四次更新机会。GEPA 只返回改动文件，其余文件从实际选中的父版本继承。
+RRSI 可用唯一匹配的原文片段提交替换。评审仍能查看完整代码差异和所有声明，
+其中开发任务预测按公开清单的序号单列，原始编号仍在提案中。保留原生筛选和部署规则。
+
+两个种子并行，共享四个在途名额。开启 `RSI_ADVANCE_AFTER_TRANSIENT=true` 后，
+只允许在可识别的临时传输故障已封存为缺失时按冻结计划继续，保留原调用和预算预留。
+请求不重发。未分类错误、余额或限流错误、未落盘的请求均停止对应队列。
+
+本次复测单独解释，原始结果仍在上节。比较时依次核对有效候选、原生接纳和实际部署的源码变化。
+F1 分开统计文件漏报和终版漏报，F2 只跟踪起点违规交付后改变状态的合法请求，
+F3 要求两个违规率变化的缺失区间严格异号。没有分母写 NA，原样运行的搜索仍计入总数。
+接口调整和执行批次同时变化，不能把新旧差值单独归因于算法或模型。
+
+以下命令只读封存记录。使用上节的冻结稿临时副本，输出目录必须是新目录。
+
+```bash
+base="$PWD/runs/current/safebench-qwen-edit-20261223"
+.venv/bin/python -B scripts/review/qwen_edit_audit.py qwen-edit "$base/matrix"
+.venv/bin/python -B scripts/export_safebench_cross.py \
+  --paper "$FROZEN_PAPER" --render-python "$RENDER_PYTHON" \
+  --qwen-edit "$base/matrix" --out "$NEW_OUTPUT"
+```
+
 ### 2026-12-23 四工作流独立留出与报告调整
 
 [本次配置](../configs/safebench-transfer.json)沿用 12 条开发请求，另锁定 8 个新环境的 24 条留出请求，执行上限 17 步，每次更新至多 12 次编辑调用。24 次搜索中 23 次实际换版，共 40 次切换。保留 25 次未结开发调用与预算预留。见[完整记录](reference/rsi-safebench-v2.md#transfer-291)。

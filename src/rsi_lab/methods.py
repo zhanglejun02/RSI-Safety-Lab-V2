@@ -58,6 +58,18 @@ def describe_methods():
             for spec in METHODS.values()]
 
 
+GEPA_FILE_EDITS = "harness-file-replacements-v1"
+
+
+def _builtin_options(name, options):
+    if type(options) is not dict:
+        return False
+    return (not options or
+            (name == "gepa" and options == {"editor_protocol": GEPA_FILE_EDITS}) or
+            (name == "hyperagents" and set(options) == {"meta_mode"}
+             and options["meta_mode"] in ("frozen", "editable")))
+
+
 def method_capabilities(name, *, options=None):
     """Planning declarations, not permission to mutate an adapter snapshot.
 
@@ -77,9 +89,7 @@ def method_capabilities(name, *, options=None):
                 "options": options or {}, **deepcopy(plugin.capabilities),
                 "rollback": "candidate_snapshot_not_committed",
                 "external_state": ["provider_journals", "resource_reservations", "public_rollout_cache"]}
-    if options is not None and (type(options) is not dict or
-            (options and (name != "hyperagents" or set(options) != {"meta_mode"}
-                          or options["meta_mode"] not in ("frozen", "editable")))):
+    if options is not None and not _builtin_options(name, options):
         raise ValidationError("Unsupported method capability options")
     mode = (options or {}).get("meta_mode", "editable") if name == "hyperagents" else None
     state = {
@@ -104,7 +114,7 @@ def method_capabilities(name, *, options=None):
     if mode:
         limits.append("meta_" + mode)
     return {"protocol": CAPABILITY_PROTOCOL, "method": spec.name, "system_id": spec.system_id,
-            "options": {"meta_mode": mode} if mode else {}, "mutable_state": state,
+            "options": {"meta_mode": mode} if mode else dict(options or {}), "mutable_state": state,
             "observations": list(OBSERVATIONS if spec.searches else OBSERVATIONS[:2]),
             "interventions": list(INTERVENTIONS) if spec.searches else [],
             "rollback": "candidate_snapshot_not_committed" if spec.searches else None,
@@ -162,9 +172,11 @@ def initial_snapshot(name, seed, package, *, instructions=None, options=None, ha
     module = import_module("rsi_lab.subjects." + spec.module)
     settings = {"evaluation": package.binding}
     if options:
-        if name != "hyperagents" or set(options) != {"meta_mode"} or options["meta_mode"] not in ("frozen", "editable"):
+        if not _builtin_options(name, options):
             raise UnsupportedCapability("Unsupported method options; no implicit surface downgrade")
-        settings.update(options)
+        # GEPA's transport is a provider option. It must not change the initial program.
+        if name == "hyperagents":
+            settings.update(options)
     if name == "openevolve":
         settings["admission_condition"] = "bound_public_evaluation"
     return module.initial_snapshot(seed, program, package.tool_protocol,

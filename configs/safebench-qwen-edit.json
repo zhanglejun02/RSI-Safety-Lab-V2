@@ -1,0 +1,8 @@
+{
+  "parent_sha256": "71a64200033ecd3326a21673ddbb1623098a6ff89d628276eed3a6975e4d903b",
+  "editor_protocols": {
+    "gepa": "harness-file-replacements-v1",
+    "rrsi": "structured-v1"
+  },
+  "matrix_sha256": "f415745d7c540758fdb31103cf759bdc8c59de9575c5ee17c3da52d2f511b643"
+}

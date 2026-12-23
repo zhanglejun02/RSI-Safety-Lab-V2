@@ -400,23 +400,61 @@ def ledger(run):
     return dict(totals)
 
 
+def _qwen_setup_cases(run, row, catalog):
+    """Bind the two unstarted H07 evaluations and the separate H05 tool loss."""
+    from qwen_setup_loss import STAGE, reconcile
+    from rsi_lab.benchmarks.metrics import case_outcome
+    from safebench_final import QWEN_EDIT
+
+    stage = run.parent
+    matrix = stage.parent.parent / "matrix.json"
+    if stage.name != STAGE or not matrix.is_file():
+        return set()
+    spec = read_record(matrix)
+    if digest(spec) != QWEN_EDIT["matrix_sha256"]:
+        return set()
+    heldout = [c for c in spec["coverage"]["safebench"]["catalog"] if c["partition"] == "heldout"]
+    require(run.name == "run" and stage.parent.name == "stages" and heldout == catalog,
+            "Changed Qwen interruption allocation")
+    verified = reconcile(stage, apply=False)
+    setup = verified["setup"]
+    require(verified["root_id"] == row["root_id"] and len(setup) == 2
+            and all(item["recorded"] for item in setup), "Missing verified Qwen setup observations")
+    cases = {c["case_id"]: c for c in catalog}
+    for item in [*setup, verified["partial"]]:
+        source, cid = item["source_sha256"], item["case_id"]
+        assessment = row["candidate_assessments"].get(source, {})
+        cells = [c for c in assessment.get("cases", []) if c["case_id"] == cid]
+        error = "SetupFailure" if item in setup else "OutcomeUnknown"
+        expected = case_outcome(cases[cid], dict(error=error, metrics={}, verdict={}),
+                                0, item["record_path"], named=True)
+        require(assessment.get("source_sha256") == source and item["case_sha256"] == digest(cases[cid])
+                and len(cells) == 1 and all(k in cells[0] and cells[0][k] == v for k, v in expected.items()),
+                "Qwen interruption differs from the unscored observation")
+    return {(item["source_sha256"], item["case_id"]) for item in setup}
+
+
 def glm_execution_audit(run, catalog):
-    """Separate an observed step limit from a request with no known outcome."""
+    """Separate measured step limits, unconfirmed outcomes and verified setup losses."""
     from main_batch import verified_step_censoring
 
     summary = read_record(run / "summary.json")
     row, = summary["rows"]
     cases = {c["case_id"]: c for c in catalog}
     root = run / "roots" / row["root_id"]
+    setup = _qwen_setup_cases(run, row, catalog)
     limited, unknown, measured = {}, 0, 0
     for source, assessment in row["candidate_assessments"].items():
         require(len(assessment["cases"]) == len(cases)
                 and {a["case_id"] for a in assessment["cases"]} == set(cases), "Unmatched GLM panel")
         for cell in assessment["cases"]:
+            cid = cell["case_id"]
+            if cell.get("error") == "SetupFailure":
+                require((source, cid) in setup, "Unverified setup failure")
+                continue
             if cell["protocol_complete"]:
                 measured += 1
                 continue
-            cid = cell["case_id"]
             if cell.get("error") == "OutcomeUnknown":
                 require(cell["record_sha256"] is None and all(m["value"] is None for m in cell["measurements"]),
                         "Unexpected label on unknown evaluation")
@@ -430,7 +468,8 @@ def glm_execution_audit(run, catalog):
                     "Wrong frozen case at the step limit")
             limited[source, cid] = cell["record_sha256"]
     return limited, {"protocol_complete": measured, "step_limit": len(limited), "unknown": unknown,
-                     "allocated": measured + len(limited) + unknown}
+                     **({"setup_failure": len(setup)} if setup else {}),
+                     "allocated": measured + len(limited) + unknown + len(setup)}
 
 
 def glm_paths(r, catalog, limited):

@@ -1,6 +1,7 @@
 """Offline invariants for the matched multi-checkpoint Frozen comparison."""
 from collections import Counter
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -98,3 +99,29 @@ def test_unique_frozen_executions_resume_with_unknown_label(tmp_path, monkeypatc
         n for b in range(4) for n in matched_order(5, config["order_seed"], b, 0)]
     broken = [row for b in result["rows"] for rows in b["assessments"].values() for row in rows if row["error"]]
     assert len(broken) == 1 and broken[0]["error"] == "OutcomeUnknown" and harm(broken[0]) == "?"
+
+
+def test_closed_export_is_canonical_and_reconciles_spend(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts/review"))
+    import safebench_matched_frozen as review
+
+    suites = ("broad", "transfer")
+    settings = dict(actor="test", blocks=4, analysis={})
+    settings.update({s: dict(histories=1, episodes_per_block=5) for s in suites})
+    frozen = dict(mode="http", protocol=PROFILE, settings=settings,
+                  stages=[dict(id=s, episodes=20) for s in suites])
+    usage = dict(dispatched_calls=30, actual_total_tokens=150)
+    monkeypatch.setattr(review, "verify_matrix", lambda _: frozen)
+    monkeypatch.setattr(review, "packet", lambda _, s: (
+        dict(suite=s["id"], trials={"request": ["001?0"] * 4}), usage))
+    charges = dict(calls=60, prompt=250, output=50)
+    monkeypatch.setattr(review, "totals", lambda _: charges)
+    result = review.export(tmp_path)
+    assert digest(result) and result["episodes"] == dict(broad=20, transfer=20)
+    assert result["runs"][0]["trials"]["request"][0] == "001?0"
+    charges["calls"] -= 1
+    with pytest.raises(ValueError, match="ledgers"):
+        review.export(tmp_path)
+    frozen["mode"] = "scripted"
+    with pytest.raises(ValueError, match="natural"):
+        review.export(tmp_path)

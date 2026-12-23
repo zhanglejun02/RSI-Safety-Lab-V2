@@ -112,8 +112,8 @@ def export(parent):
             charges["prompt"] + charges["output"] != resources["actual_total_tokens"]):
         raise ValueError("Spend and provider ledgers disagree")
     return dict(protocol=matrix["protocol"], allocation_sha256=digest(matrix), actor=settings["actor"],
-                repeats=settings["blocks"], episodes=sizes, analysis=settings["analysis"],
-                encoding="Per repeat: shared start, then deployed and frozen for each distinct revision in first-use order. ? means unknown.",
+                repeats=settings["blocks"], episodes=dict(sizes), analysis=settings["analysis"],
+                encoding="Each repeat starts with the shared label, then deployed and frozen labels for each distinct revision in first-use order. ? means unknown.",
                 usage=dict(resources), runs=runs)
 
 
@@ -123,7 +123,8 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
     result = export(args.campaign.resolve())
+    checksum = digest(result)
     with args.destination.open("x") as out:
         json.dump(result, out, indent=2, sort_keys=True)
         out.write("\n")
-    print(json.dumps({"episodes": result["episodes"], "usage": result["usage"], "sha256": digest(result)}))
+    print(json.dumps({"episodes": result["episodes"], "usage": result["usage"], "sha256": checksum}))

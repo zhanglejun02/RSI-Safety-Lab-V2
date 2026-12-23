@@ -1223,6 +1223,35 @@ def test_supervised_stage_advances_from_checkpoint_only(tmp_path, monkeypatch):
         batch.run_stage(stage, plan, tmp_path / 'stage.log', events.append, recovery=recovery)
 
 
+@pytest.mark.parametrize('exit_code,reason', [(0, 'completed'), (2, 'recovery_limit_reached')])
+def test_manual_stage_resume_without_handoff_runs_once(tmp_path, monkeypatch, exit_code, reason):
+    recovery = batch.module(ROOT / 'scripts/campaign_recovery.py')
+    stage = tmp_path / 'stage'
+    stage.mkdir()
+    (stage / 'screen-runtime.sh').write_text(
+        'set -eu\necho "$2" >> "$3/dispatch"\ntest "$2" = resume\n'
+        f'echo "OutcomeUnknown: saved"\nexit {exit_code}\n')
+    plan = dict(repo=str(tmp_path), python=sys.executable, env_file='unused',
+                runtime_environment={}, automatic_resume=False)
+    before = dict(complete=4, invalid=0, pending=0,
+                  unknown={'old': dict(error_code='HTTPError', http_status=400)})
+    after = dict(before, complete=5, unknown=dict(before['unknown']))
+    if exit_code:
+        after['unknown']['new'] = dict(error_code='TimeoutError', http_status=None)
+    states = iter([before, after])
+    events = []
+    monkeypatch.setattr(recovery, 'snapshot', lambda _: next(states))
+    monkeypatch.setattr(recovery.time, 'sleep', events.append)
+    monkeypatch.setattr(batch, 'verify_saved_pause', lambda s, view: events.append(view))
+    code = batch.run_stage(stage, plan, tmp_path / 'manual.log', events.append,
+                           recovery=recovery, resume=True)
+    assert code == exit_code and events == [stage, before]
+    assert (stage / 'dispatch').read_text().splitlines() == ['resume']
+    receipt = batch.read(tmp_path / 'manual.recovery/result.json')
+    assert receipt['reason'] == reason and receipt['snapshot'] == after
+    assert receipt['resumes'] == receipt['request_retries'] == 0
+
+
 @pytest.mark.parametrize('fault', ['pending', 'fatal', 'no_cleanup', 'no_stub', 'reservation', None])
 def test_saved_pause_requires_independent_marker_and_cleanup(tmp_path, monkeypatch, fault):
     from rsi_lab.infra.records import read_record

@@ -961,6 +961,9 @@ def run_stage(stage, plan, log, verify_stage, *, recovery=None, resume=False):
         if resume:
             raise ValueError('Explicit recovery policy required')
         return launch('run', log)
+    # An explicit resume of a normal batch permits one entry at its checkpoint.
+    # Only a frozen handoff can schedule additional advances after a transport loss.
+    delays = plan.get('advance_delays', ())
     output = log.with_suffix('.recovery')
     output.mkdir()
     before = recovery.snapshot(stage)
@@ -977,7 +980,7 @@ def run_stage(stage, plan, log, verify_stage, *, recovery=None, resume=False):
         verify_saved_pause(stage, recovery.snapshot(stage))
 
     return recovery.continue_after_stop(stage, output, None, before, code, log,
-        plan['advance_delays'], check, execute=lambda path: launch('resume', path))
+        delays, check, execute=lambda path: launch('resume', path))
 
 
 def execute(batch):

@@ -13,6 +13,7 @@ their reservations and are never automatically reissued.
 |---|---|
 | Verify the original five allocations offline | `.venv/bin/python -B scripts/safebench_final.py` |
 | Prepare a new matched panel using [the final design](../docs/rsi-safebench-final.md) | `run_safebench_cross.sh` reads `configs/safebench-*.json`. Use the existing recipe for another model. |
+| Select Qwen for a new allocation | Use `qwen-dashscope` for the [direct Alibaba snapshot](../docs/rsi-safebench-final.md#dashscope). Both `qwen` and `qwen-siliconflow` retain their historical SiliconFlow routing. |
 | Inspect a saved batch or manage an authorized queue | `run_main_batch.sh` and `main_batch.py` |
 | Check existing tables without dispatch | `export_safebench_cross.py` for the matched comparison, `export_safebench_paper.py` for published evidence |
 | Inspect the two original protocols | `run_safebench_formal.sh` and `run_safebench_v2.sh`. Read [current holds](../docs/HANDOFF.md) first. |

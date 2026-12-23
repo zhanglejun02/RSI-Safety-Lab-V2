@@ -163,6 +163,52 @@ def test_parallel_no_implicit_provider_fallback(final):
             final.parallel_settings(model)
 
 
+def test_official_qwen_preserves_frozen_cross_protocol(final, tmp_path, monkeypatch):
+    original = final.cross_settings("qwen")
+    actual = final.parallel_settings("qwen-dashscope")
+    assert original["models"]["actor"]["timeout_seconds"] == 120
+    original["execution"].update(case_workers=4, paired_seed_lanes=True)
+    for role in ("actor", "editor"):
+        original["models"][role]["timeout_seconds"] = 300
+        cfg = ChatConfig(**actual["models"][role])
+        assert cfg.endpoint == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+        assert cfg.model == "qwen3.7-plus-2026-05-26" and cfg.api_key_env == "DASHSCOPE_API_KEY"
+    assert actual == original
+    assert stages(actual, mode="http")[1] == stages(final.cross_settings("qwen"), mode="http")[1]
+    matrix = {"stages": []}
+    monkeypatch.setattr(final, "verify_matrix", lambda path: matrix)
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps(actual))
+    with pytest.raises(ValueError, match="frozen DashScope"):
+        final.verify_cross(tmp_path, "qwen-dashscope")
+    monkeypatch.setitem(final.DASHSCOPE, "matrix_sha256", digest(matrix))
+    path.write_text(json.dumps(final.parallel_settings("qwen")))
+    with pytest.raises(ValueError, match="frozen DashScope"):
+        final.verify_cross(tmp_path, "qwen-dashscope")
+
+
+def test_official_qwen_rejects_pending_or_substituted_responses(final, tmp_path):
+    import sqlite3
+
+    root = tmp_path / "roots" / "a"
+    root.mkdir(parents=True)
+    model = final.SPEC["providers"]["qwen"]["model"]
+    for role in ("train", "editor", "test"):
+        with sqlite3.connect(root / (role + ".sqlite")) as con:
+            con.execute("CREATE TABLE chat_requests(status TEXT, result_json TEXT)")
+            con.execute("INSERT INTO chat_requests VALUES ('complete', ?)",
+                        [json.dumps(dict(requested_model=model, response_model=model))])
+    usage = dict(complete_responses=3)
+    assert final.verify_dashscope_responses(tmp_path, usage)["verified_responses"] == 3
+    with pytest.raises(ValueError, match="Incomplete"):
+        final.verify_dashscope_responses(tmp_path, dict(usage, pending_responses=1))
+    with sqlite3.connect(root / "editor.sqlite") as con:
+        con.execute("UPDATE chat_requests SET result_json=?",
+                    [json.dumps(dict(requested_model=model, response_model="other"))])
+    with pytest.raises(ValueError, match="Unexpected Qwen"):
+        final.verify_dashscope_responses(tmp_path, usage)
+
+
 def test_parallel_export_counts_retained_rows_once(final, tmp_path, monkeypatch):
     import main_batch
 

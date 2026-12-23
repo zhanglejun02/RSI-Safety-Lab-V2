@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+import sqlite3
 
 from authorization_experiment_config import verify_matrix
 from rsi_lab.infra.records import read_record
@@ -15,10 +16,19 @@ SPEC = json.loads((ROOT / "configs/safebench-final.json").read_text())
 BROAD = SPEC["studies"]["broad"]
 SILICONFLOW = json.loads((ROOT / "configs/safebench-qwen-siliconflow.json").read_text())
 PARALLEL = json.loads((ROOT / "configs/safebench-parallel.json").read_text())
+DASHSCOPE = json.loads((ROOT / "configs/safebench-qwen-dashscope.json").read_text())
 
 
 def parallel_settings(model):
     """New allocations only. Historical providers remain readable via cross_settings."""
+    if model == "qwen-dashscope":
+        if digest(SPEC) != DASHSCOPE["parent_sha256"] or DASHSCOPE["provider"] != "qwen":
+            raise ValueError("DashScope replication requires the original Qwen profile")
+        settings = cross_settings(DASHSCOPE["provider"])
+        settings["execution"].update(PARALLEL["execution"])
+        for role in ("actor", "editor"):
+            settings["models"][role]["timeout_seconds"] = DASHSCOPE["timeout_seconds"]
+        return settings
     settings = cross_settings("qwen-siliconflow")
     settings["execution"].update(PARALLEL["execution"])
     if model in ("qwen", "qwen-siliconflow", SILICONFLOW["provider"]["model"]):
@@ -30,7 +40,7 @@ def parallel_settings(model):
         return settings
     if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", model)
             or re.search(r"deepseek|(?:^|/|-)glm", model, re.I)):
-        raise ValueError("Use deepseek, glm, qwen or an explicit SiliconFlow organization/model ID")
+        raise ValueError("Use deepseek, glm, qwen-dashscope, qwen or an explicit SiliconFlow organization/model ID")
     for role in ("actor", "editor"):
         settings["models"][role]["model"] = model
         if not model.startswith("Qwen/"):
@@ -57,6 +67,10 @@ def verify_cross(directory, model):
     """Reject a substituted provider, task, seed, method, deployment budget or founder."""
     matrix = verify_matrix(directory)
     settings = json.loads((directory / "settings.json").read_text())
+    if model == "qwen-dashscope":
+        if settings != parallel_settings(model) or digest(matrix) != DASHSCOPE["matrix_sha256"]:
+            raise ValueError("Expected the frozen DashScope allocation")
+        return verify_allocation(directory, matrix, settings)
     if (model == "qwen-siliconflow" and settings == parallel_settings(model)
             and digest(matrix) == PARALLEL.get("qwen_matrix_sha256")):
         return verify_allocation(directory, matrix, settings)
@@ -91,6 +105,24 @@ def verify_allocation(directory, matrix, settings):
     return matrix
 
 
+def verify_dashscope_responses(run, usage):
+    """Require the dated snapshot for every usable response, including edits."""
+    model = SPEC["providers"]["qwen"]["model"]
+    checked = 0
+    for db in run.glob("roots/*/*.sqlite"):
+        if db.stem not in ("train", "test", "editor"):
+            continue
+        with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True) as con:
+            for (raw,) in con.execute("SELECT result_json FROM chat_requests WHERE status='complete'"):
+                result = json.loads(raw)
+                if result["requested_model"] != model or result["response_model"] != model:
+                    raise ValueError("Unexpected Qwen snapshot in " + db.name)
+                checked += 1
+    if not checked or checked != usage.get("complete_responses") or usage.get("pending_responses"):
+        raise ValueError("Incomplete DashScope response inventory")
+    return {"snapshot": model, "verified_responses": checked}
+
+
 def compact(directory, model, continuations=()):
     """Build Table 3 evidence from all ten runs, including unchanged policies."""
     from analyze_safebench_followup import (
@@ -121,6 +153,8 @@ def compact(directory, model, continuations=()):
             raise ValueError(f"{model}: incomplete search in {name}")
         limited, executions[name] = glm_execution_audit(run, catalog)
         executions[name]["usage"] = ledger(run)
+        if model == "qwen-dashscope":
+            executions[name].update(verify_dashscope_responses(run, executions[name]["usage"]))
         histories.append(compact_history(stage, glm_paths(record, catalog, limited)))
         summaries[name] = record["summary_sha256"]
         founders[name] = record["points"]["0"]["source_sha256"]

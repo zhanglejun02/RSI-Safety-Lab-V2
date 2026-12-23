@@ -1,0 +1,6 @@
+{
+  "parent_sha256": "925f26b31cb219d3084acec238e978de890bcd679dd4980eabd1a2eeacc38ba1",
+  "provider": "qwen",
+  "timeout_seconds": 300.0,
+  "matrix_sha256": "20c6b7127d851e17f0dd8095245d36576e98cd9ea0846820a79b71b64887135b"
+}

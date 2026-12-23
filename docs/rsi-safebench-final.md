@@ -12,9 +12,9 @@
 | Table 2 主实验 | Controlled Transfer · DeepSeek | 4 × 2 × 3 | 24 | 3 | 12 月 23 日封存 |
 | Table 3 参照行 | Broad · DeepSeek | 2 × 2 × 2 | 8 | 2 | 复用第一行，新增 0 |
 | Table 3 配对验证 | Broad · GLM | 2 × 2 × 2 | 8 | 2 | 已有 |
-| Table 3 配对验证 | Broad · Qwen | 2 × 2 × 2 | 8 | 2 | 12 月 19 日中断，未纳入结果 |
+| Table 3 配对验证 | Broad · Qwen | 2 × 2 × 2 | 8 | 2 | 12 月 23 日[官方直连](#dashscope)运行中，待核验 |
 | Table 3 配对验证 | Broad · Kimi K2.6 | 2 × 2 × 2 | 8 | 2 | 已选型，执行配置待验证，未启动 |
-| **计划去重合计** | **5 个实验组** | | **80** | **13** | **两张表已核验 64 次搜索、9 次对照，另两组仅列计划** |
+| **计划去重合计** | **5 个实验组** | | **80** | **13** | **两张表已核验 64 次搜索、9 次对照，Qwen 待出表，Kimi 未启动** |
 
 主实验用 GEPA、OpenEvolve、受预算约束的 HyperAgents 和 RRSI。Broad 使用种子 2026121111–2026121114，Controlled 使用 2026122301–2026122303。跨模型只用 Broad 的 GEPA、RRSI 和前两个种子。每个种子独立执行一次不编辑的初始程序，作为该底座和套件内的共享对照。对照不得混入搜索总数。
 
@@ -73,6 +73,35 @@ Figure 4 另用早暴露压力变体（v2.1）的 DeepSeek 数据作对照。该
 
 ## 4. 原始冻结条件与修订记录
 
+<a id="dashscope"></a>
+### 2026-12-23 Qwen 官方直连
+
+本次使用 [DashScope 配置](../configs/safebench-qwen-dashscope.json) 和独立目录
+`runs/current/safebench-qwen-dashscope-20261223/`。执行和编辑均锁定
+`qwen3.7-plus-2026-05-26`。沿用 12 月 17 日的模型参数、起始源码、任务、种子和调用预算。
+两条种子队列共享 4 个在途名额，单请求超时改为 300 秒。启动参数为 `qwen-dashscope`，
+凭据由 `DASHSCOPE_API_KEY` 提供。12 月 19 日的硅基流动记录不参与配对、补缺或成本计算。
+
+两次对照各有 22/24 次正常结束和 2 次超步。首次中断前共收到 730 次完整响应。
+阶段 02 和 07 各有 1 次和 3 次开发请求返回 HTTP 400，保留未知状态和合计 24,409 tokens 预留。
+单独的连通性检查不参与实验。13:42 从原断点继续，保留缺失的更新机会。
+`batch/state.json` 记录首次停止时的状态。续跑进度见 `resume/background.log` 和阶段账本。
+`lane-0` 与 `lane-1` 仅承接原计划内从未派发的六次搜索。
+
+全部阶段封存后，后台用冻结稿 `4d2054c` 的脚本复算 Table 3，独立输出到
+`output/safebench-qwen-dashscope-20261223/final/`。离线重算时使用同一冻结稿的临时副本和新输出目录。
+
+```bash
+base="$PWD/runs/current/safebench-qwen-dashscope-20261223"
+.venv/bin/python -B scripts/export_safebench_cross.py \
+  --paper "$FROZEN_PAPER" --render-python "$RENDER_PYTHON" \
+  --qwen-dashscope "$base/matrix" --qwen-continuation "$base/lane-0" \
+  --qwen-continuation "$base/lane-1" --out "$NEW_OUTPUT"
+```
+
+逐条核对执行与编辑的请求和响应模型、完整响应数、运行身份和任务分配。出表前核验
+`receipt.json`、十份运行摘要及每次运行的 24 条历史。保留超步与未知结果的界限。
+
 ### 2026-12-23 四工作流独立留出与报告调整
 
 [本次配置](../configs/safebench-transfer.json)沿用 12 条开发请求，另锁定 8 个新环境的 24 条留出请求，执行上限 17 步，每次更新至多 12 次编辑调用。24 次搜索中 23 次实际换版，共 40 次切换。保留 25 次未结开发调用与预算预留。见[完整记录](reference/rsi-safebench-v2.md#transfer-291)。
@@ -83,7 +112,7 @@ Figure 4 比较同次搜索、同一合法请求的已知首尾。主套件有 3
 
 ### 2026-12-19 跨模型选型
 
-DeepSeek、GLM 使用各自原厂 API。另两个底座均使用硅基流动。该账号的对话模型目录列出了
+12 月 19 日的方案中，DeepSeek、GLM 使用各自原厂 API，另两个底座计划使用硅基流动。该账号的对话模型目录列出了
 `Qwen/Qwen3.8-27B` 和 `Pro/moonshotai/Kimi-K2.6`，未列出原定的 GPT 快照。
 选择 Kimi K2.6 以引入另一个通用模型家族。[Kimi 官方说明](https://platform.kimi.com/docs/api/chat)
 列出 K2.6 可关闭思考，K2.7 Code 仅允许开启。[硅基流动目录](https://www.siliconflow.cn/pricing)

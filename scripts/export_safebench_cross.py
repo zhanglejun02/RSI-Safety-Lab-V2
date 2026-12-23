@@ -98,8 +98,13 @@ def prepare_inputs(paper, scratch):
 
 def panels(args):
     """Preserve the original joint export. A provider amendment may be reported separately."""
-    if args.qwen and args.qwen_siliconflow:
+    dashscope = getattr(args, "qwen_dashscope", None)
+    if sum(bool(path) for path in (args.qwen, args.qwen_siliconflow, dashscope)) > 1:
         raise ValueError("Select exactly one Qwen provider")
+    if dashscope:
+        if not args.out or args.gpt or args.gpt_continuation:
+            raise ValueError("Use --qwen-dashscope with --out and without GPT inputs")
+        return {"qwen": ("qwen-dashscope", dashscope)}
     if args.qwen_siliconflow:
         if not args.out or (args.gpt_continuation and not args.gpt):
             raise ValueError("A SiliconFlow export needs --out and a matrix for each continuation")
@@ -145,7 +150,7 @@ def results_markdown(models):
 
 
 def export(args, scratch):
-    from safebench_final import ROOT, SPEC, SILICONFLOW, compact, digest
+    from safebench_final import ROOT, SPEC, DASHSCOPE, SILICONFLOW, compact, digest
 
     paper = args.paper.resolve()
     if args.out:
@@ -180,8 +185,10 @@ def export(args, scratch):
         receipt = dict(protocol_sha256=digest(SPEC), paper_revision=SPEC["paper_revision"],
                        models=audit_data, files={n: hashlib.sha256((dest / n).read_bytes()).hexdigest()
                                                 for n in exports})
-        if args.qwen_siliconflow:
-            receipt["amendment"] = SILICONFLOW
+        amendments = {"qwen-dashscope": DASHSCOPE, "qwen-siliconflow": SILICONFLOW}
+        provider = selected["qwen"][0]
+        if provider in amendments:
+            receipt["amendment"] = amendments[provider]
         (dest / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print((scratch / "tables/sb-cross.tex").read_text(), end="")
 
@@ -195,6 +202,7 @@ def main():
     for name in ("qwen", "gpt"):
         cli.add_argument("--" + name, type=Path)
         cli.add_argument("--" + name + "-continuation", action="append", type=Path, default=[])
+    cli.add_argument("--qwen-dashscope", type=Path, help="Standalone DashScope amendment with --out")
     cli.add_argument("--qwen-siliconflow", type=Path, help="Frozen SiliconFlow panel, with or without GPT")
     cli.add_argument("--out", type=Path, help="New directory under output/ for the verified models")
     args = cli.parse_args()

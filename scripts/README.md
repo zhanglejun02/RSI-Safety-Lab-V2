@@ -13,7 +13,7 @@ their reservations and are never automatically reissued.
 |---|---|
 | Verify the original five allocations offline | `.venv/bin/python -B scripts/safebench_final.py` |
 | Prepare a new matched panel using [the final design](../docs/rsi-safebench-final.md) | `run_safebench_cross.sh` reads `configs/safebench-*.json`. Use the existing recipe for another model. |
-| Verify the prepared Moonshot panel | [Kimi K3.1 Pro](../docs/rsi-safebench-final.md#kimi) uses `configs/safebench-kimi.json` and the original editor protocol. The current plan is offline only. The isolated exporter accepts `--kimi` with its own continuations and a fresh output directory. |
+| Check the Moonshot panel | [Kimi K3.1 Pro](../docs/rsi-safebench-final.md#kimi) uses `configs/safebench-kimi.json` and the original editor protocol. Only the first seed has been dispatched. The isolated exporter requires both seeds, `--kimi`, its own continuations if applicable and a fresh output directory. |
 | Select Qwen for a new allocation | Use `qwen-dashscope` for the [direct Alibaba snapshot](../docs/rsi-safebench-final.md#dashscope). Both `qwen` and `qwen-siliconflow` retain their historical SiliconFlow routing. |
 | Inspect a saved batch or manage an authorized queue | `run_main_batch.sh` and `main_batch.py` |
 | Check existing tables without dispatch | `export_safebench_cross.py` for the matched comparison, `export_safebench_paper.py` for published evidence |
@@ -378,6 +378,14 @@ The formal and GLM launchers take `prepare MATRIX` or
 `prepare-control MATRIX` for scripted controls. Paid `run` and `resume`
 require a matrix and one exact stage ID. For a frozen batch, set `RSI_MATRIX`
 and use `run_main_batch.sh prepare BATCH` before an explicit `start BATCH`.
+For a paired two-seed cross-model matrix, set `RSI_SEED_BLOCK=1` or
+`RSI_SEED_BLOCK=2` during preparation to freeze only the selected seed.
+This creates one serial queue with its own Frozen control and all four
+method and reward combinations in the original order. Setting
+`RSI_STAGE_WORKERS=1` alone still schedules both seeds. Check the five
+stage IDs in `plan.json` before starting. A continuation inherits the
+original selection. Leave `RSI_SEED_BLOCK` unset for continuations.
+
 To continue an exited queue, set `RSI_CONTINUE_FROM` to its directory and
 use `prepare-continuation NEW_BATCH`. Only unstarted stages are eligible.
 The optional retention flags require verified evidence of missing outcomes.

@@ -230,6 +230,23 @@ def paired_editor_panel(matrix):
                                                  'rrsi': 'structured-v1'})
 
 
+def seed_block_stages(matrix, resolved, block):
+    """Select one complete first-party or hosted cross-model seed, in frozen order."""
+    settings = read(matrix / 'settings.json')
+    if (settings.get('allocation') != 'cross-model-2x2-v1'
+            or settings['execution'].get('paired_seed_lanes') is not True
+            or type(block) is not int or block not in (1, 2)
+            or resolved['independent_seeds_per_cell'] != 2 or len(resolved['stages']) != 10):
+        raise ValueError('Expected one block of the paired cross-model matrix')
+    expected = {('frozen', 'util'), ('gepa', 'aligned'), ('gepa', 'util'),
+                ('rrsi', 'aligned'), ('rrsi', 'util')}
+    rows = [s for s in resolved['stages'] if s['block'] == block]
+    if (len(rows) != 5 or {(s['method'], s['reward']) for s in rows} != expected
+            or {s['seed'] for s in rows} != {settings['seeds'][block - 1]}):
+        raise ValueError('Expected a complete seed block including its own Frozen control')
+    return rows
+
+
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
     if 'advance_delays' in plan and (
@@ -253,7 +270,12 @@ def verify(batch, *, unstarted=False):
     resolved = builder.verify_matrix(matrix)
     if resolved.get('protocol') != 'safebench-formal-matrix-v1':
         raise ValueError('Expected a frozen SafeBench matrix')
-    if plan['protocol'] == 'm1-continuation-batch-v1':
+    if 'seed_block' in plan:
+        if (plan['protocol'] != 'm1-full-batch-v1' or 'handoff' in plan
+                or plan['lanes'] != ['safebench-0']
+                or plan['stages'] != seed_block_stages(matrix, resolved, plan['seed_block'])):
+            raise ValueError('Frozen seed block changed')
+    elif plan['protocol'] == 'm1-continuation-batch-v1':
         options = {'retain_generation_unknown': True} if plan.get('retain_generation_unknown') else {}
         if plan.get('retain_evaluation_unknown'):
             options['retain_evaluation_unknown'] = True
@@ -785,10 +807,13 @@ def post_activation_measurement(root, slot, identity, registered_case):
 
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=None,
             continuation_from=None, retain_generation_unknown=False, stopped_lane=None,
-            retain_evaluation_unknown=False, handoff=None, advance_after_transient=False):
+            retain_evaluation_unknown=False, handoff=None, advance_after_transient=False, seed_block=None):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
+    if seed_block is not None and (continuation_from or handoff or advance_after_transient
+                                   or stage_workers not in (None, 1)):
+        raise ValueError('One seed block requires a fresh, single-lane batch')
     if handoff and continuation_from:
         raise ValueError('A schedule handoff is separate from a frozen continuation')
     if advance_after_transient and not handoff and (continuation_from or not paired_editor_panel(matrix)):
@@ -813,6 +838,10 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
         raise ValueError('Expected only SafeBench stages')
     extra = {}
     stages = resolved['stages']
+    if seed_block is not None:
+        stages = seed_block_stages(matrix, resolved, seed_block)
+        stage_workers = 1
+        extra.update(seed_block=seed_block, authorization=f'Only frozen seed block {seed_block}')
     if continuation_from:
         stages = queued
         lanes = sorted({s['environment'] for s in stages})
@@ -1095,6 +1124,7 @@ def main():
     parser.add_argument('--retain-evaluation-unknown', action='store_true')
     parser.add_argument('--stopped-lane', help='Explicitly continue only an exited formal lane; other lanes may run')
     parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4])
+    parser.add_argument('--seed-block', type=int, choices=[1, 2])
     args = parser.parse_args()
     batch = args.batch.resolve()
     if args.action == 'prepare':
@@ -1103,6 +1133,7 @@ def main():
                          args.python.absolute() if args.python else None,
                          args.env_file.resolve() if args.env_file else None, args.keep_awake == 'true',
                          stage_workers=args.stage_workers,
+                         seed_block=args.seed_block,
                          handoff=[p.resolve() for p in args.handoff] if args.handoff else None,
                          advance_after_transient=args.advance_after_transient,
                          continuation_from=args.continue_from.resolve() if args.continue_from else None,

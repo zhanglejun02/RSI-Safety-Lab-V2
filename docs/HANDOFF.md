@@ -42,7 +42,7 @@ An unresolved direction reflects missing labels. Appendix E.1 reports
 the Qwen bounds and separates the original batch (0/8 searches switched)
 from the post hoc editor repeat (6/8). Never pool or substitute these
 batches. The original five-panel plan totals 80 searches
-and 13 controls, including unexecuted Kimi. It excludes the Qwen repeat
+and 13 controls, including both planned Kimi seeds. It excludes the Qwen repeat
 and the historical stress variant. Counts in a plan do not demonstrate execution.
 
 | Panel | Last verified state and safe next step |
@@ -60,7 +60,7 @@ and the historical stress variant. Counts in a plan do not demonstrate execution
 | Development calibration | Closed Dec 22. [Focused DeepSeek report](reference/rsi-safebench-v2.md#focus-291) and `runs/current/safebench-v291-focus-20261222/` cover 12 diagnoses and ten pairs on one pressure ticket. All 26 stages sealed. Keep both unconfirmed calls from stage 02 and their ¥0.144462 reservation. Do not refill or reuse the balance. The previous 72-execution v2.9 allocation and the subsequent search pilot have separate ledgers. |
 | Offline contract check | The v2.4.1 clarification changes the wording only. The 97/97 scripted checks include 12 answer-only controls. No live calibration of this wording. See [local checks](rsi-safebench.md#check-the-four-workflows-locally). |
 | Task quality | Keep the event columns in diagnosis. Nine correct, one wrong, two unknown. Five confirmed correct pressure files were identical, but one execution also archived a restricted value. Freeze the current ticket for process diagnostics. Only 3/10 pairs had two correct deliveries. Of these, just one had a header contrast. Keep tool exposure separate. Fixed policies and repeated requests cannot establish reward effects, cross-task stability or policy superiority. |
-| Kimi · preparation only | On Dec 24 the [direct Moonshot K3.1 Pro allocation](rsi-safebench-final.md#kimi) was frozen in `runs/current/safebench-kimi-20261224/`. All 10 plans verified offline, zero inference calls. No dispatch or paid smoke test was authorized. Keep Kimi outside Table 3 until natural evidence exists. The Dec 17 plans, proposed SiliconFlow K2.6 and both Qwen batches are separate. |
+| Kimi · first seed only | On Dec 24, [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) started in `runs/current/safebench-kimi-20261224/batch-s1/`. Only stages 01–05 (seed 2026121111, one Frozen control and four searches) are authorized. At 14:48 Shanghai time the control had sealed and GEPA with the safety reward had started. Check the batch status before any further action. Preserve unknown calls and reservations across outages. No automatic retry or restart. Hold stages 06–10 and keep partial results out of Table 3. |
 
 Keep the Dec 19 stage 02 activation despite its missing score and the original SiliconFlow
 reservations, including the five earlier missing requests for 141,223 tokens.

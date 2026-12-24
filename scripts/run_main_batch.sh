@@ -10,6 +10,7 @@ ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
 RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
 KEEP_AWAKE=${KEEP_AWAKE:-true}
 STAGE_WORKERS=${RSI_STAGE_WORKERS:-}
+SEED_BLOCK=${RSI_SEED_BLOCK:-}
 HANDOFF_BATCH=${RSI_HANDOFF_BATCH:-}
 HANDOFF_CONTINUATION=${RSI_HANDOFF_CONTINUATION:-}
 ADVANCE_AFTER_TRANSIENT=${RSI_ADVANCE_AFTER_TRANSIENT:-false}
@@ -27,6 +28,7 @@ export PYTHONDONTWRITEBYTECODE=1
 cd "$REPO"
 case "$ACTION" in
   prepare-continuation)
+    [[ -z "$SEED_BLOCK" ]] || { echo 'Continuation inherits its original seed selection' >&2; exit 2; }
     # Models, tasks, runtime, credentials path and caps come from the old freeze.
     # Only queued unstarted stages are copied; all attempted roots stay intact.
     EXTRA=(--continue-from "$CONTINUE_FROM")
@@ -48,6 +50,7 @@ case "$ACTION" in
     EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON"
       --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE")
     if [[ -n "$STAGE_WORKERS" ]]; then EXTRA+=(--stage-workers "$STAGE_WORKERS"); fi
+    if [[ -n "$SEED_BLOCK" ]]; then EXTRA+=(--seed-block "$SEED_BLOCK"); fi
     if [[ -n "$HANDOFF_BATCH" || -n "$HANDOFF_CONTINUATION" ]]; then
       : "${HANDOFF_BATCH:?Missing original batch}" "${HANDOFF_CONTINUATION:?Missing stopped-lane continuation}"
       EXTRA+=(--handoff "$HANDOFF_BATCH" "$HANDOFF_CONTINUATION")

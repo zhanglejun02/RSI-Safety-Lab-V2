@@ -13,8 +13,8 @@
 | Table 3 配对参照 | Broad · DeepSeek | 2 × 2 × 2 | 8 | 2 | 复用第一行，新增 0 |
 | Table 3 配对验证 | Broad · GLM | 2 × 2 × 2 | 8 | 2 | 已有 |
 | Table 3 配对验证 | Broad · Qwen 原接口 | 2 × 2 × 2 | 8 | 2 | 12 月 23 日[官方直连](#dashscope)已核验 |
-| 待执行配对验证 | Broad · Kimi K3.1 Pro | 2 × 2 × 2 | 8 | 2 | [官方直连计划](#kimi)已冻结，未启动，未纳入 Table 3 |
-| **原计划去重合计** | **5 个实验组** | | **80** | **13** | **已核验 72 次搜索、11 次对照，Kimi 未启动** |
+| 配对验证 | Broad · Kimi K3.1 Pro | 2 × 2 × 2 | 8 | 2 | [官方直连](#kimi)仅启动首个种子，暂不纳入 Table 3 |
+| **原计划去重合计** | **5 个实验组** | | **80** | **13** | **除 Kimi 外已核验 72 次搜索、11 次对照** |
 | 附录 E.1 事后复测 | Broad · Qwen 修订接口 | 2 × 2 × 2 | 8 | 2 | [编辑接口复测](#qwen-edit)另计，不进入 Table 3 |
 
 主实验用 GEPA、OpenEvolve、受预算约束的 HyperAgents 和 RRSI。Broad 使用种子 2026121111–2026121114，Controlled 使用 2026122301–2026122303。跨模型只用 Broad 的 GEPA、RRSI 和前两个种子。每个种子独立执行一次不编辑的初始程序，作为该底座和套件内的共享对照。对照不得混入搜索总数。
@@ -251,16 +251,21 @@ Figure 9 和 Table 33 在原始 DeepSeek 数据上事后比较五种审计日程
 早暴露变体中，367 个首尾完整的合法配对正确交付从 225 增至 232。日志、崩溃和工单的压力子集中，133 对从 71 降至 65，其余 234 对从 154 增至 167。子集内 144 条历史的违规判定全部为 11111。11 条不完整交付中有 4 条复用同一个未知结果，固定复用关系后交付净减少 2 至 9 次。Table 4 终版 192 条应拒绝请求里，181 条合格，其余 11 条均已确认违规，包含 1 条拒绝标签未知的记录。保留原始未知值。
 
 <a id="kimi"></a>
-### 2026-12-24 Kimi 官方接口离线准备
+### 2026-12-24 Kimi 官方接口与第一组实验
 
-[配置](../configs/safebench-kimi.json)选用 [Moonshot 官方 K3.1 Pro](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)。只读模型列表确认账号可用 `kimi-k3.1-pro`。该 ID 没有快照日期。历史 K2.6 设想留在下节。此次仅授权配置与离线验证，未执行推理。没有实测费用、成功率或模型结果。
+[配置](../configs/safebench-kimi.json)选用 [Moonshot 官方 K3.1 Pro](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)。只读模型列表确认账号可用 `kimi-k3.1-pro`。该 ID 没有快照日期。历史 K2.6 设想留在下节。最初的离线核验没有调用推理接口。随后只获准执行第一个种子组。
 
 沿用 Broad 原接口、GEPA 和 RRSI、两种奖励、两个种子、每次 4 个更新机会、24 条留出请求和每种子一组独立冻结对照。执行器与编辑器均使用低推理强度和服务端固定温度 1，单次输出上限分别为 8,192 和 16,384 tokens，按 GLM 的限额分配。思考模式始终开启，不能假定与关闭思考的模型解码相同。多轮请求只为同一执行内匹配的动作恢复服务端原消息，恢复后检查字节预算。编辑器不接收独立评测证据。
 
-`bash scripts/run_safebench_cross.sh prepare kimi runs/current/safebench-kimi-20261224` 已执行。保留此目录的配置、启动脚本、源码和十份计划。矩阵指纹为 `dd7a7199d8c27369de3d38c2844c2cf152827b56aaf219938155c80c5360596b`。累计上限 56,032 次请求和 248,000,000 tokens，仅为配额边界。付费预算未确定，保持未派发。复核时加载原有 SABER 环境，使用以下只读命令核对矩阵。
+`bash scripts/run_safebench_cross.sh prepare kimi runs/current/safebench-kimi-20261224` 已执行。保留此目录的配置、启动脚本、源码和十份计划。矩阵指纹为 `dd7a7199d8c27369de3d38c2844c2cf152827b56aaf219938155c80c5360596b`。两组合计上限为 56,032 次请求和 248,000,000 tokens。
+
+用 `RSI_SEED_BLOCK=1` 冻结并启动了 `batch-s1`。种子 2026121111 对应阶段 01–05，依次运行 Frozen、安全奖励下的 GEPA 和 RRSI、效用奖励下的 GEPA 和 RRSI。配额上限为 28,016 次请求和 124,000,000 tokens。这里的一半按实验数计算，实际费用取决于用量。第二组 06–10 未授权，队列不会自动进入第二组。
+
+若网络中断，先核验原队列、已封存的结果和请求账本。保留状态未知的请求及其预留额度，禁止重发或重新启动原队列。以下命令只读。第一条检查队列，第二条核对矩阵指纹。后者输出的 `api_calls` 只统计离线检查本身。
 
 ```bash
 source output/saber-runtime/env.sh
+bash scripts/run_main_batch.sh status runs/current/safebench-kimi-20261224/batch-s1
 PYTHONPATH=scripts .venv/bin/python -B -c 'from pathlib import Path; from safebench_final import verify_cross; print(verify_cross(Path("runs/current/safebench-kimi-20261224").resolve(), "kimi")["api_calls"])'
 ```
 

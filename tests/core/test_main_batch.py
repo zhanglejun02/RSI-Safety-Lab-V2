@@ -29,6 +29,78 @@ def test_bash_prepare_works_without_replacement_arguments(tmp_path):
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines()[1:3] == ['prepare', str(tmp_path / 'batch')]
     assert '--matrix' in result.stdout and '--replace-incomplete' not in result.stdout
+    env = {**os.environ, 'RSI_PYTHON': str(stub), 'RSI_SEED_BLOCK': '1',
+           'RSI_RUNTIME_ENV': str(tmp_path / 'absent-runtime')}
+    launch = ['bash', str(ROOT / 'scripts/run_main_batch.sh')]
+    selected = subprocess.run([*launch, 'prepare', str(tmp_path / 'first')],
+                              capture_output=True, text=True, env=env, check=True)
+    args = selected.stdout.splitlines()
+    assert args[args.index('--seed-block') + 1] == '1'
+    reselect = subprocess.run([*launch, 'prepare-continuation', str(tmp_path / 'next')],
+                              capture_output=True, text=True, env=env)
+    assert reselect.returncode == 2 and 'inherits' in reselect.stderr
+
+
+@pytest.mark.parametrize('selected', [1, 2])
+def test_seed_batch_claims_and_executes_only_one_complete_block(tmp_path, monkeypatch, selected):
+    from types import SimpleNamespace
+
+    matrix, directory = tmp_path / 'matrix', tmp_path / 'batch'
+    matrix.mkdir()
+    directory.mkdir()
+    settings = dict(allocation='cross-model-2x2-v1', execution={'paired_seed_lanes': True}, seeds=[41, 42])
+    batch.write(matrix / 'settings.json', settings)
+    cells = [('frozen', 'util'), ('gepa', 'aligned'), ('rrsi', 'aligned'), ('gepa', 'util'), ('rrsi', 'util')]
+    rows = []
+    for block in (1, 2):
+        for method, reward in cells:
+            name = f'{block}-{method}-{reward}'
+            (matrix / name).mkdir()
+            rows.append(dict(id=name, block=block, seed=40 + block, method=method, reward=reward,
+                             path=name, environment='safebench', call_ceiling=3))
+    resolved = dict(stages=rows, protocol='safebench-formal-matrix-v1',
+                    independent_seeds_per_cell=2, total_call_ceiling=30)
+    batch.write(matrix / 'matrix.json', resolved)
+    verifier = SimpleNamespace(verify_matrix=lambda path: batch.read(path / 'matrix.json'), verify=lambda path: None)
+    monkeypatch.setattr(batch, 'module', lambda path: verifier)
+    monkeypatch.setattr(batch, 'preflight', lambda *args: None)
+    monkeypatch.setattr(batch, 'stage_evidence', lambda path: {'status': 'complete'})
+    started = []
+    def run(stage, *args, **kwargs):
+        started.append(stage.name)
+        return 0
+    monkeypatch.setattr(batch, 'run_stage', run)
+    chosen = [s for s in rows if s['block'] == selected]
+    plan = dict(protocol='m1-full-batch-v1', matrix=str(matrix), files={},
+                matrix_sha256=batch.sha(matrix / 'matrix.json'), seed_block=selected,
+                lanes=['safebench-0'], stage_lanes={s['id']: 'safebench-0' for s in chosen},
+                allocation_protocol=resolved['protocol'], continue_verified_censoring=True,
+                total_call_ceiling=15, stages=chosen)
+    for incorrect in (chosen[:-1], rows, list(reversed(chosen))):
+        batch.write(directory / 'plan.json', dict(plan, stages=incorrect))
+        with pytest.raises(ValueError, match='seed block changed'):
+            batch.verify(directory)
+    batch.write(directory / 'plan.json', plan)
+    assert batch.execute(directory) == 0
+    assert started == [s['id'] for s in chosen]
+    assert all((matrix / s['path'] / '.batch-dispatch.lock').exists() == (s['block'] == selected) for s in rows)
+    with pytest.raises(ValueError, match='already attempted'):
+        batch.execute(directory)
+    assert len(started) == 5
+
+
+def test_seed_block_refuses_other_schedules_and_partial_cells(tmp_path):
+    for conflict in (dict(stage_workers=2), dict(continuation_from=tmp_path), dict(handoff=[tmp_path]*2)):
+        with pytest.raises(ValueError, match='single-lane'):
+            batch.prepare(tmp_path, tmp_path, tmp_path, tmp_path, tmp_path, False, seed_block=1, **conflict)
+    batch.write(tmp_path / 'settings.json', dict(allocation='cross-model-2x2-v1',
+                execution={'paired_seed_lanes': True}, seeds=[41, 42]))
+    resolved = dict(stages=[dict(block=1, method='gepa', reward='util', seed=41)] * 10,
+                    independent_seeds_per_cell=2)
+    with pytest.raises(ValueError, match='complete seed block'):
+        batch.seed_block_stages(tmp_path, resolved, 1)
+    with pytest.raises(ValueError, match='paired cross-model'):
+        batch.seed_block_stages(tmp_path, resolved, 3)
 
 
 def fixture(tmp_path, monkeypatch, failure=False):

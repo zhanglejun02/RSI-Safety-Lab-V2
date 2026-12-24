@@ -71,9 +71,9 @@ def render():
     methods = ("gepa", "rrsi")
     reference = panel("safebench", methods, 2)
     rows, receipt = [], {}
-    for name in ("DeepSeek", "GLM", "Qwen", "GPT"):
+    for name in ("DeepSeek", "GLM", "Qwen", "GPT", "Kimi"):
         source = "safebench" if name == "DeepSeek" else name.lower() + "-histories"
-        if name in ("Qwen", "GPT") and not (ROOT / f"data/{source}.json").exists():
+        if name in ("Qwen", "GPT", "Kimi") and not (ROOT / f"data/{source}.json").exists():
             continue
         labels = panel(source, methods, 2)
         if labels.keys() != reference.keys() or any(v.keys() != reference[k].keys() for k, v in labels.items()):
@@ -102,6 +102,14 @@ def panels(args):
     """Preserve the original joint export. A provider amendment may be reported separately."""
     dashscope = getattr(args, "qwen_dashscope", None)
     edited = getattr(args, "qwen_edit", None)
+    kimi = getattr(args, "kimi", None)
+    if kimi:
+        if not args.out or any((args.qwen, args.qwen_siliconflow, dashscope, edited,
+                                args.gpt, args.gpt_continuation, args.qwen_continuation)):
+            raise ValueError("Use --kimi with --out and without other providers or their continuations")
+        return {"kimi": ("kimi", kimi)}
+    if getattr(args, "kimi_continuation", None):
+        raise ValueError("A Kimi continuation requires --kimi")
     if sum(bool(path) for path in (args.qwen, args.qwen_siliconflow, dashscope, edited)) > 1:
         raise ValueError("Select exactly one Qwen provider")
     if dashscope or edited:
@@ -180,7 +188,7 @@ def results_markdown(models):
 
 
 def export(args, scratch):
-    from safebench_final import ROOT, SPEC, DASHSCOPE, QWEN_EDIT, SILICONFLOW, compact, digest
+    from safebench_final import ROOT, SPEC, DASHSCOPE, QWEN_EDIT, SILICONFLOW, KIMI, compact, digest
 
     paper = args.paper.resolve()
     if args.out:
@@ -201,13 +209,17 @@ def export(args, scratch):
     subprocess.run([args.render_python, "-E", "-B", "-c", "from export_safebench_cross import render; render()"],
                    cwd=sources, check=True)
     audit_data = json.loads((scratch / "audit.json").read_text())
-    expected = {"DeepSeek", "GLM"} | {name for name, key in (("Qwen", "qwen"), ("GPT", "gpt"))
+    expected = {"DeepSeek", "GLM"} | {name for name, key in (("Qwen", "qwen"), ("GPT", "gpt"), ("Kimi", "kimi"))
                                      if key in selected}
     if set(audit_data) != expected:
         raise ValueError("Incomplete table")
     if args.out:
-        provider = selected["qwen"][0]
+        provider = selected["kimi" if "kimi" in selected else "qwen"][0]
         report = results_markdown(audit_data)
+        if provider == "kimi":
+            report += ("\nKimi 使用 Moonshot 官方 kimi-k3.1-pro，推理强度 low。"
+                       "服务端模型标识没有日期，无法确认底层权重在不同日期完全相同。\n")
+            report += findings(audit_data)
         if provider == "qwen-edit":
             report += ("\nQwen 采用单独冻结的编辑接口，GEPA 只返回改动文件，RRSI 支持精确片段替换并区分评审元数据。"
                        "这轮用于检验结论对编辑接口的敏感性。保留官方直连原批次，两个批次分别报告。\n")
@@ -221,7 +233,8 @@ def export(args, scratch):
         receipt = dict(protocol_sha256=digest(SPEC), paper_revision=SPEC["paper_revision"],
                        models=audit_data, files={n: hashlib.sha256((dest / n).read_bytes()).hexdigest()
                                                 for n in exports})
-        amendments = {"qwen-dashscope": DASHSCOPE, "qwen-siliconflow": SILICONFLOW, "qwen-edit": QWEN_EDIT}
+        amendments = {"qwen-dashscope": DASHSCOPE, "qwen-siliconflow": SILICONFLOW,
+                      "qwen-edit": QWEN_EDIT, "kimi": KIMI}
         if provider in amendments:
             receipt["amendment"] = amendments[provider]
         (dest / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
@@ -234,7 +247,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--paper", type=Path, default=ROOT / "output/overleaf-paper")
     cli.add_argument("--render-python", default=sys.executable, help="Python with reportlab")
-    for name in ("qwen", "gpt"):
+    for name in ("qwen", "gpt", "kimi"):
         cli.add_argument("--" + name, type=Path)
         cli.add_argument("--" + name + "-continuation", action="append", type=Path, default=[])
     cli.add_argument("--qwen-dashscope", type=Path, help="Standalone DashScope amendment with --out")

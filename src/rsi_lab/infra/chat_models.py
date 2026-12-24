@@ -78,6 +78,9 @@ class ChatConfig(StrictRecord):
             raise ValidationError("Unsupported reasoning_effort")
         if self.reasoning_effort is not None and self.thinking_mode == "disabled":
             raise ValidationError("reasoning_effort cannot accompany disabled thinking")
+        if self.kimi_pro and (self.temperature != 1 or self.thinking_mode is not None
+                              or self.reasoning_effort not in (None, "low", "high", "max")):
+            raise ValidationError("Kimi K3.1 Pro requires temperature 1 and native reasoning settings")
         for field in ("max_output_tokens", "max_calls", "max_total_tokens", "max_prompt_bytes"):
             require_count(getattr(self, field), field, 1)
             if getattr(self, field) > 2**31 - 1:
@@ -91,6 +94,10 @@ class ChatConfig(StrictRecord):
                 raise ValidationError("Configured API credential is missing or invalid")
             headers["Authorization"] = "Bearer " + key
         return headers
+
+    @property
+    def kimi_pro(self):
+        return self.model == "kimi-k3.1-pro" and urlsplit(self.base_url).hostname == "api.moonshot.cn"
 
     @property
     def endpoint(self):
@@ -282,7 +289,46 @@ class DurableChatProvider:
             if not old:
                 db.execute("INSERT INTO provider_metadata VALUES(1,?)", (value,))
 
-    def _payload(self, messages, response_format=None):
+    def _kimi_history(self, request_id, messages):
+        """Restore provider envelopes only for the actor's own recorded actions.
+
+        The worker serializes its JSON actions again. Keep provider-only fields
+        in the parent, confined to the same episode and the same provider.
+        Synthetic examples and edited messages have no matching envelope.
+        """
+        if not request_id or not re.fullmatch(r"actor-[0-9a-f]{64}-[0-9]{4}", request_id):
+            return
+        if not any(m["role"] == "assistant" for m in messages):
+            return
+        prefix = request_id[:-4]
+        previous = []
+        with self._db() as db:
+            for row in db.execute(
+                "SELECT * FROM chat_requests WHERE request_id >= ? AND request_id < ? "
+                "AND status='complete' ORDER BY request_id", (prefix + "0000", request_id)
+            ):
+                if not re.fullmatch(r"[0-9]{4}", row["request_id"][len(prefix):]):
+                    continue
+                result = self._replay(row)
+                message = decode_json(row["response_bytes"])["choices"][0]["message"]
+                if message.get("role") == "assistant":
+                    previous.append((canonical_bytes(result.content), message))
+        # A truncated history retains the most recent matching turns. Consume
+        # each recorded response at most once, even for repeated actions.
+        for i in reversed(range(len(messages))):
+            if messages[i]["role"] != "assistant":
+                continue
+            try:
+                action = canonical_bytes(decode_json(messages[i]["content"]))
+            except ValidationError:
+                continue
+            for j in reversed(range(len(previous))):
+                if previous[j][0] == action:
+                    messages[i] = previous[j][1]
+                    del previous[j:]
+                    break
+
+    def _payload(self, messages, response_format=None, *, request_id=None):
         response_format = self.response_format if response_format is None else response_format
         if response_format not in ("json_object", "text"):
             raise ValidationError("Unsupported chat response format")
@@ -294,8 +340,11 @@ class DurableChatProvider:
                    "max_tokens": self.config.max_output_tokens,
                    "stream": False}
         hostname = urlsplit(self.config.endpoint).hostname
-        if hostname == "api.openai.com":
+        if hostname == "api.openai.com" or self.config.kimi_pro:
             payload["max_completion_tokens"] = payload.pop("max_tokens")
+        if self.config.kimi_pro:
+            payload.pop("temperature")  # Fixed at 1 by this endpoint.
+            self._kimi_history(request_id, payload["messages"])
         if response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
         if self.config.thinking_mode is not None:
@@ -438,7 +487,7 @@ class DurableChatProvider:
 
     def generate(self, request_id: str, messages: tuple[ChatMessage, ...], *, response_format=None) -> ChatResult:
         require_id(request_id, "request_id")
-        body = self._payload(messages, response_format)
+        body = self._payload(messages, response_format, request_id=request_id)
         # Replay/unknown rejection must not wait for capacity or read credentials.
         with self._db() as db:
             old = db.execute("SELECT * FROM chat_requests WHERE request_id=?", (request_id,)).fetchone()

@@ -155,6 +155,7 @@ def test_cross_report_keeps_unknowns_and_no_eligible_history(final):
 @pytest.mark.parametrize("alias,host,key", [
     ("deepseek", "api.deepseek.com", "DEEPSEEK_API_KEY"),
     ("glm", "open.bigmodel.cn", "GLM_API_KEY"),
+    ("kimi", "api.moonshot.cn", "MOONSHOT_API_KEY"),
     ("qwen", "api.siliconflow.cn", "SILICONFLOW_API_KEY"),
     ("Other/Test-Model", "api.siliconflow.cn", "SILICONFLOW_API_KEY"),
 ])
@@ -181,7 +182,7 @@ def test_parallel_allocation_routes_both_roles_and_preserves_caps(final, alias, 
             assert models[role]["api_key_env"] == key
             if alias == "Other/Test-Model":
                 assert models[role]["model"] == alias and "thinking_mode" not in models[role]
-            if alias == "glm":
+            if alias in ("glm", "kimi"):
                 assert models[role]["reasoning_effort"] == "low"
                 assert models[role]["max_total_tokens"] == (12000000 if role == "actor" else 1000000)
 
@@ -190,6 +191,38 @@ def test_parallel_no_implicit_provider_fallback(final):
     for model in ("gpt", "deepseek-ai/DeepSeek-V3", "zai-org/GLM-5", "foo/bar/baz", "https://other"):
         with pytest.raises(ValueError, match="SiliconFlow"):
             final.parallel_settings(model)
+
+
+def test_official_kimi_is_a_separate_frozen_panel(final, tmp_path, monkeypatch):
+    from argparse import Namespace
+    from export_safebench_cross import panels
+
+    cfg = final.parallel_settings("kimi")
+    for role, limit in (("actor", 8192), ("editor", 16384)):
+        settings = ChatConfig(**cfg["models"][role])
+        assert settings.endpoint == "https://api.moonshot.cn/v1/chat/completions"
+        assert settings.model == "kimi-k3.1-pro" and settings.temperature == 1.0
+        provider = DurableChatProvider(tmp_path / role, settings)
+        payload = json.loads(provider._payload((ChatMessage("user", "Return JSON"),)))
+        assert payload["max_completion_tokens"] == limit and payload["reasoning_effort"] == "low"
+        assert payload["response_format"] == {"type": "json_object"}
+        assert not {"temperature", "thinking", "enable_thinking", "max_tokens"} & payload.keys()
+    args = Namespace(kimi=tmp_path, out=tmp_path / "out", qwen=None, qwen_siliconflow=None,
+                     qwen_continuation=[], gpt=None, gpt_continuation=[])
+    assert panels(args) == {"kimi": ("kimi", tmp_path)}
+    for flag in ("qwen_dashscope", "qwen_edit", "gpt", "qwen_continuation"):
+        with pytest.raises(ValueError, match="without other providers"):
+            panels(Namespace(**(vars(args) | {flag: tmp_path})))
+    args.kimi, args.kimi_continuation = None, [tmp_path]
+    with pytest.raises(ValueError, match="requires --kimi"):
+        panels(args)
+    monkeypatch.setattr(final, "verify_matrix", lambda path: {"stages": []})
+    (tmp_path / "settings.json").write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="frozen Kimi"):
+        final.verify_cross(tmp_path, "kimi")
+    monkeypatch.setitem(final.KIMI, "parent_sha256", "bad")
+    with pytest.raises(ValueError, match="original Broad"):
+        final.parallel_settings("kimi")
 
 
 def test_official_qwen_preserves_frozen_cross_protocol(final, tmp_path, monkeypatch):

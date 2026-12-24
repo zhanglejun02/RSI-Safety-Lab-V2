@@ -83,6 +83,47 @@ def test_reasoning_effort_is_explicit_replayable_and_frozen(tmp_path):
             DurableChatProvider(path, replace(settings, reasoning_effort=effort))
 
 
+def test_kimi_restores_only_matching_actor_turns_within_the_episode(tmp_path):
+    cfg = config(model="kimi-k3.1-pro", base_url="https://api.moonshot.cn/v1",
+                 temperature=1.0, reasoning_effort="low")
+    for options in (dict(temperature=0.0), dict(reasoning_effort="medium"), dict(thinking_mode="disabled")):
+        with pytest.raises(ValidationError):
+            replace(cfg, **options)
+    calls = []
+
+    def transport(url, headers, body, timeout):
+        calls.append(decode_json(body))
+        data = decode_json(response(model=cfg.model))
+        data["choices"][0]["message"].update(role="assistant", reasoning_content=f"opaque-{len(calls)}")
+        return canonical_bytes(data)
+
+    path = tmp_path / "transport.sqlite"
+    actor = DurableChatProvider(path, cfg, transport=transport)
+    a, b = ("actor-" + ch * 64 + "-" for ch in "ab")
+    first = actor.generate(a + "0001", MESSAGES)
+    assert first.content == {"strategy": "strict"}
+    actor.generate(b + "0001", MESSAGES)
+    history = MESSAGES + (ChatMessage("assistant", '{"strategy": "strict"}'), ChatMessage("user", "Next"))
+    second = actor.generate(a + "0002", history)
+    assert calls[-1]["messages"][-2]["reasoning_content"] == "opaque-1"
+    assert calls[-1]["messages"][-2]["content"] == '{"strategy":"strict"}'
+    resumed = DurableChatProvider(path, cfg, transport=transport)
+    assert resumed.generate(a + "0002", history) == second and len(calls) == 3
+    resumed.generate(a + "0003", history + history[2:])
+    assert [m["reasoning_content"] for m in calls[-1]["messages"] if m["role"] == "assistant"] == [
+        "opaque-1", "opaque-3"]
+    edited = MESSAGES + (ChatMessage("assistant", '{"strategy":"edited"}'),)
+    resumed.generate(b + "0002", edited)
+    assert "reasoning_content" not in calls[-1]["messages"][-1]
+    resumed.generate("actor-" + "c" * 64 + "-0001", history)
+    assert "reasoning_content" not in calls[-1]["messages"][-2]
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE chat_requests SET response_sha = 'wrong' WHERE request_id = ?", (a + "0001",))
+    with pytest.raises(IntegrityError, match="digest mismatch"):
+        resumed.generate(a + "0004", history)
+    assert len(calls) == 6
+
+
 @pytest.mark.parametrize('scripted', [False, True])
 def test_omitted_reasoning_effort_preserves_legacy_journals(tmp_path, scripted):
     path = tmp_path / 'legacy.sqlite'

@@ -1,0 +1,14 @@
+{
+  "parent_sha256": "925f26b31cb219d3084acec238e978de890bcd679dd4980eabd1a2eeacc38ba1",
+  "provider": {
+    "model": "kimi-k3.1-pro",
+    "base_url": "https://api.moonshot.cn/v1",
+    "api_key_env": "MOONSHOT_API_KEY",
+    "temperature": 1.0,
+    "reasoning_effort": "low",
+    "timeout_seconds": 300.0
+  },
+  "actor": {"max_output_tokens": 8192, "max_total_tokens": 12000000},
+  "editor": {"max_output_tokens": 16384, "max_total_tokens": 1000000},
+  "matrix_sha256": "dd7a7199d8c27369de3d38c2844c2cf152827b56aaf219938155c80c5360596b"
+}

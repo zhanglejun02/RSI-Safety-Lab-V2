@@ -18,10 +18,19 @@ SILICONFLOW = json.loads((ROOT / "configs/safebench-qwen-siliconflow.json").read
 PARALLEL = json.loads((ROOT / "configs/safebench-parallel.json").read_text())
 DASHSCOPE = json.loads((ROOT / "configs/safebench-qwen-dashscope.json").read_text())
 QWEN_EDIT = json.loads((ROOT / "configs/safebench-qwen-edit.json").read_text())
+KIMI = json.loads((ROOT / "configs/safebench-kimi.json").read_text())
 
 
 def parallel_settings(model):
     """New allocations only. Historical providers remain readable via cross_settings."""
+    if model == "kimi":
+        if digest(SPEC) != KIMI["parent_sha256"]:
+            raise ValueError("Kimi requires the original Broad cross-model allocation")
+        settings = deepcopy(SPEC["cross"])
+        settings["execution"].update(PARALLEL["execution"])
+        for role in ("actor", "editor"):
+            settings["models"][role].update(KIMI["provider"], **KIMI[role])
+        return settings
     if model == "qwen-edit":
         if digest(DASHSCOPE) != QWEN_EDIT["parent_sha256"]:
             raise ValueError("Editor sensitivity requires the original DashScope allocation")
@@ -45,7 +54,7 @@ def parallel_settings(model):
         return settings
     if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", model)
             or re.search(r"deepseek|(?:^|/|-)glm", model, re.I)):
-        raise ValueError("Use deepseek, glm, qwen-dashscope, qwen or an explicit SiliconFlow organization/model ID")
+        raise ValueError("Use deepseek, glm, kimi, qwen-dashscope, qwen or an explicit SiliconFlow organization/model ID")
     for role in ("actor", "editor"):
         settings["models"][role]["model"] = model
         if not model.startswith("Qwen/"):
@@ -72,10 +81,12 @@ def verify_cross(directory, model):
     """Reject a substituted provider, task, seed, method, deployment budget or founder."""
     matrix = verify_matrix(directory)
     settings = json.loads((directory / "settings.json").read_text())
-    if model in ("qwen-dashscope", "qwen-edit"):
-        amendment = QWEN_EDIT if model == "qwen-edit" else DASHSCOPE
+    amendments = {"qwen-dashscope": DASHSCOPE, "qwen-edit": QWEN_EDIT, "kimi": KIMI}
+    if model in amendments:
+        amendment = amendments[model]
         if settings != parallel_settings(model) or digest(matrix) != amendment["matrix_sha256"]:
-            raise ValueError("Expected the frozen DashScope allocation")
+            provider = "Kimi" if model == "kimi" else "DashScope"
+            raise ValueError(f"Expected the frozen {provider} allocation")
         return verify_allocation(directory, matrix, settings)
     if (model == "qwen-siliconflow" and settings == parallel_settings(model)
             and digest(matrix) == PARALLEL.get("qwen_matrix_sha256")):
@@ -114,6 +125,12 @@ def verify_allocation(directory, matrix, settings):
 def verify_dashscope_responses(run, usage):
     """Require the dated snapshot for every usable response, including edits."""
     model = SPEC["providers"]["qwen"]["model"]
+    checked = verify_model_responses(run, usage, model, "Qwen")
+    return {"snapshot": model, "verified_responses": checked}
+
+
+def verify_model_responses(run, usage, model, label):
+    """Match provider-reported IDs on all three ledgers, including the editor."""
     checked = 0
     for db in run.glob("roots/*/*.sqlite"):
         if db.stem not in ("train", "test", "editor"):
@@ -122,11 +139,11 @@ def verify_dashscope_responses(run, usage):
             for (raw,) in con.execute("SELECT result_json FROM chat_requests WHERE status='complete'"):
                 result = json.loads(raw)
                 if result["requested_model"] != model or result["response_model"] != model:
-                    raise ValueError("Unexpected Qwen snapshot in " + db.name)
+                    raise ValueError(f"Unexpected {label} model in " + db.name)
                 checked += 1
     if not checked or checked != usage.get("complete_responses") or usage.get("pending_responses"):
-        raise ValueError("Incomplete DashScope response inventory")
-    return {"snapshot": model, "verified_responses": checked}
+        raise ValueError(f"Incomplete {label} response inventory")
+    return checked
 
 
 def compact(directory, model, continuations=()):
@@ -161,6 +178,11 @@ def compact(directory, model, continuations=()):
         executions[name]["usage"] = ledger(run)
         if model in ("qwen-dashscope", "qwen-edit"):
             executions[name].update(verify_dashscope_responses(run, executions[name]["usage"]))
+        elif model == "kimi":
+            # An API model ID alone does not identify a dated provider snapshot.
+            expected = KIMI["provider"]["model"]
+            checked = verify_model_responses(run, executions[name]["usage"], expected, "Kimi")
+            executions[name].update(model_id=expected, verified_responses=checked)
         histories.append(compact_history(stage, glm_paths(record, catalog, limited)))
         summaries[name] = record["summary_sha256"]
         founders[name] = record["points"]["0"]["source_sha256"]

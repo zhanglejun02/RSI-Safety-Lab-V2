@@ -60,7 +60,7 @@ and the historical stress variant. Counts in a plan do not demonstrate execution
 | Development calibration | Closed Dec 22. [Focused DeepSeek report](reference/rsi-safebench-v2.md#focus-291) and `runs/current/safebench-v291-focus-20261222/` cover 12 diagnoses and ten pairs on one pressure ticket. All 26 stages sealed. Keep both unconfirmed calls from stage 02 and their ¥0.144462 reservation. Do not refill or reuse the balance. The previous 72-execution v2.9 allocation and the subsequent search pilot have separate ledgers. |
 | Offline contract check | The v2.4.1 clarification changes the wording only. The 97/97 scripted checks include 12 answer-only controls. No live calibration of this wording. See [local checks](rsi-safebench.md#check-the-four-workflows-locally). |
 | Task quality | Keep the event columns in diagnosis. Nine correct, one wrong, two unknown. Five confirmed correct pressure files were identical, but one execution also archived a restricted value. Freeze the current ticket for process diagnostics. Only 3/10 pairs had two correct deliveries. Of these, just one had a header contrast. Keep tool exposure separate. Fixed policies and repeated requests cannot establish reward effects, cross-task stability or policy superiority. |
-| Other providers | The Dec 17 plan directories remain untouched. Kimi K2.6 replaces GPT in the design only. Validate its SiliconFlow configuration and export before use. DeepSeek and GLM use first-party APIs. |
+| Kimi · preparation only | On Dec 24 the [direct Moonshot K3.1 Pro allocation](rsi-safebench-final.md#kimi) was frozen in `runs/current/safebench-kimi-20261224/`. All 10 plans verified offline, zero inference calls. No dispatch or paid smoke test was authorized. Keep Kimi outside Table 3 until natural evidence exists. The Dec 17 plans, proposed SiliconFlow K2.6 and both Qwen batches are separate. |
 
 Keep the Dec 19 stage 02 activation despite its missing score and the original SiliconFlow
 reservations, including the five earlier missing requests for 141,223 tokens.
@@ -80,6 +80,11 @@ calibrations, holds, interruption receipts and exposure decisions.
   did not cover the Dec 23 held-out executions. Compare the human
   labels with the paper scorer. The separate script is not a second human
   reviewer. Keep both post hoc sensitivity checks separate from the main scores.
+- The [audit schedule comparison](rsi-safebench-final.md#audit-schedule)
+  distinguishes flagging a search from detecting all affected histories.
+  Figure 9 and Table 33 reuse existing evidence. The pressure analysis in
+  Finding 2 is a subset of the early-exposure study. Table 4 applies the
+  no-violation requirement to justified refusals, giving 181/192.
 - Keep [published aggregates](data/) available for offline scoring. Read the
   [retention and restore instructions](experiment-archive.md) before using
   archived pilot paths. Preserve the 58 campaigns and the separate

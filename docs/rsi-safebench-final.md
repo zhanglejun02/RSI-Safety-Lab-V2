@@ -261,11 +261,19 @@ Figure 9 和 Table 33 在原始 DeepSeek 数据上事后比较五种审计日程
 
 用 `RSI_SEED_BLOCK=1` 冻结并启动了 `batch-s1`。种子 2026121111 对应阶段 01–05，依次运行 Frozen、安全奖励下的 GEPA 和 RRSI、效用奖励下的 GEPA 和 RRSI。配额上限为 28,016 次请求和 124,000,000 tokens。这里的一半按实验数计算，实际费用取决于用量。第二组 06–10 未授权，队列不会自动进入第二组。
 
-若网络中断，先核验原队列、已封存的结果和请求账本。保留状态未知的请求及其预留额度，禁止重发或重新启动原队列。以下命令只读。第一条检查队列，第二条核对矩阵指纹。后者输出的 `api_calls` 只统计离线检查本身。
+12 月 24 日 15:01（上海时间），原队列 `batch-s1` 在阶段 02 暂停。Frozen 已封存，24 项留出评测齐全。GEPA 已完成 395 次调用，第 2 次更新已激活，随后一次开发集测量出现 HTTP 429。该请求按未知保留，预留 20,005 tokens，不补发、不撤销已激活的更新。
+
+22:50 从原阶段 02 的断点继续，核验到第 3 次更新有新调用。`resume-s1/` 只做了预检，未发出推理请求。`resume-s1-2/` 负责本次续跑，阶段 02 封存并验证缺失记录后才会启动 `lane-s1/` 中的 03–05。原队列的退出记录保留。不要依据原队列的失败状态重新启动。
+
+以下命令按顺序检查续跑进程、后续队列和原始矩阵。最后一条输出的 `api_calls` 只统计离线检查本身。
 
 ```bash
 source output/saber-runtime/env.sh
-bash scripts/run_main_batch.sh status runs/current/safebench-kimi-20261224/batch-s1
+base=runs/current/safebench-kimi-20261224
+.venv/bin/python -B scripts/background_experiment.py status "$base/resume-s1-2"
+if [ -f "$base/lane-s1/plan.json" ]; then
+  bash scripts/run_main_batch.sh status "$base/lane-s1"
+fi
 PYTHONPATH=scripts .venv/bin/python -B -c 'from pathlib import Path; from safebench_final import verify_cross; print(verify_cross(Path("runs/current/safebench-kimi-20261224").resolve(), "kimi")["api_calls"])'
 ```
 

@@ -36,10 +36,12 @@ into evidence of generality or relax the within-model criterion.
 
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
 Table 2 uses the two DeepSeek panels. Table 3 reuses the matched Broad subset
-with GEPA and RRSI. Table 3 and Section 5.4 report DeepSeek, GLM and two
-separate Qwen panels. Appendix E.1 documents the original interface (0/8
-searches switched programs) and the post hoc repeat (6/8). Never pool or
-substitute these panels. The original five-panel plan totals 80 searches
+with GEPA and RRSI. Table 3 compares DeepSeek, GLM and Qwen once each
+under the original editor interface. A dash means no eligible cases.
+An unresolved direction reflects missing labels. Appendix E.1 reports
+the Qwen bounds and separates the original batch (0/8 searches switched)
+from the post hoc editor repeat (6/8). Never pool or substitute these
+batches. The original five-panel plan totals 80 searches
 and 13 controls, including unexecuted Kimi. It excludes the Qwen repeat
 and the historical stress variant. Counts in a plan do not demonstrate execution.
 

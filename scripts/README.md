@@ -13,7 +13,7 @@ their reservations and are never automatically reissued.
 |---|---|
 | Verify the original five allocations offline | `.venv/bin/python -B scripts/safebench_final.py` |
 | Prepare a new matched panel using [the final design](../docs/rsi-safebench-final.md) | `run_safebench_cross.sh` reads `configs/safebench-*.json`. Use the existing recipe for another model. |
-| Check the Moonshot panel | [Kimi K3.1 Pro](../docs/rsi-safebench-final.md#kimi) uses `configs/safebench-kimi.json` and the original editor protocol. Only the first seed has been dispatched. The isolated exporter requires both seeds, `--kimi`, its own continuations if applicable and a fresh output directory. |
+| Check the Moonshot panel | [Kimi K3.1 Pro](../docs/rsi-safebench-final.md#kimi) uses `configs/safebench-kimi.json` and the original editor protocol. Both seed queues have started. The isolated exporter requires both seeds, `--kimi`, the verified continuations in order and a fresh output directory. |
 | Select Qwen for a new allocation | Use `qwen-dashscope` for the [direct Alibaba snapshot](../docs/rsi-safebench-final.md#dashscope). Both `qwen` and `qwen-siliconflow` retain their historical SiliconFlow routing. |
 | Inspect a saved batch or manage an authorized queue | `run_main_batch.sh` and `main_batch.py` |
 | Check existing tables without dispatch | `export_safebench_cross.py` for the matched comparison, `export_safebench_paper.py` for published evidence |
@@ -385,6 +385,11 @@ method and reward combinations in the original order. Setting
 `RSI_STAGE_WORKERS=1` alone still schedules both seeds. Check the five
 stage IDs in `plan.json` before starting. A continuation inherits the
 original selection. Leave `RSI_SEED_BLOCK` unset for continuations.
+
+The two original seed queues can share account capacity under the frozen
+matrix. A stage copied to a continuation holds the account exclusively.
+Another queue can therefore show `starting` while it waits for admission.
+Check the supervisor and request ledgers before considering a resume.
 
 To continue an exited queue, set `RSI_CONTINUE_FROM` to its directory and
 use `prepare-continuation NEW_BATCH`. Only unstarted stages are eligible.

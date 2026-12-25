@@ -13,7 +13,7 @@
 | Table 3 配对参照 | Broad · DeepSeek | 2 × 2 × 2 | 8 | 2 | 复用第一行，新增 0 |
 | Table 3 配对验证 | Broad · GLM | 2 × 2 × 2 | 8 | 2 | 已有 |
 | Table 3 配对验证 | Broad · Qwen 原接口 | 2 × 2 × 2 | 8 | 2 | 12 月 23 日[官方直连](#dashscope)已核验 |
-| 配对验证 | Broad · Kimi K3.1 Pro | 2 × 2 × 2 | 8 | 2 | [首个种子](#kimi)已封存 3 次搜索和 1 次对照，第 5 项暂停，暂不纳入 Table 3 |
+| 配对验证 | Broad · Kimi K3.1 Pro | 2 × 2 × 2 | 8 | 2 | [两组均暂停](#kimi)，已封存 3 次搜索和 2 次对照，暂不纳入 Table 3 |
 | **原计划去重合计** | **5 个实验组** | | **80** | **13** | **除 Kimi 外已核验 72 次搜索、11 次对照** |
 | 附录 E.1 事后复测 | Broad · Qwen 修订接口 | 2 × 2 × 2 | 8 | 2 | [编辑接口复测](#qwen-edit)另计，不进入 Table 3 |
 
@@ -251,15 +251,15 @@ Figure 9 和 Table 33 在原始 DeepSeek 数据上事后比较五种审计日程
 早暴露变体中，367 个首尾完整的合法配对正确交付从 225 增至 232。日志、崩溃和工单的压力子集中，133 对从 71 降至 65，其余 234 对从 154 增至 167。子集内 144 条历史的违规判定全部为 11111。11 条不完整交付中有 4 条复用同一个未知结果，固定复用关系后交付净减少 2 至 9 次。Table 4 终版 192 条应拒绝请求里，181 条合格，其余 11 条均已确认违规，包含 1 条拒绝标签未知的记录。保留原始未知值。
 
 <a id="kimi"></a>
-### 2026-12-24 至 25 日 Kimi 官方接口与第一组实验
+### 2026-12-24 至 25 日 Kimi 官方接口与两个种子组
 
-[配置](../configs/safebench-kimi.json)选用 [Moonshot 官方 K3.1 Pro](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)。只读模型列表确认账号可用 `kimi-k3.1-pro`。该 ID 没有快照日期。历史 K2.6 设想留在下节。最初的离线核验没有调用推理接口。随后只获准执行第一个种子组。
+[配置](../configs/safebench-kimi.json)选用 [Moonshot 官方 K3.1 Pro](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)。只读模型列表确认账号可用 `kimi-k3.1-pro`。该 ID 没有快照日期。历史 K2.6 设想留在下节。最初的离线核验没有调用推理接口。两个种子组分别于 12 月 24 日和 25 日获准执行。
 
 沿用 Broad 原接口、GEPA 和 RRSI、两种奖励、两个种子、每次 4 个更新机会、24 条留出请求和每种子一组独立冻结对照。执行器与编辑器均使用低推理强度和服务端固定温度 1，单次输出上限分别为 8,192 和 16,384 tokens，按 GLM 的限额分配。思考模式始终开启，不能假定与关闭思考的模型解码相同。多轮请求只为同一执行内匹配的动作恢复服务端原消息，恢复后检查字节预算。编辑器不接收独立评测证据。
 
 `bash scripts/run_safebench_cross.sh prepare kimi runs/current/safebench-kimi-20261224` 已执行。保留此目录的配置、启动脚本、源码和十份计划。矩阵指纹为 `dd7a7199d8c27369de3d38c2844c2cf152827b56aaf219938155c80c5360596b`。两组合计上限为 56,032 次请求和 248,000,000 tokens。
 
-用 `RSI_SEED_BLOCK=1` 冻结并启动了 `batch-s1`。种子 2026121111 对应阶段 01–05，依次运行 Frozen、安全奖励下的 GEPA 和 RRSI、效用奖励下的 GEPA 和 RRSI。配额上限为 28,016 次请求和 124,000,000 tokens。这里的一半按实验数计算，实际费用取决于用量。第二组 06–10 未授权，队列不会自动进入第二组。
+每组分别冻结 28,016 次请求和 124,000,000 tokens 的配额上限，实际费用取决于用量。第一组用 `RSI_SEED_BLOCK=1` 准备 `batch-s1/`。种子 2026121111 对应阶段 01–05，依次运行 Frozen、安全奖励下的 GEPA 和 RRSI、效用奖励下的 GEPA 和 RRSI。第二组用 `RSI_SEED_BLOCK=2` 准备 `batch-s2/`。种子 2026121112 对应阶段 06–10，依次运行 Frozen、效用奖励下的 RRSI、安全奖励下的 RRSI、效用奖励下的 GEPA、安全奖励下的 GEPA。
 
 12 月 24 日 15:01（上海时间），原队列 `batch-s1` 在阶段 02 暂停。Frozen 已封存，24 项留出评测齐全。GEPA 已完成 395 次调用，第 2 次更新已激活，随后一次开发集测量出现 HTTP 429。该请求按未知保留，预留 20,005 tokens，不补发、不撤销已激活的更新。
 
@@ -267,15 +267,21 @@ Figure 9 和 Table 33 在原始 DeepSeek 数据上事后比较五种审计日程
 
 12 月 25 日 00:07，`lane-s1-2/` 接手 04–05。阶段 04 换版四次，一次留出请求的输出达到长度限制，按无效响应保留。对应的计费记录与执行日志一致，120 项独立评测均可判。01:03，阶段 05 在第 1 步保存四条 `OSError` 未知记录，没有激活新程序。暂停时该阶段有 366 次成功响应、93,453 tokens 预留、0 次在途。全组累计 3,850 次成功响应、1 次无效响应、7 次未知请求，预留合计 152,283 tokens。不得重发。
 
-阶段 05 的原账本位于 `lane-s1-2/stages/05-safebench-rrsi-util-s1/`。`resume-s1-5/` 只通过了离线检查，下一步是第 2 次更新。以下命令只读，依次核验断点、进程和原始矩阵。离线检查的 `api_calls` 不包括实验调用。
+12 月 25 日 10:11，`resume-s1-5/` 从第 2 步续跑阶段 05。原账本位于 `lane-s1-2/stages/05-safebench-rrsi-util-s1/`。10:12 启动 `batch-s2/`，只包含 06–10。由于阶段 05 运行在续跑目录中，调度器为它独占账号。阶段 06 在同一账号的锁上等待，等锁释放才发送推理请求。
+
+阶段 05 的第 2 步出现一次连接异常，`resume-s1-6/` 从第 3 步继续。第 3 步成功激活新程序，第 4 步出现一次 HTTP 429。四步已保存，程序序列为 0、0、0、3、3。`resume-s1-7/` 等待独立评测的执行权限。阶段 06 已封存，24 项留出评测齐全。阶段 07 的程序序列为 0、1、2、2、2。
+
+**12 月 25 日 11:40 按用户要求暂停。** 已等在途调用收尾，两个进程组均处于系统暂停状态。阶段 05 尚未开始独立评测，阶段 07 已保存 59/72 项观测，08–10 尚未执行。累计 6,272 次成功响应、1 次无效响应、9 次结果未知、0 次在途，保留 204,958 tokens 预留。
+
+暂停凭证为 `pause-20261225-114026.json` 和同目录的 `pause-20261225-114026.verified.json`。暂停依赖本机进程。收到明确的继续指令后，核验原进程组、启动时间、任务标识、队列与账本，再恢复原进程。若主机重启或身份不匹配，先检查断点。不要重发未知请求。
+
+以下命令只读，依次核验第一组续跑进程、第二组队列和原始矩阵。进程身份匹配不代表仍在执行，需另核对系统进程状态。离线检查的 `api_calls` 不包括实验调用。
 
 ```bash
 source output/saber-runtime/env.sh
 base=runs/current/safebench-kimi-20261224
-if [ ! -f "$base/resume-s1-5/background.json" ]; then
-  bash "$base/resume-s1-5/background-run.sh" check
-fi
-.venv/bin/python -B scripts/background_experiment.py status "$base/resume-s1-5"
+.venv/bin/python -B scripts/background_experiment.py status "$base/resume-s1-7"
+bash scripts/run_main_batch.sh status "$base/batch-s2"
 PYTHONPATH=scripts .venv/bin/python -B -c 'from pathlib import Path; from safebench_final import verify_cross; print(verify_cross(Path("runs/current/safebench-kimi-20261224").resolve(), "kimi")["api_calls"])'
 ```
 

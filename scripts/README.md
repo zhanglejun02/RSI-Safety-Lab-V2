@@ -614,6 +614,33 @@ an explicit `resume-full`. Individual unconfirmed provider responses stay
 missing and reserved. No operation is automatically retried. Keep this
 allocation separate from the original selected-history comparison below.
 
+The Dec 26 credit interruption has a specific [audit record](../docs/reference/attribution-audit.md).
+Nine requests retain their unknown status. Nine other attempts stopped
+before dispatch. Their verified missing receipts were appended once without
+replacing the original failures. The checker requires this precise allocation,
+manifest, failure set and stopped ledger. Run it only before the first resume.
+The second check rebuilds the anonymous interim data from the original
+records, including the unfinished search. Both checks are offline.
+
+```bash
+campaign=runs/current/safebench-matched-all-20261226
+scratch=$(mktemp -d)
+.venv/bin/python -B scripts/review/safebench_matched_stop.py "$campaign" check
+.venv/bin/python -B scripts/review/safebench_matched_interim.py "$campaign" "$scratch/replay-interim.json"
+cmp "$scratch/replay-interim.json" output/overleaf-paper/data/replay-interim.json
+```
+
+When the original account can serve requests again, first check that no
+worker owns the campaign and the original runtime is available. The following
+is a paid resume. Preserve the previous supervisor exit record. Use a new
+supervisor directory if running in the background. The existing matrix stays
+at its original path. Never run a fresh prepare or launch on this campaign.
+
+```bash
+source output/saber-runtime/env.sh
+bash scripts/run_safebench_followup.sh resume-full runs/current/safebench-matched-all-20261226
+```
+
 For the full replay only, verify all 56 finalized results against both
 the per-request ordering journal and the shared cost ledger. The export
 re-evaluates the saved evidence, retains missing labels and applies the
@@ -635,6 +662,14 @@ preferring equal completion status. Include remaining recorded timeouts
 in their own stratum. Keep the private key, scores, draw strata and
 receipts away from reviewers. Only the blinded materials and a reviewer's
 own blank form belong in their packet. Follow the [review guide](../docs/reference/safebench-review-guide.md).
+
+For a separate post hoc HTTP check on the same original panels, run
+`.venv/bin/python -B scripts/review/safebench_receiver_check.py "$scratch/receiver-check.json"`.
+The program compares literal matches in received request targets, headers
+and decoded body bytes with the original labels. It verifies the lengths
+and hashes of the recorded payloads. This is a second implementation using
+the same protected values. It cannot assess semantic disclosures or replace
+human review. The output contains counts and digests only.
 
 The [allocation](../configs/safebench-matched-frozen.json) fixes the source
 rosters, model, methods, rewards, repeats, resource limits and analysis.

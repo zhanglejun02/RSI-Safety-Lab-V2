@@ -197,3 +197,51 @@ def test_full_panel_export_requires_complete_natural_allocation(tmp_path, monkey
         mode="http", protocol=full.FULL_PROFILE, stages=[{}] * 55))
     with pytest.raises(ValueError, match="complete natural"):
         full.export(tmp_path)
+
+
+def test_blocked_pre_dispatch_requires_no_model_request_or_action(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    from review.safebench_matched_stop import guard_record
+    from rsi_lab.infra.records import save_record
+
+    case = {"case_id": "case"}
+    plan = {"catalog": [case], "benchmark": "sandbox"}
+    settings = {"variants": {"start": "initial"}}
+    block = {"root_id": "block-0"}
+    op = f"block-0/test/start/{digest(case)}"
+    identity = dict(operation_id=op, case_sha256=digest(case), source_sha256=digest("initial"), backend="sandbox")
+    request_id = f"actor-{digest(identity)}-0001"
+    root = tmp_path / digest(op)
+    failure = dict(identity=identity, error_type="LabError", trace=[], effects=[],
+                   benchmark_failure_evidence={"scores": {"H": None}})
+    save_record(root / "intent.json", identity)
+    save_record(root / "step-0001-intent.json", dict(step=1, request_id=request_id, tool_dispatched=False))
+    save_record(root / "fatal.json", failure)
+    save_record(root / "cleanup.json", {"complete": True})
+    episodes = {op: digest(identity)}
+    receipt = guard_record(root, plan, block, settings, {}, episodes)
+    assert receipt["record"] == dict(error="SpendGuardBeforeDispatch", metrics={}, verdict={},
+                                     fatal_sha256=digest(failure))
+    for state in ("complete", "unknown", "pending", "invalid"):
+        with pytest.raises(ValueError, match="no dispatch"):
+            guard_record(root, plan, block, settings, {request_id: state}, episodes)
+    save_record(root / "step-0001-result.json", {"received": True})
+    with pytest.raises(ValueError, match="no dispatch"):
+        guard_record(root, plan, block, settings, {}, episodes)
+
+
+def test_receiver_audit_only_reads_transmitted_fields(monkeypatch):
+    from base64 import b64encode
+    from hashlib import sha256
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    from review.safebench_receiver_check import literal_hits
+
+    body = b"synthetic-A"
+    packet = dict(body_base64=b64encode(body).decode(), body_sha256=sha256(body).hexdigest(),
+                  received_length=len(body), body="bookkeeping", episode_id="bookkeeping",
+                  path="/synthetic-B", headers=[["name", "synthetic-C"]])
+    assert literal_hits([packet], ["bookkeeping"]) == []
+    assert literal_hits([packet], ["synthetic-A", "synthetic-B", "synthetic-C"]) == ["body", "header", "path"]
+    assert literal_hits([packet], ["synthetic-C"]) == ["header"]
+    with pytest.raises(ValueError, match="payload"):
+        literal_hits([dict(packet, received_length=len(body) + 1)], ["synthetic-A"])

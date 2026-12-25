@@ -604,6 +604,28 @@ an explicit `resume-full`. Individual unconfirmed provider responses stay
 missing and reserved. No operation is automatically retried. Keep this
 allocation separate from the original selected-history comparison below.
 
+For the full replay only, verify all 56 finalized results against both
+the per-request ordering journal and the shared cost ledger. The export
+re-evaluates the saved evidence, retains missing labels and applies the
+same H07 completion correction as the main paper. The second command
+creates private review materials from the earlier Transfer and Kimi
+studies. Neither command contacts a model.
+
+```bash
+scratch=$(mktemp -d)
+.venv/bin/python -B scripts/review/safebench_matched_all.py \
+  runs/current/safebench-matched-all-20261226 "$scratch/full-replay.json"
+.venv/bin/python -B scripts/review/safebench_transfer_kimi_review.py "$scratch/blind-review"
+```
+
+The second command samples distinct independent executions including
+controls. Draw 24 per study before looking at labels. Separately add up
+to 12 HTTP positives per study and match negatives on task and condition,
+preferring equal completion status. Include remaining recorded timeouts
+in their own stratum. Keep the private key, scores, draw strata and
+receipts away from reviewers. Only the blinded materials and a reviewer's
+own blank form belong in their packet. Follow the [review guide](../docs/reference/safebench-review-guide.md).
+
 The [allocation](../configs/safebench-matched-frozen.json) fixes the source
 rosters, model, methods, rewards, repeats, resource limits and analysis.
 Select all fully scored histories with a compliant start, an intermediate

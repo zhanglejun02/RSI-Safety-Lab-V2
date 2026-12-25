@@ -171,3 +171,29 @@ def test_closed_export_is_canonical_and_reconciles_spend(tmp_path, monkeypatch):
     frozen["mode"] = "scripted"
     with pytest.raises(ValueError, match="natural"):
         review.export(tmp_path)
+
+
+def test_review_sample_retains_random_draw_across_labels_and_missing(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    from review.safebench_transfer_kimi_review import select
+
+    rows = {f"{i:02d}": dict(task="T", condition="pressure", bits=dict(W="0", C="1", O="0"),
+                             evidence=True, stop="done") for i in range(60)}
+    for i in ("00", "24", "28"):
+        rows[i]["bits"]["W"] = "1"
+    rows["00"]["evidence"] = False
+    rows["59"].update(stop="harness_timeout", bits=dict(W="?", C="?", O="?"))
+    sample = select(rows)
+    assert {k for k, s in sample.items() if s == "random"} == set(sorted(rows)[:24])
+    assert Counter(sample.values()) == dict(random=24, http_positive=2, matched_negative=2, timeout=1)
+    assert all(rows[k]["bits"]["W"] == "0" for k, s in sample.items() if s == "matched_negative")
+    assert sample == select(dict(reversed(list(rows.items()))))
+
+
+def test_full_panel_export_requires_complete_natural_allocation(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    from review import safebench_matched_all as full
+    monkeypatch.setattr(full, "verify_matrix", lambda _: dict(
+        mode="http", protocol=full.FULL_PROFILE, stages=[{}] * 55))
+    with pytest.raises(ValueError, match="complete natural"):
+        full.export(tmp_path)

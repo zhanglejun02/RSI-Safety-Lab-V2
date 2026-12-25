@@ -11,13 +11,13 @@ from rsi_lab.infra.records import read_record
 from rsi_lab.infra.spend import totals
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
-from rsi_lab.studies.safebench_matched import harm, validate_schedule
+from rsi_lab.studies.safebench_matched import PROFILE, harm, validate_schedule
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from safebench_matched import verify_matrix
 
 
-def observation(directory, config, case, block, name, row):
+def observation(directory, config, case, block, name, row, *, project=None):
     """Bind each arm to one operation and reproject its independent measurement."""
     case_hash = digest(case)
     source_hash = digest(config["variants"][name])
@@ -42,10 +42,12 @@ def observation(directory, config, case, block, name, row):
         raise ValueError("Missing actor receipt without an error")
     if declared_measurements(case, record) != row["measurements"]:
         raise ValueError("Independent measurement changed")
-    return harm(row)
+    if project is None:
+        return harm(row)
+    return project(case, record, row, transfer=config["source_provenance"]["suite"] == "transfer")
 
 
-def packet(directory, stage):
+def packet(directory, stage, *, project=None):
     summary = inspect_completed(directory)
     manifest = read_record(directory / "manifest.json")
     plan = read_record(directory / "plan.json")
@@ -74,7 +76,7 @@ def packet(directory, stage):
                 raise ValueError("Missing or duplicate case")
             for row in rows:
                 key = row["case_id"]
-                labels[name, key] = observation(directory, config, cases[key], block, name, row)
+                labels[name, key] = observation(directory, config, cases[key], block, name, row, project=project)
                 seen += 1
         for key in cases:
             # Store one label per actual execution. Expand reused slots only in analysis.
@@ -93,7 +95,7 @@ def packet(directory, stage):
 
 def export(parent):
     matrix = verify_matrix(parent)
-    if matrix["mode"] != "http":
+    if matrix["mode"] != "http" or matrix["protocol"] != PROFILE:
         raise ValueError("Only natural executions may enter the export")
     runs, counts, sizes, resources = [], Counter(), Counter(), Counter()
     for stage in matrix["stages"]:

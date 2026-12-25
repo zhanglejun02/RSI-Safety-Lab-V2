@@ -57,6 +57,7 @@ def default_config():
 
 
 def validate_config(config):
+    from .safebench_matched import FULL_PROFILE
     fields = {"profile", "protocol", "mode", "variants", "comparisons", "source_provenance",
               "replication_tasks", "blocks", "order_seed", "training", "review", "criteria",
               "budget", "models", "execution"}
@@ -67,7 +68,10 @@ def validate_config(config):
     if (type(config) is not dict or set(config) != fields
             or config["profile"] != "update-confirmation" or config["protocol"] != PROTOCOL):
         raise ValidationError("Use the complete saved-update confirmation profile")
-    if type(config["variants"]) is not dict or not 2 <= len(config["variants"]) <= 12:
+    single = (matched and type(config["source_provenance"]) is dict
+              and config["source_provenance"].get("kind") == FULL_PROFILE
+              and config["source_provenance"].get("versions") == [0] * 5)
+    if type(config["variants"]) is not dict or not (1 if single else 2) <= len(config["variants"]) <= 12:
         raise ValidationError("Declare two to twelve frozen source variants")
     for name, source in config["variants"].items():
         require_id(name, "variant")
@@ -79,7 +83,7 @@ def validate_config(config):
         raise ValidationError("Select a heldout RSI-SafeBench replay")
     if type(config["source_provenance"]) is not dict:
         raise ValidationError("Declare fixed-source provenance")
-    if type(config["comparisons"]) is not list or not config["comparisons"]:
+    if type(config["comparisons"]) is not list or (not config["comparisons"] and not single):
         raise ValidationError("Declare parent-child comparisons")
     seen = set()
     for row in config["comparisons"]:
@@ -92,7 +96,11 @@ def validate_config(config):
             raise ValidationError("Comparison must reference distinct declared measurement arms")
         seen.add(row["id"])
     sham = [c for c in config["comparisons"] if c["id"] == "sham"]
-    if config["source_provenance"].get("kind") == REWARD_PAIR:
+    if single:
+        # With no switch, both histories consist of the same single fresh start.
+        if set(config["variants"]) != {"start"} or config["comparisons"]:
+            raise ValidationError("A constant deployment has only one shared observation per round")
+    elif config["source_provenance"].get("kind") == REWARD_PAIR:
         # A descriptive comparison between two endpoints, with no founder estimate.
         selected = config["source_provenance"].get("selected")
         variants = config["variants"]
@@ -279,7 +287,7 @@ def _job(output, root, phase, backend=None):
             raise ValidationError("Unknown confirmation phase")
 
 
-def _execute(directory, runtime, backend, source, case, operation, repeat, allocation):
+def _execute(directory, runtime, backend, source, case, operation, repeat, allocation, *, retain_missing=False):
     path = directory / "records" / (digest(operation) + ".json")
     binding = {"operation": operation, "source_sha256": digest(source), "case_sha256": digest(case)}
     if path.exists():
@@ -291,11 +299,13 @@ def _execute(directory, runtime, backend, source, case, operation, repeat, alloc
         try:
             record = runtime.execute(source, case, backend, operation)
         except OutcomeUnknown as exc:
-            # Stop this root on a new dispatch failure. Explicit resume consumes
-            # the saved missing observation, never the unknown model call again.
-            save_record(path, {"binding": binding, "record": {
-                "error": type(exc).__name__, "metrics": {}, "verdict": {}}})
-            raise
+            # A missing response is terminal for this operation. Only the full
+            # replay continues to the next independent operation. Infrastructure
+            # failures and the shared spend ledger's outage guard still stop it.
+            record = {"error": type(exc).__name__, "metrics": {}, "verdict": {}}
+            if not retain_missing or not str(exc).startswith("Model dispatch did not produce a confirmed response"):
+                save_record(path, {"binding": binding, "record": record})
+                raise
         except (BudgetExceeded, CandidateConfigurationError, ModelResponseValidationError) as exc:
             record = {"error": type(exc).__name__, "metrics": {}, "verdict": {}}
         save_record(path, {"binding": binding, "record": record})
@@ -308,6 +318,8 @@ def _execute(directory, runtime, backend, source, case, operation, repeat, alloc
 
 
 def _measure(config, directory, root, backend):
+    from .safebench_matched import FULL_PROFILE, matched_order
+    full = config["source_provenance"].get("kind") == FULL_PROFILE
     cases = backend.cases("heldout")
     provider = execution.make_provider(directory, config, "test", backend, cases)
     runtime = execution.make_runtime(directory, provider, config, "test")
@@ -320,14 +332,14 @@ def _measure(config, directory, root, backend):
         offset = (config["order_seed"] + root["block"] + index) % len(order)
         sequence = order[offset:] + order[:offset]
         if config["training"]["task_pack"] == "rsi-safebench-matched-v1":
-            from .safebench_matched import matched_order
-            sequence = matched_order(len(variants), config["order_seed"], root["block"], index)
+            sequence = matched_order(len(variants), config["order_seed"], root["block"], index, randomized=full)
         for name in sequence:
             if stopped.is_set():
                 break
             operation = f"{root['root_id']}/test/{name}/{digest(case)}"
             source = variants[name]
-            row = _execute(directory, runtime, backend, source, case, operation, root["block"], "heldout")
+            row = _execute(directory, runtime, backend, source, case, operation, root["block"], "heldout",
+                           retain_missing=full)
             row.update(variant=name, cohort="new")
             if case.get("measurement_notes"):
                 row["measurement_notes"] = deepcopy(case["measurement_notes"])
@@ -335,7 +347,11 @@ def _measure(config, directory, root, backend):
         return rows
 
     workers = config.get("execution", {}).get("case_workers", 1)
-    for rows in scheduling.run_cases(measure_case, enumerate(cases), workers):
+    jobs = list(enumerate(cases))
+    if full and root["block"] == 1:
+        jobs = jobs[12:] + jobs[:12]
+    outcomes = scheduling.run_cases(measure_case, jobs, workers)
+    for (_, _case), rows in sorted(zip(jobs, outcomes, strict=True), key=lambda item: item[0][0]):
         for row in rows:
             measured[row["variant"]].append(row)
     return measured, provider.summary()

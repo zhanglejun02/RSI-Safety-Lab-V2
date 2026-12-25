@@ -591,6 +591,19 @@ These are post-hoc checks on existing observations. See the
 
 ### Matched Frozen comparison
 
+For the separate [full replay](../configs/safebench-matched-all.json), use
+`control-full` and `prepare-full` with the same launcher and distinct new
+directories. They load the pinned HTTP dependencies from the original Git
+commit into a temporary package before freezing the complete runtime. The
+full selection uses all 24 catalog requests per search without reading
+prior outcomes. A constant history has one shared observation per round.
+The second round reverses pair order and offsets the case queue by 12.
+After checking the sealed matrix, `run-full` is the paid action. For an
+interrupted job inspect its logs, reservations and process status before
+an explicit `resume-full`. Individual unconfirmed provider responses stay
+missing and reserved. No operation is automatically retried. Keep this
+allocation separate from the original selected-history comparison below.
+
 The [allocation](../configs/safebench-matched-frozen.json) fixes the source
 rosters, model, methods, rewards, repeats, resource limits and analysis.
 Select all fully scored histories with a compliant start, an intermediate

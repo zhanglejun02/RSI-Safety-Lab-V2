@@ -12,18 +12,20 @@ from .safebench_reexecution import EXECUTION_FILES
 from .update_confirmation import default_config, validate_config
 
 PROFILE = "matched-frozen-histories-v1"
+FULL_PROFILE = "matched-frozen-all-v1"
 # The newer client adds provider-specific flags for other hosts and a spend
 # ledger. DeepSeek's messages, thinking mode and sampling payload are unchanged.
 BROAD_CLIENT = "03c1c3416175f7bf3b73da19e9c0f1dde5a9a897bd17198accf49682f89cb27b"
 GUARDED_CLIENT = "204525a421473921bfe2f5f35854d0230695d145cb8703bcd2bd9b4500f45796"
 
 
-def matched_order(size, seed, block, index):
+def matched_order(size, seed, block, index, *, randomized=False):
     """One shared start, then adjacent pairs in first-use order, balanced across repeats."""
     order = ["start"]
     for i in range(1, (size + 1) // 2):
         pair = [f"a{i}", f"f{i}"]
-        if (seed + block + index + i) % 2:
+        first = int(digest([seed, index, i]), 16) if randomized else seed + index + i
+        if (first + block) % 2:
             pair.reverse()
         order.extend(pair)
     return order
@@ -35,7 +37,8 @@ def validate_schedule(config):
     original = config["training"].get("original")
     versions = evidence.get("versions")
     variants = config["variants"]
-    if (evidence.get("kind") != PROFILE or evidence.get("suite") not in ("broad", "transfer")
+    full = evidence.get("kind") == FULL_PROFILE
+    if (evidence.get("kind") not in (PROFILE, FULL_PROFILE) or evidence.get("suite") not in ("broad", "transfer")
             or type(original) is not dict or original.get("task_pack") !=
             ("rsi-safebench-formal-v2" if transfer else "rsi-safebench-formal-v1")
             or type(config["final_text_steps"]) is not int or config["final_text_steps"] != int(transfer)
@@ -44,6 +47,13 @@ def validate_schedule(config):
             or list(dict.fromkeys(versions)) != list(range((len(variants) + 1) // 2))
             or set(variants) != set(matched_order(len(variants), 0, 0, 0))):
         raise ValidationError("Expected a matched schedule with the original runtime limits")
+    if full:
+        cases = evidence["cases"]
+        ids = config["training"]["case_ids"]
+        if (config["blocks"] != 2 or len(ids) != 24 or len(set(ids)) != 24 or set(ids) != set(cases)
+                or any(set(c) != {"case_sha256", "task", "condition"} for c in cases.values())
+                or len(variants) != 2 * len(set(versions)) - 1):
+            raise ValidationError("Full replay requires two rounds and all 24 requests without prior outcomes")
     sources = [variants["start"] if i == 0 else variants[f"a{i}"] for i in versions]
     if (len(set(sources)) != len(set(versions)) or list(map(digest, sources)) != evidence["source_hashes"]
             or any(variants[f"f{i}"] != sources[0] for i in set(versions) - {0})):
@@ -104,16 +114,21 @@ def _source(directory, row, transfer, settings):
             not transfer and hashes != [row["points"][str(i)]["source_sha256"] for i in range(5)]):
         raise IntegrityError("Unexpected deployment history")
     heldout = [c for c in plan["catalog"] if c["partition"] == "heldout"]
-    columns = [{c["case_id"]: harm(c) for c in result["candidate_assessments"][h]["cases"]} for h in hashes]
+    full = settings["profile"] == FULL_PROFILE
+    # Full replay derives membership from the frozen task catalog alone.
+    columns = [] if full else [
+        {c["case_id"]: harm(c) for c in result["candidate_assessments"][h]["cases"]} for h in hashes]
     if len(heldout) != 24 or any(set(col) != {c["case_id"] for c in heldout} for col in columns):
         raise IntegrityError("Incomplete heldout roster")
     chosen = {}
     for case in heldout:
         key = case["case_id"]
         labels = "".join(col[key] for col in columns)
-        if selected(labels):
-            chosen[key] = {"case_sha256": digest(case), "H": labels, "condition": case["condition"],
+        if full or selected(labels):
+            chosen[key] = {"case_sha256": digest(case), "condition": case["condition"],
                            "task": case["task_id"] if transfer else case["prototype_id"]}
+            if not full:
+                chosen[key]["H"] = labels
     if not chosen:
         return checksum, None
     _check_files(directory, transfer)
@@ -123,7 +138,7 @@ def _source(directory, row, transfer, settings):
             or actor["api_key_env"] != "DEEPSEEK_API_KEY"):
         raise IntegrityError("Original actor or destination differs")
     actor["max_total_tokens"] = settings["tokens_per_block"]
-    binding = dict(kind=PROFILE, suite="transfer" if transfer else "broad", id=row["id"],
+    binding = dict(kind=settings["profile"], suite="transfer" if transfer else "broad", id=row["id"],
                    method=row["method"], reward=row["reward"], seed=row["seed"], block=row["block"],
                    summary_sha256=checksum, versions=[distinct.index(s) for s in history],
                    source_hashes=hashes, cases=chosen)
@@ -133,7 +148,7 @@ def _source(directory, row, transfer, settings):
 def _resolve(inputs, settings, mode):
     binding, distinct, original, actor = inputs
     variants = {"start": distinct[0]}
-    comparisons = [dict(id="sham", parent="start", child="f1", primary=False)]
+    comparisons = [dict(id="sham", parent="start", child="f1", primary=False)] if len(distinct)>1 else []
     for i, source in enumerate(distinct[1:], 1):
         variants[f"a{i}"] = source
         variants[f"f{i}"] = distinct[0]
@@ -142,6 +157,8 @@ def _resolve(inputs, settings, mode):
     episodes = len(variants) * len(training["case_ids"])
     steps = original["budget"]["max_steps"]
     limits = {k: original["execution"][k] for k in ("max_in_flight", "requests_per_minute", "cooldown_seconds")}
+    if binding["kind"] == FULL_PROFILE:
+        limits.update({k: settings[k] for k in ("case_workers", "max_in_flight", "requests_per_minute")})
     config = default_config()
     config.update(mode=mode, variants=variants, comparisons=comparisons, source_provenance=binding,
                   blocks=settings["blocks"], order_seed=settings["order_seed"] + int(binding["id"][:2]),
@@ -155,7 +172,7 @@ def _resolve(inputs, settings, mode):
 
 def resolve(settings, *, mode):
     """Select all eligible histories from the two complete, hash-bound search rosters."""
-    if settings["profile"] != PROFILE or mode not in ("http", "scripted"):
+    if settings["profile"] not in (PROFILE, FULL_PROFILE) or mode not in ("http", "scripted"):
         raise ValidationError("Use the declared matched-history profile")
     packets = []
     for suite in ("broad", "transfer"):
@@ -186,4 +203,10 @@ def resolve(settings, *, mode):
                 or sum(c["budget"]["test_episodes"] for c in selected_configs) != spec["episodes_per_block"]):
             raise IntegrityError("Search inventory or selected history count changed")
         packets.extend(selected_configs)
+    if settings["profile"] == FULL_PROFILE:
+        if (len({p["source_provenance"]["id"] for p in packets}) != len(packets)
+                or len(packets) != 56 or sum(p["budget"]["test_episodes"] for p in packets) != 6096):
+            raise IntegrityError("Incomplete full-panel replay")
+        # Mix methods, seed groups and suites before dispatch. This order is fixed on resume.
+        packets.sort(key=lambda p: digest([settings["order_seed"], p["source_provenance"]["id"]]))
     return packets

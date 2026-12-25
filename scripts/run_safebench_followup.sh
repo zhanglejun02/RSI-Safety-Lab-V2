@@ -3,6 +3,7 @@
 # All new allocations are set here. Run/resume use the archived plan only.
 set -euo pipefail
 MATCHED_SETTINGS=configs/safebench-matched-frozen.json
+FULL_SETTINGS=configs/safebench-matched-all.json
 ACTOR=deepseek-flash
 INDEX=docs/data/safebench-formal-native-v1.json.xz
 SHA=a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be
@@ -25,7 +26,7 @@ PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
 EXPERIMENT_LAUNCHER="$SCRIPT_DIR/$(basename "$0")"
 EXPERIMENT_PREFIX=safebench-followup
 EXPERIMENT_PROFILE=update-confirmation
-if [[ "$1" == *-matched ]]; then
+if [[ "$1" == *-matched || "$1" == *-full ]]; then
   export RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env"}
 else
   RSI_ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
@@ -39,22 +40,43 @@ settings() {
 }
 
 case "$1" in
-  prepare-matched|control-matched|run-matched|resume-matched)
+  prepare-matched|control-matched|run-matched|resume-matched|prepare-full|control-full|run-full|resume-full)
     export PYTHONDONTWRITEBYTECODE=1
-    "$PYTHON" - "${1%-matched}" "$DIRECTORY" "$MATCHED_SETTINGS" "$EXPERIMENT_LAUNCHER" <<'PYTHON'
+    if [[ "$1" == *-full ]]; then MATCHED_SETTINGS=$FULL_SETTINGS; fi
+    "$PYTHON" - "${1%-*}" "$DIRECTORY" "$MATCHED_SETTINGS" "$EXPERIMENT_LAUNCHER" "${1##*-}" <<'PYTHON'
 from pathlib import Path
 import sys
-from rsi_lab.infra.records import read_record
+import json
+import shutil
+import subprocess
+import tempfile
 from hashlib import sha256
 
-action, folder, settings, launcher = sys.argv[1:]
+action, folder, settings, launcher, study = sys.argv[1:]
 parent = Path(folder).resolve()
 if action in ("prepare", "control"):
+    if study == "full":
+        # Use exactly the matched study's HTTP client and transport without
+        # changing this checkout. Existing source checks still apply.
+        spec = json.loads(Path(settings).read_text())["runtime"]
+        temporary = tempfile.TemporaryDirectory()
+        package = Path(temporary.name) / "rsi_lab"
+        shutil.copytree("src/rsi_lab", package, ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("chat_models.py", "_http_transport_worker.py"):
+            data = subprocess.check_output(["git", "show", spec["commit"] + ":src/rsi_lab/infra/" + name])
+            if sha256(data).hexdigest() != spec[name]:
+                raise ValueError("Changed original HTTP dependency")
+            (package / "infra" / name).write_bytes(data)
+        sys.path.insert(0, temporary.name)
     sys.path.insert(0, str(Path(launcher).parent))
     from safebench_matched import prepare
     prepare(parent, Path(settings), Path(launcher), control=action == "control")
 else:
-    for name, expected in read_record(parent / "matrix.json")["files"].items():
+    from rsi_lab.infra.records import read_record
+    matrix = read_record(parent / "matrix.json")
+    if (matrix["protocol"] == "matched-frozen-all-v1") != (study == "full"):
+        raise ValueError("Use the original matched replay launcher")
+    for name, expected in matrix["files"].items():
         if sha256((parent / name).read_bytes()).hexdigest() != expected:
             raise ValueError("Frozen supervisor changed")
     sys.path.insert(0, str(parent))

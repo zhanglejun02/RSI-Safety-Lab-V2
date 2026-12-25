@@ -11,7 +11,7 @@ from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
-from rsi_lab.studies.safebench_matched import PROFILE, resolve
+from rsi_lab.studies.safebench_matched import FULL_PROFILE, PROFILE, resolve
 
 
 def prepare(parent, path, launcher, *, control=False):
@@ -19,7 +19,12 @@ def prepare(parent, path, launcher, *, control=False):
     mode = "scripted" if control else "http"
     configs = resolve(settings, mode=mode)
     if control:
-        configs = [configs[0], configs[-1]]
+        if settings["profile"] == FULL_PROFILE:
+            configs = [next(c for c in configs if c["source_provenance"]["suite"] == suite
+                            and len(c["variants"]) == size)
+                       for suite, size in (("broad", 1), ("broad", 3), ("transfer", 3))]
+        else:
+            configs = [configs[0], configs[-1]]
         for config in configs:
             config["blocks"] = 2
             config["execution"]["root_workers"] = 2
@@ -38,7 +43,7 @@ def prepare(parent, path, launcher, *, control=False):
                        "episodes": plan["total_episodes"], "config_sha256": digest(config)})
     for script in (Path(__file__), launcher, launcher.with_name("authorization_experiment_config.py")):
         shutil.copyfile(script, parent / script.name)
-    matrix = dict(protocol=PROFILE, settings=settings, mode=mode, stages=stages, automatic_retry=False,
+    matrix = dict(protocol=settings["profile"], settings=settings, mode=mode, stages=stages, automatic_retry=False,
                   files={n: sha(parent / n) for n in ("safebench_matched.py", launcher.name,
                                                       "authorization_experiment_config.py")})
     save_record(parent / "matrix.json", matrix)
@@ -48,12 +53,15 @@ def prepare(parent, path, launcher, *, control=False):
 
 def verify_matrix(parent):
     matrix = read_record(parent / "matrix.json")
-    if matrix["protocol"] != PROFILE or any(sha(parent / n) != h for n, h in matrix["files"].items()):
+    if (matrix["protocol"] not in (PROFILE, FULL_PROFILE) or matrix["protocol"] != matrix["settings"]["profile"]
+            or matrix["automatic_retry"] is not False
+            or any(sha(parent / n) != h for n, h in matrix["files"].items())):
         raise ValueError("Frozen supervisor changed")
     for row in matrix["stages"]:
         folder = parent / row["id"]
         config = verify(folder)
         if (sha(folder / "campaign.json") != row["campaign_sha256"] or digest(config) != row["config_sha256"]
+                or config["source_provenance"]["kind"] != matrix["protocol"]
                 or config["mode"] != matrix["mode"] or read(folder / "settings.json") != matrix["settings"]
                 or config["execution"]["cost_guard"] != matrix["settings"]["cost_guard"]):
             raise ValueError("Changed matched allocation")

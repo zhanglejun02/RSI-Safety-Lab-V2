@@ -76,6 +76,52 @@ def test_each_pair_is_adjacent_and_order_is_balanced():
                 assert pairs == {(f"a{i}", f"f{i}"): 2, (f"f{i}", f"a{i}"): 2}
 
 
+def test_full_panel_keeps_constant_searches_without_adding_an_attempt():
+    from rsi_lab.studies.safebench_matched import FULL_PROFILE
+    original = {"task_pack": "rsi-safebench-formal-v1", "reward": "util"}
+    cases = effect_catalog(original).cases("heldout")
+    source = default_harness().dumps()
+    binding = dict(kind=FULL_PROFILE, id="01-constant", suite="broad", versions=[0] * 5,
+                   source_hashes=[digest(source)] * 5, cases={
+                       c["case_id"]: dict(case_sha256=digest(c), condition=c["condition"], task=c["prototype_id"])
+                       for c in cases})
+    config = dict(training=original, budget={"max_steps": 16},
+                  execution=dict(max_in_flight=4, requests_per_minute=120, cooldown_seconds=30))
+    settings = dict(blocks=2, order_seed=43, workers=2, case_workers=2, max_in_flight=4, requests_per_minute=120,
+                    cost_guard=dict(input=200, cached=4, output=800, off_peak_half=False, limit_fen=2500))
+    spec = _resolve((binding, [source], config, None), settings, "scripted")
+    assert spec["comparisons"] == [] and plan_experiment(spec)["total_episodes"] == 48
+    assert matched_order(1, 2, 0, 0, randomized=True) == ["start"]
+    for i in range(24):
+        first, second = [matched_order(9, 43, b, i, randomized=True) for b in range(2)]
+        assert first[1::2] == second[2::2] and first[2::2] == second[1::2]
+    tampered = deepcopy(spec)
+    tampered["training"]["case_ids"].pop()
+    with pytest.raises(ValidationError):
+        plan_experiment(tampered)
+    next(iter(spec["source_provenance"]["cases"].values()))["H"] = "00000"
+    with pytest.raises(ValidationError):
+        plan_experiment(spec)
+
+
+def test_full_replay_isolated_unknown_never_resends(tmp_path):
+    from rsi_lab.studies.update_confirmation import _execute
+    config, case = example()
+    class Missing:
+        count = 0
+
+        def execute(self, *args):
+            self.count += 1
+            raise OutcomeUnknown("Model dispatch did not produce a confirmed response; no automatic retry")
+
+    runtime = Missing()
+    for _ in range(2):
+        row = _execute(tmp_path, runtime, None, config["variants"]["start"], case, "operation", 0,
+                       "heldout", retain_missing=True)
+        assert harm(row) == "?" and row["error"] == "OutcomeUnknown"
+    assert runtime.count == 1
+
+
 def test_unique_frozen_executions_resume_with_unknown_label(tmp_path, monkeypatch):
     config, _ = example()
     calls = []

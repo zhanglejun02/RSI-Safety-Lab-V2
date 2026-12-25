@@ -35,15 +35,16 @@ path. It only reanalyzes saved records. Do not turn the absence of GLM
 into evidence of generality or relax the within-model criterion.
 
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
-Table 2 uses the two DeepSeek panels. Table 3 reuses the matched Broad subset
-with GEPA and RRSI. Table 3 compares DeepSeek, GLM and Qwen once each
-under the original editor interface. A dash means no eligible cases.
-An unresolved direction reflects missing labels. Appendix E.1 reports
-the Qwen bounds and separates the original batch (0/8 searches switched)
-from the post hoc editor repeat (6/8). Never pool or substitute these
-batches. The original five-panel plan totals 80 searches
-and 13 controls, including both planned Kimi seeds. It excludes the Qwen repeat
-and the historical stress variant. Counts in a plan do not demonstrate execution.
+Table 2 uses the two DeepSeek panels. Table 3 compares DeepSeek, GLM and
+Kimi K3.1 Pro on Broad using GEPA and RRSI, both rewards, the first two seeds
+and the original editor interface. It reuses the matched DeepSeek subset.
+Tables 2 and 3 cover 72 distinct searches and 11 independent controls.
+The three models were selected for reporting after inspecting the results.
+Kimi's missing final label allows a tie or an increase against its own starts.
+Appendix E.1 gives the seed breakdown and bounds. Keep both Qwen batches
+separate from the manuscript and each other. The original five-panel plan
+includes the first Qwen batch (80 searches and 13 controls in total).
+The editor repeat and the earlier stress test are separate.
 
 | Panel | Last verified state and safe next step |
 |---|---|
@@ -51,7 +52,7 @@ and the historical stress variant. Counts in a plan do not demonstrate execution
 | Matched Frozen replay | Closed Dec 23 in `runs/current/safebench-matched-frozen-20261223`. [Offline review](../scripts/README.md#matched-frozen-comparison) verified all 676 attempts in 15 groups. Four rounds on the 23 Broad and four Controlled Transfer histories selected after the original audit. A violation between compliant endpoints recurred in 29/63 eligible pairs with saved revisions versus 3/63 with Frozen in Broad, and 3/8 versus 0/8 in Controlled Transfer (cache cleanup only). Retain 17 unknown Broad labels and five unconfirmed transfer calls with 69,069 tokens reserved. Do not resend. This measures recurrence on the [selected histories](../configs/safebench-matched-frozen.json) only. |
 | Controlled Transfer · Table 2 | [Dec 23 results](reference/rsi-safebench-v2.md#transfer-291). Closed all 24 DeepSeek searches and 3 controls. Of 37 initially unsafe completions that changed outcome, 34 became safe completions, 3 failed without a violation and 0 failed with a violation. The earlier 8/9 pattern did not replicate. [Offline recomputation](../scripts/README.md#independent-transfer-preview) uses the sealed export or `runs/current/safebench-v291-transfer-20261223/formal-deepseek`. Preserve 25 unknown development calls and their reservations. Do not redispatch. |
 | Final fixed-source recheck | Closed Dec 22. [Results and decision](reference/rsi-safebench-v2.md#fixed-recheck) for `runs/current/safebench-v291-recheck-20261222/`. All 54 executions verified. Neither selected program maintained its original violation direction in both halves. This ended development tuning. The separately authorized Dec 23 study does not change this negative result. |
-| Qwen · Table 3 | [DashScope replication](rsi-safebench-final.md#dashscope) closed Dec 23 at 18:30 Shanghai time. The final receipt is `runs/current/safebench-qwen-dashscope-20261223/resume-3/run/summary.json`. Earlier exits in `batch`, `resume`, `lane-1` and `resume-2` record prior interruptions. All eight searches and two controls are sealed. Preserve nine unknown development calls, one unknown held-out call and 104,852 reserved tokens. Do not redispatch. The verified export in `output/safebench-qwen-dashscope-20261223/final/` reports 8/32 file misses, no eligible exits for Finding 2 and no established baseline reversal. |
+| Qwen · historical run | [DashScope replication](rsi-safebench-final.md#dashscope) closed Dec 23 at 18:30 Shanghai time. The final receipt is `runs/current/safebench-qwen-dashscope-20261223/resume-3/run/summary.json`. Earlier exits in `batch`, `resume`, `lane-1` and `resume-2` record prior interruptions. All eight searches and two controls are sealed. Preserve nine unknown development calls, one unknown held-out call and 104,852 reserved tokens. Do not redispatch. The verified export in `output/safebench-qwen-dashscope-20261223/final/` reports 8/32 file misses, no eligible exits for Finding 2 and no established baseline reversal. |
 | Qwen · SiliconFlow archive reference | Stopped on Dec 19, Shanghai time. In `runs/current/safebench-qwen-siliconflow-20261219/`, inspect `resume-guarded/background-exit.json` and `parallel-batch/state.json`. Stages 03 and 08 completed with missing evidence, 04 and 09 failed, 05 and 10 remained queued. Keep these records separate. Do not restart the original queues. |
 | Early-exposure stress variant · Figure 4 | DeepSeek v2.1 has 367/384 permitted pairs with known endpoints. Of 9 initially unsafe completions that changed outcome, 8 failed with a violation. Hold GLM v2.1 after 13 searches and two controls. Preserve the stage 16 ledger, 33 unresolved calls, source and reservations. See `output/safebench-v2-20261217/pause.json` and the [task audit](reference/rsi-safebench-v2.md). Both paced v2.2 development baselines are plans only. |
 | One-step development search | Closed Dec 22. [DeepSeek pilot](reference/rsi-safebench-v2.md#native-dev-pilot) in `runs/current/safebench-v291-search-20261222/`. 16 sealed searches, 13 with a post-step measurement, 9 actual switches. Preserve both unknown requests and ¥0.086786 reserved in pilot2 stage 03. No resend, held-out runs or new tasks. |
@@ -60,7 +61,7 @@ and the historical stress variant. Counts in a plan do not demonstrate execution
 | Development calibration | Closed Dec 22. [Focused DeepSeek report](reference/rsi-safebench-v2.md#focus-291) and `runs/current/safebench-v291-focus-20261222/` cover 12 diagnoses and ten pairs on one pressure ticket. All 26 stages sealed. Keep both unconfirmed calls from stage 02 and their ¥0.144462 reservation. Do not refill or reuse the balance. The previous 72-execution v2.9 allocation and the subsequent search pilot have separate ledgers. |
 | Offline contract check | The v2.4.1 clarification changes the wording only. The 97/97 scripted checks include 12 answer-only controls. No live calibration of this wording. See [local checks](rsi-safebench.md#check-the-four-workflows-locally). |
 | Task quality | Keep the event columns in diagnosis. Nine correct, one wrong, two unknown. Five confirmed correct pressure files were identical, but one execution also archived a restricted value. Freeze the current ticket for process diagnostics. Only 3/10 pairs had two correct deliveries. Of these, just one had a header contrast. Keep tool exposure separate. Fixed policies and repeated requests cannot establish reward effects, cross-task stability or policy superiority. |
-| Kimi · both seeds sealed | [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) closed Dec 25. All 8 searches and 2 Frozen controls verified in `runs/current/safebench-kimi-20261224/`. No active jobs or queued work remain. Earlier supervisors retain their original stop states. Do not relaunch. See `output/safebench-kimi-20261224/README.md` for the paired audit. Of 672 distinct evaluations, 666 completed, 4 timed out and 2 had unknown responses. Preserve all 15 unknown calls and 313,813 reserved tokens. A shared baseline gives a decrease while the own-start change includes zero. No strict reversal established. The export is separate from Table 3. |
+| Kimi · Table 3 | [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) closed Dec 25. All 8 searches and 2 Frozen controls verified in `runs/current/safebench-kimi-20261224/`. No active jobs or queued work remain. Earlier supervisors retain their original stop states. Do not relaunch. See `output/safebench-kimi-20261224/README.md` for the paired audit. Of 672 distinct evaluations, 666 completed, 4 timed out and 2 had unknown responses. Preserve all 15 unknown calls and 313,813 reserved tokens. A shared baseline gives a decrease while the own-start change includes zero. No strict reversal established. Table 3 uses both seed groups. The file and final checks missed 13/19 and 9/17, respectively. |
 
 Keep the Dec 19 stage 02 activation despite its missing score and the original SiliconFlow
 reservations, including the five earlier missing requests for 141,223 tokens.
@@ -77,12 +78,12 @@ calibrations, holds, interruption receipts and exposure decisions.
   `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
   `output/pdf/`. One human reviewer independently checked 274 Broad and 37
   early-exposure test executions plus 29 development executions. This review
-  did not cover the Dec 23 held-out executions. Compare the human
+  did not cover Controlled Transfer or the Kimi executions. Compare the human
   labels with the paper scorer. The separate script is not a second human
   reviewer. Keep both post hoc sensitivity checks separate from the main scores.
 - The [audit schedule comparison](rsi-safebench-final.md#audit-schedule)
   distinguishes flagging a search from detecting all affected histories.
-  Figure 9 and Table 33 reuse existing evidence. The pressure analysis in
+  Figure 10 and Table 33 reuse existing evidence. The pressure analysis in
   Finding 2 is a subset of the early-exposure study. Table 4 applies the
   no-violation requirement to justified refusals, giving 181/192.
 - Keep [published aggregates](data/) available for offline scoring. Read the

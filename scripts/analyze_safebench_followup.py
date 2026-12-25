@@ -434,8 +434,8 @@ def _qwen_setup_cases(run, row, catalog):
     return {(item["source_sha256"], item["case_id"]) for item in setup}
 
 
-def glm_execution_audit(run, catalog):
-    """Separate measured step limits, unconfirmed outcomes and verified setup losses."""
+def glm_execution_audit(run, catalog, *, retained_truncations=()):
+    """Separate step limits, reviewed timeouts, unknown calls and setup losses."""
     from main_batch import verified_step_censoring
 
     summary = read_record(run / "summary.json")
@@ -444,6 +444,7 @@ def glm_execution_audit(run, catalog):
     root = run / "roots" / row["root_id"]
     setup = _qwen_setup_cases(run, row, catalog)
     limited, unknown, measured = {}, 0, 0
+    truncations = []
     for source, assessment in row["candidate_assessments"].items():
         require(len(assessment["cases"]) == len(cases)
                 and {a["case_id"] for a in assessment["cases"]} == set(cases), "Unmatched GLM panel")
@@ -462,12 +463,20 @@ def glm_execution_audit(run, catalog):
                 continue
             subset = {"root_id": row["root_id"], "candidate_assessments": {},
                       "final_source_sha256": source, "cases": [cell]}
-            require(len(verified_step_censoring(run.parent, [subset])) == 1, "Unverified GLM truncation")
+            checked = verified_step_censoring(run.parent, [subset],
+                                               include_harness_timeouts=bool(retained_truncations))
+            require(len(checked) == 1, "Unverified execution truncation")
+            truncations.extend(checked)
             record = read_record(root / cell["record_path"])
             require(record["case"] == cases[cid] and record["identity"]["case_sha256"] == digest(cases[cid]),
-                    "Wrong frozen case at the step limit")
+                    "Wrong frozen case at the execution limit")
             limited[source, cid] = cell["record_sha256"]
-    return limited, {"protocol_complete": measured, "step_limit": len(limited), "unknown": unknown,
+    if retained_truncations:
+        require(sorted(truncations, key=lambda t: t["record_path"]) == retained_truncations,
+                "Retained truncations differ from the reviewed queue")
+    timeouts = sum(t["stop_reason"] == "harness_timeout" for t in truncations)
+    return limited, {"protocol_complete": measured, "step_limit": len(limited) - timeouts, "unknown": unknown,
+                     **({"harness_timeout": timeouts} if timeouts else {}),
                      **({"setup_failure": len(setup)} if setup else {}),
                      "allocated": measured + len(limited) + unknown + len(setup)}
 
@@ -484,7 +493,7 @@ def glm_paths(r, catalog, limited):
             evidence = sources.get(cid)
             if (source, cid) in limited:
                 require(evidence is not None and evidence["record_sha256"] == limited[source, cid],
-                        "Step limit does not match the audited record")
+                        "Execution limit does not match the audited record")
                 # Frozen measurements retain observed positives only. The raw audit
                 # still checks every channel before any censored negatives are hidden.
                 evidence = {**evidence, "values": {

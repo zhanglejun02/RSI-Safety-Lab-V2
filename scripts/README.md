@@ -13,7 +13,7 @@ their reservations and are never automatically reissued.
 |---|---|
 | Verify the original five allocations offline | `.venv/bin/python -B scripts/safebench_final.py` |
 | Prepare a new matched panel using [the final design](../docs/rsi-safebench-final.md) | `run_safebench_cross.sh` reads `configs/safebench-*.json`. Use the existing recipe for another model. |
-| Check the Moonshot panel | [Kimi K3.1 Pro](../docs/rsi-safebench-final.md#kimi) uses `configs/safebench-kimi.json` and the original editor protocol. Both seed queues have started. The isolated exporter requires both seeds, `--kimi`, the verified continuations in order and a fresh output directory. |
+| Check the Moonshot panel | [Kimi K3.1 Pro](../docs/rsi-safebench-final.md#kimi) uses `configs/safebench-kimi.json` and the original editor protocol. For the sealed first seed see `output/safebench-kimi-20261224/seed-1/`. The isolated exporter requires both seeds, `--kimi`, the verified continuations in order and a fresh output directory. |
 | Select Qwen for a new allocation | Use `qwen-dashscope` for the [direct Alibaba snapshot](../docs/rsi-safebench-final.md#dashscope). Both `qwen` and `qwen-siliconflow` retain their historical SiliconFlow routing. |
 | Inspect a saved batch or manage an authorized queue | `run_main_batch.sh` and `main_batch.py` |
 | Check existing tables without dispatch | `export_safebench_cross.py` for the matched comparison, `export_safebench_paper.py` for published evidence |
@@ -25,6 +25,23 @@ holds earlier pilots, selected replays and dated exports. The original
 `run_safebench.sh` stays at its recorded path for frozen handoffs. Use
 the [task index](../docs/rsi-safebench.md) to locate earlier protocols.
 For old paths, see [restoration](../docs/experiment-archive.md#verified-local-archives).
+
+### Reviewing a stopped evaluation
+
+The default queue stops on a harness timeout. For a manual
+`prepare-continuation`, `RSI_RETAIN_TIMEOUT_SUMMARY` can identify one
+reviewed, sealed stage by the SHA-256 of its original `run/summary.json`.
+The verifier checks the failed supervisor entry, held-out task, program,
+trace, measurement values, cleanup and event coverage. It rejects missing
+baselines and unknown provider calls in that stage. The original stage
+stays incomplete. The new queue can claim only previously queued stages.
+Another timeout stops it again.
+
+Supply the verified continuations in order when exporting. An execution
+timeout, a measured step limit and a missing provider response have separate
+counts. An observed violation on a truncated trace remains visible. Any
+unobserved outcome stays missing. Kimi request verification reconstructs
+the original payload using only the read-only journal of the same episode.
 
 ### Independent transfer preview
 

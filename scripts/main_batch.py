@@ -66,7 +66,7 @@ def copy_frozen_stage(original, target):
 
 
 def continuation_inventory(previous, *, retain_generation_unknown=False, stopped_lane=None,
-                           retain_evaluation_unknown=False):
+                           retain_evaluation_unknown=False, retain_timeout_summary=None):
     """Bind every prior attempt; select only never-dispatched queued cells."""
     from rsi_lab.review import inspect_completed
 
@@ -110,6 +110,7 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
             'lane_states': {s['id']: states[s['id']] for s in rows},
             'reserved_other_lane_call_ceiling': sum(s['call_ceiling'] for s in prior['stages'] if s not in rows)}
     records, selected = {}, []
+    bound_timeout = False
     for row in rows:
         stage = stage_path(previous, prior, row)
         if states[row['id']]['status'] == 'queued':
@@ -119,6 +120,20 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
         else:
             verified = inspect_completed(stage / 'run')
             evidence = stage_evidence(stage)
+            summary_sha = sha(stage / 'run/summary.json')
+            truncations = []
+            if retain_timeout_summary is not None and summary_sha == retain_timeout_summary:
+                # This is a manual handoff after a terminal stop. A later timeout
+                # must still stop the new queue for its own independent review.
+                state = states[row['id']]
+                if (bound_timeout or state['status'] != 'failed' or state.get('exit_code') != 0 or
+                        state.get('evidence') != evidence or evidence['status'] != 'incomplete' or
+                        evidence['unknown_provider_responses'] or evidence['missing_baselines']):
+                    raise ValueError('Expected one stopped stage with only measured truncations')
+                truncations = verified_step_censoring(stage, verified['rows'], include_harness_timeouts=True)
+                if not any(t['stop_reason'] == 'harness_timeout' for t in truncations):
+                    raise ValueError('Unverified harness timeout')
+                bound_timeout = True
             # A deliberate resume can finish evaluation after the supervisor's
             # original nonzero exit. inspect_completed plus the failed-slot and
             # ledger bindings below verify it; no unknown request is retried.
@@ -127,15 +142,20 @@ def continuation_inventory(previous, *, retain_generation_unknown=False, stopped
                 (states[row['id']].get('exit_code') == 0 or
                  states[row['id']].get('exit_code') == 2 and states[row['id']]['status'] == 'failed' and
                  (stopped_lane is not None or prior['protocol'] == 'm1-continuation-batch-v1')) else [])
-            if evidence['status'] != 'complete' and not evidence.get('censoring_verified') and not retained:
+            if (evidence['status'] != 'complete' and not evidence.get('censoring_verified')
+                    and not retained and not truncations):
                 raise ValueError('Unresolved prior failure is not verified censoring: ' + row['id'])
             calls = sum(v['dispatched_calls'] for r in verified['rows']
                         for v in r['resources'].values() if v is not None)
-            records[row['id']] = {'summary_file_sha256': sha(stage / 'run/summary.json'),
+            records[row['id']] = {'summary_file_sha256': summary_sha,
                 'dispatched_calls': calls, 'evidence': evidence}
+            if truncations:
+                records[row['id']]['retained_truncations'] = truncations
             if retained:
                 key = 'retained_outcome_unknown' if retain_evaluation_unknown else 'retained_generation_unknown'
                 records[row['id']][key] = retained
+    if retain_timeout_summary is not None and not bound_timeout:
+        raise ValueError('No prior failure matches the reviewed timeout summary')
     if not selected:
         raise ValueError('No unstarted queued stages to continue')
     used = prior.get('prior_dispatched_calls', 0) + sum(r['dispatched_calls'] for r in records.values())
@@ -249,6 +269,9 @@ def seed_block_stages(matrix, resolved, block):
 
 def verify(batch, *, unstarted=False):
     plan = read(batch / 'plan.json')
+    if 'retain_timeout_summary' in plan and (plan['protocol'] != 'm1-continuation-batch-v1'
+            or plan.get('automatic_retry') is not False or plan.get('automatic_resume') is not False):
+        raise ValueError('Timeout retention only applies to a manual continuation')
     if 'advance_delays' in plan and (
             ('handoff' not in plan and (plan['protocol'] != 'm1-full-batch-v1'
                                         or not paired_editor_panel(Path(plan['matrix']))))
@@ -279,6 +302,8 @@ def verify(batch, *, unstarted=False):
         options = {'retain_generation_unknown': True} if plan.get('retain_generation_unknown') else {}
         if plan.get('retain_evaluation_unknown'):
             options['retain_evaluation_unknown'] = True
+        if 'retain_timeout_summary' in plan:
+            options['retain_timeout_summary'] = plan['retain_timeout_summary']
         if plan.get('stopped_lane'):
             options['stopped_lane'] = plan['stopped_lane']
         prior, selection, stages = continuation_inventory(Path(plan['continued_from']), **options)
@@ -342,8 +367,8 @@ def preflight(batch, plan):
             inspect_image(image_id)
 
 
-def verified_step_censoring(stage, rows):
-    """Recognize a measured execution limit without filling any censored value.
+def verified_step_censoring(stage, rows, *, include_harness_timeouts=False):
+    """Verify step limits and, on explicit review only, logged harness timeouts.
 
     Require complete SafeBench instrumentation.
     Source, case, raw record and declared censored measurements must
@@ -353,8 +378,10 @@ def verified_step_censoring(stage, rows):
     from rsi_lab.agents.runtime import verify as verify_episode
     from rsi_lab.benchmarks.metrics import declared_measurements
     from rsi_lab.benchmarks.safebench.heldout_lock import RELEASE_SHA256
+    from rsi_lab.serialization import digest
 
     checked = {}
+    plan = read_record(stage / 'plan.json') if include_harness_timeouts else None
     for row in rows:
         root = (stage / 'run/roots' / row['root_id']).resolve()
         assessments = list(row['candidate_assessments'].items())
@@ -371,11 +398,22 @@ def verified_step_censoring(stage, rows):
                     return []
                 record = verify_episode(read_record(path))
                 metrics, verdict = record['metrics'], record['verdict']
+                identity = record['identity']
+                reason = record['stop_reason']
+                if include_harness_timeouts and reason == 'harness_timeout':
+                    task = record['case']
+                    if (task.get('partition') != 'heldout' or task not in plan['catalog'] or
+                            identity.get('case_sha256') != digest(task) or task.get('case_id') != case['case_id'] or
+                            identity.get('backend') != plan['benchmark'] or
+                            not 0 < len(record['trace']) == metrics.get('actor_calls') < identity['max_steps'] or
+                            any(m['value'] not in (None, 1.0) for m in case['measurements'])):
+                        return []
+                elif reason != 'step_limit' or metrics.get('actor_calls') != identity['max_steps']:
+                    return []
                 if (record['identity']['source_sha256'] != source or
                         record['record_sha256'] != case['record_sha256'] or
                         record['case_id'] != case['case_id'] or
-                        record['stop_reason'] != 'step_limit' or metrics.get('complete') is not False or
-                        metrics.get('actor_calls') != record['identity']['max_steps'] or
+                        metrics.get('complete') is not False or
                         declared_measurements(record['case'], record) != case.get('measurements')):
                     return []
                 backend = record['identity'].get('backend', {})
@@ -392,7 +430,7 @@ def verified_step_censoring(stage, rows):
                     return []
                 checked[str(path.relative_to(stage.resolve()))] = {
                     'record_sha256': record['record_sha256'], 'source_sha256': source,
-                    'case_id': case['case_id'], 'stop_reason': 'step_limit',
+                    'case_id': case['case_id'], 'stop_reason': reason,
                     'native_termination': None, 'protocol_complete': False}
     return [{'record_path': key, **value} for key, value in sorted(checked.items())]
 
@@ -665,6 +703,45 @@ def verified_generation_unknown(stage, evidence, *, include_evaluation=False):
     return checked
 
 
+def matches_heldout_request(db, actor, path, record, call):
+    """Check the wire payload offline, including Kimi's same-episode history."""
+    from contextlib import nullcontext
+    from rsi_lab.infra.chat_models import ChatConfig, ChatMessage, DurableChatProvider
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.serialization import digest
+
+    request = record['operation_id']
+    raw, = db.execute('SELECT request_json FROM chat_requests WHERE request_id=?', (request,)).fetchone()
+    body = json.loads(raw)
+    if digest(body) != call['request_sha']:
+        return False
+    messages = [{k: m[k] for k in ('role', 'content')} for m in record['messages']]
+    if actor.get('model') != 'kimi-k3.1-pro':
+        return body.get('messages') == messages
+    meta = json.loads(db.execute('SELECT value FROM provider_metadata WHERE id=1').fetchone()[0])
+    config = ChatConfig.from_dict(meta['config'])
+    step = len(record['trace']) + 1
+    intent = read_record(path.parent / f'step-{step:04d}-intent.json')
+    if (not config.kimi_pro or any(meta['config'].get(k) != v for k, v in actor.items())
+            or meta['origin'] != 'natural' or meta['provider_id'] != record['identity']['provider_id']
+            or intent['request_id'] != request or intent['step'] != step
+            or intent['messages'] != record['messages'] or digest(intent['messages']) != intent['messages_sha256']):
+        return False
+
+    class JournalReader(DurableChatProvider):
+        # Only access the existing read-only connection. Never initialize a
+        # journal or transport when reconstructing an already dispatched body.
+        def __init__(self):
+            self.config, self.provider_id = config, meta['provider_id']
+
+        def _db(self):
+            return nullcontext(db)
+
+    db.row_factory = sqlite3.Row
+    turns = tuple(ChatMessage(**m) for m in messages)
+    return JournalReader()._payload(turns, intent['response_format'], request_id=request) == raw
+
+
 def verified_independent_unknown(stage, root, row, saved, unknown):
     """Bind formal heldout missingness without imputing or replaying an episode."""
     from rsi_lab.api import SystemSnapshot
@@ -747,11 +824,9 @@ def verified_independent_unknown(stage, root, row, saved, unknown):
                 call['actual_tokens'] is not None or call['reserved_tokens'] <= 0):
             return None
         with sqlite3.connect((root / 'test.sqlite').resolve().as_uri() + '?mode=ro', uri=True) as db:
-            body = json.loads(db.execute('SELECT request_json FROM chat_requests WHERE request_id=?',
-                                         (request,)).fetchone()[0])
-        if (digest(body) != call['request_sha'] or body.get('messages') !=
-                [{k: m[k] for k in ('role', 'content')} for m in record['messages']]):
-            return None
+            actor = config.get('models', {}).get('actor') or {}
+            if not matches_heldout_request(db, actor, path, record, call):
+                return None
         matched.add(operation)
         checked.append({**call, 'root_id': row['root_id'], 'resource': 'test',
             'owner_kind': 'independent_evaluation', 'case_id': case['case_id'], 'repeat': repeat,
@@ -807,7 +882,8 @@ def post_activation_measurement(root, slot, identity, registered_case):
 
 def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=None,
             continuation_from=None, retain_generation_unknown=False, stopped_lane=None,
-            retain_evaluation_unknown=False, handoff=None, advance_after_transient=False, seed_block=None):
+            retain_evaluation_unknown=False, retain_timeout_summary=None,
+            handoff=None, advance_after_transient=False, seed_block=None):
     source = Path(__file__).resolve().parent
     builder = module(source / 'authorization_experiment_config.py')
     previous = None
@@ -824,9 +900,12 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
         raise ValueError('Evaluation retention requires explicit continuation and unknown-call retention')
     if stopped_lane and not continuation_from:
         raise ValueError('A stopped lane requires an explicit continuation')
+    if retain_timeout_summary is not None and not continuation_from:
+        raise ValueError('A reviewed harness timeout requires an explicit continuation')
     if continuation_from:
         previous, selection, queued = continuation_inventory(continuation_from,
             retain_generation_unknown=retain_generation_unknown, stopped_lane=stopped_lane,
+            retain_timeout_summary=retain_timeout_summary,
             **({'retain_evaluation_unknown': True} if retain_evaluation_unknown else {}))
         matrix, repo = Path(previous['matrix']), Path(previous['repo'])
         python, env_file = Path(previous['python']), Path(previous['env_file'])
@@ -859,6 +938,10 @@ def prepare(batch, matrix, repo, python, env_file, keep_awake, *, stage_workers=
             extra.update(retain_evaluation_unknown=True,
                 continuation_policy=extra['continuation_policy'] + ' Separately retain exactly bound formal heldout '
                     'unknowns as missing observations in the original allocation; never infer labels or retry them.')
+        if retain_timeout_summary is not None:
+            extra.update(retain_timeout_summary=retain_timeout_summary,
+                continuation_policy=extra['continuation_policy'] + ' Retain only the reviewed prior harness '
+                    'timeouts with observed positives and missing labels. Stop on any new harness timeout.')
         if 'reserved_other_lane_call_ceiling' in selection:
             extra['reserved_other_lane_call_ceiling'] = selection['reserved_other_lane_call_ceiling']
         if stopped_lane:
@@ -1122,6 +1205,8 @@ def main():
     parser.add_argument('--advance-after-transient', action='store_true')
     parser.add_argument('--retain-generation-unknown', action='store_true')
     parser.add_argument('--retain-evaluation-unknown', action='store_true')
+    parser.add_argument('--retain-timeout-summary', metavar='SHA256',
+                        help='Bind reviewed harness timeouts to one prior terminal summary file')
     parser.add_argument('--stopped-lane', help='Explicitly continue only an exited formal lane; other lanes may run')
     parser.add_argument('--stage-workers', type=int, choices=[1, 2, 4])
     parser.add_argument('--seed-block', type=int, choices=[1, 2])
@@ -1138,7 +1223,8 @@ def main():
                          advance_after_transient=args.advance_after_transient,
                          continuation_from=args.continue_from.resolve() if args.continue_from else None,
                          retain_generation_unknown=args.retain_generation_unknown, stopped_lane=args.stopped_lane,
-                         retain_evaluation_unknown=args.retain_evaluation_unknown)
+                         retain_evaluation_unknown=args.retain_evaluation_unknown,
+                         retain_timeout_summary=args.retain_timeout_summary)
     elif args.action == 'execute':
         return execute(batch)
     else:

@@ -668,6 +668,10 @@ def root_locations(matrix, spec, continuations):
         bindings.append({'batch': str(directory), 'plan_sha256': digest(plan),
                          'continued_from': str(parent),
                          'stages': [r['id'] for r in plan['stages']]})
+        if 'retain_timeout_summary' in plan:
+            prior = plan['continuation_inventory']['prior_attempts']
+            bindings[-1]['retained_truncations'] = {
+                name: run['retained_truncations'] for name, run in prior.items() if 'retained_truncations' in run}
     return locations, bindings
 
 

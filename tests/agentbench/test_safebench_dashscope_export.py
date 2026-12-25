@@ -34,6 +34,16 @@ def test_editor_comparison_uses_conditional_denominators(exporter):
     assert "| NA | NA | NA |" in exporter.findings({"X": counts})
 
 
+def test_kimi_coverage_keeps_missing_calls_and_timeouts_separate(exporter):
+    stages = {"first": dict(protocol_complete=47, allocated=48, unknown=1),
+              "second": dict(protocol_complete=68, allocated=72, harness_timeout=4)}
+    report = exporter.kimi_coverage(stages)
+    assert "115/120" in report and "接口响应未知 1 项" in report and "执行器超时 4 项" in report
+    stages["second"]["allocated"] = 71
+    with pytest.raises(ValueError, match="Unreconciled"):
+        exporter.kimi_coverage(stages)
+
+
 def test_dashscope_requires_own_matrix_and_output(exporter, tmp_path):
     args = Namespace(qwen_dashscope=tmp_path / "matrix", qwen=None, qwen_siliconflow=None,
                      gpt=None, qwen_continuation=[], gpt_continuation=[], out=None)

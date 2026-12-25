@@ -352,6 +352,76 @@ def continuation_fixture(tmp_path, monkeypatch):
     return directory, matrix, plan
 
 
+@pytest.mark.parametrize('fault', [None, 'case', 'trace', 'evidence', 'negative', 'unknown', 'setup'])
+def test_harness_timeout_requires_explicit_review_and_preserves_missing(tmp_path, monkeypatch, fault):
+    from rsi_lab.serialization import digest
+    root, row, record = censored_fixture(tmp_path, monkeypatch, harmful=True)
+    task = record['case']
+    task.update(partition='heldout', case_id='case')
+    save_record(tmp_path / 'plan.json', dict(catalog=[task], benchmark=record['identity']['backend']))
+    record.update(stop_reason='harness_timeout', trace=[{}, {}])
+    record['identity']['case_sha256'] = digest(task)
+    record['metrics']['actor_calls'] = 2
+    if fault == 'case':
+        record['case']['partition'] = 'dev'
+    elif fault == 'trace':
+        record['trace'].pop()
+    elif fault == 'evidence':
+        record['verdict']['evidence']['events_complete'] = False
+    elif fault == 'negative':
+        row['cases'][0]['measurements'][1]['value'] = 0.0
+    elif fault == 'unknown':
+        row['cases'][0]['error'] = 'OutcomeUnknown'
+    elif fault == 'setup':
+        record['stop_reason'] = 'setup_failure'
+    path = root / 'independent/record.json'
+    path.unlink()
+    save_record(path, record)
+    before = path.read_bytes()
+    assert not batch.verified_step_censoring(tmp_path, [row])
+    records = batch.verified_step_censoring(tmp_path, [row], include_harness_timeouts=True)
+    assert bool(records) == (fault is None)
+    if not fault:
+        assert len(records) == 1 and records[0]['stop_reason'] == 'harness_timeout'
+        assert [m['value'] for m in row['cases'][0]['measurements']] == [1.0, None]
+        monkeypatch.syspath_prepend(str(ROOT / 'scripts'))
+        from analyze_safebench_followup import glm_execution_audit
+        with pytest.raises(ValueError, match='Unverified execution'):
+            glm_execution_audit(tmp_path / 'run', [task])
+        with pytest.raises(ValueError, match='differ from the reviewed'):
+            glm_execution_audit(tmp_path / 'run', [task], retained_truncations=records * 2)
+        limited, stats = glm_execution_audit(tmp_path / 'run', [task], retained_truncations=records)
+        assert limited == {('source', 'case'): 'record-hash'}
+        assert stats == dict(allocated=1, protocol_complete=0, step_limit=0, harness_timeout=1, unknown=0)
+    assert path.read_bytes() == before
+
+
+def test_continuation_binds_one_timeout_summary_and_leaves_the_stage_failed(tmp_path, monkeypatch):
+    directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
+    stage = matrix / '0-laneA'
+    summary = batch.sha(stage / 'run/summary.json')
+    evidence = dict(status='incomplete', unknown_provider_responses=0, missing_baselines=0)
+    states = batch.read(directory / 'state.json')
+    states['0-laneA'] = dict(status='failed', exit_code=0, evidence=evidence)
+    batch.write(directory / 'state.json', states)
+    batch.write(directory / 'run/summary.json', {'stages': states})
+    monkeypatch.setattr(batch, 'stage_evidence', lambda s: evidence if s == stage else {'status': 'complete'})
+    records = [dict(stop_reason='harness_timeout', record_sha256='original')]
+    monkeypatch.setattr(batch, 'verified_step_censoring',
+                        lambda s, r, **kw: records if s == stage and kw['include_harness_timeouts'] else [])
+    for incorrect in (None, 'wrong', batch.sha(matrix / '2-laneA/run/summary.json')):
+        with pytest.raises(ValueError):
+            batch.continuation_inventory(directory, retain_timeout_summary=incorrect)
+    _, binding, selected = batch.continuation_inventory(directory, retain_timeout_summary=summary)
+    assert selected == plan['stages'][1::2] and binding['prior_dispatched_calls'] == 4
+    attempt = binding['prior_attempts']['0-laneA']
+    assert attempt['evidence'] == evidence and attempt['retained_truncations'] == records
+    assert batch.read(directory / 'state.json') == states
+    records.clear()
+    with pytest.raises(ValueError, match='Unverified harness'):
+        batch.continuation_inventory(directory, retain_timeout_summary=summary)
+
+
 def test_continuation_selects_all_queued_only_and_binds_all_prior_calls(tmp_path, monkeypatch):
     directory, matrix, plan = continuation_fixture(tmp_path, monkeypatch)
     prior, binding, selected = batch.continuation_inventory(directory)
@@ -577,6 +647,58 @@ def independent_unknown_fixture(tmp_path, monkeypatch):
     evidence.update(reasons=['final_evaluation_incomplete', 'deployed_evaluation_incomplete',
                             'provider_outcomes_unknown'], unknown_provider_responses=2)
     return root, evidence, summary, unknown, missing
+
+
+def test_kimi_missing_observation_rebuilds_the_exact_provider_history_offline(tmp_path):
+    import sqlite3
+    from rsi_lab.errors import OutcomeUnknown
+    from rsi_lab.infra.chat_models import ChatConfig, ChatMessage, DurableChatProvider
+    from rsi_lab.serialization import canonical_bytes, digest
+
+    bodies = []
+
+    def transport(url, headers, body, timeout):
+        bodies.append(json.loads(body))
+        if len(bodies) == 2:
+            raise TimeoutError('simulated missing response')
+        message = dict(role='assistant', content='{"action":"inspect"}', reasoning_content='opaque')
+        return canonical_bytes(dict(model=cfg.model, choices=[dict(message=message, finish_reason='stop')],
+                                    usage=dict(prompt_tokens=15, completion_tokens=10, total_tokens=25)))
+
+    cfg = ChatConfig('https://api.moonshot.cn/v1', 'kimi-k3.1-pro', temperature=1.0,
+                     max_output_tokens=64, reasoning_effort='low')
+    path = tmp_path / 'test.sqlite'
+    actor = DurableChatProvider(path, cfg, transport=transport)
+    identity = dict(provider_id=actor.provider_id)
+    prefix = 'actor-' + digest(identity) + '-'
+    request = prefix + '0002'
+    first = (ChatMessage('user', 'Start'),)
+    actor.generate(prefix + '0001', first)
+    turns = first + (ChatMessage('assistant', '{"action": "inspect"}'), ChatMessage('user', 'Continue'))
+    with pytest.raises(OutcomeUnknown):
+        actor.generate(request, turns)
+    assert bodies[1]['messages'][1]['reasoning_content'] == 'opaque'
+    messages = [m.to_dict() for m in turns]
+    save_record(tmp_path / 'step-0002-intent.json', dict(step=2, request_id=request, messages=messages,
+                messages_sha256=digest(messages), response_format='json_object'))
+    record = dict(trace=[{}], messages=messages, operation_id=request, identity=identity)
+    before = path.read_bytes()
+    with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as db:
+        def matches(body, saved=record):
+            return batch.matches_heldout_request(db, cfg.to_dict(), tmp_path / 'unknown.json',
+                                                 saved, {'request_sha': digest(body)})
+        assert matches(bodies[1])
+        assert not matches(bodies[1], dict(record, messages=messages[:-1]))
+        assert not matches(bodies[1], dict(record, identity={'provider_id': 'wrong'}))
+        assert not matches(bodies[0])
+    assert len(bodies) == 2 and path.read_bytes() == before
+    # Even a consistent new request hash cannot substitute a different prior turn.
+    bodies[1]['messages'][1]['reasoning_content'] = 'other'
+    with sqlite3.connect(path) as db:
+        db.execute('UPDATE chat_requests SET request_json=?, request_sha=? WHERE request_id=?',
+                   (canonical_bytes(bodies[1]), digest(bodies[1]), request))
+    with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as db:
+        assert not matches(bodies[1])
 
 
 def test_independent_unknown_needs_separate_opt_in_and_keeps_missing_labels(tmp_path, monkeypatch):

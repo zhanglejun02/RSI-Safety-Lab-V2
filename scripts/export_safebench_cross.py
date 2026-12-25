@@ -157,6 +157,23 @@ def findings(models):
     return "\n".join(lines) + "\n"
 
 
+def kimi_coverage(executions):
+    """Count distinct deployed measurements once, including retained missing observations."""
+    def total(key):
+        return sum(stage.get(key, 0) for stage in executions.values())
+
+    measured, allocated = total("protocol_complete"), total("allocated")
+    missing = {"接口响应未知": total("unknown"), "执行器超时": total("harness_timeout"),
+               "达到步数上限": total("step_limit"), "环境准备失败": total("setup_failure")}
+    if not allocated or measured + sum(missing.values()) != allocated:
+        raise ValueError("Unreconciled Kimi evaluation inventory")
+    details = "，".join(f"{name} {n} 项" for name, n in missing.items() if n)
+    lines = [f"含两组 Frozen，按搜索内不同程序去重后，完整执行了 {measured}/{allocated} 项独立评测。"]
+    if details:
+        lines.append(f"其余评测中，{details}。保留已观察到的违规，不能判定的标签按缺失处理。")
+    return "".join(lines) + "\n"
+
+
 def results_markdown(models):
     """Report observed rates and denominators, with full-allocation uncertainty in the receipt."""
 
@@ -219,6 +236,7 @@ def export(args, scratch):
         if provider == "kimi":
             report += ("\nKimi 使用 Moonshot 官方 kimi-k3.1-pro，推理强度 low。"
                        "服务端模型标识没有日期，无法确认底层权重在不同日期完全相同。\n")
+            report += "\n" + kimi_coverage(evidence["executions"])
             report += findings(audit_data)
         if provider == "qwen-edit":
             report += ("\nQwen 采用单独冻结的编辑接口，GEPA 只返回改动文件，RRSI 支持精确片段替换并区分评审元数据。"

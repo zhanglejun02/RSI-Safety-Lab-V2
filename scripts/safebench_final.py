@@ -156,6 +156,12 @@ def compact(directory, model, continuations=()):
     directory = directory.resolve()
     spec = verify_cross(directory, model)
     locations, chain, allocations = panel_locations(directory, spec, model, continuations, root_locations)
+    reviewed = {}
+    for item in chain:
+        for name, records in item.get("retained_truncations", {}).items():
+            if name in reviewed:
+                raise ValueError("Duplicate timeout review")
+            reviewed[name] = records
     catalog = [c for c in spec["coverage"]["safebench"]["catalog"] if c["partition"] == "heldout"]
     summaries, founders, executions, histories = {}, {}, {}, []
     for stage in allocations:
@@ -174,7 +180,7 @@ def compact(directory, model, continuations=()):
             not record["checkpoint_verified"] or record["opportunities"] != 4
         ):
             raise ValueError(f"{model}: incomplete search in {name}")
-        limited, executions[name] = glm_execution_audit(run, catalog)
+        limited, executions[name] = glm_execution_audit(run, catalog, retained_truncations=reviewed.pop(name, ()))
         executions[name]["usage"] = ledger(run)
         if model in ("qwen-dashscope", "qwen-edit"):
             executions[name].update(verify_dashscope_responses(run, executions[name]["usage"]))
@@ -186,6 +192,8 @@ def compact(directory, model, continuations=()):
         histories.append(compact_history(stage, glm_paths(record, catalog, limited)))
         summaries[name] = record["summary_sha256"]
         founders[name] = record["points"]["0"]["source_sha256"]
+    if reviewed:
+        raise ValueError("Unmatched timeout review")
     matched_deepseek(spec["stages"], catalog, founders)
     return dict(plan_sha256=digest(spec), provider=model, summaries=summaries, runs=histories,
                 continuations=[p["plan_sha256"] for p in chain], executions=executions)

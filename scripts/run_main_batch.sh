@@ -17,6 +17,7 @@ ADVANCE_AFTER_TRANSIENT=${RSI_ADVANCE_AFTER_TRANSIENT:-false}
 CONTINUE_FROM=${RSI_CONTINUE_FROM:-"$REPO/runs/current/safebench-formal-batch-20261212"}
 RETAIN_GENERATION_UNKNOWN=${RSI_RETAIN_GENERATION_UNKNOWN:-false}
 RETAIN_EVALUATION_UNKNOWN=${RSI_RETAIN_EVALUATION_UNKNOWN:-false}
+RETAIN_TIMEOUT_SUMMARY=${RSI_RETAIN_TIMEOUT_SUMMARY:-}
 STOPPED_LANE=${RSI_STOPPED_LANE:-}
 # Opt-in continuation retains bound terminal training/editor unknowns; it never
 # retries them or labels the affected search as evidence-complete.
@@ -43,6 +44,7 @@ case "$ACTION" in
       *) echo "RSI_RETAIN_EVALUATION_UNKNOWN must be true or false" >&2; exit 2 ;;
     esac
     if [[ -n "$STOPPED_LANE" ]]; then EXTRA+=(--stopped-lane "$STOPPED_LANE"); fi
+    if [[ -n "$RETAIN_TIMEOUT_SUMMARY" ]]; then EXTRA+=(--retain-timeout-summary "$RETAIN_TIMEOUT_SUMMARY"); fi
     "$PYTHON" "$SCRIPT_DIR/main_batch.py" prepare "$BATCH" "${EXTRA[@]}"
     ;;
   prepare)

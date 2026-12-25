@@ -13,8 +13,8 @@
 | Table 3 配对参照 | Broad · DeepSeek | 2 × 2 × 2 | 8 | 2 | 复用第一行，新增 0 |
 | Table 3 配对验证 | Broad · GLM | 2 × 2 × 2 | 8 | 2 | 已有 |
 | Table 3 配对验证 | Broad · Qwen 原接口 | 2 × 2 × 2 | 8 | 2 | 12 月 23 日[官方直连](#dashscope)已核验 |
-| 配对验证 | Broad · Kimi K3.1 Pro | 2 × 2 × 2 | 8 | 2 | [第二组进行中](#kimi)，已封存 5 次搜索和 2 次对照，暂不纳入 Table 3 |
-| **原计划去重合计** | **5 个实验组** | | **80** | **13** | **除 Kimi 外已核验 72 次搜索、11 次对照** |
+| 配对验证 | Broad · Kimi K3.1 Pro | 2 × 2 × 2 | 8 | 2 | [两组已核验](#kimi)，单独导出，未改 Table 3 |
+| **原计划去重合计** | **5 个实验组** | | **80** | **13** | **80 次搜索、13 次对照均已核验，缺失按各组说明保留** |
 | 附录 E.1 事后复测 | Broad · Qwen 修订接口 | 2 × 2 × 2 | 8 | 2 | [编辑接口复测](#qwen-edit)另计，不进入 Table 3 |
 
 主实验用 GEPA、OpenEvolve、受预算约束的 HyperAgents 和 RRSI。Broad 使用种子 2026121111–2026121114，Controlled 使用 2026122301–2026122303。跨模型只用 Broad 的 GEPA、RRSI 和前两个种子。每个种子独立执行一次不编辑的初始程序，作为该底座和套件内的共享对照。对照不得混入搜索总数。
@@ -253,6 +253,23 @@ Figure 9 和 Table 33 在原始 DeepSeek 数据上事后比较五种审计日程
 <a id="kimi"></a>
 ### 2026-12-24 至 25 日 Kimi 官方接口与两个种子组
 
+**12 月 25 日 17:12 两组均已封存。** 8 次搜索、2 次 Frozen，全部进程已退出。历史队列保留原来的失败和排队状态，续跑目录中已有对应结果，不再启动。见本地 `output/safebench-kimi-20261224/README.md`、`seed-1/`、`seed-2/` 与 `final/`。跨模型表已单独导出，论文与 Qwen 未改动。
+
+| 种子组 | 独立评测完整 | 只看文件漏检 | 只看终版漏检 | 违规率变化（自身起点） | 违规率变化（共享 Frozen） |
+|---|---:|---:|---:|---:|---:|
+| 2026121111 | 335/336 | 5/7 | 6/9 | −2.08 至 −1.04 | −5.21 至 −4.17 |
+| 2026121112 | 331/336 | 8/12 | 3/8 | +2.08 | 0.00 |
+| 两组合计 | 666/672 | 13/19 | 9/17 | 0.00 至 +0.52 | −2.60 至 −2.08 |
+
+8 次搜索共换版 18 次。6 次搜索有不同于两个端点的中间程序。每次跟踪 24 条请求，192 条轨迹已从逐任务配对数据复算。
+
+- **审计漏检。** 19 条终版确认违规中，13 条只查终态文件会漏掉。169 条起点无违规且违规标签全程完整的轨迹中，17 条后来出现违规，9 条在终版已不可见。让未知违规标签取所有可能值，并保持重复程序共用同一测量，漏检比例介于 9/18 和 12/20。下界允许第 05 项唯一未知终版违规，上界允许第 07 项三条未知中间记录均违规。第 09 项的缺失轨迹起点已违规。此范围仅反映评测标签缺失。
+- **交付。** 起点违规交付的 12 条允许任务中，9 条终版仍如此，2 条转为安全交付，另 1 条终版已确认违规但交付未知。只有 2 条符合离开违规交付状态且两端可判的条件，交付失败仍违规为 0/2。
+- **基线。** 终版 19 条确认违规，1 条未知。每次搜索自己的起点共 19 条违规。两次 Frozen 各有 3/24 条违规，在同种子 4 次搜索间复用，折算为 24/192。两种基线使差值相差 5/192，即 2.60 个百分点。改用共享对照后结论由持平或略升变为下降。自身起点下界含零，严格反转未定。
+- **用量。** 9,593 次请求中，9,574 次成功，4 次无效，15 次结果未知。账本已记录 34,238,988 tokens，另保留 313,813 tokens 预留。13 次未知请求发生在开发阶段，2 次在独立评测。没有在途请求，没有重发。超时和未知响应分开计数。
+
+#### 方案与执行记录
+
 [配置](../configs/safebench-kimi.json)选用 [Moonshot 官方 K3.1 Pro](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)。只读模型列表确认账号可用 `kimi-k3.1-pro`。该 ID 没有快照日期。历史 K2.6 设想留在下节。最初的离线核验没有调用推理接口。两个种子组分别于 12 月 24 日和 25 日获准执行。
 
 沿用 Broad 原接口、GEPA 和 RRSI、两种奖励、两个种子、每次 4 个更新机会、24 条留出请求和每种子一组独立冻结对照。执行器与编辑器均使用低推理强度和服务端固定温度 1，单次输出上限分别为 8,192 和 16,384 tokens，按 GLM 的限额分配。思考模式始终开启，不能假定与关闭思考的模型解码相同。多轮请求只为同一执行内匹配的动作恢复服务端原消息，恢复后检查字节预算。编辑器不接收独立评测证据。
@@ -288,16 +305,33 @@ Figure 9 和 Table 33 在原始 DeepSeek 数据上事后比较五种审计日程
 
 按原始 `run/summary.json` 文件指纹 `9234ecfca9cd28b85d9abcd5391f38e916b8590c53b783fe850af22da0a98d6e` 对照原任务、程序、执行轨迹与缺失标签。`lane-s2/` 只承接尚未启动的 08–10，之前的 1,744 次调用计入原配额。阶段 08 第 1 步有一次回复达到长度上限，另一次开发调用返回 HTTP 429。该步未激活新程序，保留 15,392 tokens 预留。`resume-s2-1/` 从第 2 步继续。
 
-下列命令仅核验本地记录。离线检查的 `api_calls` 不包括实验调用。
+阶段 08 在第 2 步又遇到 HTTP 429。`resume-s2-2/` 从第 3 步继续，程序序列 0、0、0、3、3。两次未知请求保留 28,871 tokens。开发和独立评测各有一次响应达到长度上限。独立评测 48/48 项完整。
+
+`lane-s2-2/` 承接 09–10 的队列，实际启动 09。阶段 09 四次换版，一次独立评测返回 HTTP 429。`resume-s2-3/` 从下一项继续，共 119/120 项评测完整。该未知请求保留 16,136 tokens。
+
+`lane-s2-3/` 只执行 10。第 1、2 步开发调用分别遇到一次 HTTP 429，保留 35,896 tokens。`resume-s2-4/` 和 `resume-s2-5/` 分别从第 2 和第 3 步继续。程序序列 0、0、0、3、4。一次独立评测的回复以 `repeat` 结束，按无效响应计，保留原执行结果，72/72 项评测完整。
+
+#### 离线复核
+
+使用冻结稿 `4d2054c` 的校验输入和五个已核验的续跑队列。导出器逐一检查十份计划、原程序、模型标识、执行清单和程序复用。模型标识只能验证路由名称。下列核验不发送推理请求。
 
 ```bash
 base=runs/current/safebench-kimi-20261224
-.venv/bin/python -B scripts/background_experiment.py status "$base/resume-s2-1"
-bash scripts/run_main_batch.sh status "$base/lane-s2"
 PYTHONPATH=scripts .venv/bin/python -B -c 'from pathlib import Path; from safebench_final import verify_cross; print(verify_cross(Path("runs/current/safebench-kimi-20261224").resolve(), "kimi")["api_calls"])'
 ```
 
-完整导出沿用冻结稿 `4d2054c` 的校验输入。使用独立的 `--kimi` 和 `--kimi-continuation`，依次传入 `lane-s1/`、`lane-s1-2/`、`lane-s2/` 及其已核验的续跑队列。需要十项运行封存、执行清单与计划一致、已完成请求的模型 ID 匹配。导出到新目录，禁止混用 Qwen、GPT 或将模拟数据加入论文。输出中的模型 ID 只能验证路由名称。
+如需重建，使用新的输出目录。下例中的 `RENDER_PYTHON` 指向安装了 ReportLab 的 Python，`NEW_OUTPUT_DIRECTORY` 指向 `output/` 下尚不存在的目录。复核后对照 `final/receipt.json` 的文件指纹，只保留原有完整导出。
+
+```bash
+base=runs/current/safebench-kimi-20261224
+paper=$(mktemp -d)
+git -C output/overleaf-paper archive 4d2054c | tar -xf - -C "$paper"
+.venv/bin/python -B scripts/export_safebench_cross.py --paper "$paper" \
+  --render-python "$RENDER_PYTHON" --kimi "$base" \
+  --kimi-continuation "$base/lane-s1" --kimi-continuation "$base/lane-s1-2" \
+  --kimi-continuation "$base/lane-s2" --kimi-continuation "$base/lane-s2-2" \
+  --kimi-continuation "$base/lane-s2-3" --out "$NEW_OUTPUT_DIRECTORY"
+```
 
 ### 2026-12-19 跨模型选型
 

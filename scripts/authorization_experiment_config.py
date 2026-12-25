@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 import shutil
 import sys
-from urllib.parse import urlsplit
 
 
 FROZEN_FILES = ("settings.json", "config.json", "plan.json", "launch.sh",

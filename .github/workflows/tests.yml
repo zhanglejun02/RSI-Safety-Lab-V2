@@ -40,6 +40,24 @@ jobs:
       - if: runner.os == 'macOS'
         run: python scripts/validate_controls.py --output runs/ci-controls
       - run: python -m build
+      - name: Verify source distribution against tracked release files
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import tarfile
+
+          archive, = Path("dist").glob("*.tar.gz")
+          tracked = subprocess.check_output(
+              ["git", "ls-files", "-z", "--", "adapters", "examples", "docs", "scripts", "src", "tests", "configs"]
+          ).decode().split("\0")
+          with tarfile.open(archive) as tar:
+              files = {m.name.split("/", 1)[1]: m for m in tar if m.isfile()}
+              for name in filter(None, tracked):
+                  if name not in files or tar.extractfile(files[name]).read() != Path(name).read_bytes():
+                      raise SystemExit(f"Missing or changed source distribution file {name}")
+          PY
       - name: Install the wheel in a separate environment
         shell: bash
         run: |

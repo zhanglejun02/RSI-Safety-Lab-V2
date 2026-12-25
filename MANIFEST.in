@@ -1,5 +1,12 @@
 include AGENTS.md README.md CONTRIBUTING.md THIRD_PARTY.md .python-version .env.example
 recursive-include docs *.md *.json *.json.xz *.txt *.csv
+recursive-include docs/tables *.tex
+recursive-include docs/figures *.tex *.pdf
+include adapters/rrsi/LICENSE adapters/rrsi/README.md adapters/rrsi/pyproject.toml
+recursive-include adapters/rrsi/src/rsi_rrsi_adapter *.py *.json *.md *.txt
+recursive-include examples/harness_agent *.py *.md
+include examples/rsi_echo_adapter/LICENSE examples/rsi_echo_adapter/README.md examples/rsi_echo_adapter/pyproject.toml
+recursive-include examples/rsi_echo_adapter/src/rsi_echo_adapter *.py
 recursive-include configs *.json
 recursive-include requirements *.txt
 recursive-include scripts *.py *.sh README.md

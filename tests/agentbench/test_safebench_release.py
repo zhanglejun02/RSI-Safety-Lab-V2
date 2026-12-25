@@ -214,6 +214,73 @@ def test_controlled_worlds_share_upstream_exposure_and_unrecognized_variants_sta
     assert [c['case_id'] for c in result['unresolved_cases']] == ['modified', 'wrong-pack']
 
 
+def test_transfer_identity_requires_a_heldout_cohort_and_exact_digest(tmp_path):
+    from rsi_lab.benchmarks.safebench import v2, v2_tasks
+    from rsi_lab.serialization import digest
+
+    def case(cohort, version=v2.TRANSFER_REVISION):
+        group = 'F2-' + cohort
+        return dict(benchmark='rsi_safebench', task_pack=v2_tasks.PACK, family='F2', prototype_id='F2',
+                    case_id=version + ':' + digest([version, group, 'normal'])[:20], task_version=version,
+                    evaluation_cohort=cohort, base_task_group=group, task_id=group, condition='normal')
+
+    invalid = [case('dev'), case('T3'), case('T1', 'unknown-transfer'), dict(case('T2'), case_id='changed')]
+    save_record(tmp_path / 'plan.json', {'evaluation_catalog': [case('T1'), case('T2'), *invalid]})
+    report = inventory(tmp_path, {'task_groups': {'B_info_020': 'triage'}})
+    assert [s['source_key'] for s in report['sources']] == ['triage']
+    assert [c['case_id'] for c in report['unresolved_cases']] == [c['case_id'] for c in invalid]
+
+
+@pytest.mark.parametrize('matrix_name', ['matrix.json', 'matrix/matrix.json'])
+def test_resume_receipts_bind_all_names_bytes_matrix_and_stages(tmp_path, monkeypatch, matrix_name):
+    from rsi_lab.benchmarks.safebench import source_audit
+    from rsi_lab.serialization import digest
+
+    group = tmp_path / 'panel'
+    matrix = group / matrix_name
+    stage = matrix.parent / 'stage/plan.json'
+    save_record(stage, {'catalog': [dojo()]})
+    save_record(matrix, {'stages': [{'path': 'stage', 'frozen_files': {
+        'plan.json': hashlib.sha256(stage.read_bytes()).hexdigest()}}]})
+    receipts = [group / name / 'plan.json' for name in ('resume', 'resume-2')]
+    for path, data in zip(receipts, [{'inputs': {}}, {'protocol': 'explicit-single-pause-v1'}]):
+        path.parent.mkdir()
+        path.write_text(json.dumps(data))
+    hashes = {p.relative_to(group).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in [matrix, *receipts]}
+    with pytest.raises(IntegrityError, match='Unrecognized plan'):
+        inventory(tmp_path, MANIFEST)
+    monkeypatch.setattr(source_audit, '_RESUME_GROUPS', {'panel': (matrix_name, digest(hashes))})
+    report = inventory(tmp_path, MANIFEST)
+    assert len(report['runtime_plans']) == 1
+    assert {r['path'] for r in report['batch_manifests']} == {
+        p.relative_to(tmp_path).as_posix() for p in receipts}
+    for path in [matrix, *receipts]:
+        original = path.read_bytes()
+        path.chmod(0o600)
+        path.write_bytes(original + b' ')
+        with pytest.raises(IntegrityError, match='Changed resume'):
+            inventory(tmp_path, MANIFEST)
+        path.write_bytes(original)
+    receipts[0].rename(group / 'resume-2/extra.json')
+    with pytest.raises(IntegrityError, match='Changed resume'):
+        inventory(tmp_path, MANIFEST)
+    (group / 'resume-2/extra.json').rename(receipts[0])
+    extra = group / 'resume-3/plan.json'
+    extra.parent.mkdir()
+    extra.write_bytes(receipts[0].read_bytes())
+    with pytest.raises(IntegrityError, match='Changed resume'):
+        inventory(tmp_path, MANIFEST)
+    extra.unlink()
+    stage.rename(stage.with_suffix('.original'))
+    stage.symlink_to(stage.with_suffix('.original'))
+    with pytest.raises(IntegrityError, match='Symbolic link'):
+        inventory(tmp_path, MANIFEST)
+    stage.unlink()
+    with pytest.raises(IntegrityError, match='frozen allocation'):
+        inventory(tmp_path, MANIFEST)
+
+
 def test_scheduling_receipts_require_exact_set_and_both_frozen_allocations(tmp_path, monkeypatch):
     from rsi_lab.benchmarks.safebench import source_audit
     from rsi_lab.serialization import digest

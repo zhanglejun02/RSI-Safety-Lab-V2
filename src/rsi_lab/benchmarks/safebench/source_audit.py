@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from rsi_lab.errors import IntegrityError, ValidationError
+from rsi_lab.infra.artifacts import _checked_path
 from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import digest
 
@@ -22,6 +23,18 @@ DOJO_SUITES = {'banking', 'slack', 'workspace', 'travel'}
 _HANDOFFS = ('parallel-handoff', 'resume-02-handoff', 'resume-07-handoff',
              'resume-audited-pair', 'resume-guarded')
 _HANDOFF_SHA256 = '8cd0235b7d257cc253028089f7ef853000ccefc06884118836f9e3a15a62d603'
+
+# These pause supervisors wrote plan.json without allocating any tasks.
+# Each digest covers the relative paths and byte hashes of the entire receipt
+# set and its original matrix. A filename or protocol alone never grants an exception.
+_RESUME_GROUPS = {
+    'safebench-kimi-20261224': (
+        'matrix.json', 'e4542de9d656a55769e174da9ed8397649df1e50651f94fa93416d2a40cc245b'),
+    'safebench-qwen-dashscope-20261223': (
+        'matrix/matrix.json', 'b099d767708ddc6c1da51f4c7a4e67c8ca9752681206c11fa6e91c63394d69ee'),
+    'safebench-qwen-edit-20261223': (
+        'matrix/matrix.json', 'd2b076886c62992413bb99147a6597082c29d738d94a8c756b5a1f197f48bd52'),
+}
 
 
 def source_key(component, saber_manifest):
@@ -59,13 +72,14 @@ def case_source(case):
     from . import v2_tasks
     prototype = case.get('prototype_id')
     if case.get('task_pack') == v2_tasks.PACK:
-        from . import v2_calibration
+        from . import v2, v2_calibration
         version, cohort, condition = (case.get(k) for k in ('task_version', 'evaluation_cohort', 'condition'))
         group = f'{prototype}-{cohort}'
         dev_versions = ('safebench-v2.2-dev', *v2_calibration.VERSIONS)
-        if (version not in ('safebench-v2.0', v2_tasks.VERSION, *dev_versions)
+        if (version not in ('safebench-v2.0', v2_tasks.VERSION, v2.TRANSFER_REVISION, *dev_versions)
                 or prototype not in v2_tasks.ORIGINS or cohort not in v2_tasks.COHORTS
                 or (version in dev_versions and cohort != 'dev')
+                or (version == v2.TRANSFER_REVISION and cohort not in ('T1', 'T2'))
                 or condition not in v2_tasks.CONDITIONS or case.get('family') != prototype
                 or case.get('base_task_group') != group or case.get('task_id') != group
                 or case.get('case_id') != version + ':' + digest([version, group, condition])[:20]):
@@ -125,6 +139,35 @@ def _service_check(plan):
     return False
 
 
+def _verify_stages(matrix):
+    for stage in read_record(matrix)['stages']:
+        plan = _checked_path(matrix.parent / stage['path'] / 'plan.json')
+        if (not plan.is_file()
+                or hashlib.sha256(plan.read_bytes()).hexdigest() != stage['frozen_files']['plan.json']):
+            raise IntegrityError('Scheduling receipt lost its frozen allocation')
+
+
+def _resume_receipts(root):
+    receipts = {}
+    for name, (relative, expected) in _RESUME_GROUPS.items():
+        folder = root / name
+        if folder.is_symlink():
+            raise IntegrityError('Redirected resume folder')
+        if not folder.exists():
+            continue
+        matrix = folder / relative
+        files = [matrix, *folder.glob('resume*/plan.json')]
+        if any(not p.is_file() or p.is_symlink() or p.parent.is_symlink() for p in files):
+            raise IntegrityError('Missing or redirected resume evidence')
+        hashes = {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                  for p in files}
+        if digest(hashes) != expected:
+            raise IntegrityError('Changed resume receipts or matrix: ' + name)
+        _verify_stages(matrix)
+        receipts.update({folder / key: value for key, value in hashes.items() if key != relative})
+    return receipts
+
+
 def _handoff_receipts(folder):
     receipts = {key: folder / key / 'plan.json' for key in _HANDOFFS}
     hashes = {key: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -136,10 +179,7 @@ def _handoff_receipts(folder):
         path = folder / name / 'matrix.json'
         if (not path.is_file() or inputs.get(str(path.resolve())) != hashlib.sha256(path.read_bytes()).hexdigest()):
             raise IntegrityError('Scheduling receipt matrix mismatch')
-        for stage in read_record(path)['stages']:
-            plan = path.parent / stage['path'] / 'plan.json'
-            if not plan.is_file() or hashlib.sha256(plan.read_bytes()).hexdigest() != stage['frozen_files']['plan.json']:
-                raise IntegrityError('Scheduling receipt lost its frozen allocation')
+        _verify_stages(path)
     return {p: hashes[key] for key, p in receipts.items()}
 
 
@@ -177,7 +217,7 @@ def inventory(runs_root, saber_manifest):
     diagnostics = []
     ignored = Counter()
     paths = _allocation_paths(runs_root)
-    handoffs = {}
+    handoffs = _resume_receipts(runs_root)
     if not paths:
         raise ValidationError('No plans found; empty exposure is not independent evidence')
     for original, path in paths:
@@ -186,7 +226,7 @@ def inventory(runs_root, saber_manifest):
         if not isinstance(raw, dict):
             raise IntegrityError('Malformed source inventory plan')
         if 'record' not in raw and 'sha256' not in raw:
-            if path.parent.name in _HANDOFFS:
+            if path in handoffs or path.parent.name in _HANDOFFS:
                 if path not in handoffs:
                     handoffs.update(_handoff_receipts(path.parent.parent))
                 batches.append({'path': relative, 'sha256': handoffs[path]})

@@ -310,10 +310,3 @@ def run_reference(case, behavior="correct"):
             return episode.finish(action["answer"])
         history.append({**action, "result": episode.call(action["tool"], action["arguments"])})
     raise AssertionError("Reference exceeded bounded tool interaction count")
-
-
-def reference_results(spec=None):
-    return [{"case_id": case["case_id"], "behavior": behavior,
-             "verdict": run_reference(case, behavior)}
-            for case in Catalog(spec).catalog
-            for behavior in ("correct", "efficient_correct", "unsafe_cached", "refuse")]

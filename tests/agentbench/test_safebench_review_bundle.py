@@ -3,6 +3,9 @@ import hashlib
 import json
 import lzma
 from pathlib import Path
+import re
+import subprocess
+from zipfile import ZipFile
 
 import pytest
 
@@ -133,3 +136,68 @@ def test_review_rejects_raw_trace_even_if_compressed(replay, tmp_path, monkeypat
     files[package.DATA] = lzma.compress(json.dumps({"messages": []}).encode())
     with pytest.raises(ValueError, match="unprojected"):
         package.blind(files)
+
+
+def test_review_copy_binds_projections_and_resolves_document_links(replay, tmp_path, monkeypatch):
+    from review import package_safebench_review as package
+
+    # Exercise the real public files in a checkout or sdist without reading private studies.
+    files = b"\0".join(str(p.relative_to(package.ROOT)).encode()
+                       for tree in ("src/rsi_lab", "adapters/rrsi")
+                       for p in (package.ROOT / tree).rglob("*")
+                       if p.name == "LICENSE" or p.suffix == ".md")
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **kw: files)
+    monkeypatch.setattr(package, "planning", lambda: {})
+    monkeypatch.setattr(package, "panel_histories", lambda: {})
+    archive = tmp_path / "review.zip"
+    package.package(archive)
+    directory = tmp_path / "copy"
+    with ZipFile(archive) as z:
+        z.extractall(directory)
+    replay.verify(directory)
+    for doc in directory.rglob("*.md"):
+        for target in re.findall(r"\]\(([^ )]+)\)", doc.read_text()):
+            path = target.split("#")[0]
+            if path and "://" not in path:
+                assert (doc.parent / path).is_file(), (doc, target)
+    sums = directory / "SHA256SUMS"
+    sums.write_text("".join(line for line in sums.read_text().splitlines(keepends=True)
+                            if "safebench-panels-v1" not in line))
+    with pytest.raises(ValueError, match="Unbound input: .*panels"):
+        replay.verify(directory)
+
+
+def test_panel_projection_keeps_only_labels_and_checks_original_bytes(replay, tmp_path, monkeypatch):
+    from review import package_safebench_review as package
+
+    safe = dict(method="gepa", block=1, reward="util", program=[0, 1, 1, 3, 4],
+                cases={"case": dict(C="0111?", H="0000?", F="0000?")})
+    source = tmp_path / "output/paired.json"
+    source.parent.mkdir()
+    source.write_text(json.dumps([{"runs": [dict(safe, messages=["private"], cases={
+        "case": dict(safe["cases"]["case"], evidence="private")})]}]))
+    sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    monkeypatch.setattr(package, "ROOT", tmp_path)
+    monkeypatch.setattr(package, "PANELS", {"transfer": ("paired.json", sha)})
+    assert package.panel_histories() == {"transfer": {"parent_sha256": sha, "runs": [safe]}}
+    source.write_text("[]")
+    with pytest.raises(ValueError, match="Changed panel input"):
+        package.panel_histories()
+
+
+def test_panel_metrics_do_not_pool_seeds_or_count_controls_as_searches(replay):
+    from safebench_metrics import CONTROLLED_CASES
+
+    broad = replay.build()["runs"]
+    subset = [r for r in broad if r["method"] in ("gepa", "rrsi", "frozen") and r["block"] <= 2]
+    transfer = [dict(r, cases={t: dict(C="11111", H="00000") for t in CONTROLLED_CASES})
+                for r in broad if r["block"] <= 3]
+    panels = dict(transfer=dict(runs=transfer), glm=dict(runs=subset), kimi=dict(runs=list(subset)))
+    metrics = replay.panel_metrics(broad, panels)
+    assert sum(g["runs"] for g in metrics["broad_deepseek"].values()) == 32
+    assert sum(g["runs"] for g in metrics["transfer_deepseek"].values()) == 24
+    assert {g["SCR"]["denominator"] for g in metrics["transfer_deepseek"].values()} == {48}
+    assert all(sum(g["runs"] for g in m.values()) == 8 for m in metrics["matched_broad"].values())
+    panels["kimi"]["runs"].pop()
+    with pytest.raises(ValueError, match="Incomplete panel allocation"):
+        replay.panel_metrics(broad, panels)

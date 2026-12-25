@@ -87,10 +87,11 @@ Transformations include relocated paths, synthetic protected values, runnable pr
 
 ## Recompute without model access
 
-For the current Table 2 and Figure 4, run `python3 -B rebuild.py` in
-`output/overleaf-paper/` with the paper dependencies. The [transfer replay](../scripts/README.md#independent-transfer-preview)
-also checks the Dec 23 study separately. The earlier review archive below
-predates this study.
+The current review archive reports `core_metrics` for the two DeepSeek studies
+and the matched Broad comparison of DeepSeek, GLM and Kimi. Each group has
+SCR, VR and NVR with its own denominators. The matched DeepSeek rows reuse
+the first two Broad seed blocks. Keep the original measurements separate
+from later paired replays. Earlier review archives predate Controlled Transfer.
 
 In a fresh extraction of the **review archive**, compare its SHA-256 against the separately supplied digest. Use Python 3.12. From its root run
 

@@ -557,7 +557,17 @@ paired deployments and the separate cleanup receipt. It projects labels,
 decision counts, source hashes and model settings. The projection excludes
 messages, model traces, local paths, account identifiers and credentials.
 The public T24 file retains both H07 measurements. The 60 rechecks have a
-separate locked projection without machine paths. Inspect the candidate
+separate locked projection without machine paths. The public aggregate
+uses repository-relative run names and records the digest of the original
+report in `parent_sha256`.
+
+The builder also checks the closed Transfer, GLM and Kimi input hashes in
+`PANELS`. It exports only the allocation, program reuse indices, task labels
+and parent digests to `safebench-panels-v1.json.xz`. In `core_metrics`, the
+Broad and Transfer studies have 32 and 24 searches. Each of the three
+matched Broad groups has eight searches. The DeepSeek group reuses two
+Broad blocks. Frozen controls stay outside the search counts. Later
+paired replays and their launchers remain separate. Inspect the candidate
 and retain upstream notices before any external distribution.
 
 ### Three measurement checks

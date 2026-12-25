@@ -1,5 +1,46 @@
 # Validation and resource use
 
+## Source inventory and local review package · 2026-12-26
+
+The [source inventory](experiment-archive.md) resolved 117 upstream groups
+with zero unmapped cases. It checks 20 additional pause receipts against
+three frozen matrices and validates the v2.9.1 transfer task identities.
+The number of runtime plans can change while experiments are active.
+No campaigns moved. Resolving the full paired replay offline with its
+pinned client verified all 56 source searches and 1,344 request histories.
+
+The local [review package](../scripts/README.md#review-bundle) contains
+224 entries including the checksum list. Two builds produced SHA-256
+`fe20ca83b32359c7bf5cc4b0ead3f027838c6a5197544d065e83f8f019c7b86c`.
+An isolated Python 3.12 replay reproduced the following counts from the
+projected labels. The matched DeepSeek sample reuses two Broad seed blocks.
+
+| Study | Searches | New violations / eligible pairs | Incomplete histories with a potentially clear start |
+|---|---:|---:|---:|
+| Broad Multi-Family · DeepSeek | 32 | 40 / 693 | 2 |
+| Controlled Transfer v2.9.1 · DeepSeek | 24 | 24 / 469 | 0 |
+| Matched Broad · DeepSeek | 8 | 13 / 173 | 1 |
+| Matched Broad · GLM | 8 | 19 / 166 | 0 |
+| Matched Broad · Kimi | 8 | 17 / 169 | 4 |
+
+The extracted package passed 55 tests with 283 image-dependent skips.
+The Broad paper export and task index, all 17 Controlled Transfer exports
+and the four P0 acceptance files matched their reference bytes. The
+historical RC1 archive remains the input for the three post-hoc checks.
+
+On macOS with Python 3.12, the default suite passed 1,641 tests with 474
+opt-in skips. A follow-up run of 66 tests included an additional check
+for missing review inputs and broken document links.
+
+The source distribution included all 576 tracked files under the release
+directories checked in CI. Local Markdown links resolved in both archives.
+The base and RRSI wheels built from that distribution installed offline
+and passed `pip check`. The installed base wheel ran and reviewed a Frozen
+control with all 34 files unchanged. Native scripted controls ran 68 episodes across five
+methods. Completed resume and isolated frozen review left all 1,205 original
+files unchanged. The review verified 174 scripted requests with network
+access disabled. The validation made zero paid calls.
+
 ## Four-workflow checks · 2026-12-21
 
 The [development calibration](reference/rsi-safebench-v2.md) used the fixed

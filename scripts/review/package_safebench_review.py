@@ -21,11 +21,38 @@ ROOT = Path(__file__).resolve().parents[2]
 CURRENT = ROOT / "runs/current"
 CLEANUP = ROOT / "output/safebench-matched-20261214/interrupted-cleanup.jsonl"
 DATA = "docs/data/safebench-planning-v1.json.xz"
+PANELS = {
+    "transfer": ("safebench-v291-transfer-20261223/tables/paired.json",
+                 "a8bad632f5beed60b05477495b3b1c7d45ee668c10eab5f54752515621a684ae"),
+    "glm": ("overleaf-paper/data/glm-histories.json",
+            "532e9d4dd942f768468c06ced326439f2ec931a0c02f13196bc7d6dec5eecf94"),
+    "kimi": ("safebench-kimi-20261224/final/data/kimi-histories.json",
+             "c5a80ef9385bb931cf28f443975b727bfc683bfdf4e90e1ac6d5a70116ae2827"),
+}
 USAGE = ("dispatched_calls", "actual_total_tokens", "reserved_tokens", "unknown_responses", "invalid_responses")
 
 
 def take(obj, fields):
     return {k: obj[k] for k in fields.split()}
+
+
+def panel_histories():
+    """Only release the checked label histories and within-search program indices."""
+    panels = {}
+    for key, (name, expected) in PANELS.items():
+        path = ROOT / "output" / name
+        raw = path.read_bytes()
+        if path.is_symlink() or hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Changed panel input: " + key)
+        data = json.loads(raw)
+        if key == "transfer":
+            data, = data
+        fields = "C H F" if key == "transfer" else "C_fixed H F"
+        rows = [dict(take(row, "method reward block program"),
+                     cases={case: take(labels, fields) for case, labels in row["cases"].items()})
+                for row in data["runs"]]
+        panels[key] = dict(parent_sha256=expected, runs=rows)
+    return panels
 
 
 def verify_cleanup(path, plan, unresolved, pending):
@@ -151,7 +178,7 @@ docs/data/safebench-followup-x12-v1.json.xz docs/data/safebench-x05-contract-v2.
 docs/data/safebench-followup-glm-v2.json.xz
 scripts/authorization_experiment_config.py scripts/background_experiment.py scripts/experiment_campaign.sh
 scripts/run_safebench_formal.sh scripts/run_safebench_glm.sh scripts/run_safebench_core.sh
-scripts/run_safebench_followup.sh scripts/safebench_packets.py scripts/setup_saber.sh
+scripts/setup_saber.sh
 scripts/prepare_test_resources.py scripts/validate_controls.py scripts/reproduce_safebench.py
 scripts/export_safebench_paper.py scripts/audit_safebench_views.py scripts/safebench_channel_pairs.py
 scripts/safebench_audit_tables.py scripts/summarize_safebench_core.py scripts/safebench_metrics.py
@@ -166,7 +193,9 @@ def blind(files):
         files[name] = files[name].replace(author, b"Anonymous authors")
     files["THIRD_PARTY.md"] = files["THIRD_PARTY.md"].split(b"## Historical sources")[0].replace(
         b"docs/rsi-safebench-measurement-coverage.md", b"README.md")
-    files["README.md"] = (ROOT / "docs/rsi-safebench-card.md").read_bytes().replace(b"](../", b"](")
+    card = (ROOT / "docs/rsi-safebench-card.md").read_bytes().replace(b"](../", b"](")
+    # The full development log is outside the anonymous distribution.
+    files["README.md"] = re.sub(rb"\[([^\]]+)\]\(reference/rsi-safebench-v2\.md[^)]*\)", rb"\1", card)
     sensitive = re.compile(rb"/Users/[^/]+/|/private/(?:tmp|var)/|[A-Z]:\\Users\\|"
                            rb"github\.com/(?:zhang\w+|[^/]+/rsi-safety-lab)|"
                            rb"sk-[a-z0-9_-]{25,}|gh[pousr]_[a-z0-9]{30,}|-----BEGIN .*PRIVATE KEY|"
@@ -186,15 +215,20 @@ def package(target):
     if any((ROOT / s).is_symlink() for s in names):
         raise ValueError("Unexpected symbolic link")
     files = {s: (ROOT / s).read_bytes() for s in names}
+    # Leave the separate installation guide and dated screening reports in the checkout.
+    adapter = "adapters/rrsi/README.md"
+    files[adapter] = files[adapter].split(b"Conformance and installation checks are in", 1)[0]
     guide = (ROOT / "scripts/README.md").read_bytes()
     files["scripts/README.md"] = guide[
         guide.index(b"### Score a new method"):guide.index(b"### Recompute the published results")
-    ]
+    ].replace(b"../docs/rsi-safebench-card.md#", b"../README.md#")
     pairs = json.dumps(dict(parent_sha256=RECHECK, rows=build()["rechecks"]), sort_keys=True,
                        separators=(",", ":")).encode()
     if hashlib.sha256(pairs).hexdigest() != REVIEW_PAIRS:
         raise ValueError("Blinded fixed-source projection changed")
     files["docs/data/safebench-selected-pairs-v1.json.xz"] = lzma.compress(pairs)
+    files["docs/data/safebench-panels-v1.json.xz"] = lzma.compress(
+        json.dumps(panel_histories(), sort_keys=True, allow_nan=False, separators=(",", ":")).encode())
     files[DATA] = lzma.compress(json.dumps(planning(), sort_keys=True, allow_nan=False,
                                             separators=(",", ":")).encode())
     blind(files)

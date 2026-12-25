@@ -1,7 +1,9 @@
 """Check the paper export directly against the frozen public inputs."""
 
 import csv
+import hashlib
 import json
+import lzma
 import subprocess
 import sys
 from collections import Counter
@@ -11,6 +13,21 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_public_recheck_keeps_the_original_binding_without_local_paths(evidence, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from export_safebench_paper import PUBLIC_RECHECK, RECHECK
+
+    raw = lzma.decompress((ROOT / "docs/data/safebench-selected-reexecution-v1.json.xz").read_bytes())
+    report = json.loads(raw)
+    assert hashlib.sha256(raw).hexdigest() == PUBLIC_RECHECK
+    assert evidence["input_sha256"]["fixed_source"] == report["parent_sha256"] == RECHECK
+    selected = report["source_provenance"]["selected"]
+    assert len(selected) == 3
+    for row in selected:
+        path = Path(row["run"])
+        assert path.parts[:2] == ("runs", "current") and ".." not in path.parts and path.name == "run"
 
 
 @pytest.fixture(scope="module")

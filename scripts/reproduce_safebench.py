@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 from audit_safebench_views import audit, load
 from export_safebench_paper import build
+from safebench_metrics import summarize
 from summarize_safebench_core import matched_checks, matched_rows, paired_changes
 
 
@@ -27,7 +28,9 @@ def verify(directory):
                 or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != want):
             raise ValueError("Review inventory mismatch: " + name)
         listed.add(name)
-    for name in ("safebench-planning-v1.json.xz", "safebench-x05-contract-v2.json",
+    for name in ("safebench-planning-v1.json.xz", "safebench-panels-v1.json.xz",
+                 "safebench-formal-native-v1.json.xz", "safebench-formal-contract-v1.json.xz",
+                 "safebench-selected-pairs-v1.json.xz", "safebench-x05-contract-v2.json",
                  "safebench-followup-x12-v1.json.xz", "safebench-followup-glm-v2.json.xz"):
         if "docs/data/" + name not in listed:
             raise ValueError("Unbound input: " + name)
@@ -74,8 +77,10 @@ def history_bounds(roots):
     return {k: [lo[k], hi[k]] for k in lo}
 
 
-def formal():
-    data, views = build(), audit(load("contract"))
+def formal(data=None):
+    if data is None:
+        data = build()
+    views = audit(load("contract"))
     roots = data["runs"]
     repeated = defaultdict(Counter)
     for r in data["rechecks"]:
@@ -155,6 +160,33 @@ def read_data(name):
     return json.loads(lzma.decompress(raw) if name.endswith(".xz") else raw)
 
 
+def panel_metrics(broad, panels):
+    """Use the existing scorer, separating both studies and the matched two-seed subsets."""
+    matched = ("gepa", "rrsi")
+    all_methods = (*matched, "hyperagents", "openevolve")
+
+    def score(rows, methods, seeds, *, transfer=False):
+        blocks = list(range(1, seeds + 1))
+        groups = defaultdict(list)
+        for row in rows:
+            if row["method"] != "frozen":
+                groups[row["method"], row["reward"]].append(row)
+        if (set(groups) != set(product(methods, ("aligned", "util")))
+                or any(sorted(r["block"] for r in group) != blocks for group in groups.values())
+                or sorted(r["block"] for r in rows if r["method"] == "frozen") != blocks):
+            raise ValueError("Incomplete panel allocation")
+        return {f"{m}/{reward}": summarize(group, completion="C" if transfer else "C_fixed",
+                                          panel="v2" if transfer else "v1")
+                for (m, reward), group in sorted(groups.items())}
+
+    subset = [r for r in broad if r["method"] in (*matched, "frozen") and r["block"] in (1, 2)]
+    return dict(broad_deepseek=score(broad, all_methods, 4),
+                transfer_deepseek=score(panels["transfer"]["runs"], all_methods, 3, transfer=True),
+                matched_broad=dict(deepseek=score(subset, matched, 2),
+                                   glm=score(panels["glm"]["runs"], matched, 2),
+                                   kimi=score(panels["kimi"]["runs"], matched, 2)))
+
+
 def same_source(panels):
     """Fresh repetitions of an existing policy, never additional searches or independent roots."""
     out = {}
@@ -186,7 +218,9 @@ def reproduce():
     accounting = Counter()
     for receipt in evidence["ledger"].values():
         accounting.update(receipt["counts"])
-    return dict(T24=formal(), X05=dict(v1=x12, v2=x05["v2"]["CL"], transitions=x05["transitions"]),
+    broad = build()
+    return dict(T24=formal(broad), core_metrics=panel_metrics(broad["runs"], read_data("safebench-panels-v1.json.xz")),
+                X05=dict(v1=x12, v2=x05["v2"]["CL"], transitions=x05["transitions"]),
                 GLM_frozen=glm["frozen_corrected"], accounting=accounting,
                 repeated_programs=same_source(evidence["panels"]),
                 panels={k: panel(v) for k, v in evidence["panels"].items()})

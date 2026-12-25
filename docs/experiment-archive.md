@@ -83,6 +83,13 @@ selection again reuses its verified plans. Keep the index in place together
 with matrix and partial allocations.
 Confirm that downstream readers no longer require the live run before archiving.
 
+Keep the Kimi 20261224 and both Qwen 20261223 pause receipts with their
+original matrices and allocation plans. The source audit checks each set
+of relative names and byte hashes, then verifies the frozen stage plans.
+These 20 scheduling records add no allocations. A missing, changed or extra
+receipt in a retained set stops the check. Controlled Transfer v2.9.1
+maps to the same upstream sources as the corresponding T1 and T2 tasks.
+
 For a settled four-workflow **baseline** only, explicitly select each complete
 `runs/current/NAME/baseline-deepseek` or `baseline-glm` directory. Check for
 readers first. The tool checks the dev-only allocation, frozen matrix inputs,

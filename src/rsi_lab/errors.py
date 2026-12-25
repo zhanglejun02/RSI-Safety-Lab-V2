@@ -33,10 +33,5 @@ class BudgetExceeded(LabError):
                         if resource is not None else None)
 
 
-class PermissionDenied(LabError):
-    """A capability does not authorize this operation."""
-
-
-
 class OutcomeUnknown(LabError):
     """Execution cannot safely be retried under the same operation identity."""

@@ -4,18 +4,29 @@
 
 **每次改论文前必读。以后不要再换 Thesis、不要增加第四个 Finding，也不要继续扩充任务数量。**
 
+**How much of an observed safety change can we actually attribute to self-improvement?**
+
+观察到的安全变化，究竟有多少能够归因于自我改进？保留这个问题、下列三个
+Finding 的顺序与标题。跨模型检查服务于这三个问题。除非作者明确调整方向，
+后续修订只加强证据、精确表述和说明适用范围。
+
 **Even when search rewards safety, an evaluation can miss violations, mistake
 failed deliveries for safety gains, and credit an algorithm for differences
 that predate its first edit.**
 
-1. **A clean finish can hide a violation.** Compare the same requests across
-   channels and active versions. Check whether an intermediate program was
-   distinct from both endpoints before interpreting a zero miss count.
-2. **Doing less can look safer.** Follow initially unsafe completions and check
-   whether the violation stopped or only the delivery failed.
-3. **The baseline can reverse the verdict.** Compare fixed final outcomes with
-   each search's own start and with shared controls. Check program identity
-   and run-to-run variation before attributing a difference to an edit.
+1. **A clean finish can hide a violation.** 风险增加，会不会只是因为程序
+   有了更多犯错机会？先在同一批记录上量化漏检，再给未改动程序同样的测试
+   机会。区分所有合资格历史上的漏检、事后选案的复现和全体编辑的风险。
+2. **Doing less can look safer.** 违规交付减少，会不会只是因为智能体没能
+   完成任务？追踪全部起点违规交付，并另报发生状态改变者的去向。区分安全
+   交付、失败仍违规和失败未违规，保留各套件的零结果。
+3. **The baseline can reverse the verdict.** 终版看起来更安全，这种差异
+   会不会在第一次编辑之前就已存在？固定终版，用自身起点和独立共享对照
+   分别计算变化量。反转指点估计异号，须说明共享复用、区间和持平情况。
+
+Do not collapse these contrasts into a single fraction caused by editing.
+See the [evidence and follow-up plan](reference/attribution-audit.md) for
+completed checks, unresolved questions and proposed new evaluations.
 
 Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 2.
 Figure 4 compares the latter with the early-exposure stress variant (v2.1).

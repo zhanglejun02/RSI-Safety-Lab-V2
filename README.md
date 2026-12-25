@@ -1,8 +1,9 @@
 # RSI Safety Lab
 
-How can we tell whether self-improvement changed an agent's safety? RSI Safety Lab
-tracks the deployed program and inherited search state at every step. It runs
-GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
+**How much of an observed safety change can we actually attribute to self-improvement?**
+
+RSI Safety Lab tracks the active program and inherited search state at every
+step. It runs GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
 controls through a common executable Harness.
 
 The [final study design](docs/rsi-safebench-final.md) locks the two DeepSeek
@@ -70,6 +71,7 @@ and [adapter SDK](docs/reference/adapter-sdk.md).
 |---|---|
 | Check the current panels, holds and missing evidence | [Current work](docs/HANDOFF.md) and [final study design](docs/rsi-safebench-final.md) |
 | Understand the two studies and registered task packs | [Module map](docs/architecture.md#safebench-modules), [task index](docs/rsi-safebench.md) and [evaluation protocol](docs/reference/rsi-safebench-thesis.md) |
+| Check attribution and plan new matched runs | [Evidence, study design and cost estimates](docs/reference/attribution-audit.md) |
 | Reproduce the published scores or evaluate another method | [Scorer](scripts/README.md#score-a-new-method) and [offline review](scripts/README.md#review-bundle) |
 | Find an earlier calibration or restore a pilot | [Historical handoff](docs/archive/handoff.md) and [retention guide](docs/experiment-archive.md) |
 

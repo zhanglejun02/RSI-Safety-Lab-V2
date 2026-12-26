@@ -1,5 +1,25 @@
 # Validation and resource use
 
+## Figure 2 layout · 2026-12-26
+
+Paper revision `c36667d` gives the three transparent panels widths of
+282, 338 and 282 SVG units. The hedgehog scale in the development loop
+changed from 0.575 to 0.49. The shared mascot paths are unchanged.
+The renderer rejected test inputs with a filled panel, unequal panel
+heights, unequal side widths or a narrower center.
+
+All 59 labels on page 3 remain live text. The smallest is 8.98 pt and
+no label boxes overlap. Compared with `573cfcd`, the only pixel changes
+are in Figure 2. Both clean builds verified 57 exhibits and CSVs and
+matched in text and pixels across 35 pages. All 12 figures passed the
+color and bitmap checks. The 59 targeted offline tests passed.
+
+| Artifact | SHA-256 |
+|---|---|
+| `figures/safersibench.svg` in the paper | `ec00e31cb435f485fce5dc6987b2e1418acdfa62fa698c2ed9751270ff513687` |
+| `figures/safersibench.pdf` in the paper | `6d11b6f6728c843641914b02c2a1c84adc466714a4bd5c57026f85c08145a85e` |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `7a5710c6f00f134177a8d38afafb21a0bbd706b4ff16768c39468268eb1e2329` |
+
 ## Three-panel SVG and spring palette · 2026-12-26
 
 The Figure 2 source has 46 named groups and 59 editable text labels.

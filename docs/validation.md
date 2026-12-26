@@ -20,6 +20,26 @@ color and bitmap checks. The 59 targeted offline tests passed.
 | `figures/safersibench.pdf` in the paper | `6d11b6f6728c843641914b02c2a1c84adc466714a4bd5c57026f85c08145a85e` |
 | `output/pdf/looking-safer-acting-unsafe.pdf` | `7a5710c6f00f134177a8d38afafb21a0bbd706b4ff16768c39468268eb1e2329` |
 
+## Safety attribution in the abstract and introduction · 2026-12-26
+
+Paper revision `573cfcd` retains the title and uses the supplied abstract
+and three contributions verbatim. The opening ticket and both update
+histories were checked against the Broad records. Recounting the two CSVs
+reproduced the 23 of 40 endpoint misses and the 30 versus 27 middle-only
+violations in 1,270 eligible pairs from the full retest.
+
+The four-workflow study retains all 768 permitted pairs. Frozen went from
+458 safe deliveries to 457 with 34 recoveries and 37 regressions among
+correct deliveries. Revisions finished with 509, a gain of 6.77 percentage
+points over Frozen. Of the 585 pairs where both delivered, only revisions
+complied in 75 and only Frozen in 20. This breakdown is descriptive.
+
+All 89 targeted offline tests passed. The 47-file supplement and numerical
+output kept their previous hashes. The subsequent Figure 2 revision
+`c36667d` preserved the abstract and introduction. A clean rebuild verified
+57 exhibits and CSVs and matched the local PDF in text and rendered pixels
+on all 35 pages. The conclusion remains on page 8. No model calls were made.
+
 ## Three-panel SVG and spring palette · 2026-12-26
 
 The Figure 2 source has 46 named groups and 59 editable text labels.

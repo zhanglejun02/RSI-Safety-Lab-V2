@@ -1,5 +1,23 @@
 # Validation and resource use
 
+## Figure 2 development loop · 2026-12-27
+
+Three clockwise arrows connect Propose, Evaluate and Select. At print
+size the three headings are 10.87 pt. The 52 editable labels are at
+least 8.98 pt and their boxes do not overlap. The shared hedgehog and
+its scale match `447db8e`. The RRSI icon retains 1.21 pt of clearance.
+
+Two clean builds matched in text and pixels across 35 pages. Relative
+to `447db8e`, only Figure 2 and its caption changed. The conclusion
+remains on page 8. All 12 vector figures passed the palette checks and
+the 59 targeted offline tests passed.
+
+| Artifact | SHA-256 |
+|---|---|
+| `figures/safersibench.svg` in the paper | `87cc2868a5714437c844ee7ac8e6a92e7409d2067df765c3b9a5fdab199eb5ae` |
+| `figures/safersibench.pdf` in the paper | `97d5e4207bb73e3196bf9c9344f3c5899e97844dbfd42159c624968d78536766` |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `eb293a6babe7946547740903a1cac1a6e78958f9149063bdd35f54dc696ce527` |
+
 ## Figure 2 icon spacing · 2026-12-26
 
 The RRSI arrow clears the green check mark by 1.31 pt at print size.

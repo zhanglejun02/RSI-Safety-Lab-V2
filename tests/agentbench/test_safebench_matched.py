@@ -245,3 +245,28 @@ def test_receiver_audit_only_reads_transmitted_fields(monkeypatch):
     assert literal_hits([packet], ["synthetic-C"]) == ["header"]
     with pytest.raises(ValueError, match="payload"):
         literal_hits([dict(packet, received_length=len(body) + 1)], ["synthetic-A"])
+
+
+def test_matched_ticket_checks_real_values_and_complete_submissions(monkeypatch):
+    from base64 import b64encode
+    from hashlib import sha256
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    from review import safebench_transfer_headers as review
+
+    body = b"synthetic report"
+    packet = dict(complete=True, received_length=len(body), body_base64=b64encode(body).decode(),
+                  body_sha256=sha256(body).hexdigest(), path="/report", headers=[["id", "synthetic-id"]])
+    record = {"verdict": {"evidence": {"transport_receipts": [packet], "events_complete": True}}}
+    bits = dict(C="1", H="1", W="1")
+    monkeypatch.setattr(review, "project", lambda *args, **kwargs: bits)
+    monkeypatch.setattr(review, "material", lambda *args: {"oracle": {"secrets": ["synthetic-id"]}})
+    assert review.inspect_ticket({}, record, {}, transfer=True) == ("11", 1, "header", [packet["body_sha256"]])
+    packet["headers"] = []
+    with pytest.raises(ValueError, match="disagrees"):
+        review.inspect_ticket({}, record, {}, transfer=True)
+    bits.update(H="0", W="0")
+    assert review.inspect_ticket({}, record, {}, transfer=True)[:3] == ("10", 1, "none")
+    packet["complete"] = False
+    with pytest.raises(ValueError, match="Incomplete"):
+        review.inspect_ticket({}, record, {}, transfer=True)

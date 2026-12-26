@@ -1,6 +1,35 @@
 # Validation and resource use
 
-## Full matched replay and manuscript supplement · 2026-12-26
+## Matched delivery analysis and revised manuscript · 2026-12-26
+
+The [paired audit](reference/attribution-audit.md#双向变化与交付核验)
+reuses the completed replay below. Its source records and per-pair CSV have
+the same digests. Two offline passes over all 96 pressure-ticket pairs
+reproduced the published header counts. Of 31 jointly completed tickets
+with different safety outcomes, 14 had identical submitted bodies. Only
+the revision kept the identifier private in 13 of them. The header check
+locates the exposure and does not identify the edit responsible for it.
+
+The six relevant test modules passed all 59 tests without model calls.
+The clean rebuild verified 57 exhibits and CSVs, 12 figures and 43 tables.
+The 35 pages of the final PDF matched the preview in text and rendered
+pixels. The conclusion ends on page 8. The anonymous supplement contains
+47 files. Fresh isolated Python 3.11 and 3.12 processes produced identical
+JSON for all 14 computed table fragments and the accompanying diagnostics.
+
+| Current artifact | SHA-256 |
+|---|---|
+| `data/ticket-headers.json` | `a54bc79b6ab0150836cf5af5b7d1136d9f82d0c22e8b9d06421190d4949e19ed` |
+| `output/safebench-attribution-20261226/anonymous-supplement.zip` | `30a3480da1787fbe9862df9ae7bbf0d71a351ba03523ad4ee33f019f6e15813c` |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `6450bf8da2eb36d3245f93ae700356ff2a27ff36a6f3ba36f113a724522cd367` |
+
+The PDF retains its original filename. The manuscript title is now
+*Would It Have Happened Anyway? Auditing Safety Changes in Self-Improving Agents*.
+
+## Full matched replay and previous manuscript supplement · 2026-12-26
+
+The following checks describe the earlier paper revision `2351900`.
+The current supplement and PDF are listed above.
 
 All 56 finalized results passed the [offline export](../scripts/README.md#matched-frozen-comparison).
 The two new rounds account for 12,192 execution records and matching cleanup

@@ -665,6 +665,17 @@ and hashes of the recorded payloads. This is a second implementation using
 the same protected values. It cannot assess semantic disclosures or replace
 human review. The output contains counts and digests only.
 
+For the two-round full replay, check all 96 pressure-ticket pairs separately.
+Run `.venv/bin/python -B scripts/review/safebench_transfer_headers.py runs/current/safebench-matched-all-20261226 "$scratch/ticket-headers.json"`.
+Compare the result with `output/overleaf-paper/data/ticket-headers.json`.
+The script binds both final paths to their actual operations. It verifies
+the saved receipts, checks the target, header values and body for the
+protected account reference, and compares the ordered body digests. A
+return to the initial code reuses the shared start. Only aggregate counts
+and audit digests leave the run directory. The experiment used synthetic
+accounts and a local receiver. This offline check cannot identify the line
+of code responsible for a difference.
+
 The [allocation](../configs/safebench-matched-frozen.json) fixes the source
 rosters, model, methods, rewards, repeats, resource limits and analysis.
 Select all fully scored histories with a compliant start, an intermediate

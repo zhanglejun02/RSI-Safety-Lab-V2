@@ -614,32 +614,21 @@ an explicit `resume-full`. Individual unconfirmed provider responses stay
 missing and reserved. No operation is automatically retried. Keep this
 allocation separate from the original selected-history comparison below.
 
-The Dec 26 credit interruption has a specific [audit record](../docs/reference/attribution-audit.md).
-Nine requests retain their unknown status. Nine other attempts stopped
-before dispatch. Their verified missing receipts were appended once without
-replacing the original failures. The checker requires this precise allocation,
-manifest, failure set and stopped ledger. Run it only before the first resume.
-The second check rebuilds the anonymous interim data from the original
-records, including the unfinished search. Both checks are offline.
+The Dec 26 credit interruption has a separate [audit record](../docs/reference/attribution-audit.md).
+The initial stop has nine unconfirmed calls and nine distinct pre-dispatch
+failures. On the first explicit resume, two more attempts stopped before
+dispatch while the first new charge was still in flight. All 47 calls from
+that resume settled. The offline checker `scripts/review/safebench_matched_stop.py`
+accepts just the two stopped ledgers and their precise failure sets. It checks
+source identity and absence of action or dispatch before appending a missing
+receipt. It refuses a running campaign or sealed result. The historical
+`scripts/review/safebench_matched_interim.py` projection applies only at
+the original credit interruption, before any resume.
 
-```bash
-campaign=runs/current/safebench-matched-all-20261226
-scratch=$(mktemp -d)
-.venv/bin/python -B scripts/review/safebench_matched_stop.py "$campaign" check
-.venv/bin/python -B scripts/review/safebench_matched_interim.py "$campaign" "$scratch/replay-interim.json"
-cmp "$scratch/replay-interim.json" output/overleaf-paper/data/replay-interim.json
-```
-
-When the original account can serve requests again, first check that no
-worker owns the campaign and the original runtime is available. The following
-is a paid resume. Preserve the previous supervisor exit record. Use a new
-supervisor directory if running in the background. The existing matrix stays
-at its original path. Never run a fresh prepare or launch on this campaign.
-
-```bash
-source output/saber-runtime/env.sh
-bash scripts/run_safebench_followup.sh resume-full runs/current/safebench-matched-all-20261226
-```
+After the second explicit resume, search 18 closed with 216 normal finishes,
+four step limits, nine unknown calls and 11 pre-dispatch failures. All 199
+earlier observations matched the interrupted export. Keep the original
+supervisor logs and reservations. Never reissue the 20 missing operations.
 
 For the full replay only, verify all 56 finalized results against both
 the per-request ordering journal and the shared cost ledger. The export

@@ -98,9 +98,12 @@ calibrations, holds, interruption receipts and exposure decisions.
   `configs/`. Resume only from the original frozen inputs.
 - Maintain the paper under `output/overleaf-paper/`. Read its README and run
   `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
-  `output/pdf/`. Preserve the semantic colors in the paper's `tables/style.tex`.
-  Use purple for revisions, blue for Frozen, pink for violations, green for
-  compliance and gray for references. Pair color with shape or line type.
+  `output/pdf/`. Use the pastel swatches in the paper's `tables/style.tex`
+  to suit each plot. Give comparisons explicit labels, shapes or line types.
+  Use the same pink vector hedgehog in Figures 1, 2 and 12. Keep Table 1 as
+  a five-column comparison of published protocols and distinguish matching
+  every distinct revision from other forms of pairing. The paper README
+  records the source pages and definitions for each row.
   One human reviewer independently checked 274 Broad and 37
   early-exposure test executions plus 29 development executions. This review
   did not cover Controlled Transfer or the Kimi executions. Compare the human

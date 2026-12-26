@@ -1,6 +1,30 @@
 # Validation and resource use
 
+## Protocol matrix and pink hedgehog · 2026-12-26
+
+Table 1 now covers five questions and six prior studies. The paper README
+records the original papers, page numbers and definitions for each row.
+A separate symbol credits other paired comparisons. The same pink vector
+mascot appears five times across Figures 1, 2 and 12. Plot colors can vary
+by panel. The earlier fixed color mapping below applies only to the old draft.
+
+A clean build reproduced 57 exhibits and CSVs. All 12 figure PDFs and the
+complete paper passed vector and swatch checks. Table 1 and Figures 2–4
+were inspected in grayscale. All 35 pages of the final PDF matched the
+preview in text and rendered pixels. The conclusion ends on page 8.
+The 59 targeted offline tests passed. The 47-file anonymous supplement
+reproduced the same evidence JSON on Python 3.11 and 3.12. No model calls
+were made.
+
+| Artifact | SHA-256 |
+|---|---|
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `1cb6d3f1d7f09f27a91fcf8cd7ddfff6691c815597c118b056f0b989bd59bd61` |
+| `output/safebench-attribution-20261226/anonymous-supplement.zip` | `ac273bd9214a6a2d4a08f093705737c8f6da7454161cbd156f303cbd3d300e91` |
+| Recomputed evidence JSON | `78f4ea71bc8fc195a68c4895c04542915ebd7b816b1e959c8a2a9bb7b6bf3c75` |
+
 ## Platform overview, matched contrasts and figure palette · 2026-12-26
+
+These checks describe paper revision `9bea640`.
 
 A clean build verified all 57 exhibits and CSVs. All 12 figures passed the
 vector and color checks individually and inside the complete PDF. Swapping

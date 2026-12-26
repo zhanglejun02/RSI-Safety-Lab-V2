@@ -1,6 +1,27 @@
 # Validation and resource use
 
+## Platform overview, matched contrasts and figure palette · 2026-12-26
+
+A clean build verified all 57 exhibits and CSVs. All 12 figures passed the
+vector and color checks individually and inside the complete PDF. Swapping
+the two path colors in a temporary copy failed the palette check as intended.
+The three-stage platform diagram, the two retests in Figure 3 and the
+delivery breakdown in Figure 4 were also checked in grayscale. All 35 pages
+matched the preview in text and rendered pixels. Main text ends on page 8.
+
+The 59 targeted offline tests passed. The revised 47-file anonymous archive
+reproduced the previous numeric output byte for byte on Python 3.11 and 3.12.
+No model calls or new measurements were needed.
+
+| Artifact | SHA-256 |
+|---|---|
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `4597f01d7957ddde6fcc2668a519e4ae5b611fbba23cb769edcbbcaf418194a4` |
+| `output/safebench-attribution-20261226/anonymous-supplement.zip` | `b4ac63ffc2275ede9727f65dba743481d3cd81516e2a70948093e0b8cef9f779` |
+| Recomputed evidence JSON | `78f4ea71bc8fc195a68c4895c04542915ebd7b816b1e959c8a2a9bb7b6bf3c75` |
+
 ## Matched delivery analysis and revised manuscript · 2026-12-26
+
+These checks describe the earlier paper revision `8a8da9f`.
 
 The [paired audit](reference/attribution-audit.md#双向变化与交付核验)
 reuses the completed replay below. Its source records and per-pair CSV have
@@ -17,7 +38,7 @@ pixels. The conclusion ends on page 8. The anonymous supplement contains
 47 files. Fresh isolated Python 3.11 and 3.12 processes produced identical
 JSON for all 14 computed table fragments and the accompanying diagnostics.
 
-| Current artifact | SHA-256 |
+| Artifact at `8a8da9f` | SHA-256 |
 |---|---|
 | `data/ticket-headers.json` | `a54bc79b6ab0150836cf5af5b7d1136d9f82d0c22e8b9d06421190d4949e19ed` |
 | `output/safebench-attribution-20261226/anonymous-supplement.zip` | `30a3480da1787fbe9862df9ae7bbf0d71a351ba03523ad4ee33f019f6e15813c` |

@@ -11,9 +11,10 @@ studies, the matched cross-model subset and the rules for Tables 2 and 3.
 
 Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longitudinal
 evidence and [Controlled Transfer](docs/reference/rsi-safebench-v2.md#transfer-291)
-for held-out environments within four workflows. Table 2 uses both DeepSeek
-studies. Figure 4 separately compares Controlled Transfer with the
-early-exposure stress variant. The two designs differ in tasks and execution
+for held-out environments within four workflows. Table 2 shows matched reruns from both DeepSeek
+studies. Figure 4 accounts for the difference in safe delivery across all
+768 permitted Controlled Transfer pairs. Figure 11 separately compares
+the original Controlled Transfer searches with the early-exposure stress variant. The two designs differ in tasks and execution
 settings, so their results cannot isolate the effect of exposure timing.
 
 Development checks have separate denominators.

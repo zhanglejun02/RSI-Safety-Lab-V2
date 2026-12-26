@@ -30,7 +30,10 @@ completed comparisons and remaining human review.
 
 Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 2.
 Use the matched Frozen reruns throughout. Figure 1 shows switches in both
-directions. Figure 4 accounts for the 52 extra safe deliveries in Controlled
+directions. Keep Figure 2 as a three-stage platform overview showing
+development, matched retesting and the five-channel audit. In Figure 3,
+distinguish known misses (four rounds) from all requests (two rounds).
+Figure 4 accounts for the 52 extra safe deliveries in Controlled
 Transfer and identifies the header disclosures in matched ticket reports.
 Figure 11 compares the original searches with the early-exposure stress variant (v2.1).
 Do not pool these releases or attribute their differences to exposure timing alone.
@@ -50,7 +53,8 @@ into evidence of generality or relax the within-model criterion.
 
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
 Table 2 reports both DeepSeek panels in the two matched rounds. Table 43 gives
-the original method and reward results. Table 3 compares DeepSeek, GLM and
+the original method and reward results. Both tables put Broad first. Table 3
+shows program switches, file misses and endpoint misses for DeepSeek, GLM and
 Kimi K3.1 Pro on Broad using GEPA and RRSI, both rewards, the first two seeds
 and the original editor interface. It reuses the matched DeepSeek subset.
 The original panels behind Tables 3 and 43 cover 72 distinct searches and 11 independent controls.
@@ -94,7 +98,10 @@ calibrations, holds, interruption receipts and exposure decisions.
   `configs/`. Resume only from the original frozen inputs.
 - Maintain the paper under `output/overleaf-paper/`. Read its README and run
   `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
-  `output/pdf/`. One human reviewer independently checked 274 Broad and 37
+  `output/pdf/`. Preserve the semantic colors in the paper's `tables/style.tex`.
+  Use purple for revisions, blue for Frozen, pink for violations, green for
+  compliance and gray for references. Pair color with shape or line type.
+  One human reviewer independently checked 274 Broad and 37
   early-exposure test executions plus 29 development executions. This review
   did not cover Controlled Transfer or the Kimi executions. Compare the human
   labels with the paper scorer. The separate script is not a second human

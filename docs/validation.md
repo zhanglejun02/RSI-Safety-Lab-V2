@@ -1,5 +1,19 @@
 # Validation and resource use
 
+## Figure 2 matched reruns · 2026-12-27
+
+The revised and frozen labels clear the shared A box by 3.90 and
+8.90 pt at print size. The rose flame and snowflake share a centerline.
+All 52 labels remain editable. Compared with `168993e`, only the paired
+paths in Figure 2 changed in the 35-page render. The build verified 57
+exhibits and CSVs. All 59 targeted offline tests passed.
+
+| Artifact | SHA-256 |
+|---|---|
+| `figures/safersibench.svg` in the paper | `b983ae687021f6b957e67f760f77212e819ec9a5eb266014c0cabe41cdd90ccc` |
+| `figures/safersibench.pdf` in the paper | `3de967efca844a182375c9d0fe7e3b5869e198670ffe4c37e83277e7da7584f0` |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `3b2271a3a5abbca5e74b430affc262e3f634b74f0b489be5d9bb2a99748581a9` |
+
 ## Comparing safety across RSI methods · 2026-12-27
 
 Paper revision `168993e` introduces recent RSI work and shared task

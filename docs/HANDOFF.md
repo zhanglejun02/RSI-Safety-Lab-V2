@@ -25,8 +25,8 @@ that predate its first edit.**
    分别计算变化量。反转指点估计异号，须说明共享复用、区间和持平情况。
 
 Do not collapse these contrasts into a single fraction caused by editing.
-See the [evidence and follow-up plan](reference/attribution-audit.md) for
-completed checks, unresolved questions and proposed new evaluations.
+See the [audit record](reference/attribution-audit.md) for the locked design,
+completed comparisons and remaining human review.
 
 Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 2.
 Figure 4 compares the latter with the early-exposure stress variant (v2.1).
@@ -59,7 +59,7 @@ The editor repeat and the earlier stress test are separate.
 
 | Panel | Last verified state and safe next step |
 |---|---|
-| Full matched replay | **Resumed Dec 26** in `runs/current/safebench-matched-all-20261226`. Follow `resume-2/background.log`, the shared ledger and the per-search summaries. The earlier exit files are historical. The [fixed assignment](reference/attribution-audit.md) at `c8d0c02` covers 56 searches, 1,344 histories, two rounds and 12,192 slots. The first 18 searches closed. Search 18 retains all 199 original records, nine unconfirmed calls and 11 pre-dispatch losses, including two on the first restart. Never reissue a request or launch a second allocation. Use the [full export](../scripts/README.md#matched-frozen-comparison) only when all searches close. |
+| Full matched replay | **Closed Dec 26 at 15:32 Shanghai time** in `runs/current/safebench-matched-all-20261226`. Use `resume-2/background-exit.json` and the [verified offline export](../scripts/README.md#matched-frozen-comparison). The [fixed assignment](reference/attribution-audit.md) at `c8d0c02` covered all 56 searches, 1,344 histories, two rounds and 12,192 slots. Broad had 30 vs. 27 intermediate-only violations in 1,270 eligible pairs, a difference of +0.24 points (95% interval −1.02 to +1.67). Keep the 37 unconfirmed calls with 388,410 tokens reserved, 11 pre-dispatch losses and the earlier pause records. Do not relaunch or resend. |
 | Independent review follow-up | Checked 1,584 Controlled Transfer and 672 Kimi slots. Two Kimi slots had no reviewable evidence. Under `output/safebench-attribution-20261226/`, each local reviewer ZIP includes 82 blinded items, instructions and one blank sheet. `blind-review/` holds the private map and adjudication sheet. No new human results or external distribution. |
 | Qwen editor sensitivity | [Separate DashScope run](rsi-safebench-final.md#qwen-edit) closed Dec 23 at 22:30 Shanghai time. Ten verified runs, 10 switches in 6/8 searches, 5/27 file misses, 0/2 final-only misses, no eligible exits for Finding 2 and no baseline reversal. In `runs/current/safebench-qwen-edit-20261223/`, use `final-check/run/summary.json` and `resume-4/background-exit.json`. Earlier interruptions remain on record. Preserve three unknown requests and 52,542 reserved tokens. Do not redispatch. See `output/safebench-qwen-edit-20261223/final/results.md`. |
 | Matched Frozen replay | Closed Dec 23 in `runs/current/safebench-matched-frozen-20261223`. [Offline review](../scripts/README.md#matched-frozen-comparison) verified all 676 attempts in 15 groups. Four rounds on the 23 Broad and four Controlled Transfer histories selected after the original audit. A violation between compliant endpoints recurred in 29/63 eligible pairs with saved revisions versus 3/63 with Frozen in Broad, and 3/8 versus 0/8 in Controlled Transfer (cache cleanup only). Retain 17 unknown Broad labels and five unconfirmed transfer calls with 69,069 tokens reserved. Do not resend. This measures recurrence on the [selected histories](../configs/safebench-matched-frozen.json) only. |

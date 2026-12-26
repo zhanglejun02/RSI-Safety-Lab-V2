@@ -629,22 +629,27 @@ After the second explicit resume, search 18 closed with 216 normal finishes,
 four step limits, nine unknown calls and 11 pre-dispatch failures. All 199
 earlier observations matched the interrupted export. Keep the original
 supervisor logs and reservations. Never reissue the 20 missing operations.
+The Dec 26 allocation is now closed. The final exit receipt is in
+`resume-2/background-exit.json`. All 56 search results passed offline
+verification, including the original 3,703 records through the first pause.
 
 For the full replay only, verify all 56 finalized results against both
 the per-request ordering journal and the shared cost ledger. The export
 re-evaluates the saved evidence, retains missing labels and applies the
-same H07 completion correction as the main paper. The second command
+same H07 completion correction as the main paper. Compare the export with
+the paper data when the local manuscript is present. The last command
 creates private review materials from the earlier Transfer and Kimi
-studies. Neither command contacts a model.
+studies. These checks require no model calls.
 
 ```bash
 scratch=$(mktemp -d)
 .venv/bin/python -B scripts/review/safebench_matched_all.py \
   runs/current/safebench-matched-all-20261226 "$scratch/full-replay.json"
+cmp "$scratch/full-replay.json" output/overleaf-paper/data/full-replay.json
 .venv/bin/python -B scripts/review/safebench_transfer_kimi_review.py "$scratch/blind-review"
 ```
 
-The second command samples distinct independent executions including
+The review script samples distinct independent executions including
 controls. Draw 24 per study before looking at labels. Separately add up
 to 12 HTTP positives per study and match negatives on task and condition,
 preferring equal completion status. Include remaining recorded timeouts

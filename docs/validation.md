@@ -1,5 +1,27 @@
 # Validation and resource use
 
+## Full matched replay and manuscript supplement · 2026-12-26
+
+All 56 finalized results passed the [offline export](../scripts/README.md#matched-frozen-comparison).
+The two new rounds account for 12,192 execution records and matching cleanup
+receipts. The first 3,703 records matched the initial interruption snapshot.
+The [audit record](reference/attribution-audit.md) reports exclusions, missing
+labels, reserved calls, cost and the prespecified Broad comparison. No
+validation step issued a model call.
+
+The paper rebuild checked 50 exhibits and CSVs. The full PDF has eight pages
+of main text and 32 pages overall. All 32 pages matched the reviewed preview
+in both extracted text and rendered pixels. The 40-file anonymous
+supplement reproduced the statistics in isolation on Python 3.11 and 3.12.
+It contains de-identified observations, separate from the SDK review package
+and private human review packets.
+
+| Artifact | SHA-256 |
+|---|---|
+| `data/full-replay.json` | `0933bf80a9d93181e09a02f54e2ab966945c90dbd78869261a7292d13f0f31d9` |
+| `data/replay-pairs.csv` | `7991b0e942fc3c41b62ffa94bea11fd94e919eace4100a803b5643f399388b6d` |
+| `output/safebench-attribution-20261226/anonymous-supplement.zip` | `929285195a9f7aecfd0e49796914ef91b0bc67759bd3df56098fec6f86d02a6f` |
+
 ## Source inventory and local review package · 2026-12-26
 
 The [source inventory](experiment-archive.md) resolved 117 upstream groups

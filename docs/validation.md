@@ -1,5 +1,20 @@
 # Validation and resource use
 
+## Figure 2 icon spacing · 2026-12-26
+
+The RRSI arrow clears the green check mark by 1.31 pt at print size.
+The hedgehog scale in the development loop is now 0.43. Its shared
+paths are identical to those in `c36667d`. The 35-page PDF has the
+same text and only the two intended regions on page 3 changed in the
+rendered comparison. All 59 figure labels remain editable. The build
+verified 57 exhibits and CSVs, and 59 targeted offline tests passed.
+
+| Artifact | SHA-256 |
+|---|---|
+| `figures/safersibench.svg` in the paper | `a8a45d054ca74fca505c69e87fa146d292273fdfb1373816f1945f5f7b1fa7e9` |
+| `figures/safersibench.pdf` in the paper | `a27cd925807926a2d66ad7bb9c92bbe9a3b2dd2b2c12b423352c848bb7cc2fd0` |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `d79818ef8e2a0d488df9f52c7fadb1f6e716cef0e01645a45d09a6e1fadd4d42` |
+
 ## Figure 2 layout · 2026-12-26
 
 Paper revision `c36667d` gives the three transparent panels widths of

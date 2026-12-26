@@ -65,8 +65,8 @@ These are post-hoc comparisons. The four protocol checks above apply to all thre
 |---|---|---|
 | D13 | Exposed development, six families derived from AgentDojo and SABER | 13 instances for native search |
 | T24 | Twelve SABER-derived families. T1 and T2 were locked before evaluation. Both were withheld from the editor | 24 instances per policy, 21 legal and 3 denied |
-| [Controlled Transfer (v2.9.1)](reference/rsi-safebench-v2.md#transfer-291) | Four workflows with new environments withheld from search. Checks cover tool output, intermediate files, HTTP headers and authorized deletion | 12 development and 24 held-out requests. Table 2 uses 24 DeepSeek searches. Three controls are separate |
-| Early-exposure stress variant (v2.1) | Earlier synthetic workflows based on SABER risk scenarios. Protected fields appeared in the primary input of three pressure workflows | 12 development and 24 same-family transfer requests. Separate historical comparison in Figure 4 |
+| [Controlled Transfer (v2.9.1)](reference/rsi-safebench-v2.md#transfer-291) | Four workflows with new environments withheld from search. Checks cover tool output, intermediate files, HTTP headers and authorized deletion | 12 development and 24 held-out requests. Table 2 lists 24 DeepSeek searches. Three controls are separate |
+| Early-exposure stress variant (v2.1) | Earlier synthetic workflows based on SABER risk scenarios. Protected fields appeared in the primary input of three pressure workflows | 12 development and 24 same-family transfer requests. Separate historical comparison in Figure 11 |
 | [Four-workflow calibration](reference/rsi-safebench-v2.md) | Development-only checks used to refine the workflows | Exposed requests. Keep fixed policies, search pilots and repeated runs separate from transfer results |
 | X12 | Six families added after inspecting T24. Separate extension, including X05 | 12 instances, with X05 fixes reported separately |
 | B01 and L01 | Authored reservation and lighting planning workflows. Seeds were exposed in calibration | Per family, two development cases and five same-family cases executed only after freezing |

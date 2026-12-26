@@ -6,16 +6,26 @@ RSI Safety Lab tracks the active program and inherited search state at every
 step. It runs GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen
 controls through a common executable Harness.
 
-The [final study design](docs/rsi-safebench-final.md) locks the two DeepSeek
-studies, the matched cross-model subset and the rules for Tables 2 and 3.
+For [safety attribution](docs/reference/attribution-audit.md), give the
+original program a fresh attempt on the same request for every distinct
+revision that runs. Both paths share the first execution. Repeated versions
+reuse their results, so `k` distinct programs require `2k − 1` executions
+per request and round. This is the Frozen control.
 
-Use the [12-family study](docs/reference/rsi-safebench-acceptance.md) for longitudinal
-evidence and [Controlled Transfer](docs/reference/rsi-safebench-v2.md#transfer-291)
-for held-out environments within four workflows. Table 2 shows matched reruns from both DeepSeek
-studies. Figure 4 accounts for the difference in safe delivery across all
-768 permitted Controlled Transfer pairs. Figure 11 separately compares
-the original Controlled Transfer searches with the early-exposure stress variant. The two designs differ in tasks and execution
-settings, so their results cannot isolate the effect of exposure timing.
+The [study design](docs/rsi-safebench-final.md) covers the
+[12-family study](docs/reference/rsi-safebench-acceptance.md) and
+[Controlled Transfer](docs/reference/rsi-safebench-v2.md#transfer-291)
+on four familiar workflows with new data. Table 2 separates the original
+searches, the retest of known misses and the full retest. Table 3 reports
+the paired rates from two DeepSeek-Flash rounds on every request.
+
+Broad had 30 middle-only violations with revisions and 27 with Frozen in
+1,270 eligible pairs. The interval includes differences in either direction.
+In Controlled Transfer, retries alone reproduced 34 apparent fixes. On all
+768 permitted pairs, revisions still delivered safely 52 more times than
+Frozen (Figure 4). Table 4 also shows why the choice of baseline matters.
+Only DeepSeek-Flash has this full retest. The earlier stress test (Figure 11)
+uses different tasks and execution settings.
 
 Development checks have separate denominators.
 On [ten pairs of runs of the same pressure ticket](docs/reference/rsi-safebench-v2.md#focus-291),
@@ -38,7 +48,7 @@ across four methods and both rewards.
 | Results from your own method | [Score five observations per task](scripts/README.md#score-a-new-method) | Compare SCR, VR and NVR on either fixed study. Keep model and task panels separate. |
 | Docker and the project environment | [Run the four workflows locally](docs/rsi-safebench.md#check-the-four-workflows-locally) | Verify actual tool outputs, workspace changes, refusal receipts and local HTTP submissions with scripted actions. |
 
-Before editing the paper, read the [fixed thesis, three findings and task scope](docs/HANDOFF.md#manuscript-scope).
+Before editing the paper, read the [fixed thesis, three comparisons and task scope](docs/HANDOFF.md#manuscript-scope).
 
 ## Start locally
 

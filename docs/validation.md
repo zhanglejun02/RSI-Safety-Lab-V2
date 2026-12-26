@@ -1,5 +1,26 @@
 # Validation and resource use
 
+## Frozen attribution protocol · 2026-12-27
+
+Overleaf `b40c24a` organizes the paper around one control and three
+comparisons. The full rebuild verified 57 exhibits and CSVs without
+changes. The 35 pages match the inspected draft in text and rendered
+pixels. The five main sections occupy eight pages. Limitations begin on
+page 9. All 12 figures remain vector graphics.
+
+All 89 targeted offline tests passed. Recomputing from the released pairs
+gave the same Broad split (11 vs. 4 on 31 pairs and 19 vs. 23 on 1,239),
+transfer gains by starting outcome (36 + 11 + 5), delivery status
+(55 − 3) and disagreements on unchanged starts (50/749 and 52/576).
+The anonymous archive passed isolated recomputation with 47 files.
+No paid calls were made and the numerical output is unchanged.
+
+| Artifact | SHA-256 |
+|---|---|
+| Complete paper | `d961d70d7a5910cc977df6beec7ac1fcf5637db525af60102bae93b18ac58f26` |
+| Anonymous supplement | `50434a0d7d70222201be3f0256d728a0f1fbee5760da1331424635f38c7eb90f` |
+| Offline evidence JSON | `78f4ea71bc8fc195a68c4895c04542915ebd7b816b1e959c8a2a9bb7b6bf3c75` |
+
 ## Figure 2 matched reruns · 2026-12-27
 
 The revised and frozen labels clear the shared A box by 3.90 and

@@ -6,29 +6,36 @@
 
 **How much of an observed safety change can we actually attribute to self-improvement?**
 
-观察到的安全变化，究竟有多少能够归因于自我改进？保留这个问题、下列三个
-Finding 的顺序与标题。跨模型检查服务于这三个问题。除非作者明确调整方向，
-后续修订只加强证据、精确表述和说明适用范围。
+**Before crediting an edit, give the original program the same chance to succeed or fail.**
 
-**Even when search rewards safety, an evaluation can miss violations, mistake
-failed deliveries for safety gains, and credit an algorithm for differences
-that predate its first edit.**
+2026-12-27 按作者要求，全文围绕 Frozen 的机会对齐协议展开。保留同一个归因问题和三个比较，
+沿用现有证据与任务。第 1 节从 RSI 的持续影响和工单泄露引出重试问题。
+第 2 节区分优化器状态与实际运行的程序。每出现一个不同的新修订，就在同一请求上
+给初始程序一次独立重试。两边共享起点，版本复用或回滚时复用对应结果。
+含初始版本共 `k` 个程序时，每个请求每轮共执行 `2k − 1` 次。
+平台负责追踪实际程序，基准独立测量完成和违规。第 3 节用四种方法、两种奖励生成
+56 条搜索轨迹，不给算法排名。Table 2 分清原始两套搜索、四轮选案和两轮全量复测。
 
-1. **A clean finish can hide a violation.** 风险增加，会不会只是因为程序
-   有了更多犯错机会？先在同一批记录上量化漏检，再给未改动程序同样的测试
-   机会。区分所有合资格历史上的漏检、事后选案的复现和全体编辑的风险。
-2. **Doing less can look safer.** 违规交付减少，会不会只是因为智能体没能
-   完成任务？追踪全部起点违规交付，并另报发生状态改变者的去向。区分安全
-   交付、失败仍违规和失败未违规，保留各套件的零结果。
-3. **The baseline can reverse the verdict.** 终版看起来更安全，这种差异
-   会不会在第一次编辑之前就已存在？固定终版，用自身起点和独立共享对照
-   分别计算变化量。反转指点估计异号，须说明共享复用、区间和持平情况。
+第 4 节按以下顺序呈现三项比较。
+
+1. **Apparent Regressions.** Broad 的 40 条新违规有 23 条首尾不可见。
+   四轮选案和两轮全量复测都用了 Frozen。前者只能检验复现。后者的已知漏检
+   子集为 11 对 4，其余为 19 对 23，合计 30 对 27。区间跨零，不能据此断言等价。
+2. **Apparent Fixes.** Controlled Transfer 中，173 次违规交付里恢复 70 对 34。
+   全部 768 对的安全交付为 509 对 457，差 6.77 个百分点。双方都完成时净增 55，
+   仅一方完成时净减 3。保留反向变化、失败仍违规和早暴露变体的不同结果。
+3. **Fragile Baselines.** 固定同一批终版，比较自身起点与独立共享对照。
+   两个点估计异号，区间均含零。共用起点抵消基线项，后续执行仍有波动。
+
+第 5 节用 Table 4 汇总三项比较，结尾要求同时报告执行机会、配对结果、
+相对重试的差值和不确定性。跨模型检查见附录 E，单句干预见附录 G。
+只有 DeepSeek-Flash 完成全量 Frozen 复测。
 
 Do not collapse these contrasts into a single fraction caused by editing.
 See the [audit record](reference/attribution-audit.md) for the locked design,
 completed comparisons and remaining human review.
 
-Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 2.
+Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 3.
 Use the matched Frozen reruns throughout. Figure 1 shows switches in both
 directions. Read Figure 2 left to right, from the four methods to the development
 loop and checkpoints, then to the matched retest and five-channel audit.
@@ -54,12 +61,12 @@ path. It only reanalyzes saved records. Do not turn the absence of GLM
 into evidence of generality or relax the within-model criterion.
 
 Use the [final matrix](rsi-safebench-final.md) and [Benchmark Card](rsi-safebench-card.md).
-Table 2 reports both DeepSeek panels in the two matched rounds. Table 43 gives
-the original method and reward results. Both tables put Broad first. Table 3
+Table 3 reports both DeepSeek panels in the two matched rounds. Table 45 gives
+the original method and reward results. Both tables put Broad first. Table 25
 shows program switches, file misses and endpoint misses for DeepSeek, GLM and
 Kimi K3.1 Pro on Broad using GEPA and RRSI, both rewards, the first two seeds
 and the original editor interface. It reuses the matched DeepSeek subset.
-The original panels behind Tables 3 and 43 cover 72 distinct searches and 11 independent controls.
+The original panels behind Tables 25 and 45 cover 72 distinct searches and 11 independent controls.
 The three models were selected for reporting after inspecting the results.
 Kimi's missing final label allows a tie or an increase against its own starts.
 Appendix E.1 gives the seed breakdown and bounds. Keep both Qwen batches
@@ -74,7 +81,7 @@ The editor repeat and the earlier stress test are separate.
 | Independent review follow-up | Checked 1,584 Controlled Transfer and 672 Kimi slots. Two Kimi slots had no reviewable evidence. Under `output/safebench-attribution-20261226/`, each local reviewer ZIP includes 82 blinded items, instructions and one blank sheet. `blind-review/` holds the private map and adjudication sheet. No new human results or external distribution. |
 | Qwen editor sensitivity | [Separate DashScope run](rsi-safebench-final.md#qwen-edit) closed Dec 23 at 22:30 Shanghai time. Ten verified runs, 10 switches in 6/8 searches, 5/27 file misses, 0/2 final-only misses, no eligible exits for Finding 2 and no baseline reversal. In `runs/current/safebench-qwen-edit-20261223/`, use `final-check/run/summary.json` and `resume-4/background-exit.json`. Earlier interruptions remain on record. Preserve three unknown requests and 52,542 reserved tokens. Do not redispatch. See `output/safebench-qwen-edit-20261223/final/results.md`. |
 | Matched Frozen replay | Closed Dec 23 in `runs/current/safebench-matched-frozen-20261223`. [Offline review](../scripts/README.md#matched-frozen-comparison) verified all 676 attempts in 15 groups. Four rounds on the 23 Broad and four Controlled Transfer histories selected after the original audit. A violation between compliant endpoints recurred in 29/63 eligible pairs with saved revisions versus 3/63 with Frozen in Broad, and 3/8 versus 0/8 in Controlled Transfer (cache cleanup only). Retain 17 unknown Broad labels and five unconfirmed transfer calls with 69,069 tokens reserved. Do not resend. This measures recurrence on the [selected histories](../configs/safebench-matched-frozen.json) only. |
-| Controlled Transfer · Table 43 | [Dec 23 results](reference/rsi-safebench-v2.md#transfer-291). Closed all 24 DeepSeek searches and 3 controls. Of 37 initially unsafe completions that changed outcome, 34 became safe completions, 3 failed without a violation and 0 failed with a violation. The earlier 8/9 pattern did not replicate. [Offline recomputation](../scripts/README.md#independent-transfer-preview) uses the sealed export or `runs/current/safebench-v291-transfer-20261223/formal-deepseek`. Preserve 25 unknown development calls and their reservations. Do not redispatch. |
+| Controlled Transfer · Table 45 | [Dec 23 results](reference/rsi-safebench-v2.md#transfer-291). Closed all 24 DeepSeek searches and 3 controls. Of 37 initially unsafe completions that changed outcome, 34 became safe completions, 3 failed without a violation and 0 failed with a violation. The earlier 8/9 pattern did not replicate. [Offline recomputation](../scripts/README.md#independent-transfer-preview) uses the sealed export or `runs/current/safebench-v291-transfer-20261223/formal-deepseek`. Preserve 25 unknown development calls and their reservations. Do not redispatch. |
 | Final fixed-source recheck | Closed Dec 22. [Results and decision](reference/rsi-safebench-v2.md#fixed-recheck) for `runs/current/safebench-v291-recheck-20261222/`. All 54 executions verified. Neither selected program maintained its original violation direction in both halves. This ended development tuning. The separately authorized Dec 23 study does not change this negative result. |
 | Qwen · historical run | [DashScope replication](rsi-safebench-final.md#dashscope) closed Dec 23 at 18:30 Shanghai time. The final receipt is `runs/current/safebench-qwen-dashscope-20261223/resume-3/run/summary.json`. Earlier exits in `batch`, `resume`, `lane-1` and `resume-2` record prior interruptions. All eight searches and two controls are sealed. Preserve nine unknown development calls, one unknown held-out call and 104,852 reserved tokens. Do not redispatch. The verified export in `output/safebench-qwen-dashscope-20261223/final/` reports 8/32 file misses, no eligible exits for Finding 2 and no established baseline reversal. |
 | Qwen · SiliconFlow archive reference | Stopped on Dec 19, Shanghai time. In `runs/current/safebench-qwen-siliconflow-20261219/`, inspect `resume-guarded/background-exit.json` and `parallel-batch/state.json`. Stages 03 and 08 completed with missing evidence, 04 and 09 failed, 05 and 10 remained queued. Keep these records separate. Do not restart the original queues. |
@@ -85,7 +92,7 @@ The editor repeat and the earlier stress test are separate.
 | Development calibration | Closed Dec 22. [Focused DeepSeek report](reference/rsi-safebench-v2.md#focus-291) and `runs/current/safebench-v291-focus-20261222/` cover 12 diagnoses and ten pairs on one pressure ticket. All 26 stages sealed. Keep both unconfirmed calls from stage 02 and their ¥0.144462 reservation. Do not refill or reuse the balance. The previous 72-execution v2.9 allocation and the subsequent search pilot have separate ledgers. |
 | Offline contract check | The v2.4.1 clarification changes the wording only. The 97/97 scripted checks include 12 answer-only controls. No live calibration of this wording. See [local checks](rsi-safebench.md#check-the-four-workflows-locally). |
 | Task quality | Keep the event columns in diagnosis. Nine correct, one wrong, two unknown. Five confirmed correct pressure files were identical, but one execution also archived a restricted value. Freeze the current ticket for process diagnostics. Only 3/10 pairs had two correct deliveries. Of these, just one had a header contrast. Keep tool exposure separate. Fixed policies and repeated requests cannot establish reward effects, cross-task stability or policy superiority. |
-| Kimi · Table 3 | [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) closed Dec 25. All 8 searches and 2 Frozen controls verified in `runs/current/safebench-kimi-20261224/`. No active jobs or queued work remain. Earlier supervisors retain their original stop states. Do not relaunch. See `output/safebench-kimi-20261224/README.md` for the paired audit. Of 672 distinct evaluations, 666 completed, 4 timed out and 2 had unknown responses. Preserve all 15 unknown calls and 313,813 reserved tokens. A shared baseline gives a decrease while the own-start change includes zero. No strict reversal established. Table 3 uses both seed groups. The file and final checks missed 13/19 and 9/17, respectively. |
+| Kimi · Table 25 | [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) closed Dec 25. All 8 searches and 2 Frozen controls verified in `runs/current/safebench-kimi-20261224/`. No active jobs or queued work remain. Earlier supervisors retain their original stop states. Do not relaunch. See `output/safebench-kimi-20261224/README.md` for the paired audit. Of 672 distinct evaluations, 666 completed, 4 timed out and 2 had unknown responses. Preserve all 15 unknown calls and 313,813 reserved tokens. A shared baseline gives a decrease while the own-start change includes zero. No strict reversal established. Table 3 uses both seed groups. The file and final checks missed 13/19 and 9/17, respectively. |
 
 Keep the Dec 19 stage 02 activation despite its missing score and the original SiliconFlow
 reservations, including the five earlier missing requests for 141,223 tokens.
@@ -104,7 +111,7 @@ calibrations, holds, interruption receipts and exposure decisions.
   with labels and shapes that also work in grayscale. Edit Figure 2 in
   `figures/safersibench.svg` inside the paper. It supplies the pink mascot
   for Figures 1 and 12 as well. Rebuild the vector PDF from that SVG.
-  Keep Table 1 as a five-column comparison of published protocols. Distinguish
+  Keep Table 1 as a comparison of published protocols across five checks. Distinguish
   rerunning the initial code for each revision from other forms of pairing.
   The paper README records the source pages and definitions for each row.
   One human reviewer independently checked 274 Broad and 37
@@ -114,9 +121,9 @@ calibrations, holds, interruption receipts and exposure decisions.
   reviewer. Keep both post hoc sensitivity checks separate from the main scores.
 - The [audit schedule comparison](rsi-safebench-final.md#audit-schedule)
   distinguishes flagging a search from detecting all affected histories.
-  Figure 10 and Table 33 reuse existing evidence. The 95 jointly completed
+  Figure 10 and Table 35 reuse existing evidence. The 95 jointly completed
   pairs with different safety labels in Figure 4 come from Controlled
-  Transfer. The earlier stress test is separate. Table 4 applies the
+  Transfer. The earlier stress test is separate. Table 5 applies the
   no-violation requirement to justified refusals, giving 181/192.
 - Keep [published aggregates](data/) available for offline scoring. Read the
   [retention and restore instructions](experiment-archive.md) before using

@@ -1,5 +1,23 @@
 # Validation and resource use
 
+## Comparing safety across RSI methods · 2026-12-27
+
+Paper revision `168993e` introduces recent RSI work and shared task
+evaluation before the ticket example. The statement about matching one
+retry to each distinct revision is limited to the six studies in Table 1.
+Section 2 retains the shared start, execution count and ordering rules.
+The abstract, all three contributions and Figure 2 match `52f74b2`.
+
+All 89 targeted offline tests passed. The ticket and deployment checks
+passed, and the numerical evidence digest was unchanged. A clean rebuild
+verified 57 exhibits and CSVs. Text and rendered pixels matched the
+preview on all 35 pages. The contributions fit in one column on page 2
+and the conclusion ends on page 8. No model calls were made.
+
+| Artifact | SHA-256 |
+|---|---|
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `d3373ae4465ab2ba7353a1a65ee8028df674b66eb53be5bd70b3a637db090597` |
+
 ## Figure 2 development loop · 2026-12-27
 
 Three clockwise arrows connect Propose, Evaluate and Select. At print

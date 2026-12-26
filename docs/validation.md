@@ -1,6 +1,31 @@
 # Validation and resource use
 
+## Three-panel SVG and spring palette · 2026-12-26
+
+The Figure 2 source has 46 named groups and 59 editable text labels.
+The SVG was rendered independently of its ReportLab export. All 59 labels
+appear in the paper. The minimum Figure 2 label is 8.98 pt on page 3.
+The diagram follows the recorded A, A, B, C, C history and the two new
+versions at steps 2 and 3. The checkpoint order and retest programs are
+checked during the build.
+
+All 12 vector figures passed the palette and bitmap checks. The embedded
+fonts were checked across the entire manuscript. Figures 2–4 were also
+inspected in grayscale. Two clean builds verified 57 exhibits and CSVs.
+The final 35 pages matched the preview in text and pixels. Table 3 stays
+on page 7 and the conclusion ends on page 8. The 59 targeted offline
+tests passed. Recomputed evidence and the 47-file anonymous supplement
+match the previous revision byte for byte. No model calls were made.
+
+| Artifact | SHA-256 |
+|---|---|
+| `figures/safersibench.svg` in the paper | `de6d2b6dffedd446930cb1aa76ef37e1ea847af5da36862135b7198bcf02138e` |
+| `figures/safersibench.pdf` in the paper | `e8b6a910e81aeef14e44e961c8712d06c950cbc8b5b731e93c44524d6c1566ac` |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `0c6c32494c99e6c79d28ab8fe1bf6e333dc86ae6ee1b315382d37bccfb6815eb` |
+
 ## Protocol matrix and pink hedgehog · 2026-12-26
+
+These checks describe paper revision `5a2e9bb`.
 
 Table 1 now covers five questions and six prior studies. The paper README
 records the original papers, page numbers and definitions for each row.

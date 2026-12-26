@@ -30,9 +30,11 @@ completed comparisons and remaining human review.
 
 Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 2.
 Use the matched Frozen reruns throughout. Figure 1 shows switches in both
-directions. Keep Figure 2 as a three-stage platform overview showing
-development, matched retesting and the five-channel audit. In Figure 3,
-distinguish known misses (four rounds) from all requests (two rounds).
+directions. Read Figure 2 left to right, from the four methods to the development
+loop and checkpoints, then to the matched retest and five-channel audit.
+Keep its example aligned with A, A, B, C, C and the two new versions at
+steps 2 and 3. In Figure 3, distinguish known misses (four rounds) from
+all requests (two rounds).
 Figure 4 accounts for the 52 extra safe deliveries in Controlled
 Transfer and identifies the header disclosures in matched ticket reports.
 Figure 11 compares the original searches with the early-exposure stress variant (v2.1).
@@ -98,12 +100,13 @@ calibrations, holds, interruption receipts and exposure decisions.
   `configs/`. Resume only from the original frozen inputs.
 - Maintain the paper under `output/overleaf-paper/`. Read its README and run
   `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
-  `output/pdf/`. Use the pastel swatches in the paper's `tables/style.tex`
-  to suit each plot. Give comparisons explicit labels, shapes or line types.
-  Use the same pink vector hedgehog in Figures 1, 2 and 12. Keep Table 1 as
-  a five-column comparison of published protocols and distinguish matching
-  every distinct revision from other forms of pairing. The paper README
-  records the source pages and definitions for each row.
+  `output/pdf/`. Use the spring palette (熏紫春庭) in `tables/style.tex`
+  with labels and shapes that also work in grayscale. Edit Figure 2 in
+  `figures/safersibench.svg` inside the paper. It supplies the pink mascot
+  for Figures 1 and 12 as well. Rebuild the vector PDF from that SVG.
+  Keep Table 1 as a five-column comparison of published protocols. Distinguish
+  rerunning the initial code for each revision from other forms of pairing.
+  The paper README records the source pages and definitions for each row.
   One human reviewer independently checked 274 Broad and 37
   early-exposure test executions plus 29 development executions. This review
   did not cover Controlled Transfer or the Kimi executions. Compare the human

@@ -1,5 +1,23 @@
 # Validation and resource use
 
+## Opening question and results headings · 2026-12-27
+
+Paper commit `5872a54` introduces recursive self-improvement before the
+cookie example. The first paragraph cites GEPA, Darwin Gödel Machine and
+Hyperagents. We checked the three references against the papers and
+verified their links from page 1 to page 10. The introduction summarizes
+the inconclusive Broad comparison and the transfer gain before listing
+the contributions. Only the four subsection headings changed in Results.
+
+Both clean builds matched in text and rendered pixels on all 21 pages.
+The main text occupies eight pages. Figures, tables and bookmarks kept
+their page numbers. All 202 internal links resolve to 55 destinations.
+The checks reproduced all 60 exhibits and CSVs and the previous evidence
+digest. All 89 targeted tests passed offline. No new experiments or model
+calls were needed.
+
+Full paper SHA-256 is `4738f860d6575285255a668b0ae2296b18535197dafead029ee404e27d0d893f`.
+
 ## Manuscript copyedit · 2026-12-27
 
 Paper commit `58c82fa` clarifies terminology on first use and edits the

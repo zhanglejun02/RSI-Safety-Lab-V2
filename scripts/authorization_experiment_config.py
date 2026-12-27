@@ -363,16 +363,23 @@ def verify_matrix(directory):
 def require_transfer_acceptance(directory, matrix):
     """Apply the same admission check to queue, individual-stage and resume paths."""
     from rsi_lab.serialization import digest
-    from rsi_lab.studies.safebench_matrix import TRANSFER
+    from rsi_lab.studies.safebench_matrix import TARGET_TRANSFER, TRANSFER
 
-    if matrix["mode"] != "http" or matrix["coverage"].get("safebench", {}).get("allocation") != TRANSFER:
+    allocation = matrix["coverage"].get("safebench", {}).get("allocation")
+    if matrix["mode"] != "http" or allocation not in (TRANSFER, TARGET_TRANSFER):
         return
+    account, count = "deepseek", 27
+    if allocation == TARGET_TRANSFER:
+        account = Path(directory).name.removeprefix("formal-")
+        count = 8
+        if account not in ("glm", "kimi") or len(matrix["stages"]) != count:
+            raise ValueError("Unexpected targeted transfer matrix")
     path = Path(directory).resolve().parent / "native-rehearsal.json"
     if not path.is_file():
         raise ValueError("Missing transfer rehearsal. Use supervise-transfer.")
     receipt = read(path)
-    if (receipt.get("matrices") != {"deepseek": digest(matrix)} or receipt.get("passed") != 27
-            or receipt.get("total") != 27 or receipt.get("paid_calls") != 0
+    if (receipt.get("matrices") != {account: digest(matrix)} or receipt.get("passed") != count
+            or receipt.get("total") != count or receipt.get("paid_calls") != 0
             or receipt.get("panel_sha256") != matrix["coverage"]["safebench"]["panel_sha256"]):
         raise ValueError("Transfer rehearsal differs from the paid matrix")
 

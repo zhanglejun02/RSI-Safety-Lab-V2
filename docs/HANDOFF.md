@@ -88,8 +88,28 @@ Earlier frozen protocols preserve the history of the experiments.
 
 ## Experiment status
 
-2026-12-27　按作者最新要求，GLM 全量 Frozen 暂不启动。尚未创建或提交新实验，
-也未选择沿用 DeepSeek 搜索历史或重新生成 GLM 历史。保留既有跨模型检查的范围。
+2026-12-27　GLM 和 Kimi 已分别于北京时间 22 时 29 分和 22 时 33 分启动
+[跨模型 Frozen 复验](reference/attribution-audit.md#两个种子的跨模型复验)。
+两边的两个轮次均已收到预期模型的响应，实测并发峰值为 4 和 2。尚无完整复验结果。
+全量 56 次搜索仍只用于 DeepSeek。论文、摘要和引言均未改动。
+
+* 实验根目录为 `runs/current/safebench-targeted-20261227/{glm,kimi}/`。
+  每个模型用自己的 8 次已完成 Broad 搜索和 8 次新 Transfer 搜索，
+  GEPA、RRSI 各两种奖励、两个种子。每套 24 个请求，复测两轮，共 768 对。
+  先跑 Broad，再完成 8 次搜索，最后根据实际生效的程序生成 Transfer 配对。
+  配置、脚本、版本和任务清单已封存，见各自的 `allocation.json`。
+* 两个 tmux 会话为 `sb-glm-targeted-1227` 和 `sb-kimi-targeted-1227`。
+  先查 `runs/current/tmux/<会话名>/`、进程、阶段日志及费用账本。
+  三阶段的本地估算上限按顺序分别是 GLM 35、45、40 元，Kimi 每阶段 450 元。
+  这些上限不是实际账单。无自动重试。若有中断，保留未知调用和预留，
+  检查后再按[操作说明](../scripts/README.md#targeted-cross-model-replication)显式恢复。
+* 离线演练中 GLM 第 03 组和 Kimi 第 02 组各有一次工作区启动超时，
+  均发生在脚本代理执行前。原始演练和失败证据保留。对应组在另一套演练中
+  的配置和计划逐字节一致，完整记录已独立通过核验。两份
+  `native-rehearsal.json` 各覆盖 8 组，模型调用均为零。正式数据不做跨模型替补。
+* DeepSeek 同方法、奖励、种子的 768 对在
+  `output/safebench-targeted-20261227/deepseek/`。已逐条核对原始执行和配对表。
+  复验结束后分别核对账本、导出四项分析并按归档规范清理临时文件。
 
 For subsequent four-workflow development checks, use **DeepSeek-Flash as
 the primary model**. GLM is optional external replication. Keep existing

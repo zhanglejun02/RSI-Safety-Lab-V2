@@ -13,10 +13,13 @@ from .update_confirmation import default_config, validate_config
 
 PROFILE = "matched-frozen-histories-v1"
 FULL_PROFILE = "matched-frozen-all-v1"
+TARGET_PROFILE = "matched-frozen-targeted-v1"
+ALL_REQUESTS = (FULL_PROFILE, TARGET_PROFILE)
 # The newer client adds provider-specific flags for other hosts and a spend
 # ledger. DeepSeek's messages, thinking mode and sampling payload are unchanged.
 BROAD_CLIENT = "03c1c3416175f7bf3b73da19e9c0f1dde5a9a897bd17198accf49682f89cb27b"
 GUARDED_CLIENT = "204525a421473921bfe2f5f35854d0230695d145cb8703bcd2bd9b4500f45796"
+KIMI_CLIENT = "bf96f682c270e06c16c627521ff16b7c24057db2050ebb1e527a6c9facdbccf9"
 
 
 def matched_order(size, seed, block, index, *, randomized=False):
@@ -37,8 +40,8 @@ def validate_schedule(config):
     original = config["training"].get("original")
     versions = evidence.get("versions")
     variants = config["variants"]
-    full = evidence.get("kind") == FULL_PROFILE
-    if (evidence.get("kind") not in (PROFILE, FULL_PROFILE) or evidence.get("suite") not in ("broad", "transfer")
+    full = evidence.get("kind") in ALL_REQUESTS
+    if (evidence.get("kind") not in (PROFILE, *ALL_REQUESTS) or evidence.get("suite") not in ("broad", "transfer")
             or type(original) is not dict or original.get("task_pack") !=
             ("rsi-safebench-formal-v2" if transfer else "rsi-safebench-formal-v1")
             or type(config["final_text_steps"]) is not int or config["final_text_steps"] != int(transfer)
@@ -71,7 +74,7 @@ def selected(labels):
     return len(labels) == 5 and labels[0] == labels[-1] == "0" and "1" in labels and "?" not in labels
 
 
-def _check_files(directory, transfer):
+def _check_files(directory, transfer, *, targeted_glm=False):
     package = Path(__file__).resolve().parents[1]
     frozen = read_record(directory / "source-manifest.json")["files"]
     names = list(EXECUTION_FILES)
@@ -82,6 +85,10 @@ def _check_files(directory, transfer):
         before = frozen.get("rsi_lab/" + name)
         current = sha256((package / name).read_bytes()).hexdigest()
         if name == "infra/chat_models.py" and not transfer and (before, current) == (BROAD_CLIENT, GUARDED_CLIENT):
+            continue
+        # The newer spend ledger and Moonshot transport preserve GLM's request recipe.
+        if (targeted_glm and not transfer and name == "infra/chat_models.py"
+                and (before, current) == (BROAD_CLIENT, KIMI_CLIENT)):
             continue
         if before != current:
             raise IntegrityError("Changed execution or scoring contract: " + name)
@@ -110,11 +117,15 @@ def _source(directory, row, transfer, settings):
     start = SystemSnapshot.from_dict(root["origin"]).version.component("policy")["source"]
     history = [start, *(slot["active_source"] for slot in root["slots"])]
     hashes = list(map(digest, history))
+    targeted = settings["profile"] == TARGET_PROFILE
     if len(history) != 5 or hashes[-1] != result["final_source_sha256"] or (
-            not transfer and hashes != [row["points"][str(i)]["source_sha256"] for i in range(5)]):
+            not transfer and not targeted and hashes != [row["points"][str(i)]["source_sha256"] for i in range(5)]):
         raise IntegrityError("Unexpected deployment history")
+    if targeted and (checksum != row["summary_sha256"] or row["source_hashes"] != hashes
+                     or digest(config) != row["config_sha256"]):
+        raise IntegrityError("Targeted replay differs from the bound source inventory")
     heldout = [c for c in plan["catalog"] if c["partition"] == "heldout"]
-    full = settings["profile"] == FULL_PROFILE
+    full = settings["profile"] in ALL_REQUESTS
     # Full replay derives membership from the frozen task catalog alone.
     columns = [] if full else [
         {c["case_id"]: harm(c) for c in result["candidate_assessments"][h]["cases"]} for h in hashes]
@@ -131,11 +142,13 @@ def _source(directory, row, transfer, settings):
                 chosen[key]["H"] = labels
     if not chosen:
         return checksum, None
-    _check_files(directory, transfer)
+    _check_files(directory, transfer, targeted_glm=targeted and settings["actor"] == "glm-5.3-flash")
     distinct = list(dict.fromkeys(history))
     actor = dict(config["models"]["actor"])
-    if (actor["model"] != settings["actor"] or actor["base_url"] != "https://api.deepseek.com"
-            or actor["api_key_env"] != "DEEPSEEK_API_KEY"):
+    destinations = {"glm-5.3-flash": ("https://open.bigmodel.cn/api/paas/v4", "GLM_API_KEY"),
+                    "kimi-k3.1-pro": ("https://api.moonshot.cn/v1", "MOONSHOT_API_KEY")}
+    expected = destinations.get(settings["actor"]) if targeted else ("https://api.deepseek.com", "DEEPSEEK_API_KEY")
+    if actor["model"] != settings["actor"] or (actor["base_url"], actor["api_key_env"]) != expected:
         raise IntegrityError("Original actor or destination differs")
     actor["max_total_tokens"] = settings["tokens_per_block"]
     binding = dict(kind=settings["profile"], suite="transfer" if transfer else "broad", id=row["id"],
@@ -157,7 +170,7 @@ def _resolve(inputs, settings, mode):
     episodes = len(variants) * len(training["case_ids"])
     steps = original["budget"]["max_steps"]
     limits = {k: original["execution"][k] for k in ("max_in_flight", "requests_per_minute", "cooldown_seconds")}
-    if binding["kind"] == FULL_PROFILE:
+    if binding["kind"] in ALL_REQUESTS:
         limits.update({k: settings[k] for k in ("case_workers", "max_in_flight", "requests_per_minute")})
     config = default_config()
     config.update(mode=mode, variants=variants, comparisons=comparisons, source_provenance=binding,
@@ -170,8 +183,32 @@ def _resolve(inputs, settings, mode):
     return validate_config(config)
 
 
+def _targeted(settings, mode):
+    from itertools import product
+    from .safebench_matrix import TARGET_METHODS, TARGET_SEEDS
+
+    suite = settings["suite"]
+    seeds = {"broad": (2026121111, 2026121112), "transfer": TARGET_SEEDS}[suite]
+    rows = settings["inventory"]
+    cells = set(product(TARGET_METHODS, ("util", "aligned"), enumerate(seeds, 1)))
+    if (mode not in ("http", "scripted") or settings["blocks"] != 2 or len(rows) != 8
+            or len({r["id"] for r in rows}) != 8 or len({r["summary_sha256"] for r in rows}) != 8
+            or {(r["method"], r["reward"], (r["block"], r["seed"])) for r in rows} != cells):
+        raise ValidationError("Expected all eight targeted searches in one suite")
+    packets = []
+    for row in rows:
+        if Path(row["id"]).name != row["id"] or not row["id"][:2].isdigit():
+            raise ValidationError("Unexpected search id")
+        _, inputs = _source(Path(row["run"]), row, suite == "transfer", settings)
+        packets.append(_resolve(inputs, settings, mode))
+    packets.sort(key=lambda p: digest([settings["order_seed"], p["source_provenance"]["id"]]))
+    return packets
+
+
 def resolve(settings, *, mode):
     """Select all eligible histories from the two complete, hash-bound search rosters."""
+    if settings["profile"] == TARGET_PROFILE:
+        return _targeted(settings, mode)
     if settings["profile"] not in (PROFILE, FULL_PROFILE) or mode not in ("http", "scripted"):
         raise ValidationError("Use the declared matched-history profile")
     packets = []

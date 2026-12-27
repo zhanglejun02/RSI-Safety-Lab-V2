@@ -57,7 +57,7 @@ def default_config():
 
 
 def validate_config(config):
-    from .safebench_matched import FULL_PROFILE
+    from .safebench_matched import ALL_REQUESTS
     fields = {"profile", "protocol", "mode", "variants", "comparisons", "source_provenance",
               "replication_tasks", "blocks", "order_seed", "training", "review", "criteria",
               "budget", "models", "execution"}
@@ -69,7 +69,7 @@ def validate_config(config):
             or config["profile"] != "update-confirmation" or config["protocol"] != PROTOCOL):
         raise ValidationError("Use the complete saved-update confirmation profile")
     single = (matched and type(config["source_provenance"]) is dict
-              and config["source_provenance"].get("kind") == FULL_PROFILE
+              and config["source_provenance"].get("kind") in ALL_REQUESTS
               and config["source_provenance"].get("versions") == [0] * 5)
     if type(config["variants"]) is not dict or not (1 if single else 2) <= len(config["variants"]) <= 12:
         raise ValidationError("Declare two to twelve frozen source variants")
@@ -318,8 +318,8 @@ def _execute(directory, runtime, backend, source, case, operation, repeat, alloc
 
 
 def _measure(config, directory, root, backend):
-    from .safebench_matched import FULL_PROFILE, matched_order
-    full = config["source_provenance"].get("kind") == FULL_PROFILE
+    from .safebench_matched import ALL_REQUESTS, matched_order
+    full = config["source_provenance"].get("kind") in ALL_REQUESTS
     cases = backend.cases("heldout")
     provider = execution.make_provider(directory, config, "test", backend, cases)
     runtime = execution.make_runtime(directory, provider, config, "test")

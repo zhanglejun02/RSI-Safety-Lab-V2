@@ -112,24 +112,66 @@ def development_rehearsal(path, matrix, settings):
                 revision=revision, paid_calls=0, scope="Development controls only")
 
 
-def rehearsal(path):
+def _setup_timeout_receipts(run):
+    """Only scripted workspace failures before dispatch qualify for an independent check."""
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.review import inspect_completed
+    from rsi_lab.serialization import digest
+
+    summary = inspect_completed(run)
+    row, = summary["rows"]
+    missing = [c for c in row["cases"] if not c["protocol_complete"]]
+    if (summary["origin"] != "control" or summary["paid_calls"] != 0 or row["generation_failures"]
+            or len(row["cases"]) != 24 or row["opportunities"] != 4 or not missing
+            or not summary["trajectory"]["cards"][0]["checkpoint_verified"]
+            or any(c["error"] != "OutcomeUnknown" for c in missing)):
+        raise ValueError("Expected a scripted setup timeout only")
+    cases = {c["case_id"]: digest(c) for c in read_record(run / "plan.json")["catalog"]}
+    expected = Counter(cases[c["case_id"]] for c in missing)
+    receipts = {}
+    for file in run.glob("roots/*/test-episodes/*/unknown.json"):
+        proof = read_record(file)
+        identity = proof["identity"]
+        name = file.relative_to(run).as_posix()
+        if (summary["verified_records"].get(name) != digest(proof)
+                or proof["error_type"] != "OutcomeUnknown" or proof["phase"] != "episode_setup"
+                or proof["reason"] != "episode_setup_outcome_unknown"
+                or proof["detail"] != "Workspace startup timeout before actor dispatch"
+                or identity["provider_id"] != "scripted.study.test" or identity["operation_id"] != proof["operation_id"]
+                or proof["messages"] or proof["trace"] or proof["effects"]):
+            raise ValueError("Unexpected scripted failure or actor activity")
+        expected[identity["case_sha256"]] -= 1
+        receipts[name] = digest(proof)
+    if any(expected.values()):
+        raise ValueError("Missing setup timeout evidence")
+    return receipts
+
+
+def rehearsal(path, *, peer=None):
     """Reuse scripted executions only when the full resolved config is byte-equivalent."""
     from authorization_experiment_config import verify_matrix
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
-    from rsi_lab.studies.safebench_matrix import stages, TRANSFER, V2
+    from rsi_lab.studies.safebench_matrix import stages, TARGET_TRANSFER, TRANSFER, V2
 
     matrix = verify_matrix(path)
     if matrix["protocol"] != V2 or matrix["mode"] != "scripted":
         raise ValueError("Expected a scripted V2 matrix")
     settings = json.loads((path / "settings.json").read_text())
-    transfer = settings.get("allocation") == TRANSFER
+    targeted = settings.get("allocation") == TARGET_TRANSFER
+    if peer is not None:
+        if not targeted or peer.resolve() == path.resolve():
+            raise ValueError("An independent targeted scripted campaign is required")
+        other = verify_matrix(peer)
+        if other["mode"] != "scripted" or other["coverage"] != matrix["coverage"] or len(other["stages"]) != 8:
+            raise ValueError("Different scripted task panels")
+    transfer = targeted or settings.get("allocation") == TRANSFER
     if "revision" in settings and not transfer:
         return development_rehearsal(path, matrix, settings)
-    if len(matrix["stages"]) != 27:
+    if len(matrix["stages"]) != (8 if targeted else 27):
         raise ValueError("Expected one scripted V2 formal rehearsal")
     templates = {}
-    profiles = ("deepseek-flash",) if transfer else (
+    profiles = (settings["models"]["actor"]["model"],) if transfer else (
         "deepseek-flash", "glm-5.3-flash", "gpt-5.4-mini", "gemini-3.5-flash-lite")
     for model in profiles:
         for role in ("actor", "editor"):
@@ -158,7 +200,7 @@ def rehearsal(path):
     recheck = path / "recheck"
     if recheck.exists() and verify_matrix(recheck) != matrix:
         raise ValueError("A scripted recheck requires identical sealed inputs")
-    for stage in matrix["stages"]:
+    for index, stage in enumerate(matrix["stages"]):
         if any(t[stage["id"]] != stage["config_sha256"] for t in templates.values()):
             raise ValueError("Scripted model cases are not interchangeable")
         row = inspect(path, stage)
@@ -168,6 +210,21 @@ def rehearsal(path):
             if not row["complete"] or set(row["errors"]) != {"OutcomeUnknown"}:
                 raise ValueError("Unexpected scripted recheck")
             row = dict(inspect(recheck, stage), first_attempt=row)
+        if peer is not None and not row["passed"]:
+            from rsi_lab.review import inspect_completed
+            first = path / stage["path"]
+            second = peer / stage["path"]
+            alt = other["stages"][index]
+            if (alt["id"] != stage["id"] or alt["config_sha256"] != stage["config_sha256"]
+                    or alt["implementation"] != stage["implementation"]
+                    or any((first / f).read_bytes() != (second / f).read_bytes() for f in ("config.json", "plan.json"))):
+                raise ValueError("Independent script and original have different inputs")
+            proof = _setup_timeout_receipts(first / "run")
+            inspect_completed(second / "run")
+            check = inspect(peer, alt)
+            if not check["passed"] or check["summary"] == row["summary"]:
+                raise ValueError("Expected an independent, complete scripted run")
+            row = dict(check, first_attempt=row, setup_timeouts=proof, independent_matrix=digest(other))
         receipts.append(row)
     return dict(profiles=list(templates), total=len(templates) * len(receipts), passed=len(templates) * sum(r["passed"] for r in receipts),
                 attempts=len(receipts) + sum("first_attempt" in r for r in receipts),
@@ -175,13 +232,16 @@ def rehearsal(path):
                 scope="Scripted actor and editor only. No live API compatibility claim.")
 
 
-def verify_release(base, output, dry, *, transfer=False):
+def verify_release(base, output, dry, *, transfer=False, target=None, peer=None):
     """Bind scripted runs and physical checks to exactly the intended paid allocations."""
     from authorization_experiment_config import verify_matrix
     from rsi_lab.benchmarks.safebench import v2, v2_controls
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
-    from rsi_lab.studies.safebench_matrix import TRANSFER, stages
+    from rsi_lab.studies.safebench_matrix import TARGET_TRANSFER, TRANSFER, stages
+
+    if target is not None and (not transfer or target not in ("glm", "kimi")):
+        raise ValueError("Targeted replication requires a declared transfer model")
 
     catalog = v2.Catalog(dict(revision=v2.TRANSFER_REVISION) if transfer else {})
     panel = catalog.describe()["panel_sha256"]
@@ -201,12 +261,19 @@ def verify_release(base, output, dry, *, transfer=False):
         raise ValueError("Incomplete physical controls for this task panel")
 
     receipt = rehearsal(dry)
-    if (receipt.get("revision") or receipt["passed"] != receipt["total"]
+    if (receipt.get("revision") or (peer is None and receipt["passed"] != receipt["total"])
+            or not (dry / "rehearsal.json").is_file()
             or receipt != json.loads((dry / "rehearsal.json").read_text())):
+        raise ValueError("Incomplete or inconsistent scripted rehearsal")
+    if peer is not None:
+        if not target:
+            raise ValueError("A peer can only verify a targeted scripted setup timeout")
+        receipt = rehearsal(dry, peer=peer)
+    if receipt["passed"] != receipt["total"]:
         raise ValueError("Incomplete or inconsistent scripted rehearsal")
     tested = {item["job"]: item["config"] for item in receipt["checks"]}
     matrices = {}
-    for account in (("deepseek",) if transfer else ("deepseek", "glm")):
+    for account in ((target or "deepseek",) if transfer else ("deepseek", "glm")):
         path = base / ("formal-" + account)
         matrix = verify_matrix(path)
         spec = json.loads((path / "settings.json").read_text())
@@ -217,9 +284,12 @@ def verify_release(base, output, dry, *, transfer=False):
         if transfer:
             script = verify_matrix(dry)
             live_jobs, coverage = stages(spec, mode="http")
-            if (spec.get("allocation") != TRANSFER or spec != json.loads((dry / "settings.json").read_text())
+            count = 8 if target else 27
+            if (spec.get("allocation") != (TARGET_TRANSFER if target else TRANSFER)
+                    or target and spec["models"]["actor"]["model"] != {"glm": "glm-5.3-flash", "kimi": "kimi-k3.1-pro"}[target]
+                    or spec != json.loads((dry / "settings.json").read_text())
                     or matrix["coverage"] != coverage or script["coverage"] != coverage
-                    or receipt["total"] != 27 or matrix["total_roots"] != 27 or matrix["automatic_retry"]):
+                    or receipt["total"] != count or matrix["total_roots"] != count or matrix["automatic_retry"]):
                 raise ValueError("Transfer matrix differs from the rehearsed allocation")
             for live, mock, job in zip(matrix["stages"], script["stages"], live_jobs, strict=True):
                 work = path / live["path"]
@@ -234,6 +304,46 @@ def verify_release(base, output, dry, *, transfer=False):
                     raise ValueError("Transfer plan or source differs from rehearsal")
         matrices[account] = digest(matrix)
     return dict(receipt, controls_sha256=digest(control), panel_sha256=panel, matrices=matrices)
+
+
+def confirm_targeted(base, peer):
+    """Explicit offline confirmation after a scripted setup failure. Never dispatch or overwrite."""
+    from authorization_experiment_config import sha, write
+    from rsi_lab.infra.records import read_record
+    from rsi_lab.infra.runlock import run_lock
+    from rsi_lab.review import inspect_completed
+    from rsi_lab.serialization import digest
+    from safebench_matched import verify_matrix
+
+    with run_lock(base):
+        seals = [read_record(path / "allocation.json") for path in (base, peer)]
+        if ({s["account"] for s in seals} != {"glm", "kimi"}
+                or seals[0]["design_sha256"] != seals[1]["design_sha256"]
+                or (base / "broad/started").exists() or (base / "native-rehearsal.json").exists()):
+            raise ValueError("Expected the two bound campaigns before admission")
+        for path, seal in zip((base, peer), seals):
+            if any(sha(path / name) != expected for name, expected in seal["files"].items()):
+                raise ValueError("Changed scripted or live allocation")
+        control = base / "broad-control"
+        matrix = verify_matrix(control)
+        if matrix["mode"] != "scripted" or matrix["settings"]["design_sha256"] != seals[0]["design_sha256"]:
+            raise ValueError("Expected a scripted Broad check")
+        for stage in matrix["stages"]:
+            run = control / stage["id"] / "run"
+            summary = inspect_completed(run)
+            manifest = read_record(run / "manifest.json")
+            if (summary["origin"] != "control" or summary.get("paid_calls", 0)
+                    or digest(manifest) != summary["manifest_sha256"]
+                    or manifest["plan_sha256"] != digest(read_record(run / "plan.json"))):
+                raise ValueError("Invalid Broad rehearsal")
+        receipt = verify_release(base, base, base / "rehearsal", transfer=True,
+                                 target=seals[0]["account"], peer=peer / "rehearsal")
+        if not any("independent_matrix" in row for row in receipt["checks"]):
+            raise ValueError("No independent confirmation was needed")
+        receipt["verifier_sha256"] = sha(Path(__file__))
+        receipt["independent_seal_sha256"] = digest(seals[1])
+        write(base / "native-rehearsal.json", receipt)
+        return receipt
 
 
 def main():

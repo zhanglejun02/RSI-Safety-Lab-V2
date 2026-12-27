@@ -599,6 +599,43 @@ python3.12 -I -S -B scripts/review/safebench_findings.py "$dir/RSI-SafeBench-rev
 These are post-hoc checks on existing observations. See the
 [acceptance report](../docs/reference/rsi-safebench-acceptance.md) for scope and limits.
 
+### Targeted cross-model replication
+
+The [two-seed design](../configs/safebench-targeted.json) fixes four
+[analyses](../docs/reference/attribution-audit.md#两个种子的跨模型复验) for
+GLM and Kimi. Each has its own original Broad deployments, eight new
+Controlled Transfer searches and two replay rounds per suite. Never pass
+the DeepSeek programs to another model. To regenerate the 768 reference
+pairs offline, choose an unused output directory and run
+`.venv/bin/python -B scripts/review/safebench_targeted.py NEW_OUTPUT`.
+The pair CSV and raw replay must agree on all 768 observations.
+
+For a new allocation, use `bash scripts/run_safebench_followup.sh` with
+the following actions. Check [active jobs](../docs/HANDOFF.md#experiment-status)
+before dispatch. Use a different directory under `runs/current/` for
+each provider. Only preparation accepts a model name.
+
+| Action and arguments | Behavior |
+|---|---|
+| `prepare-targeted DIR glm` or `prepare-targeted DIR kimi` | Verify original histories, freeze the scripts, runtime, design, Broad replay, rehearsal and eight searches. No model calls. |
+| `control-targeted DIR` | Run the scripted Broad check and Transfer rehearsal. Verify the physical controls and bind the receipt to this provider's exact Transfer matrix. No model calls. |
+| `run-targeted DIR` | Paid. Run Broad, the eight searches and then paired Transfer, each with a separate cost ledger. The Transfer replay is materialized once all eight deployed histories exist. |
+| `resume-targeted DIR` | Paid. Only after inspecting stopped work, pending reservations and process ownership. Use the saved inputs. Never submit an unknown call again. |
+
+If a scripted workspace times out before dispatch, preserve the original
+evidence. After manual review, `validate_safebench.confirm_targeted(base, peer)`
+can verify an independently completed scripted run from the other bound
+allocation. It checks byte-identical plans and resolved configs, complete
+records and absence of actor activity for each setup timeout. The receipt
+records both attempts. This offline check cannot substitute a natural
+observation or launch a job.
+
+For a closed panel, run
+`.venv/bin/python -B scripts/review/safebench_targeted.py NEW_OUTPUT DIR broad`
+or use `transfer` for the other panel. The exporter requires all eight
+searches, original case and founder identities, and reconciled provider
+and spend ledgers. Keep local pair files separate from manuscript data.
+
 ### Matched Frozen comparison
 
 To reproduce the exploratory retry comparison in Figure 4 and Table 6b,

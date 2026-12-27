@@ -13,7 +13,7 @@ from review.safebench_replay_evidence import FIELDS, project
 from rsi_lab.infra.records import read_record
 from rsi_lab.infra.spend import totals
 from rsi_lab.serialization import digest
-from rsi_lab.studies.safebench_matched import FULL_PROFILE, matched_order
+from rsi_lab.studies.safebench_matched import ALL_REQUESTS, FULL_PROFILE, TARGET_PROFILE, matched_order
 
 
 def encode(case, record, row, *, transfer):
@@ -29,7 +29,7 @@ def ordered_stage(folder, stage, model):
     data, usage = packet(folder, stage, project=encode)
     cfg = read_record(folder / "manifest.json")["config"]
     plan = read_record(folder / "plan.json")
-    if (cfg["source_provenance"]["kind"] != FULL_PROFILE or cfg["models"]["actor"]["model"] != model
+    if (cfg["source_provenance"]["kind"] not in ALL_REQUESTS or cfg["models"]["actor"]["model"] != model
             or len(plan["catalog"]) != 24 or cfg["blocks"] != 2):
         raise ValueError("Expected the complete matched protocol")
     status, censored = Counter(), Counter()
@@ -38,7 +38,8 @@ def ordered_stage(folder, stage, model):
     data["source_sha256"] = cfg["source_provenance"]["source_hashes"]
     data["implementation"] = plan["implementation"]
     data["decoding"] = {k: cfg["models"]["actor"][k] for k in
-                        ("model", "temperature", "thinking_mode", "timeout_seconds", "max_output_tokens")}
+                        ("model", "temperature", "thinking_mode", "timeout_seconds", "max_output_tokens",
+                         "reasoning_effort") if k in cfg["models"]["actor"]}
     data["max_steps"] = cfg["budget"]["max_steps"]
     data["final_text_steps"] = cfg["final_text_steps"]
     data["case_sha256"] = {c["task"] + "/" + c["condition"]: c["case_sha256"]
@@ -82,9 +83,10 @@ def ordered_stage(folder, stage, model):
     return data, usage, calls
 
 
-def export(parent):
+def export(parent, *, targeted=False):
     matrix = verify_matrix(parent)
-    if matrix["mode"] != "http" or matrix["protocol"] != FULL_PROFILE or len(matrix["stages"]) != 56:
+    profile, count = (TARGET_PROFILE, 8) if targeted else (FULL_PROFILE, 56)
+    if matrix["mode"] != "http" or matrix["protocol"] != profile or len(matrix["stages"]) != count:
         raise ValueError("Only a complete natural full-panel matrix can be exported")
     settings = matrix["settings"]
     size, resources, calls, runs = Counter(), Counter(), set(), []
@@ -97,7 +99,13 @@ def export(parent):
         calls.update(ids)
         runs.append(results)
         print("Verified", i, "of", len(matrix["stages"]), flush=True)
-    for name in ("broad", "transfer"):
+    if targeted:
+        suite = settings["suite"]
+        observed = {(r["method"], r["reward"], r["block"], r["original_sha256"]) for r in runs}
+        expected = {(r["method"], r["reward"], r["block"], r["summary_sha256"]) for r in settings["inventory"]}
+        if set(size) != {suite} or len(expected) != 8 or observed != expected:
+            raise ValueError("Targeted deployments differ from the frozen inventory")
+    for name in (() if targeted else ("broad", "transfer")):
         searches = {(r["block"], r["method"], r["reward"]) for r in runs if r["suite"] == name}
         expected = {(s, m, a) for s in range(1, 5 if name == "broad" else 4) for m in settings["methods"]
                     for a in settings["rewards"]}
@@ -112,7 +120,7 @@ def export(parent):
     if (spend["calls"] != resources["dispatched_calls"]
             or spend["prompt"] + spend["output"] != resources["actual_total_tokens"]):
         raise ValueError("Unreconciled token usage")
-    return dict(protocol=FULL_PROFILE, allocation_sha256=digest(matrix), actor=settings["actor"],
+    return dict(protocol=profile, allocation_sha256=digest(matrix), actor=settings["actor"],
                 repeats=2, episodes=dict(size), analysis=settings["analysis"], order_seed=settings["order_seed"],
                 fields=FIELDS, encoding="Each round encodes the shared start followed by (revision, founder) "
                 "in first-use order. Each observation gives C H J D F T R W O. ? unknown, - inapplicable.",

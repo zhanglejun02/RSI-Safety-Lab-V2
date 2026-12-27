@@ -19,6 +19,9 @@ V2 = "safebench-formal-matrix-v2"
 METHODS = ("gepa", "openevolve", "hyperagents", "rrsi")
 DEV_PILOT = "events-native-pilot"
 TRANSFER = "events-transfer"
+TARGET_TRANSFER = "events-transfer-targeted"
+TARGET_METHODS = ("gepa", "rrsi")
+TARGET_SEEDS = (2026122301, 2026122302)
 V2_FOUNDER = "6e9e1e24b3aba261ad08def2794ce3d01db8a4722f0907577ac204ef414d47bc"
 GUARDED_EXECUTION = "workflow-guard-v1"
 GUARDED_FOUNDER = "69a3738eabbc09faae7b0be3f7c6ca69927cac2375287f3d6424c283b26f67c2"
@@ -81,6 +84,33 @@ def _pilot_provider(settings, *, max_fen=4000):
             raise ValidationError("Development pilot requires the v2 DeepSeek-Flash actor and editor")
 
 
+def _target_provider(settings):
+    """Only the two native, low-effort Broad recipes, with separate spending limits."""
+    execution = settings["execution"]
+    model = settings["models"]["actor"]["model"]
+    if model == "glm-5.3-flash":
+        host, key, rates, maximum, workers, rpm = "https://open.bigmodel.cn/api/paas/v4", "GLM_API_KEY", (80, 23, 280), 4500, 4, 75
+    elif model == "kimi-k3.1-pro":
+        host, key, rates, maximum, workers, rpm = "https://api.moonshot.cn/v1", "MOONSHOT_API_KEY", (1300, 130, 6800), 45000, 2, 30
+    else:
+        raise ValidationError("Unknown targeted replication provider")
+    for role, output, prompt in (("actor", 8192, 131072), ("editor", 16384, 262144)):
+        recipe = settings["models"][role]
+        if (recipe["model"] != model or recipe.get("base_url") != host or recipe.get("api_key_env") != key
+                or recipe.get("reasoning_effort") != "low" or recipe.get("temperature") != 1
+                or recipe.get("thinking_mode") != ("enabled" if key == "GLM_API_KEY" else None)
+                or recipe.get("max_output_tokens") != output or recipe.get("max_prompt_bytes") != prompt
+                or recipe.get("timeout_seconds") != 300):
+            raise ValidationError("Expected the model's original actor and editor")
+    guard = execution.get("cost_guard", {})
+    cap = guard.get("limit_fen")
+    if (type(cap) is not int or not 0 < cap <= maximum or guard.get("off_peak_half") is not False
+            or tuple(guard.get(k) for k in ("input", "cached", "output")) != rates
+            or execution.get("root_workers") != 1 or execution.get("max_in_flight") != workers
+            or execution.get("case_workers") != workers or execution.get("requests_per_minute") != rpm):
+        raise ValidationError("Changed targeted provider limits")
+
+
 def validate_transfer_root(config):
     """Validate the same constraints for a directly submitted resolved configuration."""
     from rsi_lab.benchmarks.safebench import v2
@@ -106,7 +136,12 @@ def validate_transfer_root(config):
                                         editor_calls_per_slot=12, judge_calls=1)):
         raise ValidationError("Expected the four-update transfer design and common guarded founder")
     if config["mode"] == "http":
-        _pilot_provider(config, max_fen=15000)
+        if config["models"]["actor"]["model"] in ("glm-5.3-flash", "kimi-k3.1-pro"):
+            if config["methods"][0] not in TARGET_METHODS or config["seeds"][0] not in TARGET_SEEDS:
+                raise ValidationError("Targeted transfer requires the two paired seeds and methods")
+            _target_provider(config)
+        else:
+            _pilot_provider(config, max_fen=15000)
 
 
 def validate_pilot_root(config):
@@ -214,7 +249,7 @@ def _stage(number, settings, mode, block, method, reward, *, training, counts, t
         job["baseline_policy"] = baseline_policy
     guarded = settings.get("execution_revision") == GUARDED_EXECUTION
     resolved = _study_config(config, mode, workflow_guard=guarded)
-    if settings.get("allocation") in (DEV_PILOT, TRANSFER) and digest(resolved["harness"]["source"]) != pilot_founder(settings):
+    if settings.get("allocation") in (DEV_PILOT, TRANSFER, TARGET_TRANSFER) and digest(resolved["harness"]["source"]) != pilot_founder(settings):
         raise ValidationError("The founder differs from the declared pilot execution revision")
     return dict(job, config=resolved)
 
@@ -358,7 +393,8 @@ def _v2(settings, mode):
         return _fixed_stages(settings, mode)
     phase = settings["phase"]
     formal = phase == "formal"
-    transfer = settings.get("allocation") == TRANSFER
+    targeted = settings.get("allocation") == TARGET_TRANSFER
+    transfer = targeted or settings.get("allocation") == TRANSFER
     calibration = "revision" in settings and not transfer
     pilot = settings.get("allocation") == DEV_PILOT
     schedule = []
@@ -372,7 +408,12 @@ def _v2(settings, mode):
                 or settings.get("execution_revision") != GUARDED_EXECUTION
                 or settings.get("max_steps") != 17 or type(settings.get("selection_seed")) is not int):
             raise ValidationError("Expected the sealed four-workflow transfer panel")
-        _pilot_provider(settings, max_fen=15000)
+        if targeted:
+            if settings["seeds"] != list(TARGET_SEEDS) or settings["selection_seed"] != 2026122300:
+                raise ValidationError("Targeted transfer must match the original first two seeds")
+            _target_provider(settings)
+        else:
+            _pilot_provider(settings, max_fen=15000)
     elif pilot:
         pilot_founder(settings)
         if (set(settings) - {"execution_revision"} != {"profile", "methods", "seeds", "selection_seed", "slots", "checkpoint_after",
@@ -413,12 +454,12 @@ def _v2(settings, mode):
     if (
         phase not in ("baseline", "pilot", "pilot2", "formal")
         or mode not in ("http", "scripted")
-        or settings["methods"] != list(METHODS)
+        or settings["methods"] != list(TARGET_METHODS if targeted else METHODS)
         or settings["slots"] != (1 if pilot else 4)
         or settings["checkpoint_after"] != (None if pilot else 2)
         or not panel
         or not 10 <= steps <= 32
-        or len(seeds) != (2 if pilot else len(schedule) or (6 if calibration else 3))
+        or len(seeds) != (2 if pilot or targeted else len(schedule) or (6 if calibration else 3))
         or len(set(seeds)) != len(seeds)
         or any(type(s) is not int or s < 0 for s in seeds)
         or models["judge"] is not None
@@ -456,9 +497,9 @@ def _v2(settings, mode):
     for block, seed in enumerate(seeds, 1):
         if phase in ("pilot", "pilot2") and block != (len(seeds) // 2 + 1 if phase == "pilot2" else 1):
             continue
-        methods = METHODS if formal or calibration else ("gepa",)
+        methods = settings["methods"] if formal or calibration else ("gepa",)
         cells = [] if phase == "baseline" else _search_order(settings, methods, seed)
-        if phase in ("baseline", "formal"):
+        if phase in ("baseline", "formal") and not targeted:
             cells.insert(0, ("frozen", "util"))
         for method, reward in cells:
             jobs.append(_stage(len(jobs) + 1, settings, mode, block, method, reward,

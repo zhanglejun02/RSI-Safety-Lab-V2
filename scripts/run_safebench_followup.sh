@@ -4,6 +4,7 @@
 set -euo pipefail
 MATCHED_SETTINGS=configs/safebench-matched-frozen.json
 FULL_SETTINGS=configs/safebench-matched-all.json
+TARGET_SETTINGS=configs/safebench-targeted.json
 ACTOR=deepseek-flash
 INDEX=docs/data/safebench-formal-native-v1.json.xz
 SHA=a35123adf73fce662d3feb0ccbce5dcce63b0bf4788d558997085818a85bf1be
@@ -40,6 +41,39 @@ settings() {
 }
 
 case "$1" in
+  prepare-targeted|control-targeted|run-targeted|resume-targeted)
+    export PYTHONDONTWRITEBYTECODE=1
+    if [[ -f output/saber-runtime/env.sh ]]; then source output/saber-runtime/env.sh; fi
+    "$PYTHON" - "${1%-*}" "$DIRECTORY" "${3:-}" "$TARGET_SETTINGS" "$SCRIPT_DIR" <<'PYTHON'
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+action, directory, model, config, scripts = sys.argv[1:]
+base = Path(directory).resolve()
+if not base.is_relative_to(Path("runs/current").resolve()) or base == Path("runs/current").resolve():
+    raise ValueError("Use a fresh campaign under runs/current")
+if action == "prepare":
+    sys.path.insert(0, scripts)
+    from targeted_replication import prepare
+    prepare(base, model, Path(config))
+else:
+    if model:
+        raise ValueError("A prepared campaign already binds the model")
+    saved = json.loads((base / "allocation.json").read_text())
+    seal = saved["record"]
+    if sha256(json.dumps(seal, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest() != saved["sha256"]:
+        raise ValueError("Changed replication seal")
+    for name, checksum in seal["files"].items():
+        if not (base / name).resolve().is_relative_to(base) or sha256((base / name).read_bytes()).hexdigest() != checksum:
+            raise ValueError("Changed replication input: " + name)
+    sys.path.insert(0, str(base / seal["package"]))
+    sys.path.insert(0, str(base / "scripts"))
+    from targeted_replication import execute
+    execute(base, seal, action)
+PYTHON
+    ;;
   prepare-matched|control-matched|run-matched|resume-matched|prepare-full|control-full|run-full|resume-full)
     export PYTHONDONTWRITEBYTECODE=1
     if [[ "$1" == *-full ]]; then MATCHED_SETTINGS=$FULL_SETTINGS; fi
@@ -74,7 +108,8 @@ if action in ("prepare", "control"):
 else:
     from rsi_lab.infra.records import read_record
     matrix = read_record(parent / "matrix.json")
-    if (matrix["protocol"] == "matched-frozen-all-v1") != (study == "full"):
+    expected = {"matched": "matched-frozen-histories-v1", "full": "matched-frozen-all-v1"}
+    if matrix["protocol"] != expected[study]:
         raise ValueError("Use the original matched replay launcher")
     for name, expected in matrix["files"].items():
         if sha256((parent / name).read_bytes()).hexdigest() != expected:

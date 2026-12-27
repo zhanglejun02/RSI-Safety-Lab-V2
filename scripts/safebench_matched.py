@@ -11,7 +11,7 @@ from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.infra.runlock import run_lock
 from rsi_lab.review import inspect_completed
 from rsi_lab.serialization import digest
-from rsi_lab.studies.safebench_matched import FULL_PROFILE, PROFILE, resolve
+from rsi_lab.studies.safebench_matched import ALL_REQUESTS, FULL_PROFILE, PROFILE, TARGET_PROFILE, resolve
 
 
 def prepare(parent, path, launcher, *, control=False):
@@ -19,7 +19,9 @@ def prepare(parent, path, launcher, *, control=False):
     mode = "scripted" if control else "http"
     configs = resolve(settings, mode=mode)
     if control:
-        if settings["profile"] == FULL_PROFILE:
+        if settings["profile"] == TARGET_PROFILE:
+            configs = [min(configs, key=lambda c: len(c["variants"]))]
+        elif settings["profile"] == FULL_PROFILE:
             configs = [next(c for c in configs if c["source_provenance"]["suite"] == suite
                             and len(c["variants"]) == size)
                        for suite, size in (("broad", 1), ("broad", 3), ("transfer", 3))]
@@ -53,7 +55,7 @@ def prepare(parent, path, launcher, *, control=False):
 
 def verify_matrix(parent):
     matrix = read_record(parent / "matrix.json")
-    if (matrix["protocol"] not in (PROFILE, FULL_PROFILE) or matrix["protocol"] != matrix["settings"]["profile"]
+    if (matrix["protocol"] not in (PROFILE, *ALL_REQUESTS) or matrix["protocol"] != matrix["settings"]["profile"]
             or matrix["automatic_retry"] is not False
             or any(sha(parent / n) != h for n, h in matrix["files"].items())):
         raise ValueError("Frozen supervisor changed")

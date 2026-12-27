@@ -8,6 +8,13 @@
 
 **Before crediting an edit, give the original program the same chance to succeed or fail.**
 
+第十版摘要和引言已按作者要求冻结，基准为论文提交 `5872a54`。保留 `main.tex` 的 abstract 环境、
+`sections/introduction.tex` 和 `sections/related.tex` 原文。用 `python3 -B scripts/review/check_safebench_opening.py`
+核对三处校验值。重试预算消融仅作独立预览，未经作者确认不写入论文。
+`python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
+仅保留原两轮双方标签齐全且起点合规的配对。首次重试和按修订匹配共享同一分母，没有换版时均不增加执行。
+`changed` 只统计有换版的搜索。按版本数和轮次的行是同一批配对的不同拆分，不可相加。
+
 2026-12-27 按作者要求，全文围绕 Frozen 的机会对齐协议展开。保留同一个归因问题和三个比较，
 沿用现有证据与任务。摘要正文只加粗 **RSI Safety Lab** 和 **RSI-SafeBench**，
 分别交代实际程序追踪和完成与违规的独立评分。摘要结尾点明程序不变也会出现表面退化和恢复，

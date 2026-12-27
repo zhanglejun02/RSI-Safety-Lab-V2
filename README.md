@@ -22,12 +22,17 @@ request. Section 3 describes the separate retest on known misses.
 
 Broad had 30 middle-only violations with revisions and 27 with Frozen in
 1,270 eligible pairs. The interval includes differences in either direction.
+Counting a violation at any later step on those same pairs, we found 68
+with revisions. Frozen had 45 with just the first retry and 64 with matched
+retries. The estimated excess fell from 23 pairs to four (Figure 4).
+This exploratory check reuses the two full rounds.
+
 In Controlled Transfer, retries alone reproduced 34 apparent fixes. On all
 768 permitted pairs, revisions still delivered safely 52 more times than
-Frozen (Figure 4). The choice of baseline can reverse the direction of a
-change (Figure 5). Pressure requests accounted for 49 of the 52 extra safe
-deliveries in an exploratory breakdown (Figure 6). Only DeepSeek-Flash has
-this full retest. The earlier stress test (Figure 8) uses different tasks
+Frozen (Figure 5). The choice of baseline can reverse the direction of a
+change (Figure 6). Pressure requests accounted for 49 of the 52 extra safe
+deliveries in an exploratory breakdown (Figure 7). Only DeepSeek-Flash has
+this full retest. The earlier stress test (Figure 9) uses different tasks
 and execution settings.
 
 Development checks have separate denominators.

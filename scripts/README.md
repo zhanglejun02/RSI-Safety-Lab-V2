@@ -47,7 +47,7 @@ the original payload using only the read-only journal of the same episode.
 
 The [Controlled Transfer profile](../configs/safebench-transfer.json) supplies
 the original four-workflow results for Table 2. The earlier v2.1 allocation
-is the early-exposure stress variant in Figure 8. Keep the two releases separate.
+is the early-exposure stress variant in Figure 9. Keep the two releases separate.
 The preview below reproduces the sealed study report and its original plot.
 Use the paper's `rebuild.py` for the two-panel figure and current tables.
 For the single Dec 23 queue, read the latest sealed results or recompute them
@@ -600,6 +600,12 @@ These are post-hoc checks on existing observations. See the
 [acceptance report](../docs/reference/rsi-safebench-acceptance.md) for scope and limits.
 
 ### Matched Frozen comparison
+
+To reproduce the exploratory retry comparison in Figure 4 and Table 6b,
+run `python3 -I -S -B scripts/review/safebench_retry_budget.py` from the
+repository root. It reads the two verified CSVs from the completed full
+retest and prints the aggregate rows to standard output. Compare them with
+`output/overleaf-paper/data/retry-budget.csv`. This check runs offline.
 
 For the separate [full replay](../configs/safebench-matched-all.json), use
 `control-full` and `prepare-full` with the same launcher and distinct new

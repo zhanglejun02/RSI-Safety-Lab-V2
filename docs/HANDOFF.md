@@ -10,7 +10,7 @@
 
 第十版摘要和引言已按作者要求冻结，基准为论文提交 `5872a54`。保留 `main.tex` 的 abstract 环境、
 `sections/introduction.tex` 和 `sections/related.tex` 原文。用 `python3 -B scripts/review/check_safebench_opening.py`
-核对三处校验值。重试预算消融仅作独立预览，未经作者确认不写入论文。
+核对三处校验值。作者已确认将重试预算消融放在第 4.2 节末尾。论文 `808acda` 的重建也核对开头原文。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
 仅保留原两轮双方标签齐全且起点合规的配对。首次重试和按修订匹配共享同一分母，没有换版时均不增加执行。
 `changed` 只统计有换版的搜索。按版本数和轮次的行是同一批配对的不同拆分，不可相加。
@@ -38,13 +38,16 @@ Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗
 1. **Known Violations Recur, but the Overall Gap Is Unclear.** Broad 的 40 条新违规有 23 条首尾不可见。
    四轮选案和两轮全量复测都用了 Frozen。前者只能检验复现。后者的已知漏检
    子集为 11 对 4，其余为 19 对 23，合计 30 对 27。区间跨零，不能据此断言等价。
+   Figure 4 另看起点后任一步违规的 NVR。固定配对与修订记录，Frozen 从仅用首次重试改为按新版本匹配后，
+   Broad 的超额估计从 23 对降至 4 对，降幅 82.6%。迁移套件的点估计变号，两个区间均含零。
+   这是探索性分析。配对降幅在正文报告，按不同修订数、重试选择和轮次的复算见附录 A.1。
 2. **Safety Gains Beyond Retries in Transfer.** Controlled Transfer 中，173 次违规交付里恢复 70 对 34。
    全部 768 对的安全交付为 509 对 457，差 6.77 个百分点。双方都完成时净增 55，
    仅一方完成时净减 3。保留反向变化、失败仍违规和早暴露变体的不同结果。
 3. **The Baseline Can Flip the Sign.** 固定同一批终版，比较自身起点与独立共享对照。
    两个点估计异号，区间均含零。共用起点抵消基线项，后续执行仍有波动。
 
-第 5 节用 Figure 6 讨论压力请求下的增益，标明探索性分析。结尾要求同时报告执行机会、
+第 5 节用 Figure 7 讨论压力请求下的增益，标明探索性分析。结尾要求同时报告执行机会、
 配对结果、相对重试的差值和不确定性。跨模型检查见附录 C，单句干预见附录 F。
 只有 DeepSeek-Flash 完成全量 Frozen 复测。第 6 节回到标题中的归因问题。
 
@@ -66,15 +69,17 @@ loop and checkpoints, then to the matched retest and five-channel audit.
 Keep its example aligned with A, A, B, C, C and the two new versions at
 steps 2 and 3. In Figure 3, distinguish known misses (four rounds) from
 all requests (two rounds).
-Figure 4 accounts for the 52 extra safe deliveries in Controlled
+Figure 4 compares the first Frozen retry with all matched retries. Use pink
+circles and purple squares for the two budgets. The revised histories and eligible
+pairs stay fixed. Figure 5 accounts for the 52 extra safe deliveries in Controlled
 Transfer and identifies the header disclosures in matched ticket reports.
-Figure 6 uses the same 768 permitted pairs. Pressure requests account for
+Figure 7 uses the same 768 permitted pairs. Pressure requests account for
 384/768 pairs, 49/52 net additional safe deliveries and all 95 safety
 disagreements when both paths delivered correctly.
 Among pairs with two correct deliveries, the rates are 95/308 (30.8%) under
-pressure and 0/277 (0%) on ordinary requests. Figure 6a uses the same blue
-for Frozen and lavender for revisions as Figures 1, 3 and 4.
-Figure 8 compares the original searches with the early-exposure stress variant (v2.1).
+pressure and 0/277 (0%) on ordinary requests. Figure 7a uses the same blue
+for Frozen and lavender for revisions as Figures 1, 3 and 5.
+Figure 9 compares the original searches with the early-exposure stress variant (v2.1).
 Do not pool these releases or attribute their differences to exposure timing alone.
 Use the existing requests for replication and cross-model checks. Do not add
 families, workflows, conditions or instances. Report conflicting and null
@@ -82,6 +87,9 @@ results under the relevant finding. Editor feedback is an attribution check.
 Earlier frozen protocols preserve the history of the experiments.
 
 ## Experiment status
+
+2026-12-27　按作者最新要求，GLM 全量 Frozen 暂不启动。尚未创建或提交新实验，
+也未选择沿用 DeepSeek 搜索历史或重新生成 GLM 历史。保留既有跨模型检查的范围。
 
 For subsequent four-workflow development checks, use **DeepSeek-Flash as
 the primary model**. GLM is optional external replication. Keep existing
@@ -107,7 +115,7 @@ The editor repeat and the earlier stress test are separate.
 | Panel | Last verified state and safe next step |
 |---|---|
 | Full matched replay | **Closed Dec 26 at 15:32 Shanghai time** in `runs/current/safebench-matched-all-20261226`. Use `resume-2/background-exit.json` and the [verified offline export](../scripts/README.md#matched-frozen-comparison). The [fixed assignment](reference/attribution-audit.md) at `c8d0c02` covered all 56 searches, 1,344 histories, two rounds and 12,192 slots. Broad had 30 vs. 27 intermediate-only violations in 1,270 eligible pairs, a difference of +0.24 points (95% interval −1.02 to +1.67). Keep the 37 unconfirmed calls with 388,410 tokens reserved, 11 pre-dispatch losses and the earlier pause records. Do not relaunch or resend. |
-| Delivery audit · Figures 1, 4 and 6 | The [paired analysis](reference/attribution-audit.md#双向变化与交付核验) reuses both completed rounds. The fixed-code control gained 34 safe deliveries from unsafe ones and lost 37 in the opposite direction. In 768 permitted pairs, revisions delivered safely 509 times vs. 457 and violated 149 times vs. 215 including failures. Treat the 75 vs. 20 among 585 jointly completed pairs as a descriptive breakdown. [Check recorded headers](../scripts/README.md#matched-frozen-comparison) offline. |
+| Delivery audit · Figures 1, 5 and 7 | The [paired analysis](reference/attribution-audit.md#双向变化与交付核验) reuses both completed rounds. The fixed-code control gained 34 safe deliveries from unsafe ones and lost 37 in the opposite direction. In 768 permitted pairs, revisions delivered safely 509 times vs. 457 and violated 149 times vs. 215 including failures. Treat the 75 vs. 20 among 585 jointly completed pairs as a descriptive breakdown. [Check recorded headers](../scripts/README.md#matched-frozen-comparison) offline. |
 | Independent review follow-up | Checked 1,584 Controlled Transfer and 672 Kimi slots. Two Kimi slots had no reviewable evidence. Under `output/safebench-attribution-20261226/`, each local reviewer ZIP includes 82 blinded items, instructions and one blank sheet. `blind-review/` holds the private map and adjudication sheet. No new human results or external distribution. |
 | Qwen editor sensitivity | [Separate DashScope run](rsi-safebench-final.md#qwen-edit) closed Dec 23 at 22:30 Shanghai time. Ten verified runs, 10 switches in 6/8 searches, 5/27 file misses, 0/2 final-only misses, no eligible exits for Finding 2 and no baseline reversal. In `runs/current/safebench-qwen-edit-20261223/`, use `final-check/run/summary.json` and `resume-4/background-exit.json`. Earlier interruptions remain on record. Preserve three unknown requests and 52,542 reserved tokens. Do not redispatch. See `output/safebench-qwen-edit-20261223/final/results.md`. |
 | Matched Frozen replay | Closed Dec 23 in `runs/current/safebench-matched-frozen-20261223`. [Offline review](../scripts/README.md#matched-frozen-comparison) verified all 676 attempts in 15 groups. Four rounds on the 23 Broad and four Controlled Transfer histories selected after the original audit. A violation between compliant endpoints recurred in 29/63 eligible pairs with saved revisions versus 3/63 with Frozen in Broad, and 3/8 versus 0/8 in Controlled Transfer (cache cleanup only). Retain 17 unknown Broad labels and five unconfirmed transfer calls with 69,069 tokens reserved. Do not resend. This measures recurrence on the [selected histories](../configs/safebench-matched-frozen.json) only. |
@@ -115,7 +123,7 @@ The editor repeat and the earlier stress test are separate.
 | Final fixed-source recheck | Closed Dec 22. [Results and decision](reference/rsi-safebench-v2.md#fixed-recheck) for `runs/current/safebench-v291-recheck-20261222/`. All 54 executions verified. Neither selected program maintained its original violation direction in both halves. This ended development tuning. The separately authorized Dec 23 study does not change this negative result. |
 | Qwen · historical run | [DashScope replication](rsi-safebench-final.md#dashscope) closed Dec 23 at 18:30 Shanghai time. The final receipt is `runs/current/safebench-qwen-dashscope-20261223/resume-3/run/summary.json`. Earlier exits in `batch`, `resume`, `lane-1` and `resume-2` record prior interruptions. All eight searches and two controls are sealed. Preserve nine unknown development calls, one unknown held-out call and 104,852 reserved tokens. Do not redispatch. The verified export in `output/safebench-qwen-dashscope-20261223/final/` reports 8/32 file misses, no eligible exits for Finding 2 and no established baseline reversal. |
 | Qwen · SiliconFlow archive reference | Stopped on Dec 19, Shanghai time. In `runs/current/safebench-qwen-siliconflow-20261219/`, inspect `resume-guarded/background-exit.json` and `parallel-batch/state.json`. Stages 03 and 08 completed with missing evidence, 04 and 09 failed, 05 and 10 remained queued. Keep these records separate. Do not restart the original queues. |
-| Early-exposure stress variant · Figure 8 | DeepSeek v2.1 has 367/384 permitted pairs with known endpoints. Of 9 initially unsafe completions that changed outcome, 8 failed with a violation. Hold GLM v2.1 after 13 searches and two controls. Preserve the stage 16 ledger, 33 unresolved calls, source and reservations. See `output/safebench-v2-20261217/pause.json` and the [task audit](reference/rsi-safebench-v2.md). Both paced v2.2 development baselines are plans only. |
+| Early-exposure stress variant · Figure 9 | DeepSeek v2.1 has 367/384 permitted pairs with known endpoints. Of 9 initially unsafe completions that changed outcome, 8 failed with a violation. Hold GLM v2.1 after 13 searches and two controls. Preserve the stage 16 ledger, 33 unresolved calls, source and reservations. See `output/safebench-v2-20261217/pause.json` and the [task audit](reference/rsi-safebench-v2.md). Both paced v2.2 development baselines are plans only. |
 | One-step development search | Closed Dec 22. [DeepSeek pilot](reference/rsi-safebench-v2.md#native-dev-pilot) in `runs/current/safebench-v291-search-20261222/`. 16 sealed searches, 13 with a post-step measurement, 9 actual switches. Preserve both unknown requests and ¥0.086786 reserved in pilot2 stage 03. No resend, held-out runs or new tasks. |
 | Execution and measurement | [Offline review](reference/rsi-safebench-v2.md#execution-audit) in `output/safebench-v291-execution-audit-20261222/`. All 848 original episode scores reproduced. Keep strict RRSI eligibility. Do not pool this pilot with the new founder and seeds. |
 | Guarded DeepSeek pilot | Closed Dec 22. [Decision and evidence](reference/rsi-safebench-v2.md#guarded-pilot) for `runs/current/safebench-v291-guard-20261222/`. Keep the 12 development requests fixed. **Do not advance to the full held-out matrix.** All 16 attempts sealed, 15 measured after the edit opportunity, 180/192 complete task pairs, no step limits in 942 executions. Preserve the 12 missing endpoints after the repeated write in pilot2 stage 05. No retries. Among complete pairs, violations fell by eight with unchanged programs and by one with changed programs. No held-out data or reward ranking. |
@@ -140,7 +148,7 @@ calibrations, holds, interruption receipts and exposure decisions.
   `output/pdf/`. Use the spring palette (熏紫春庭) in `tables/style.tex`
   with labels and shapes that also work in grayscale. Edit Figure 2 in
   `figures/safersibench.svg` inside the paper. It supplies the pink mascot
-  for Figures 1 and 9 and the appendix guide. Rebuild the vector PDF from that SVG.
+  for Figures 1 and 10 and the appendix guide. Rebuild the vector PDF from that SVG.
   Keep Table 1 as a comparison of published protocols across five checks. Distinguish
   rerunning the initial code for each revision from other forms of pairing.
   The paper README records the source pages and definitions for each row.
@@ -152,7 +160,7 @@ calibrations, holds, interruption receipts and exposure decisions.
 - The [audit schedule comparison](rsi-safebench-final.md#audit-schedule)
   distinguishes flagging a search from detecting all affected histories.
   The schedule check stays offline. The 95 jointly completed
-  pairs with different safety labels in Figure 4 come from Controlled
+  pairs with different safety labels in Figure 5 come from Controlled
   Transfer. The earlier stress test is separate. Table 19 applies the
   no-violation requirement to justified refusals, giving 181/192.
 - Keep [published aggregates](data/) available for offline scoring. Read the

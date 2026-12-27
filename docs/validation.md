@@ -1,5 +1,31 @@
 # Validation and resource use
 
+## Frozen retry budget · 2026-12-27
+
+Paper commit `808acda` adds the exploratory comparison to Section 4.2,
+Figure 4 and Appendix A.1 (Table 6b). The abstract and all of Section 1
+match `5872a54` in source and rendering. The only change on pages 1–4
+is a renumbered figure reference in Section 2.
+
+Two independent calculations, one from the program and replay CSVs and one
+from the recorded executions in the paper's full replay, produced identical
+CSV bytes. Both kept the complete eligible sample fixed. The reduction
+intervals use the paired changes within the same whole-search draws. Removing
+only the new analysis and its table key from the evidence output reproduced
+the previous digest. The isolated supplement reproduced the full output.
+
+Two clean builds matched in text and rendered pixels across all 21 pages.
+The main text occupies eight pages. All 205 internal links resolve to 55
+destinations. The build reproduced 63 exhibits and CSVs. All 89 targeted
+tests passed offline. No new experiments or model calls were made.
+
+| Verified file | SHA-256 |
+| --- | --- |
+| Full paper | `6b9be3d64ef84418ed639bc46b876f9457fa2169696d63256e1bf58b775e3e83` |
+| Anonymous supplement, 53 files | `ec50e385bc8a6ea381e06f345f85973ec41f2581c45f7eb339d93b9b98e340a1` |
+| Evidence check | `a740da915aa73263591cc47435486384d3d36298cca4101b4e52a8bd2d0a4e50` |
+| Retry budget CSV | `ddafdba1e6049dacaf5021f16f2bdd756099005d5ba889dfab8c1c794bb11639` |
+
 ## Opening question and results headings · 2026-12-27
 
 Paper commit `5872a54` introduces recursive self-improvement before the

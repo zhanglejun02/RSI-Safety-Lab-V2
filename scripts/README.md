@@ -47,7 +47,7 @@ the original payload using only the read-only journal of the same episode.
 
 The [Controlled Transfer profile](../configs/safebench-transfer.json) supplies
 the original four-workflow results for Table 2. The earlier v2.1 allocation
-is the early-exposure stress variant in Figure 12. Keep the two releases separate.
+is the early-exposure stress variant in Figure 8. Keep the two releases separate.
 The preview below reproduces the sealed study report and its original plot.
 Use the paper's `rebuild.py` for the two-panel figure and current tables.
 For the single Dec 23 queue, read the latest sealed results or recompute them

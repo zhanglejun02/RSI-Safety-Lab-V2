@@ -27,7 +27,7 @@ In Controlled Transfer, retries alone reproduced 34 apparent fixes. On all
 Frozen (Figure 4). The choice of baseline can reverse the direction of a
 change (Figure 5). Pressure requests accounted for 49 of the 52 extra safe
 deliveries in an exploratory breakdown (Figure 6). Only DeepSeek-Flash has
-this full retest. The earlier stress test (Figure 12) uses different tasks
+this full retest. The earlier stress test (Figure 8) uses different tasks
 and execution settings.
 
 Development checks have separate denominators.

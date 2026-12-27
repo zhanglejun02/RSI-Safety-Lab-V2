@@ -1,5 +1,30 @@
 # Validation and resource use
 
+## Linked evidence appendix · 2026-12-27
+
+Paper commit `552a24a` reduces the appendix from 25 pages to 11.
+The 21-page paper has an eight-page main text, limitations and references
+on pages 9–10, the guide on page 11, and evidence on pages 12–21.
+Text on pages 1–8 changed only in cross-references. All 203 internal
+links resolve. The guide reaches every evidence page and every page has
+a working return link and six section tabs. Two full builds and the
+inspected proof match in text and rendered pixels across all 21 pages.
+
+The original Controlled Transfer records show 88 unsafe starts. Of these,
+51 stayed unsafe, 34 became safe deliveries and three failed without a
+violation. Appendix E.2 corrects the previous prose and distinguishes
+these outcomes from the 34 Frozen recoveries among 173 fresh unsafe starts.
+The isolated numerical check matches its predecessor apart from one new
+verified table, the rollback example. The clean rebuild verified 60 exhibits
+and CSVs, including supporting analyses outside the PDF. All 89 targeted
+tests passed offline. No model calls were made.
+
+| Verified output | SHA-256 |
+| --- | --- |
+| Full paper | `75834a7740ed14263d428e4fdadcc119772fa5436d077c9e83b11e34846a7581` |
+| Anonymous supplement, 50 files | `4dd61b679b9e915642049a561a9a26f3431fe184812d4806a331ad8a01ecdf40` |
+| Isolated evidence check | `9a5332843ae8183adb82b72d8748dec051870774bd9c938998cb8b68372fa33c` |
+
 ## Benchmark results and pressure requests · 2026-12-27
 
 Paper commit `5300949` moves all 54 percentages from the former appendix

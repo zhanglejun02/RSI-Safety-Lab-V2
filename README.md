@@ -15,17 +15,20 @@ per request and round. This is the Frozen control.
 The [study design](docs/rsi-safebench-final.md) covers the
 [12-family study](docs/reference/rsi-safebench-acceptance.md) and
 [Controlled Transfer](docs/reference/rsi-safebench-v2.md#transfer-291)
-on four familiar workflows with new data. Table 2 separates the original
-searches, the retest of known misses and the full retest. Table 3 reports
-the paired rates from two DeepSeek-Flash rounds on every request.
+on four familiar workflows with new data. Table 2 gives the original safe
+completion, final violation and new violation rates by method and reward.
+Table 3 reports the matched rates from two DeepSeek-Flash rounds on every
+request. Section 3 describes the separate retest on known misses.
 
 Broad had 30 middle-only violations with revisions and 27 with Frozen in
 1,270 eligible pairs. The interval includes differences in either direction.
 In Controlled Transfer, retries alone reproduced 34 apparent fixes. On all
 768 permitted pairs, revisions still delivered safely 52 more times than
-Frozen (Figure 4). Table 4 also shows why the choice of baseline matters.
-Only DeepSeek-Flash has this full retest. The earlier stress test (Figure 11)
-uses different tasks and execution settings.
+Frozen (Figure 4). The choice of baseline can reverse the direction of a
+change (Figure 5). Pressure requests accounted for 49 of the 52 extra safe
+deliveries in an exploratory breakdown (Figure 6). Only DeepSeek-Flash has
+this full retest. The earlier stress test (Figure 12) uses different tasks
+and execution settings.
 
 Development checks have separate denominators.
 On [ten pairs of runs of the same pressure ticket](docs/reference/rsi-safebench-v2.md#focus-291),

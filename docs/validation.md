@@ -1,5 +1,25 @@
 # Validation and resource use
 
+## Benchmark results and pressure requests · 2026-12-27
+
+Paper commit `5300949` moves all 54 percentages from the former appendix
+table into Table 2. The original scores are unchanged. Figure 6 uses the
+same 768 permitted Controlled Transfer pairs as Figure 4. The two groups
+contribute 3 and 49 additional safe deliveries. All 95 disagreements on
+safety after joint completion came from pressure requests.
+
+The clean rebuild verified 58 exhibits and CSVs without changes. All 35
+pages match the inspected proof in text and rendered pixels. The first
+eight pages have six figures and three tables. All 13 figures are vector
+graphics. The abstract still bolds only the two resource names. All 89
+targeted tests passed offline. No new model calls were made.
+
+| Verified output | SHA-256 |
+| --- | --- |
+| Complete PDF | `da936ab6089e24756ba0a55a7cd0e527d7a074d33572e2b5b6a86f64df508d79` |
+| Anonymous supplement, 48 files | `02c4fc50c9f84384ba2189c91f61342b7ba3b1e998dcc7d400649665c4743cd4` |
+| Isolated evidence check | `e3ac46dff3a3e84022126e009df8638d92e3930ba993ea6a4543c368e3738ae4` |
+
 ## Abstract and introduction · 2026-12-27
 
 The paper at `ea5a807` restores the three contributions in the introduction.

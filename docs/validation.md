@@ -1,5 +1,15 @@
 # Validation and resource use
 
+## Abstract and introduction · 2026-12-27
+
+The paper at `ea5a807` restores the three contributions in the introduction.
+The only bold text in the abstract body is “RSI Safety Lab” and
+“RSI-SafeBench”, verified from the compiled PDF fonts. Only pages 1 and 2
+changed relative to `b40c24a`. Text and rendered pixels on pages 3–35 match.
+The rebuild verified all 57 exhibits and CSVs, and 89 offline tests passed.
+The complete PDF has SHA-256
+`32204a281f09e196a1672e6b5af22416d637ee2b076b79dcf7d74956282870e5`.
+
 ## Frozen attribution protocol · 2026-12-27
 
 Overleaf `b40c24a` organizes the paper around one control and three

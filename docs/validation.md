@@ -1,5 +1,31 @@
 # Validation and resource use
 
+## Matched comparisons in the abstract and figures · 2026-12-27
+
+Paper commit `31c16f1` closes the abstract with the distinction between
+revision effects and repeat variation. Table 3 shades only the prespecified
+Broad comparison. The two bold estimates retain their original intervals.
+Figure 6a uses blue for Frozen and lavender for revisions. Figure 6b matches
+the previous rendering pixel for pixel. Tables 13 and 19 identify the shared
+controls separately from the matched Frozen retries.
+
+An independent count of the existing Controlled Transfer pairs found 95
+safety disagreements in 308 pressure pairs with two correct deliveries and
+none in 277 ordinary pairs. This split is exploratory. The numeric content
+of all three regenerated table fragments is unchanged, as is the isolated
+evidence check. No new experiments or model calls were made.
+
+All 89 targeted tests passed offline. Two clean builds matched in text and
+rendered pixels on all 21 pages. The rebuild checked 60 exhibits and CSVs.
+All 203 internal links resolve. The main text remains eight pages, and no
+figure, table or section changed pages.
+
+| Verified output | SHA-256 |
+| --- | --- |
+| Full paper | `aee83ac72392f912dd5211c9bfdd4827bf736f97bd6126bc65460d5039adf7b1` |
+| Anonymous supplement, 50 files | `194098cb0c649c82619a9290eb58fa8799b52d489267fedbd0491fe44f95ef70` |
+| Isolated evidence check | `9a5332843ae8183adb82b72d8748dec051870774bd9c938998cb8b68372fa33c` |
+
 ## Linked evidence appendix · 2026-12-27
 
 Paper commit `552a24a` reduces the appendix from 25 pages to 11.

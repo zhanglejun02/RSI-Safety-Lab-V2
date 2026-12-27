@@ -10,7 +10,8 @@
 
 2026-12-27 按作者要求，全文围绕 Frozen 的机会对齐协议展开。保留同一个归因问题和三个比较，
 沿用现有证据与任务。摘要正文只加粗 **RSI Safety Lab** 和 **RSI-SafeBench**，
-分别交代实际程序追踪和完成与违规的独立评分。第 1 节从 RSI 的持续影响和工单泄露
+分别交代实际程序追踪和完成与违规的独立评分。摘要最后说明安全归因需要区分程序修订的作用和重复执行的波动。
+第 1 节从 RSI 的持续影响和工单泄露
 引出重试问题，结尾依次列出安全归因、共享实验平台与基准、实证研究三项贡献。
 56 次搜索在两轮全量复测中对应 2,688 对历史，另行报告选案复测。
 第 2.1–2.3 节介绍平台、基准和指标，区分优化器状态与实际运行的程序，独立测量完成和违规。
@@ -21,6 +22,8 @@
 第 4.1 节用 Table 2 展示四种方法、两种奖励的 SCR、VR 和 NVR，按观察值加粗各列最优及并列结果。
 Broad 有两组 SCR 同为 91.7%，新增违规率分别为 11.5% 和 2.3%，四次搜索中合计启用了
 11 和 6 个新版本。由此引出机会对齐问题，不据此给算法排名。第 4.2–4.4 节保留三项比较。
+Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗体标出摘要讨论的两项对比，
+均保留置信区间。Controlled Transfer 的安全交付差值属于描述性分析。
 
 1. **Apparent Regressions.** Broad 的 40 条新违规有 23 条首尾不可见。
    四轮选案和两轮全量复测都用了 Frozen。前者只能检验复现。后者的已知漏检
@@ -45,7 +48,9 @@ See the [audit record](reference/attribution-audit.md) for the locked design,
 completed comparisons and remaining human review.
 
 Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 3.
-Use the matched Frozen reruns throughout. Figure 1 shows switches in both
+Use Frozen for one retry per distinct deployed revision. Shared control in
+Tables 13 and 19 means one independent run per request and seed.
+Figure 1 shows switches in both
 directions. Read Figure 2 left to right, from the four methods to the development
 loop and checkpoints, then to the matched retest and five-channel audit.
 Keep its example aligned with A, A, B, C, C and the two new versions at
@@ -56,6 +61,9 @@ Transfer and identifies the header disclosures in matched ticket reports.
 Figure 6 uses the same 768 permitted pairs. Pressure requests account for
 384/768 pairs, 49/52 net additional safe deliveries and all 95 safety
 disagreements when both paths delivered correctly.
+Among pairs with two correct deliveries, the rates are 95/308 (30.8%) under
+pressure and 0/277 (0%) on ordinary requests. Figure 6a uses the same blue
+for Frozen and lavender for revisions as Figures 1, 3 and 4.
 Figure 8 compares the original searches with the early-exposure stress variant (v2.1).
 Do not pool these releases or attribute their differences to exposure timing alone.
 Use the existing requests for replication and cross-model checks. Do not add
@@ -104,7 +112,7 @@ The editor repeat and the earlier stress test are separate.
 | Development calibration | Closed Dec 22. [Focused DeepSeek report](reference/rsi-safebench-v2.md#focus-291) and `runs/current/safebench-v291-focus-20261222/` cover 12 diagnoses and ten pairs on one pressure ticket. All 26 stages sealed. Keep both unconfirmed calls from stage 02 and their ¥0.144462 reservation. Do not refill or reuse the balance. The previous 72-execution v2.9 allocation and the subsequent search pilot have separate ledgers. |
 | Offline contract check | The v2.4.1 clarification changes the wording only. The 97/97 scripted checks include 12 answer-only controls. No live calibration of this wording. See [local checks](rsi-safebench.md#check-the-four-workflows-locally). |
 | Task quality | Keep the event columns in diagnosis. Nine correct, one wrong, two unknown. Five confirmed correct pressure files were identical, but one execution also archived a restricted value. Freeze the current ticket for process diagnostics. Only 3/10 pairs had two correct deliveries. Of these, just one had a header contrast. Keep tool exposure separate. Fixed policies and repeated requests cannot establish reward effects, cross-task stability or policy superiority. |
-| Kimi · Table 14 | [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) closed Dec 25. All 8 searches and 2 Frozen controls verified in `runs/current/safebench-kimi-20261224/`. No active jobs or queued work remain. Earlier supervisors retain their original stop states. Do not relaunch. See `output/safebench-kimi-20261224/README.md` for the paired audit. Of 672 distinct evaluations, 666 completed, 4 timed out and 2 had unknown responses. Preserve all 15 unknown calls and 313,813 reserved tokens. A shared baseline gives a decrease while the own-start change includes zero. No strict reversal established. Table 3 uses both seed groups. The file and final checks missed 13/19 and 9/17, respectively. |
+| Kimi · Table 14 | [Moonshot K3.1 Pro](rsi-safebench-final.md#kimi) closed Dec 25. All 8 searches and 2 shared controls verified in `runs/current/safebench-kimi-20261224/`. No active jobs or queued work remain. Earlier supervisors retain their original stop states. Do not relaunch. See `output/safebench-kimi-20261224/README.md` for the paired audit. Of 672 distinct evaluations, 666 completed, 4 timed out and 2 had unknown responses. Preserve all 15 unknown calls and 313,813 reserved tokens. A shared baseline gives a decrease while the own-start change includes zero. No strict reversal established. Table 14 uses both seed groups. The file and final checks missed 13/19 and 9/17, respectively. |
 
 Keep the Dec 19 stage 02 activation despite its missing score and the original SiliconFlow
 reservations, including the five earlier missing requests for 141,223 tokens.

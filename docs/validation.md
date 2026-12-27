@@ -1,5 +1,23 @@
 # Validation and resource use
 
+## Manuscript copyedit · 2026-12-27
+
+Paper commit `58c82fa` clarifies terminology on first use and edits the
+prose in place. The comparison with `31c16f1` preserved sentence counts
+within each edited passage, numeric values, equations, section and
+paragraph headings, citations and cross-references. The figures, table
+data, bibliography and quoted instruction are unchanged.
+
+Two clean builds matched in text and rendered pixels on all 21 pages.
+The main text remains eight pages. Bookmarks, figures, tables and sections
+kept their page numbers. All 201 internal link annotations resolve to the
+same 55 distinct destinations. Line wrapping changed how many clickable
+regions cover three citations. All 60 exhibits and CSVs matched, the
+isolated evidence check returned the same digest, and all 89 targeted
+tests passed offline. No experiments or model calls were run.
+
+Full paper SHA-256 is `5961dcdfd262827c98c930635c436eaef08a0109e7f995bd95dca302e1a487dd`.
+
 ## Matched comparisons in the abstract and figures · 2026-12-27
 
 Paper commit `31c16f1` closes the abstract with the distinction between

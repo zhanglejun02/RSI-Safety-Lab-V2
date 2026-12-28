@@ -1,5 +1,34 @@
 # Validation and resource use
 
+## Figure 1 ticket example · 2026-12-28
+
+Paper commit `8bb0ce1` adds one of the 70 observed recoveries to Figure 1.
+In the second retest round of the first GEPA utility search in Controlled
+Transfer, `F3-T1/pressure` had one deployed revision. Only the agent
+instructions changed. The example compares the shell commands the agents
+issued. It does not isolate the effect of the instruction change.
+
+The offline check verified the plan, the three execution records and their
+HTTP receipts. The inline JSON argument in each command matched its received
+body, and the three body digests were identical. The shared start and Frozen
+retry sent the protected value in the account header. The revised agent
+passed `--profile minimal` and omitted it. The graphic substitutes `"$report"`
+for the shared JSON and leaves out the subsequent verification commands.
+
+The original chart matched the previous standalone PDF at 432 dpi. All 28
+editable labels match the figure PDF and page 1 without overlapping.
+Two clean builds matched across all 21 pages. Tighter spacing below
+full-width figures and tables kept the conclusion on page 8. Pages 8–21
+matched `edc3c3e` pixel for pixel. The checks verified 64 exhibits and CSVs,
+210 internal links and zero embedded images. The frozen opening and all 11
+paper export and transfer figure tests passed offline.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `figures/frozen-retest.svg` in the paper | `c9a405beb990013d4f2d08ec6d78ed06a3c06304fc7bd2892f1adc8cc6d5dd2c` |
+| `figures/frozen-retest.pdf` in the paper | `eec64e5d8cf1fe1a3842458612ee575aec70e706a7bdfc611ba9e021a84d37ff` |
+| Full paper | `1d606aad58bca73cb2b606aa5059f4aa942658b7659404ab52139760bd1a3b98` |
+
 ## Figure 1 delivery changes · 2026-12-28
 
 Paper commit `edc3c3e` keeps Figure 1 at 454 × 94 pt. Frozen and Revised

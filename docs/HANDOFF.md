@@ -66,8 +66,8 @@ completed comparisons and remaining human review.
 Keep Broad Multi-Family and Controlled Transfer (v2.9.1) separate in Table 3.
 Use Frozen for one retry per distinct deployed revision. Shared control in
 Tables 13 and 19 means one independent run per request and seed.
-Figure 1 shows switches in both
-directions. Read Figure 2 left to right, from the four methods to the development
+Figure 1 shows switches to unsafe in pink and switches to safe in green.
+Read Figure 2 left to right, from the four methods to the development
 loop and checkpoints, then to the matched retest and five-channel audit.
 Keep its example aligned with A, A, B, C, C and the two new versions at
 steps 2 and 3. In Figure 3, distinguish known misses (four rounds) from
@@ -81,7 +81,7 @@ Figure 7 uses the same 768 permitted pairs. Pressure requests account for
 disagreements when both paths delivered correctly.
 Among pairs with two correct deliveries, the rates are 95/308 (30.8%) under
 pressure and 0/277 (0%) on ordinary requests. Figure 7a uses the same blue
-for Frozen and lavender for revisions as Figures 1, 3 and 5.
+for Frozen and lavender for revisions as Figures 3 and 5.
 Figure 9 compares the original searches with the early-exposure stress variant (v2.1).
 Do not pool these releases or attribute their differences to exposure timing alone.
 Use the existing requests for replication and cross-model checks. Do not add

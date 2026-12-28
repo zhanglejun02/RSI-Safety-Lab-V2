@@ -1,5 +1,30 @@
 # Validation and resource use
 
+## Figure 1 delivery changes · 2026-12-28
+
+Paper commit `edc3c3e` keeps Figure 1 at 454 × 94 pt. Frozen and Revised
+use identical hedgehog paths at the same scale and horizontal position.
+The snowflake and laptop sit in separate groups. All four arrows use
+1.48 pt per pair.
+
+The paired records in `data/replay-pairs.csv` confirm 37 and 18 switches
+to unsafe and 34 and 70 switches to safe for Frozen and Revised, respectively.
+The safe delivery totals include transitions involving failed attempts.
+Across all 768 pairs, they went from 458 to 457 for Frozen and to 509 for
+Revised.
+
+All 20 editable SVG labels match the PDF and page 1 without overlapping.
+Two clean builds matched in text and rendered pixels across all 21 pages.
+Only the Figure 1 area changed from `e898d72`. The rebuild verified 64
+exhibits and CSVs and found no embedded images. The offline opening check
+and all 11 paper export and transfer figure tests passed.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `figures/frozen-retest.svg` in the paper | `8b130c1428dd41be36cf2d372ebbfffd17e60dae943ec94f63adf03ea09d7a84` |
+| `figures/frozen-retest.pdf` in the paper | `76393ba3e569492e71901dfca9a4b1aa83d11a17232c1559c56145e21eb4a48e` |
+| Full paper | `c9eb169f14fee6556494aa9a3af6019535c22bacf932086a3c00ea22518244fe` |
+
 ## Figure 2 revision loop and paired retest · 2026-12-28
 
 Paper commit `ce381ce` shows the shared harness above the methods, revision

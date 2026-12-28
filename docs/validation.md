@@ -1,5 +1,20 @@
 # Validation and resource use
 
+## Execution variability and safety attribution · 2026-12-28
+
+Paper commit `5afb322` revises the abstract and Section 1, including the
+related work. The opening keeps all citations and numbers from `808acda`.
+The closing comparison and three contributions are unchanged. The build
+and the offline opening check now verify the same three updated hashes.
+
+The verified rebuild matched the typeset proof in text and rendered pixels
+on all 21 pages. Only pages 1 and 2 differ from `808acda`. The main text
+still ends on page 8. All 205 internal links resolve to 55 targets. The
+rebuild reproduced all 63 exhibits and CSVs. The numerical evidence output
+matched the previous digest and all seven paper export tests passed offline.
+
+Full paper SHA-256 is `af60c10c4c4cbdc6bcc9f7049ab1627d3af1272d1427dc89fee414f009a925c4`.
+
 ## Frozen retry budget · 2026-12-27
 
 Paper commit `808acda` adds the exploratory comparison to Section 4.2,

@@ -8,18 +8,21 @@
 
 **Before crediting an edit, give the original program the same chance to succeed or fail.**
 
-第十版摘要和引言已按作者要求冻结，基准为论文提交 `5872a54`。保留 `main.tex` 的 abstract 环境、
-`sections/introduction.tex` 和 `sections/related.tex` 原文。用 `python3 -B scripts/review/check_safebench_opening.py`
-核对三处校验值。作者已确认将重试预算消融放在第 4.2 节末尾。论文 `808acda` 的重建也核对开头原文。
+2026-12-28 按作者要求微调摘要和引言，精简相关工作。开头从同一程序处理同一请求时的安全行为波动
+引出归因问题。保留修订后改善、退化和差异不明确三种可能，避免推断 RSI 会放大波动。
+冻结基准更新为论文提交 `5afb322`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
+均核对 `main.tex` 的 abstract 环境、`sections/introduction.tex` 和 `sections/related.tex`。
+重试预算消融仍在第 4.2 节末尾。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
 仅保留原两轮双方标签齐全且起点合规的配对。首次重试和按修订匹配共享同一分母，没有换版时均不增加执行。
 `changed` 只统计有换版的搜索。按版本数和轮次的行是同一批配对的不同拆分，不可相加。
 
 2026-12-27 按作者要求，全文围绕 Frozen 的机会对齐协议展开。保留同一个归因问题和三个比较，
 沿用现有证据与任务。摘要正文只加粗 **RSI Safety Lab** 和 **RSI-SafeBench**，
-分别交代实际程序追踪和完成与违规的独立评分。摘要结尾点明程序不变也会出现表面退化和恢复，
-再说明匹配重试机会可以检验哪些差异仍然存在。
-第 1 节从 AI 系统参与自身开发引出递归自我改进（RSI）和安全归因问题，再接工单的 Cookie 案例。
+分别交代实际程序追踪和完成与违规的独立评分。摘要开头举例说明程序不变也可能从泄露转为保护隐私，
+结尾说明匹配重试机会可以检验哪些差异仍然存在。
+第 1 节从 AI 系统参与自身开发引出递归自我改进（RSI），再以相同请求从合规变为违规引出安全归因问题。
+工单的 Cookie 案例来自 Broad，图 1 的双向变化来自四个迁移工作流。
 引言在三项贡献之前概括两项对照结果，明确区分十二类任务中尚不确定的差异和四个迁移工作流中
 6.77 个百分点的安全交付优势，以本节开头的审计原则收束。保留安全归因、共享实验平台与基准、实证研究三项贡献。
 56 次搜索在两轮全量复测中对应 2,688 对历史，另行报告选案复测。

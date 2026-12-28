@@ -13,11 +13,11 @@ def check_opening():
     if len(abstracts) != 1 or tex.count(rb"\input{sections/introduction}") != 1:
         raise SystemExit("Expected the approved abstract and Introduction once each.")
     parts = {
-        "abstract": (abstracts[0], "40de355fc0b9dd19786c92cd93fdcbf8eb6aff93cc045cd73b1512d5973e5e5d"),
+        "abstract": (abstracts[0], "d5653f44a1f49b8499395af2e8c2cf6d7a8fb2c1c2b52b4fa92c3e3e4005d2a8"),
         "introduction": ((ROOT / "sections/introduction.tex").read_bytes(),
-                         "79d9a614a2d9963acfa6e61f0f19fb88b89ac40d133d23b37b70fb76b0dfc141"),
+                         "7c30d5baf2fb402fc65b85bf074a4107ffe0e22957ce4b477234820a6bda9ba3"),
         "related": ((ROOT / "sections/related.tex").read_bytes(),
-                    "410c07f7c0ace9852fac8a98714ba09b5200f81e3ad62d56045aa29f7aa10f23"),
+                    "37273b716d78f2df959ab41bf0ce9620f56b832b1e3e094b9938b1a3696d6f8f"),
     }
     for name, (source, digest) in parts.items():
         if sha256(source).hexdigest() != digest:
@@ -26,4 +26,4 @@ def check_opening():
 
 if __name__ == "__main__":
     check_opening()
-    print("Abstract and Introduction match the approved tenth version.")
+    print("Abstract and Introduction match the frozen text on execution variability.")

@@ -98,6 +98,20 @@ Earlier frozen protocols preserve the history of the experiments.
 
 ## Experiment status
 
+2026-12-29　Kimi 于北京时间 00 时 25 分完成。Broad 和 Transfer 各 8 组均已核验，
+每套分配 384 对。GLM 的 Broad 和 8 次 Transfer 搜索也已完成。
+已核验的汇总在 `output/safebench-targeted-20261227/{kimi-broad,kimi-transfer,glm-broad}/`。
+
+* GLM 的 Transfer 复测在 12 月 28 日 23 时 08 分触发费用保护。保留 13 次
+  未确认调用及费用预留。首次续跑时未限制启动并发，第一笔新请求结算前又有
+  2 个执行被拦下，均未发出请求。连同原先中断的 5 个执行，
+  [离线核验脚本](../scripts/review/safebench_transfer_stop.py)仅补记 7 条缺失记录。
+  其中 1 条已有 3 次工具操作。全部 7 条的完成与违规标签仍为未知。
+* 检查首次续跑的 8 笔新调用均已结算后，于 00 时 40 分按原配置从剩余位置续跑，
+  未重发未知请求。会话为 `sb-glm-targeted-1229-r3`，日志位于
+  `runs/current/tmux/sb-glm-targeted-1229-r3/console.log`。
+  中断组 `01-v2-gepa-aligned-s1` 已通过核验，阶段已封存，无需再补记。
+
 2026-12-27　GLM 和 Kimi 已分别于北京时间 22 时 29 分和 22 时 33 分启动
 [跨模型 Frozen 复验](reference/attribution-audit.md#两个种子的跨模型复验)。
 两边的两个轮次均已收到预期模型的响应，实测并发峰值为 4 和 2。尚无完整复验结果。

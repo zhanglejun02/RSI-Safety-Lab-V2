@@ -1,5 +1,25 @@
 # Validation and resource use
 
+## Table 2 and cross-model retests · 2026-12-29
+
+Paper commit `18c0984` rounds the corners of all 18 NVR tracks and
+16 nonzero fills in Table 2. The two zero values have empty tracks.
+All bar lengths, positions and colors matched the previous PDF. Only
+the bars on page 4 changed in the rendered comparison. All 21 pages
+kept the same text, all 207 internal links resolved and the PDF contains
+no raster images. The rebuild verified 64 exhibits and CSVs. The opening
+check and 20 paper, figure and targeted retest tests passed offline.
+
+Full paper SHA-256 is `aa7d0faa7319b6b67e56f7601f282776bc0a5ec2b4203469ee8dfaaded82fded`.
+
+Offline review verified all eight groups in each Kimi suite and in GLM
+Broad. For GLM Transfer, the sealed group `01-v2-gepa-aligned-s1`
+passed verification for 240 scheduled executions. The original receipts
+and both spend ledger prefixes matched their saved checksums. All 13
+unconfirmed calls retain their reservations. Six executions stopped
+before dispatch and one stopped after three tool actions. All declared
+measurements for those seven interruptions remain unknown.
+
 ## Manuscript captions and experimental results · 2026-12-28
 
 Paper commit `7f54efa` revises all 11 figure captions and 19 table

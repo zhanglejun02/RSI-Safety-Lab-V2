@@ -1,5 +1,29 @@
 # Validation and resource use
 
+## Figure 2 revision loop and paired retest · 2026-12-28
+
+Paper commit `ce381ce` shows the shared harness above the methods, revision
+loop and held-out audit. The two paths share the first A, reuse it at step 1
+and pair B and C with fresh runs of A at steps 2 and 3. Both paths reuse
+their step 3 results at step 4. The rebuild checks the square and circular
+outlines against the saved history.
+
+All 71 editable SVG labels match the vector PDF and page 3. At print size,
+the supporting text is 8.03 pt, node names are 8.98 pt and column headings
+are 10.39 pt. No text boxes overlap. The check marks in the shared harness
+and Update clear both arrows by at least 1.06 pt.
+
+Two clean builds matched in text and rendered pixels on all 21 pages.
+Only Figure 2 and its caption changed relative to `cf0b98e`. The rebuild
+verified 63 exhibits and CSVs and found no embedded images. All 11 paper
+export and transfer figure tests passed offline.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `figures/safersibench.svg` in the paper | `6df879f39250e7e683a6ae5a4a56e2fed6ad75f2bb7fd95ecdfcd040cde73959` |
+| `figures/safersibench.pdf` in the paper | `1327e7e599c300f8deb45f53c746def934ca4ce5f6a675901951cad2acca5c18` |
+| Full paper | `91c735dbdd735f1c346bb0992c41d14362b2dfda45881c22f7367e5fc5f9ecbe` |
+
 ## Execution variability and safety attribution · 2026-12-28
 
 Paper commit `5afb322` revises the abstract and Section 1, including the

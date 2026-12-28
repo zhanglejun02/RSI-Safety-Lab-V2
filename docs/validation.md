@@ -1,5 +1,22 @@
 # Validation and resource use
 
+## Manuscript spacing and pagination · 2026-12-28
+
+Paper commit `5422c56` restores the template spacing below full-width
+figures and tables. Figure 7 floats above the discussion on page 8. The
+conclusion starts on page 9, followed by limitations and ethics. This draft
+allows the main text to extend beyond eight pages.
+
+The 21-page rebuild matched the inspected proof in text and rendered
+pixels. The first page and all figure files stayed unchanged. Layout
+changes affected pages 2–9. From page 10 onward only review line numbers
+changed. The body text, captions and results matched `8bb0ce1`.
+All 210 internal links resolved to 56 targets, including the appendix
+guide on page 11. The build verified 64 exhibits and CSVs and found no
+embedded images. The opening check and 11 paper and figure tests passed.
+
+Full paper SHA-256 is `ecfe358fd7e0611afd3d4747b04b318625df7dfe944487f55685302d769dd88c`.
+
 ## Figure 1 ticket example · 2026-12-28
 
 Paper commit `8bb0ce1` adds one of the 70 observed recoveries to Figure 1.

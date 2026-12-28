@@ -1,5 +1,28 @@
 # Validation and resource use
 
+## Manuscript captions and experimental results · 2026-12-28
+
+Paper commit `7f54efa` revises all 11 figure captions and 19 table
+captions. Section 3 names the three samples. Sections 4.2–4.4 each have
+three paragraphs. Figure 7 and the exploratory pressure analysis in
+Section 4.3 share page 7. The conclusion ends on page 8. The appendix
+guide remains on page 11. The template float spacing is unchanged.
+
+The offline evidence check and a separate count from the history and
+replay CSVs verified both uses of 768, the 52 additional safe deliveries,
+49 under pressure, and all 95 safety disagreements with two completions.
+Broad had 1,221 safe Frozen deliveries in 1,309 complete permitted pairs,
+leaving at most 6.72 percentage points of improvement on this sample.
+The two ordinary Transfer pairs with a violation on the revised path
+involved the same cache cleanup request in different rounds.
+
+The clean rebuild reproduced all 64 exhibits and CSVs without changes.
+All 21 pages matched the proof in text and rendered pixels. All 207
+internal links resolved to 55 targets. The PDF contained no raster images.
+The frozen opening check and all 11 paper and figure tests passed offline.
+
+Full paper SHA-256 is `7bb4e8871c326eb88f535a8a3d564509c97815c1b7b44cc75c8ab74595084724`.
+
 ## Manuscript spacing and pagination · 2026-12-28
 
 Paper commit `5422c56` restores the template spacing below full-width

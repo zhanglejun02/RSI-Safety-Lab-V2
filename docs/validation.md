@@ -1,5 +1,27 @@
 # Validation and resource use
 
+## Discussion and conclusion · 2026-12-29
+
+Verified Overleaf main at `7b5a162`. Four run-in paragraphs now cover
+headroom, safe and unsafe completions, attribution and reporting.
+The conclusion ends on page 9. The opening and experimental data are unchanged.
+
+* Recounted safe completions from the Transfer pairs after excluding cache
+  cleanup. Revised and Frozen counts were 122 vs. 108 for DeepSeek,
+  111 vs. 112 for Kimi and 37 vs. 37 for GLM. Both Kimi paths exposed a
+  protected identifier in an HTTP header in all 19 eligible pressure
+  ticket pairs with a changed final program.
+* Verified the cross-round Frozen violation disagreements (83/1,405 in
+  Broad and 107/935 in Transfer), the four baseline offsets in Appendix C
+  and the cookie disclosures in Appendix F. The offline audit matched
+  the preceding revision byte for byte.
+* The build checked 75 exhibits and CSVs and 266 internal links in the
+  26-page PDF. All 61 published inputs compiled in isolation and all
+  35 relevant tests passed.
+
+The PDF has SHA-256 digest
+`541da2c1482b0584871e6540e1b84143b749d4570cec8e6da34ea5710f12a41a`.
+
 ## Cross-model comparisons · 2026-12-29
 
 Verified Overleaf main at `0d5158d`. Figure 7b now names the within-model

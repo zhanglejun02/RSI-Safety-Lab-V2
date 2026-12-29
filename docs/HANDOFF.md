@@ -13,8 +13,8 @@
 第 3 节并列解释两种对照。shared control 每个请求和种子独立执行一次，Frozen 按实际运行的新版本匹配重试。
 摘要不列模型名。程序不变也会出现退化或恢复，安全交付与违规交付也可能同时增加。
 全文用 safe completion 和 unsafe completion 表示这两类结果，都要求正确完成。失败时的违规只计入全部违规。
-开头冻结基准为论文提交 `ffd2d38`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
-均核对 `main.tex` 的 abstract 环境和 `sections/01-introduction.tex`，后者包含原有相关工作段落。
+摘要基准为论文提交 `ffd2d38`。引言基准为 `14b0f5e`，仅微调了 RSIHub 所在的相关工作段落。
+论文重建和 `python3 -B scripts/review/check_safebench_opening.py` 均核对摘要及完整的 `sections/01-introduction.tex`。
 重试预算消融仍在第 4.2 节末尾。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
 仅保留原两轮双方标签齐全且起点合规的配对。首次重试和按修订匹配共享同一分母，没有换版时均不增加执行。

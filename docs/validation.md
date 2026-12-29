@@ -1,5 +1,22 @@
 # Validation and resource use
 
+## RSI Safety Lab design principles · 2026-12-30
+
+Verified Overleaf main at `14b0f5e`. Section 2.1 explains how the lab
+standardizes execution, tracks the active program and isolates the
+held-out audit. Figure 2 connects the two retries to the first appearances
+of B and C. The checkpoint data contain 168 trajectories with that pattern.
+
+The abstract and rendered first page match the prior version. Only the
+transition into RSIHub and the description of its candidate lineage changed
+in Section 1. Both opening checks retain the original abstract digest and
+use the revised Introduction digest.
+
+Verified the 75 exhibits and CSVs, 272 internal links and 61 files in the
+isolated Overleaf build. All 39 relevant tests passed. The offline audit
+matched the previous results byte for byte. The 26-page PDF has SHA-256
+digest `9e9a4b58ffe45eb09d770e127ba19606e0232266c7d42dd2f87d84371a94c64b`.
+
 ## Discussion and conclusion · 2026-12-29
 
 Verified Overleaf main at `7b5a162`. Four run-in paragraphs now cover

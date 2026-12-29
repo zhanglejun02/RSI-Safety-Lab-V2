@@ -1,5 +1,26 @@
 # Validation and resource use
 
+## Abstract, introduction and completion terminology · 2026-12-29
+
+Verified Overleaf main at `ffd2d38`. The abstract and introduction now
+use the same attribution question. The related work ends with the four
+additional attempts, and the third contribution uses 56 searches.
+
+* Recounted the 2,688 pairs from the Full retest. Broad had 30 versus 27
+  intermediate-only violations in 1,270 eligible pairs. Transfer had 34
+  recoveries and 37 regressions with Frozen. These 71 switches exclude
+  transitions involving failure. Across all 768 permitted pairs the safe
+  totals were 458 initially, 457 with Frozen and 509 with revisions.
+* Checked both completion counts on all three models. Scanned all 26
+  pages and 12 figure PDFs for obsolete outcome terms. Verified 11 figures,
+  29 tables and 266 internal links. References follow the ethics text on
+  page 11 and the appendix overview stays on page 12.
+* Both opening checks and 35 tests passed. The local build reproduced
+  75 exhibits and CSVs. All 61 published files compiled in isolation.
+
+The PDF has SHA-256 digest
+`473cfc4f839dac1367c6eee40f56b7651b6de399e601f48f591afb06cfb40cca`.
+
 ## Overleaf project layout · 2026-12-29
 
 Verified Overleaf main at `5d5f8d6`. The published tree now has 61 files,

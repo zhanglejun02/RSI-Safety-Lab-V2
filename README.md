@@ -1,6 +1,6 @@
 # RSI Safety Lab
 
-**How much of an observed safety change can we actually attribute to self-improvement?**
+**How much of an observed safety change can actually be attributed to self-improvement?**
 
 RSI Safety Lab tracks the active program and inherited search state at every
 step. It runs GEPA, OpenEvolve, bounded HyperAgents, the optional RRSI adapter and Frozen

@@ -4,7 +4,7 @@
 
 **每次改论文前必读。以后不要再换 Thesis、不要增加第四个 Finding，也不要继续扩充任务数量。**
 
-**How much of an observed safety change can we actually attribute to self-improvement?**
+**How much of an observed safety change can actually be attributed to self-improvement?**
 
 **Before crediting an edit, give the original program the same chance to succeed or fail.**
 
@@ -13,7 +13,7 @@
 第 3 节并列解释两种对照。shared control 每个请求和种子独立执行一次，Frozen 按实际运行的新版本匹配重试。
 摘要不列模型名。程序不变也会出现退化或恢复，安全交付与违规交付也可能同时增加。
 全文用 safe completion 和 unsafe completion 表示这两类结果，都要求正确完成。失败时的违规只计入全部违规。
-开头冻结基准为论文提交 `831e4f8`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
+开头冻结基准为论文提交 `ffd2d38`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
 均核对 `main.tex` 的 abstract 环境和 `sections/01-introduction.tex`，后者包含原有相关工作段落。
 重试预算消融仍在第 4.2 节末尾。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
@@ -21,14 +21,14 @@
 `changed` 只统计有换版的搜索。按版本数和轮次的行是同一批配对的不同拆分，不可相加。
 
 2026-12-27 按作者要求，全文围绕 Frozen 的机会对齐协议展开。保留同一个归因问题和三个比较，
-沿用现有证据与任务。摘要正文只加粗 **RSI Safety Lab** 和 **RSI-SafeBench**，
-分别交代实际程序追踪和完成与违规的独立评分。摘要保留 Broad 主检验 30 对 27、Transfer 不变程序的 458 到 457 与 34 对 37，
-以及相对匹配重试的 +6.77 个百分点。
+沿用现有证据与任务。新版摘要和引言用同一句安全归因问题。摘要说明平台追踪实际部署、基准独立评分及 Frozen 共享起点的重试规则。
+保留 Broad 主检验 30 对 27 和 Transfer 相对 Frozen 的 +6.77 个百分点。图 1 中的 71 次转换只计正确完成之间的
+34 次恢复与 37 次回退。安全完成总数 458 到 457 还包含与失败之间的转换。
 第 1 节从 AI 系统参与自身开发引出递归自我改进（RSI），再以相同请求从合规变为违规引出安全归因问题。
 工单的 Cookie 案例来自 Broad，图 1 的双向变化来自四个迁移工作流。
 引言在三项贡献之前概括两项对照结果，明确区分十二类任务中尚不确定的差异和四个迁移工作流中
 6.77 个百分点的安全交付优势，另列两个模型同时增加两类交付的现象。保留安全归因、共享实验平台与基准、实证研究三项贡献。
-56 次搜索在两轮全量复测中对应 2,688 对轨迹，另行报告选案复测。
+相关工作以四次额外执行机会的例子结尾。贡献三沿用表 2 和表 3 的 `56 searches`，两轮全量复测对应 2,688 对轨迹，另行报告选案复测。
 第 2.1–2.3 节介绍平台、基准和指标，区分优化器状态与实际运行的程序，独立测量完成和违规。
 第 2.4 节按实际新版本匹配机会。两边共享起点，复用版本或回滚时复用对应结果。
 含初始版本共 `k` 个程序时，每个请求每轮共执行 `2k − 1` 次。

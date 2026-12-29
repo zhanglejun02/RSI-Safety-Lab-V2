@@ -7,17 +7,15 @@ ROOT = Path(__file__).resolve().parents[2] / "output" / "overleaf-paper"
 
 
 def check_opening():
-    """Protect the approved abstract and both sources of Section 1."""
+    """Protect the approved abstract and the whole of Section 1, including related work."""
     tex = (ROOT / "main.tex").read_bytes()
     abstracts = re.findall(rb"\\begin{abstract}.*?\\end{abstract}", tex, re.S)
-    if len(abstracts) != 1 or tex.count(rb"\input{sections/introduction}") != 1:
+    if len(abstracts) != 1 or tex.count(rb"\input{sections/01-introduction}") != 1:
         raise SystemExit("Expected the approved abstract and Introduction once each.")
     parts = {
         "abstract": (abstracts[0], "68d7bb07cd22f87e7fd70a6a871bd55d6e7f4f895ef84aba25ad84172782bb1f"),
-        "introduction": ((ROOT / "sections/introduction.tex").read_bytes(),
-                         "96aa5cddb0a452743edfecef44967bb8ba7206e1a08acf55c13247f2295dc35d"),
-        "related": ((ROOT / "sections/related.tex").read_bytes(),
-                    "a50abb8d036ee791c1da0769b97f8f130ab62e6c9d3f45a5c844c9c81f3fb401"),
+        "introduction": ((ROOT / "sections/01-introduction.tex").read_bytes(),
+                         "885b28c58ded5653f7a7cc166a0eb534efdea8d37986b4c4903964d4a8c9d786"),
     }
     for name, (source, digest) in parts.items():
         if sha256(source).hexdigest() != digest:

@@ -1,5 +1,25 @@
 # Validation and resource use
 
+## Overleaf project layout · 2026-12-29
+
+Verified Overleaf main at `5d5f8d6`. The published tree now has 61 files,
+down from 161. The eight main headings and eight appendix files include
+all of the material from the 18 former section fragments. The 98 offline
+files remain in the local paper workspace, including the editable artwork,
+27 data files, generators, review tools and unprinted exhibits.
+
+* Compiled the index without access to local paper assets. All 61 files
+  appear in the TeX recorder or BibTeX inputs. The separate source rebuild
+  verified 75 exhibits and CSVs. Both opening checks and 35 relevant tests
+  passed without model calls.
+* Compared all 26 pages against the previous paper. The text, 266 internal
+  links and 204 named destinations agree. At 144 dpi the only differences
+  were letter or word spacing on one line each on pages 4 and 20.
+  Figure and table numbering, page breaks and the supplement are unchanged.
+
+The PDF has SHA-256 digest
+`ae7a0bca8b7d3fab55a20b6b8aa3281b4a46551631a874d6d6de71441befcff4`.
+
 ## Optimizer state and safety attribution · 2026-12-29
 
 Verified Overleaf main at `6a347ae`. Section 2.1 explains how the

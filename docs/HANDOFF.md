@@ -14,7 +14,7 @@
 摘要不列模型名。程序不变也会出现退化或恢复，安全交付与违规交付也可能同时增加。
 全文用 safe completion 和 unsafe completion 表示这两类结果，都要求正确完成。失败时的违规只计入全部违规。
 开头冻结基准为论文提交 `831e4f8`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
-均核对 `main.tex` 的 abstract 环境、`sections/introduction.tex` 和 `sections/related.tex`。
+均核对 `main.tex` 的 abstract 环境和 `sections/01-introduction.tex`，后者包含原有相关工作段落。
 重试预算消融仍在第 4.2 节末尾。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
 仅保留原两轮双方标签齐全且起点合规的配对。首次重试和按修订匹配共享同一分母，没有换版时均不增加执行。
@@ -214,8 +214,15 @@ calibrations, holds, interruption receipts and exposure decisions.
 - Use [the two suite definitions](architecture.md#safebench-modules) and
   [existing launchers](../scripts/README.md). Put new batch settings in
   `configs/`. Resume only from the original frozen inputs.
-- Maintain the paper under `output/overleaf-paper/`. Read its README and run
-  `python3 -B rebuild.py` there before publishing. Keep one complete PDF in
+- Maintain the paper under `output/overleaf-paper/`. The local README and
+  `rebuild.py` cover source regeneration. Keep the title and abstract in
+  `main.tex`, one file per major heading in `sections/` and one per appendix
+  in `appendices/`, plus the linked overview. Use `python3 -B rebuild.py`
+  locally and stage only the actual TeX, BibTeX and figure inputs. Keep
+  `data/`, `figure-sources/`, editable SVGs, review files, scripts and unused
+  outputs local. The local ignore rules protect offline files. From the
+  repository root, run `python3 -B scripts/review/check_safebench_overleaf.py`
+  against the paper index before publishing. Keep one complete PDF in
   `output/pdf/`. Use the spring palette (熏紫春庭) in `tables/style.tex`
   with labels and shapes that also work in grayscale. Edit Figure 2 in
   `figures/safersibench.svg` inside the paper. It supplies the pink mascot

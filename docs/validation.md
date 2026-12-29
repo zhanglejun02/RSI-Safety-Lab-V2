@@ -1,5 +1,21 @@
 # Validation and resource use
 
+## Optimizer state and safety attribution · 2026-12-29
+
+Verified Overleaf main at `6a347ae`. Section 2.1 explains how the
+optimizer can change while the active program stays fixed. The conclusion
+now answers the title question in one paragraph. The opening, results,
+limitations, and numerical supplement are unchanged.
+
+The clean build reproduced all 75 exhibits and CSVs without updates.
+The 26-page PDF contains 11 figures and 29 tables. All 266 internal links
+resolved. Checked the rendered pages affected by the edits, including the
+text below Figure 2 and the conclusion on page 10. Both opening checks
+and 33 relevant tests passed without model calls.
+
+The PDF has SHA-256 digest
+`c4a0581148ac7491c7a8fedb8164cb1fe2bdc332b1b489cdd9f1fdf908fa8c62`.
+
 ## Readability and terminology revision · 2026-12-29
 
 Verified Overleaf main at `831e4f8`. The paper distinguishes the Initial

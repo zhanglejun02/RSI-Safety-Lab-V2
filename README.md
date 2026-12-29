@@ -31,9 +31,18 @@ In Controlled Transfer, retries alone reproduced 34 apparent fixes. On all
 768 permitted pairs, revisions still delivered safely 52 more times than
 Frozen (Figure 5). The choice of baseline can reverse the direction of a
 change (Figure 6). Pressure requests accounted for 49 of the 52 extra safe
-deliveries in an exploratory breakdown (Figure 7). Only DeepSeek-Flash has
-this full retest. The earlier stress test (Figure 9) uses different tasks
+deliveries in an exploratory breakdown (Figure 7a). This full retest covers
+DeepSeek-Flash. The earlier stress test (Figure 9) uses different tasks
 and execution settings.
+
+The [cross-model retest](docs/reference/attribution-audit.md#两个种子的跨模型复验)
+uses two methods, two rewards and two seeds per suite. Figure 7b separates
+changes in safe and unsafe deliveries among permitted Transfer pairs.
+Both outcomes require correct completion. Revisions increased both counts
+for Kimi and GLM. In the aligned DeepSeek subset, safe deliveries rose and
+unsafe deliveries fell. Appendix G documents the descriptive intervals,
+missing labels and sensitivity to task mix. These observations overlap the
+Full retest for DeepSeek and should stay separate from its main estimates.
 
 Development checks have separate denominators.
 On [ten pairs of runs of the same pressure ticket](docs/reference/rsi-safebench-v2.md#focus-291),

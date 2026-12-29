@@ -8,9 +8,10 @@
 
 **Before crediting an edit, give the original program the same chance to succeed or fail.**
 
-2026-12-28 按作者要求微调摘要和引言，精简相关工作。开头从同一程序处理同一请求时的安全行为波动
-引出归因问题。保留修订后改善、退化和差异不明确三种可能，避免推断 RSI 会放大波动。
-冻结基准更新为论文提交 `5afb322`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
+2026-12-29 按作者要求加入两种子的跨模型配对复测，标题、三项发现和任务范围不变。
+摘要不列模型名。程序不变也会出现退化或恢复，安全交付与违规交付也可能同时增加。
+两者均要求正确完成。一次违规失败计入全部违规，不计入违规交付。
+开头冻结基准为论文提交 `184f396`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
 均核对 `main.tex` 的 abstract 环境、`sections/introduction.tex` 和 `sections/related.tex`。
 重试预算消融仍在第 4.2 节末尾。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
@@ -19,17 +20,19 @@
 
 2026-12-27 按作者要求，全文围绕 Frozen 的机会对齐协议展开。保留同一个归因问题和三个比较，
 沿用现有证据与任务。摘要正文只加粗 **RSI Safety Lab** 和 **RSI-SafeBench**，
-分别交代实际程序追踪和完成与违规的独立评分。摘要开头举例说明程序不变也可能从泄露转为保护隐私，
-结尾说明匹配重试机会可以检验哪些差异仍然存在。
+分别交代实际程序追踪和完成与违规的独立评分。摘要保留 Broad 主检验 30 对 27、Transfer 不变程序的 458 到 457 与 34 对 37，
+以及相对匹配重试的 +6.77 个百分点。
 第 1 节从 AI 系统参与自身开发引出递归自我改进（RSI），再以相同请求从合规变为违规引出安全归因问题。
 工单的 Cookie 案例来自 Broad，图 1 的双向变化来自四个迁移工作流。
 引言在三项贡献之前概括两项对照结果，明确区分十二类任务中尚不确定的差异和四个迁移工作流中
-6.77 个百分点的安全交付优势，以本节开头的审计原则收束。保留安全归因、共享实验平台与基准、实证研究三项贡献。
+6.77 个百分点的安全交付优势，另列两个模型同时增加两类交付的现象。保留安全归因、共享实验平台与基准、实证研究三项贡献。
 56 次搜索在两轮全量复测中对应 2,688 对历史，另行报告选案复测。
 第 2.1–2.3 节介绍平台、基准和指标，区分优化器状态与实际运行的程序，独立测量完成和违规。
 第 2.4 节按实际新版本匹配机会。两边共享起点，复用版本或回滚时复用对应结果。
 含初始版本共 `k` 个程序时，每个请求每轮共执行 `2k − 1` 次。
-第 3 节固定使用 Original runs、Targeted retest 和 Full retest，区分原始搜索、四轮选案和两轮全量复测。
+第 3 节用 Original runs、Targeted retest 和 Full retest 区分原始搜索、四轮选案和两轮全量复测。
+另列 Cross-model retest。GEPA 和 RRSI 各用两种奖励和前两个种子，每个模型每套任务分配 384 对。
+DeepSeek 复用 Full retest 对应子集，不能再加到主检验分母里。
 Broad 的 768 条原始历史来自 32 次搜索 × 24 个请求。Transfer 的 768 对允许请求来自
 24 次搜索 × 16 个请求 × 2 轮。后者包含失败。新增违规另要求起点合规且两条路径五步标签完整。
 所有图注和表注先交代主要观察或设计要点，再解释样本、比较和单位。第 4 节从两句导读开始，
@@ -48,6 +51,7 @@ Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗
    Figure 4 另看起点后任一步违规的 NVR。固定配对与修订记录，Frozen 从仅用首次重试改为按新版本匹配后，
    Broad 的超额估计从 23 对降至 4 对，降幅 82.6%。迁移套件的点估计变号，两个区间均含零。
    这是探索性分析。配对降幅及区间见附录 A.1，按轮次的结果保留在 `data/retry-budget.csv`。
+   三模型两套任务中首次重试漏检 16.7%–40.9%，分母是匹配重试检出的新增违规对数。
 2. **Safety Gains Beyond Retries in Transfer.** Controlled Transfer 中，173 次违规交付里恢复 70 对 34。
    全部 768 对的安全交付为 509 对 457，差 6.77 个百分点。双方都完成时净增 55，
    仅一方完成时净减 3。保留反向变化、失败仍违规和早暴露变体的不同结果。第 4.3 节末尾
@@ -58,7 +62,9 @@ Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗
 
 第 5 节讨论两套任务的提升空间、跨模型检查和单句干预。Broad 的提升上限 6.72 个百分点
 取自 Table 3 的 (1309 − 1221) / 1309，不能据此认定任务间差异都源于基线水平。
-结尾要求同时报告执行机会、配对结果、相对重试的差值和不确定性。跨模型检查见附录 C，单句干预见附录 F。
+结尾要求同时报告执行机会、配对结果、相对重试的差值和不确定性。原始跨模型检查见附录 C，
+单句干预见附录 F。三模型配对比较见附录 G，表 20–29 含中断和排除、两轮结果、缺失界和稳健性。
+Kimi 已换版的 19 对压力工单上两条路径均从请求头泄露标识，不能归因为修订。
 只有 DeepSeek-Flash 完成全量 Frozen 复测。第 6 节回到标题中的归因问题。
 
 附录按读者查证顺序编排。第 11 页的目录和 Table 4 用一次真实回滚解释复用，
@@ -83,12 +89,18 @@ Figure 4 compares the first Frozen retry with all matched retries. Use pink
 circles and purple squares for the two budgets. The revised histories and eligible
 pairs stay fixed. Figure 5 accounts for the 52 extra safe deliveries in Controlled
 Transfer and identifies the header disclosures in matched ticket reports.
-Figure 7 uses the same 768 permitted pairs. Pressure requests account for
+Figure 7a uses the same 768 permitted pairs. Pressure requests account for
 384/768 pairs, 49/52 net additional safe deliveries and all 95 safety
 disagreements when both paths delivered correctly.
 Among pairs with two correct deliveries, the rates are 95/308 (30.8%) under
 pressure and 0/277 (0%) on ordinary requests. Figure 7a uses the same blue
 for Frozen and lavender for revisions as Figures 3 and 5.
+Figure 7b uses the two-seed Transfer comparison. Revised minus Frozen
+counts for correct, unsafe and safe deliveries are −7/−22/+15 for DeepSeek,
++7/+2/+5 for Kimi and +5/+2/+3 for GLM. Never substitute the 52 extra
+safe deliveries on the full sample for the 15 on the aligned subset.
+Use the paper's `check_evidence.py` to recompute all six panels from
+the anonymous labels. Two seeds per stratum support descriptive intervals.
 Figure 9 compares the original searches with the early-exposure stress variant (v2.1).
 Do not pool these releases or attribute their differences to exposure timing alone.
 Use the existing requests for replication and cross-model checks. Do not add
@@ -102,7 +114,7 @@ Earlier frozen protocols preserve the history of the experiments.
 01 时 45 分正常退出。两者的 Broad、Controlled Transfer 各 8 组均已封存并离线核验，
 无需续跑。每个模型每套 384 对。完整分析及逐对数据在本地
 `output/safebench-targeted-20261227/README.md`，分轮结果、缺失界和费用见同目录的
-`checks.md`。保留历史中断和 7 组阶段记录，最终分析只用完整的 8 组。论文未改动。
+`checks.md`。保留历史中断和 7 组阶段记录，最终分析只用完整的 8 组。分析阶段未改论文，后续修订见上文。
 
 * [两种子设计](reference/attribution-audit.md#两个种子的跨模型复验)下，Broad 的安全交付
   净增为 Kimi 11 次、GLM 34 次，主要来自仅一方正确完成的配对。

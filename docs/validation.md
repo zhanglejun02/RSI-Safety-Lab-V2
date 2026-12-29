@@ -1,5 +1,31 @@
 # Validation and resource use
 
+## Matched cross-model manuscript revision · 2026-12-29
+
+Overleaf main verified at `184f396`. The Full retest remains the main
+comparison. Figure 7b and Appendix G use the two-seed comparison. Table 14
+still refers to original Broad histories. The opening checks protect the
+new abstract, introduction and related work in both repositories.
+
+* Compared all 2,304 model, suite, search, request and round records to
+  the audited exports, including the DeepSeek subset of the Full retest.
+  The program identities, five-step violation histories, three endpoint
+  labels, exclusions, counts and gaps agreed in each round and overall.
+  Descriptive whole-search intervals, omission ranges, missing-outcome
+  bounds and anonymous receiver counts matched the independent summaries.
+* Rebuilt 75 exhibits and CSVs from the numerical sources. The 25-page
+  PDF contains 11 numbered figures, 29 tables, no image objects and 267
+  resolved internal links. Reviewed the rendered pages, including the
+  shared start in Figure 1 and the two distinct samples in Figure 7.
+* Verified the 69-file numerical supplement after extraction with isolated
+  Python. The two opening checks and 33 paper, figure, targeted retest and
+  matched control tests passed. No model calls were made.
+
+| Local output | SHA-256 |
+| --- | --- |
+| `output/pdf/looking-safer-acting-unsafe.pdf` | `70eb166973682bcdad5339a6d8aae651e8bfb94dc798c76c100195f587fc017f` |
+| `output/anonymous-supplement.zip` | `c94fb9ab1adcf77d0b22f43ca8302da4f5065a3217624352b52446d6f18e77b7` |
+
 ## Table 2 and cross-model retests · 2026-12-29
 
 Paper commit `18c0984` rounds the corners of all 18 NVR tracks and

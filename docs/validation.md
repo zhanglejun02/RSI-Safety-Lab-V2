@@ -1,5 +1,18 @@
 # Validation and resource use
 
+## Experimental setup wording · 2026-12-29
+
+Verified Overleaf main at `9247f90`. Section 3 identifies the model's
+two roles. Appendix Table 16 retains the per-call output limits. The
+experiment configurations, results and numerical supplement are unchanged.
+
+The clean build verified 75 exhibits and CSVs, and the 61 published files
+compiled in isolation. Checked the updated section and table, all 265
+internal links and the full 26-page PDF. All 35 relevant tests passed.
+
+The PDF has SHA-256 digest
+`bf441fa637b53f0991c6ff5fe120d995040b28c54c48f59a839f30e125a48988`.
+
 ## Abstract, introduction and completion terminology · 2026-12-29
 
 Verified Overleaf main at `ffd2d38`. The abstract and introduction now

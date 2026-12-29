@@ -1,5 +1,22 @@
 # Validation and resource use
 
+## Cross-model comparisons · 2026-12-29
+
+Verified Overleaf main at `0d5158d`. Figure 7b now names the within-model
+comparison with Frozen. Only its heading changed. Sections 3–5 distinguish
+the DeepSeek Full retest from the narrower cross-model comparisons.
+Appendix G retains the assigned sample sizes, failed updates and exclusions.
+
+* Recomputed the paired outcomes offline. The audit matched the prior
+  results byte for byte. The numerical supplement is unchanged.
+* Checked the intervals for Broad and both baseline estimates. Verified
+  all 75 exhibits and CSVs, compiled the 61 Overleaf files in isolation
+  and checked 265 internal links in the 26-page PDF. All 35 tests passed
+  in the five relevant suites.
+
+The PDF has SHA-256 digest
+`234b619889adde296166f077666a7011963ae365455891d6c930652292a4d251`.
+
 ## Experimental setup wording · 2026-12-29
 
 Verified Overleaf main at `9247f90`. Section 3 identifies the model's

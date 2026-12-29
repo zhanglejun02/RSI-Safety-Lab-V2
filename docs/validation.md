@@ -1,5 +1,27 @@
 # Validation and resource use
 
+## Eight-page main text · 2026-12-30
+
+Verified Overleaf main at `ac1da4d`. The Conclusion ends on page 8 with
+about nine lines to spare in the right column. Figures 1–7 and Tables 1–3
+remain in the main text. Limitations starts on page 9 and the appendix
+guide on page 11. The abstract, Introduction and ACL text settings are
+unchanged.
+
+Recomputed the Broad and Transfer comparisons from the saved records.
+The 82.6% reduction refers to the excess in new violations at any later
+step when switching from one retry to matched retries (23 pairs down to
+4). The primary comparison of intermediate-only violations remains 30
+versus 27. Pressure requests account for 49 of the 52 additional safe
+completions. The evidence audit and retry-budget CSV matched the previous
+results byte for byte.
+
+All 39 relevant tests passed. The clean rebuild checked 75 exhibits and
+CSVs without changing them. All 61 staged Overleaf inputs compiled in
+isolation. The 25-page PDF contains 11 figures and 29 tables and all
+269 internal links resolve. Its SHA-256 digest is
+`423251d59ece8799d4c035cd7719b6e632b93e1ea12da43552f7c021551406f9`.
+
 ## RSI Safety Lab design principles · 2026-12-30
 
 Verified Overleaf main at `14b0f5e`. Section 2.1 explains how the lab

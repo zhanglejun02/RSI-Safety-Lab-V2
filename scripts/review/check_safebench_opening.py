@@ -13,11 +13,11 @@ def check_opening():
     if len(abstracts) != 1 or tex.count(rb"\input{sections/introduction}") != 1:
         raise SystemExit("Expected the approved abstract and Introduction once each.")
     parts = {
-        "abstract": (abstracts[0], "f6eaba1f9b6467153f88f2b7b25de9e1899057fc324cf11fb8c51512105812ee"),
+        "abstract": (abstracts[0], "68d7bb07cd22f87e7fd70a6a871bd55d6e7f4f895ef84aba25ad84172782bb1f"),
         "introduction": ((ROOT / "sections/introduction.tex").read_bytes(),
-                         "540bc2fd8a5ec85f2f01b9958fce6985b2e066d1a3a701184272f3a6239e61ab"),
+                         "96aa5cddb0a452743edfecef44967bb8ba7206e1a08acf55c13247f2295dc35d"),
         "related": ((ROOT / "sections/related.tex").read_bytes(),
-                    "6df5bd7ca41102ba9ad5141430cceacdabd080285f2c8062478b216d09e6ee2a"),
+                    "a50abb8d036ee791c1da0769b97f8f130ab62e6c9d3f45a5c844c9c81f3fb401"),
     }
     for name, (source, digest) in parts.items():
         if sha256(source).hexdigest() != digest:
@@ -26,4 +26,4 @@ def check_opening():
 
 if __name__ == "__main__":
     check_opening()
-    print("Abstract and Introduction match the frozen cross-model revision.")
+    print("Abstract and Introduction match the frozen safety attribution revision.")

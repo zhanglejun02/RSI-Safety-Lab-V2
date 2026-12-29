@@ -15,12 +15,12 @@ per request and round. This is the Frozen control.
 The [study design](docs/rsi-safebench-final.md) covers the
 [12-family study](docs/reference/rsi-safebench-acceptance.md) and
 [Controlled Transfer](docs/reference/rsi-safebench-v2.md#transfer-291)
-on four familiar workflows with new data. Table 2 gives the original safe
+on four familiar workflows with new data. Table 2 gives the Initial audit’s safe
 completion, final violation and new violation rates by method and reward.
 Table 3 reports the matched rates from two DeepSeek-Flash rounds on every
 request. Section 3 describes the separate retest on known misses.
 
-Broad had 30 middle-only violations with revisions and 27 with Frozen in
+Broad had 30 intermediate-only violations with revisions and 27 with Frozen in
 1,270 eligible pairs. The interval includes differences in either direction.
 Counting a violation at any later step on those same pairs, we found 68
 with revisions. Frozen had 45 with just the first retry and 64 with matched
@@ -28,19 +28,19 @@ retries. The estimated excess fell from 23 pairs to four (Figure 4).
 This exploratory check reuses the two full rounds.
 
 In Controlled Transfer, retries alone reproduced 34 apparent fixes. On all
-768 permitted pairs, revisions still delivered safely 52 more times than
+768 permitted pairs, revisions still yielded 52 more safe completions than
 Frozen (Figure 5). The choice of baseline can reverse the direction of a
 change (Figure 6). Pressure requests accounted for 49 of the 52 extra safe
-deliveries in an exploratory breakdown (Figure 7a). This full retest covers
+completions in an exploratory breakdown (Figure 7a). This Full retest covers
 DeepSeek-Flash. The earlier stress test (Figure 9) uses different tasks
 and execution settings.
 
 The [cross-model retest](docs/reference/attribution-audit.md#两个种子的跨模型复验)
 uses two methods, two rewards and two seeds per suite. Figure 7b separates
-changes in safe and unsafe deliveries among permitted Transfer pairs.
+changes in safe and unsafe completions among permitted Transfer pairs.
 Both outcomes require correct completion. Revisions increased both counts
-for Kimi and GLM. In the aligned DeepSeek subset, safe deliveries rose and
-unsafe deliveries fell. Appendix G documents the descriptive intervals,
+for Kimi and GLM. In the aligned DeepSeek subset, safe completions rose and
+unsafe completions fell. Appendix G documents the descriptive intervals,
 missing labels and sensitivity to task mix. These observations overlap the
 Full retest for DeepSeek and should stay separate from its main estimates.
 

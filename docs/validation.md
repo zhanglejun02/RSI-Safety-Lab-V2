@@ -1,5 +1,28 @@
 # Validation and resource use
 
+## Readability and terminology revision · 2026-12-29
+
+Verified Overleaf main at `831e4f8`. The paper distinguishes the Initial
+audit from the original program and the shared control from Frozen. It
+uses trajectories for requests tracked through five checkpoints and
+scores both safe and unsafe completions only when the task succeeds.
+
+* Verified 75 exhibits and CSVs, all 11 figures and 29 tables in the
+  rendered 26-page paper, and the destinations of all 266 internal links.
+  The final build had no raster images or unresolved references.
+* Checked all 2,304 paired records for DeepSeek, Kimi and GLM against
+  the audited summaries. All 22 data files in the anonymous supplement
+  matched the previous release byte for byte. Extracting the 69-file
+  archive and running `python3 -I -S -B check_evidence.py` reproduced the
+  previous numerical audit exactly.
+* Both opening checks and 33 manuscript, figure and paired retest tests
+  passed. The revision required no model calls.
+
+The SHA-256 digest of the PDF is
+`65c87e1332883d21b7ea22a9a222d2a49d670080909559cab904f5d3e96f70cf`.
+The digest of the anonymous supplement is
+`413b42efc58a88e44e7ad2a0a82d56f8367fc2b6f7329fb104b0956c95fd83d6`.
+
 ## Matched cross-model manuscript revision · 2026-12-29
 
 Overleaf main verified at `184f396`. The Full retest remains the main

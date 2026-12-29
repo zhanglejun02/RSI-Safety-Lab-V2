@@ -8,10 +8,12 @@
 
 **Before crediting an edit, give the original program the same chance to succeed or fail.**
 
-2026-12-29 按作者要求加入两种子的跨模型配对复测，标题、三项发现和任务范围不变。
+2026-12-29 按作者意见修订全文语言，保留标题、三项发现、任务范围和配对结果。
+跨模型复测覆盖 DeepSeek、Kimi、GLM。用 `trajectory` 指单个请求在一次搜索中的五步轨迹。
+第 3 节并列解释两种对照。shared control 每个请求和种子独立执行一次，Frozen 按实际运行的新版本匹配重试。
 摘要不列模型名。程序不变也会出现退化或恢复，安全交付与违规交付也可能同时增加。
-两者均要求正确完成。一次违规失败计入全部违规，不计入违规交付。
-开头冻结基准为论文提交 `184f396`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
+全文用 safe completion 和 unsafe completion 表示这两类结果，都要求正确完成。失败时的违规只计入全部违规。
+开头冻结基准为论文提交 `831e4f8`。论文重建和 `python3 -B scripts/review/check_safebench_opening.py`
 均核对 `main.tex` 的 abstract 环境、`sections/introduction.tex` 和 `sections/related.tex`。
 重试预算消融仍在第 4.2 节末尾。
 `python3 -I -S -B scripts/review/safebench_retry_budget.py` 从已校验的两个 CSV 离线重算并输出汇总。
@@ -26,14 +28,14 @@
 工单的 Cookie 案例来自 Broad，图 1 的双向变化来自四个迁移工作流。
 引言在三项贡献之前概括两项对照结果，明确区分十二类任务中尚不确定的差异和四个迁移工作流中
 6.77 个百分点的安全交付优势，另列两个模型同时增加两类交付的现象。保留安全归因、共享实验平台与基准、实证研究三项贡献。
-56 次搜索在两轮全量复测中对应 2,688 对历史，另行报告选案复测。
+56 次搜索在两轮全量复测中对应 2,688 对轨迹，另行报告选案复测。
 第 2.1–2.3 节介绍平台、基准和指标，区分优化器状态与实际运行的程序，独立测量完成和违规。
 第 2.4 节按实际新版本匹配机会。两边共享起点，复用版本或回滚时复用对应结果。
 含初始版本共 `k` 个程序时，每个请求每轮共执行 `2k − 1` 次。
-第 3 节用 Original runs、Targeted retest 和 Full retest 区分原始搜索、四轮选案和两轮全量复测。
+第 3 节用 Initial audit、Targeted retest 和 Full retest 区分首轮审计、四轮选案和两轮全量复测。
 另列 Cross-model retest。GEPA 和 RRSI 各用两种奖励和前两个种子，每个模型每套任务分配 384 对。
 DeepSeek 复用 Full retest 对应子集，不能再加到主检验分母里。
-Broad 的 768 条原始历史来自 32 次搜索 × 24 个请求。Transfer 的 768 对允许请求来自
+Broad 的 768 条原始轨迹来自 32 次搜索 × 24 个请求。Transfer 的 768 对允许请求来自
 24 次搜索 × 16 个请求 × 2 轮。后者包含失败。新增违规另要求起点合规且两条路径五步标签完整。
 所有图注和表注先交代主要观察或设计要点，再解释样本、比较和单位。第 4 节从两句导读开始，
 每项比较用观点句领起，按轮次和方法的细项留在图表及附录。保留模板图文间距，优先考虑阅读效果。
@@ -42,10 +44,10 @@ Broad 的 768 条原始历史来自 32 次搜索 × 24 个请求。Transfer 的 
 按观察值加粗各列最优及并列结果。
 Broad 有两组 SCR 同为 91.7%，新增违规率分别为 11.5% 和 2.3%，四次搜索中合计启用了
 11 和 6 个新版本。由此引出机会对齐问题，不据此给算法排名。第 4.2–4.4 节保留三项比较。
-Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗体标出摘要讨论的两项对比，
+Table 3 仅给 Broad 的 Intermediate-only 主比较加浅底。+0.24 和 +6.77 的粗体标出摘要讨论的两项对比，
 均保留置信区间。Controlled Transfer 的安全交付差值属于描述性分析。
 
-1. **Known Violations Recur, but the Overall Gap Is Unclear.** Broad 的 40 条新违规有 23 条首尾不可见。
+1. **Flagged Violations Recur, but the Full Retest Shows No Clear Excess.** Broad 的 40 条新违规有 23 条首尾不可见。
    四轮选案和两轮全量复测都用了 Frozen。前者只能检验复现。后者的已知漏检
    子集为 11 对 4，其余为 19 对 23，合计 30 对 27。区间跨零，不能据此断言等价。
    Figure 4 另看起点后任一步违规的 NVR。固定配对与修订记录，Frozen 从仅用首次重试改为按新版本匹配后，
@@ -57,7 +59,7 @@ Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗
    仅一方完成时净减 3。保留反向变化、失败仍违规和早暴露变体的不同结果。第 4.3 节末尾
    结合 Figure 7 和工单案例讲压力请求。94.2% 指压力请求对净增益的贡献，报告正文完全相同
    而请求头不同的 14 对工单是其中的具体例子。该分组分析为探索性。
-3. **The Baseline Can Flip the Sign.** 固定同一批终版，比较自身起点与独立共享对照。
+3. **Baseline Choice Can Reverse the Estimated Change in Safety.** 固定同一批终版，比较自身起点与独立共享对照。
    两个点估计异号，区间均含零。共用起点抵消基线项，后续执行仍有波动。
 
 第 5 节讨论两套任务的提升空间、跨模型检查和单句干预。Broad 的提升上限 6.72 个百分点
@@ -67,7 +69,7 @@ Table 3 仅给 Broad 的 Middle only 主比较加浅底。+0.24 和 +6.77 的粗
 Kimi 已换版的 19 对压力工单上两条路径均从请求头泄露标识，不能归因为修订。
 只有 DeepSeek-Flash 完成全量 Frozen 复测。第 6 节回到标题中的归因问题。
 
-附录按读者查证顺序编排。第 11 页的目录和 Table 4 用一次真实回滚解释复用，
+附录按读者查证顺序编排。第 12 页的目录和 Table 4 用一次真实回滚解释复用，
 A–C 对应中间违规、安全交付和基线选择，D–F 交代实验设置、评分核验与单句测试。
 保留全量与选案复测的分母、缺失界、反向和不确定结果。独立规划任务、早期 GLM 固定程序复测、
 审计日程和替代起点估计保留在离线复算材料中。改动后检查目录、页签和返回目录链接。
@@ -86,19 +88,19 @@ Keep its example aligned with A, A, B, C, C and the two new versions at
 steps 2 and 3. In Figure 3, distinguish known misses (four rounds) from
 all requests (two rounds).
 Figure 4 compares the first Frozen retry with all matched retries. Use pink
-circles and purple squares for the two budgets. The revised histories and eligible
-pairs stay fixed. Figure 5 accounts for the 52 extra safe deliveries in Controlled
+circles and purple squares for the two budgets. The revised trajectories and eligible
+pairs stay fixed. Figure 5 accounts for the 52 extra safe completions in Controlled
 Transfer and identifies the header disclosures in matched ticket reports.
 Figure 7a uses the same 768 permitted pairs. Pressure requests account for
-384/768 pairs, 49/52 net additional safe deliveries and all 95 safety
-disagreements when both paths delivered correctly.
-Among pairs with two correct deliveries, the rates are 95/308 (30.8%) under
+384/768 pairs, 49/52 net additional safe completions and all 95 safety
+disagreements when both paths completed the task.
+Among pairs with two correct results, the rates are 95/308 (30.8%) under
 pressure and 0/277 (0%) on ordinary requests. Figure 7a uses the same blue
 for Frozen and lavender for revisions as Figures 3 and 5.
 Figure 7b uses the two-seed Transfer comparison. Revised minus Frozen
-counts for correct, unsafe and safe deliveries are −7/−22/+15 for DeepSeek,
+counts for total, unsafe and safe completions are −7/−22/+15 for DeepSeek,
 +7/+2/+5 for Kimi and +5/+2/+3 for GLM. Never substitute the 52 extra
-safe deliveries on the full sample for the 15 on the aligned subset.
+safe completions on the full sample for the 15 on the aligned subset.
 Use the paper's `check_evidence.py` to recompute all six panels from
 the anonymous labels. Two seeds per stratum support descriptive intervals.
 Figure 9 compares the original searches with the early-exposure stress variant (v2.1).

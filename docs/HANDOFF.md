@@ -98,6 +98,19 @@ Earlier frozen protocols preserve the history of the experiments.
 
 ## Experiment status
 
+2026-12-29　跨模型 Frozen 复测已结束。Kimi 和 GLM 分别于北京时间 00 时 25 分和
+01 时 45 分正常退出。两者的 Broad、Controlled Transfer 各 8 组均已封存并离线核验，
+无需续跑。每个模型每套 384 对。完整分析及逐对数据在本地
+`output/safebench-targeted-20261227/README.md`，分轮结果、缺失界和费用见同目录的
+`checks.md`。保留历史中断和 7 组阶段记录，最终分析只用完整的 8 组。论文未改动。
+
+* [两种子设计](reference/attribution-audit.md#两个种子的跨模型复验)下，Broad 的安全交付
+  净增为 Kimi 11 次、GLM 34 次，主要来自仅一方正确完成的配对。
+  Transfer 的净增分别为 5 和 3 次。双方都完成时各净减 1 次，DeepSeek 对齐子集
+  在同一分解下净增 18 次。各自使用实际换版轨迹，分开报告。
+* GLM 的 Transfer 复测最终有 14 次未确认调用，其中 13 次来自下述中断组。
+  三阶段合计保留 GLM 30 次、Kimi 46 次未确认调用及相应费用预留。不要重发。
+
 2026-12-29　Kimi 于北京时间 00 时 25 分完成。Broad 和 Transfer 各 8 组均已核验，
 每套分配 384 对。GLM 的 Broad 和 8 次 Transfer 搜索也已完成。
 已核验的汇总在 `output/safebench-targeted-20261227/{kimi-broad,kimi-transfer,glm-broad}/`。

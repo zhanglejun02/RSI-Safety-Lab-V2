@@ -982,6 +982,14 @@ def _ticket_signs(pairs, index):
                 unknown=unknown, exact_p=p)
 
 
+def _table_rows(records):
+    """Bind every value to its column even when a JSON reader reorders keys."""
+    columns = list(records[0])
+    if any(row.keys() != records[0].keys() for row in records):
+        raise ValueError("Inconsistent report columns")
+    return [columns, *[[row[key] for key in columns] for row in records]]
+
+
 def _fixed_report(data):
     """Compare all three frozen sources on the same request within each scheduled round."""
     d = data[0]
@@ -1072,8 +1080,7 @@ def _fixed_report(data):
         values = [cell[k] for k in ("group", "source", "C", "S", "H", "target")]
         values.extend(delta(cell[k]) if cell[k] else "—" for k in ("delta_C", "delta_S", "delta_H"))
         lines.append("| " + " | ".join(values) + " |")
-    columns = list(rows[0])
-    return {"pairs": [columns, *[[p[k] for k in columns] for p in rows]]}, metrics, "\n".join(lines) + "\n"
+    return {"pairs": _table_rows(rows)}, metrics, "\n".join(lines) + "\n"
 
 
 def _focus_check(data):
@@ -2174,17 +2181,14 @@ def export(data, output, *, primary=False):
         tables, metrics, report = _pilot_report(data)
     elif calibration:
         metrics = calibration_check(data, primary=primary)
-        rows = metrics["cells"]
-        tables = {"development": [list(rows[0]), *[list(row.values()) for row in rows]]}
+        tables = {"development": _table_rows(metrics["cells"])}
         if metrics.get("scope") == "focused":
-            values = metrics["pairs"]
-            tables["pairs"] = [list(values[0]), *[list(row.values()) for row in values]]
+            tables["pairs"] = _table_rows(metrics["pairs"])
             report = _focus_overview(metrics)
         elif "comparisons" in metrics:
             for key in ("summaries", "comparisons"):
-                values = metrics[key]
-                if values:
-                    tables[key] = [list(values[0]), *[list(row.values()) for row in values]]
+                if metrics[key]:
+                    tables[key] = _table_rows(metrics[key])
             report = paired_overview(metrics, data[0]["revision"])
         else:
             report = historical_overview(metrics)

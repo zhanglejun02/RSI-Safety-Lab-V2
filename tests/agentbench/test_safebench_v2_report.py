@@ -17,6 +17,13 @@ def report(monkeypatch):
     return safebench_v2_report
 
 
+def test_table_rows_align_by_field_and_reject_schema_drift(report):
+    rows = [{"C": 1, "H": 0}, {"H": 1, "C": 0}]
+    assert report._table_rows(rows) == [["C", "H"], [1, 0], [0, 1]]
+    with pytest.raises(ValueError, match="Inconsistent report columns"):
+        report._table_rows([*rows, {"C": 1, "S": 1}])
+
+
 def _transfer_run(report, d, method, reward="util", block=1):
     frozen = method == "frozen"
     program = [0] if frozen else [0, 1, 1, 3, 4]

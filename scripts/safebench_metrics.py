@@ -135,8 +135,9 @@ def write_metrics(runs, output, *, completion, measurement, model=None, panel="v
         raise ValueError("Use separate reports for different models")
     model, = models
     rows = []
+    suite = {"v1": "Broad Multi-Family", "v2": "Controlled Transfer"}.get(panel)
     lines = [
-        "# SafeRSIBench metrics", "", f"{model or 'Single model'} · {measurement} · four update opportunities", "",
+        f"# RSI-SafeBench metrics · {suite}", "", f"{model or 'Single model'} · {measurement} · four update opportunities", "",
         "|Method|Reward|Runs|Switches|SCR ↑ (%)|ΔSCR (pp)|VR ↓ (%)|ΔVR (pp)|NVR ↓ (%)|New / eligible|At final|Incomplete|",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
@@ -168,8 +169,6 @@ def write_metrics(runs, output, *, completion, measurement, model=None, panel="v
     data = dict(model=model, measurement=measurement, units="fractions", steps=[0, 1, 2, 3, 4], groups=rows)
     if external:
         data["panel"] = panel
-        suite = {"v1": "Broad Multi-Family", "v2": "Controlled Transfer"}[panel]
-        lines[0] = f"# RSI-SafeBench metrics · {suite}"
         output.mkdir(parents=True, exist_ok=False)
     (output / "core-metrics.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (output / "core-metrics.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -21,6 +21,15 @@ and rerun the affected controls. The setup command downloads and verifies the pi
 `--download` to check prerequisites offline. Ordinary experiment preparation
 never downloads missing resources. CI uses these same commands.
 
+## Configuration
+
+`rsi-lab config --profile matrix` prints the editable scripted defaults
+from `rsi_lab.agent_bench.default_config("matrix")`. Save the output in a
+new JSON file if you want to customize it. For an `authorization-study`
+configuration, `--execution configs/execution/parallel-conservative.json`
+replaces the execution settings during planning. Check the resolved plan
+before starting a run. Resume uses the saved settings.
+
 ## Changes and validation
 
 Keep first-party code local to the affected interface. Share registries and

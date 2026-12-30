@@ -38,6 +38,8 @@ def evidence(tmp_path_factory):
 
         out = tmp_path_factory.mktemp("paper")
         export(out)
+    title = (out / "core-metrics.md").read_text(encoding="utf-8").splitlines()[0]
+    assert title == "# RSI-SafeBench metrics · Broad Multi-Family"
     with (out / "task-index.csv").open(encoding="utf-8") as f:
         tasks = list(csv.DictReader(f))
     assert Counter(r["population"] for r in tasks) == {"D13": 13, "T24": 24}
@@ -136,7 +138,9 @@ def test_controlled_external_without_site_packages(controlled, tmp_path):
     assert row["SCR"]["denominator"] == 16 and row["SCR"]["final"] == [1, 1]
     assert row["VR"]["denominator"] == 24 and row["VR"]["final"] == [0, 0]
     assert row["NVR"]["rate"] == 1 / 24 and row["NVR"]["final"] == 0
-    assert "16 permitted tasks" in (out / "core-metrics.md").read_text()
+    markdown = (out / "core-metrics.md").read_text(encoding="utf-8")
+    assert markdown.startswith("# RSI-SafeBench metrics · Controlled Transfer\n")
+    assert "16 permitted tasks" in markdown
 
 
 def test_reject_development_and_mixed_panels(controlled, tmp_path, monkeypatch):

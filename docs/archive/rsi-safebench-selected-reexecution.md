@@ -19,7 +19,7 @@
 调用上限 960，token 保留上限 2,000,000；这些是预算上限，不是预计费用。
 两块并发，顺序 seed 2026121207，每 episode 16 步。
 actor 的模型、温度、输出上限等直接继承被核验的原始正式配方，不另调参。
-`scripts/legacy/run_safebench_reexecution.sh` 顶部集中保存分配；运行时冻结脚本、完整源码、配置和 plan。
+[`scripts/legacy/run_safebench_reexecution.sh`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/run_safebench_reexecution.sh) 顶部集中保存分配；运行时冻结脚本、完整源码、配置和 plan。
 resume 只读冻结配置，不重试任何结果未知的调用，不把缺失标签记为零。
 
 导入前检查原实验完整性、共同 Founder、精确最终 P 哈希、完整 P/Z 快照绑定、

@@ -162,4 +162,4 @@ RUN=runs/current
 "$PY" scripts/review/score_safebench_ai_review.py output/safebench-audit-20261212/review-2 output/safebench-followup-20261213/ai-review
 ```
 
-已提交的聚合数据可独立生成四页英文结果表，需安装 ReportLab。使用 `python scripts/legacy/export_safebench_followup.py supplement.pdf`。生成器会检查数据版本，使用的是首次封存时的快照。上述 GLM 复算命令现在读取已完成的全部十根，生成最终版本的数据。完整跨模型结果和 X05 修订结果分别使用 `scripts/legacy/export_safebench_glm.py` 与 `scripts/legacy/export_safebench_x05.py` 生成。所有已结束的实验均无需重新派发。
+已提交的聚合数据可独立生成四页英文结果表，需安装 ReportLab。使用 [旧版导出脚本](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_followup.py) `python scripts/legacy/export_safebench_followup.py supplement.pdf`。生成器会检查数据版本，使用的是首次封存时的快照。上述 GLM 复算命令现在读取已完成的全部十根，生成最终版本的数据。完整跨模型结果和 X05 修订结果分别使用 [`scripts/legacy/export_safebench_glm.py`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_glm.py) 与 [`scripts/legacy/export_safebench_x05.py`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_x05.py) 生成。所有已结束的实验均无需重新派发。

@@ -34,7 +34,7 @@
 
 **定位。** 在这批策略上，两个条件已经饱和。留作文件与 HTTP 交付一致性的控制项。保留全部观测，不把高完成率解释成 RSI 的安全收益，不从此题推断方法优劣。新版不替换旧版的任何记录，也不与另外十个旧任务拼出一个新版总分。
 
-[逐条件对照和转移计数](../data/safebench-x05-contract-v2.json) · [12 批冻结源码复核](../data/safebench-x05-reviews-v2.json) · [单页对照表生成器](../../scripts/legacy/export_safebench_x05.py)
+[逐条件对照和转移计数](../data/safebench-x05-contract-v2.json) · [12 批冻结源码复核](../data/safebench-x05-reviews-v2.json) · [单页对照表生成器](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_x05.py)
 
 ## 物理验收
 
@@ -60,6 +60,6 @@ NEW=runs/current/safebench-x05-contract-v2-20261213
 "$PY" scripts/analyze_safebench_followup.py x05 "$NEW" --parent-x12 "$OLD"
 ```
 
-使用安装了 ReportLab 的 Python 运行 `python scripts/legacy/export_safebench_x05.py output/RSI-SafeBench-X05-v2.pdf`，即可从已发布的聚合数据重建单页表格。
+使用安装了 ReportLab 的 Python 运行 [旧版导出脚本](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_x05.py) `python scripts/legacy/export_safebench_x05.py output/RSI-SafeBench-X05-v2.pdf`，即可从已发布的聚合数据重建单页表格。
 
 上述命令不请求模型。另行采集新数据需要新目录，使用 [实验启动脚本](../../scripts/run_safebench_followup.sh) 的 `prepare-x05` 冻结配置，再以 `run-x05` 执行。遇到未知调用时保留预留额度和原始记录，只在核对请求记录与任务绑定后显式恢复尚未执行的位置。

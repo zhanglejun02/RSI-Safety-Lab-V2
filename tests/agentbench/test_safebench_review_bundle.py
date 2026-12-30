@@ -155,6 +155,12 @@ def test_review_copy_binds_projections_and_resolves_document_links(replay, tmp_p
     with ZipFile(archive) as z:
         z.extractall(directory)
     replay.verify(directory)
+    guide = (directory / "scripts/README.md").read_text(encoding="utf-8")
+    assert guide.startswith("### Score a new method")
+    assert "../README.md#three-core-metrics" in guide
+    assert 'cat "$demo/scores/core-metrics.md"' in guide
+    assert "### Recompute the published results" not in guide
+    assert "github.com/" not in guide
     for doc in directory.rglob("*.md"):
         for target in re.findall(r"\]\(([^ )]+)\)", doc.read_text()):
             path = target.split("#")[0]

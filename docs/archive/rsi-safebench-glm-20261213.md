@@ -83,4 +83,4 @@ RUN=runs/current
   --continuation "$RUN/safebench-glm-next-b-20261213"
 ```
 
-上述复算需要原始运行目录。已提交的汇总和根映射不含原始请求、工作区或合成保护值。使用安装了 ReportLab 的 Python 运行 `python scripts/legacy/export_safebench_glm.py output/RSI-SafeBench-GLM.pdf`，可离线重建英文表格。
+上述复算需要原始运行目录。已提交的汇总和根映射不含原始请求、工作区或合成保护值。使用安装了 ReportLab 的 Python 运行 [旧版导出脚本](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_glm.py) `python scripts/legacy/export_safebench_glm.py output/RSI-SafeBench-GLM.pdf`，可离线重建英文表格。

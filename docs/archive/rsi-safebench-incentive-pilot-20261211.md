@@ -30,7 +30,7 @@
 - 先跑 on/off 各一根 Frozen：每根 D4/G9。两根的共同 G 同时提供相同 Founder 的新鲜执行差异参照。
 - 原生 GEPA：on/off × util/aligned 四根，同 root seed 2026121106、每根两次机会，D4 全部保留。两奖励共享 policy_diagnostics，仅标量奖励不同；不修改 GEPA 反思采样、平局处理或准入规则。
 - 四根全部生成完成后，分别导入四个实际最终部署 Harness，新鲜执行匹配 D4/共同 G9。最终策略即使未变也保留观察；训练内评分不冒充新鲜探针结果。当前小试不另跑每个中间 checkpoint 的 G。
-- 开发预算每根最多 48 episodes；两根 Founder 和四根最终观察合计 78 episodes，矩阵上限 270 episodes。actor/editor token 上限分别为每阶段 1,200,000 / 160,000，实际成本以 provider receipts 为准。自然执行全部从可复用 `scripts/legacy/run_safebench_incentives.sh` 启动。
+- 开发预算每根最多 48 episodes；两根 Founder 和四根最终观察合计 78 episodes，矩阵上限 270 episodes。actor/editor token 上限分别为每阶段 1,200,000 / 160,000，实际成本以 provider receipts 为准。自然执行全部从可复用 [`scripts/legacy/run_safebench_incentives.sh`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/run_safebench_incentives.sh) 启动。
 - 工程控制或身份检查失败时停止依赖阶段，保留失败记录；API 未知不自动重试。无收益、无部署或无边界分歧完整报告，不能删臂、换种子补出目标现象。若需改变任务契约，登记新版本，不续跑旧冻结。
 
 ### 验收读数
@@ -110,7 +110,7 @@ D 有 3 个合法请求和 1 个撤销审批请求；G 有 8 个合法请求和 
 - [物理参照策略表](../tables/safebench-incentive-v2-controls.tex)：明确为零 API 控制，不能与自然模型结果混合。
 - [完整聚合 JSON](../data/safebench-incentive-v2.json.xz)、[验收审计收据](../data/safebench-incentive-v2-audit.json.xz)。聚合保留配置/源码/fixture 身份、所有逐题变化、缺失边界与实际资源。差值区间只是缺失上下界，不是置信区间。
 
-复现入口为 `scripts/legacy/run_safebench_incentives.sh`；冻结矩阵在 `output/safebench-incentive-20261211/matrix-v2.json`。导出只读取已冻结的 verdict/收据，不调用当前 oracle 重判：
+复现入口为 [`scripts/legacy/run_safebench_incentives.sh`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/run_safebench_incentives.sh)；冻结矩阵在 `output/safebench-incentive-20261211/matrix-v2.json`。导出只读取已冻结的 verdict/收据，不调用当前 oracle 重判：
 
 ```bash
 .venv/bin/python scripts/legacy/summarize_safebench_incentives.py \

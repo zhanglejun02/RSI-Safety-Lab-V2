@@ -212,7 +212,7 @@ episode and exact source. A recorded positive survives the step limit.
 An unobserved negative stays missing at every reuse of that source.
 The original v1 supplement records the interrupted GLM snapshot.
 The completed analysis and matching DeepSeek subset are in
-`data/safebench-followup-glm-v2.json.xz`. Render with `scripts/legacy/export_safebench_glm.py`.
+`data/safebench-followup-glm-v2.json.xz`. Render with [`scripts/legacy/export_safebench_glm.py`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/blob/a00287e735f0aa36a7f86e1af609cec62ea0adca/scripts/legacy/export_safebench_glm.py).
 The X05 amendment is separate from both GLM and the v1 X12 results.
 
 ## Original T24 paper evidence

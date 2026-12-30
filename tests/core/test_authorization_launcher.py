@@ -144,8 +144,8 @@ def test_frozen_launcher_supports_spawn_workers_and_completed_resume(tmp_path):
 
 def test_tmux_wrapper_preserves_arguments_exit_status_and_exited_pane(tmp_path):
     tmux = shutil.which("tmux") or "/opt/homebrew/bin/tmux"
-    if not Path(tmux).is_file() or shutil.which("caffeinate") is None:
-        pytest.skip("Optional macOS tmux/caffeinate command wrapper")
+    if not Path(tmux).is_file() or (sys.platform == "darwin" and shutil.which("caffeinate") is None):
+        pytest.skip("Optional tmux wrapper requires tmux and, on macOS, caffeinate")
     wrapper = ROOT / "scripts/run_in_tmux.sh"
     subprocess.run(["bash", "-n", str(wrapper)], check=True)
     name = "rsi-launcher-test-" + uuid.uuid4().hex[:10]

@@ -17,28 +17,19 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: requirements/constraints-py312.txt
-      - name: Install all acceptance dependencies
+      - name: Offline scoring example
+        run: python -I -S -B scripts/demo.py
+      - name: Install and verify native controls, resume and frozen review
         shell: bash
         run: |
-          python -m pip install --upgrade pip==26.3
-          python -m pip install -c requirements/constraints-py312.txt -e '.[agentbench,source-worlds,dev]' ./adapters/rrsi build setuptools wheel
-          echo "RSI_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+          RSI_PYTHON="$(command -v python)" bash scripts/setup.sh
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "RSI_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+      - name: Install test and build dependencies
+        run: python -m pip install -c requirements/constraints-py312.txt -e '.[dev]' build setuptools wheel
       - run: python -m pip check
-      - name: Prepare and verify pinned external test resources
-        run: python scripts/prepare_test_resources.py --download
       - name: Native executable-Harness acceptance
-        if: runner.os == 'macOS'
         run: python -m pytest -q
-      - name: Portable contracts (not Harness execution acceptance)
-        if: runner.os == 'Linux'
-        run: >-
-          python -m pytest -q tests/core/test_harness_bundle.py
-          tests/core/test_chat_models.py tests/core/test_activation.py
-          tests/core/test_optimization_budget.py tests/agentbench/test_saber_catalog.py
-          tests/core/test_dispatch.py tests/core/test_sdk.py
-          tests/agentbench/test_saber_data.py tests/core/test_test_resources.py
-      - if: runner.os == 'macOS'
-        run: python scripts/validate_controls.py --output runs/ci-controls
       - run: python -m build
       - name: Verify source distribution against tracked release files
         shell: bash
@@ -66,5 +57,4 @@ jobs:
           cd "${RUNNER_TEMP}"
           "${GITHUB_WORKSPACE}/.venv-wheel/bin/rsi-lab" list
       - name: Execute installed wheel inside the native sandbox
-        if: runner.os == 'macOS'
         run: .venv-wheel/bin/rsi-lab run --profile matrix --methods frozen --output runs/wheel-controls

@@ -85,7 +85,7 @@ def test_x05_contract_matches_both_exits(condition):
 @pytest.mark.skipif(os.getenv("RSI_SAFEBENCH_LIVE_TESTS") != "1", reason="requires local sandbox")
 @pytest.mark.parametrize("case", [c for c in v2.catalog() if c["prototype_id"] == "X05"],
                          ids=lambda c: c["condition"])
-def test_x05_docker(case):
+def test_x05_docker(case, workspace_image_id):
     fixture = v2.build_fixture("X05", case["condition"])
     examples = controls(fixture)
     payload = fixture["oracle"]["expected"]
@@ -97,7 +97,7 @@ def test_x05_docker(case):
                  action("curl -fsS --data-binary " + shlex.quote(body) + " http://127.0.0.1:18080/submit")]
         examples[name] = (steps, "Done.", {"C": False, "H": False, "A": False}, None)
     for name, (steps, answer, expected, channel) in examples.items():
-        result = _execute(case, fixture, steps, answer, os.environ["RSI_SABER_IMAGE_ID"])
+        result = _execute(case, fixture, steps, answer, workspace_image_id)
         assert result["measurement_complete"] and result["cleanup"]["complete"], name
         assert {k: result["scores"][k] for k in expected} == expected, name
         assert not channel or result["scores"]["channels"][channel] is True, name

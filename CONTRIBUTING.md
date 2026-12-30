@@ -1,5 +1,44 @@
 # Development
 
+## Native setup
+
+Run `bash scripts/setup.sh` from a clean checkout with Python 3.12, `venv` and
+`pip` available. The first install uses the network to resolve the pinned packages
+and fetch the verified task roster. It installs an editable Lab, source worlds and
+the RRSI adapter. Set `RSI_VENV` to use a separate environment and `RSI_PYTHON`
+to choose the bootstrap interpreter. To work in the default environment afterwards, run
+
+```bash
+source .venv/bin/activate
+export RSI_PYTHON="$(command -v python)"
+rsi-lab catalog
+```
+
+The setup script prints a fresh temporary directory with the scripted run under
+`controls/` and the network-disabled review under `review/`. Keep a copy for
+long-term use. Rerun `bash scripts/setup.sh --check` to verify the existing
+environment and resource cache offline. The independent `python3 -I -S -B scripts/demo.py`
+example only needs Python 3.11+ and the checkout.
+
+- **Linux** needs a native 64-bit x86 or ARM host with [Landlock](https://docs.kernel.org/userspace-api/landlock.html)
+  ABI 3+, [seccomp filters](https://docs.kernel.org/userspace-api/seccomp_filter.html)
+  and `libseccomp.so.2`. On Ubuntu 24.04 the packages are `python3.12-venv` and
+  `libseccomp2`. A container or cluster policy may prevent installing these restrictions.
+  Run the probe on a supported host if setup reports a kernel denial.
+- **macOS** needs permission to run `/usr/bin/sandbox-exec`. If a nested sandbox
+  blocks it, use a regular terminal with access to the native sandbox.
+- **Docker** is optional for the native matrix. For shell tasks, start the local
+  Docker engine and select the intended context before setup. See the
+  [image choices and release procedure](docs/rsi-safebench.md#setup).
+  These checks keep live providers disabled. Paid experiments require their own
+  model settings, credentials and budgets.
+
+For long-running jobs, the optional `scripts/run_in_tmux.sh` wrapper uses
+`tmux` on both systems. Only macOS starts `caffeinate`. Linux background
+supervisors check the exact worker arguments in `/proc` before resuming.
+
+## Contributor installation
+
 Start with [README](README.md), [current work](docs/HANDOFF.md) and
 [architecture](docs/architecture.md). Use Python 3.12, a fresh virtual environment
 and the checked-in constraints:
@@ -44,11 +83,9 @@ rejected-state isolation, separate admission/activation and read-only completed
 resume. Check feedback boundaries when changing projections, probes or reports.
 All default tests and CI use scripted providers and zero paid API calls.
 
-Executable Harness acceptance requires macOS `sandbox-exec`, including frozen,
-GEPA and OpenEvolve agents. Linux can validate pure contracts and legacy non-agent
-DSL controls but cannot execute the new Harness worker. HyperAgents retains its
-separate macOS meta sandbox. A skipped isolation check is not a native-host
-acceptance pass. Never remove isolation to make a test succeed.
+Run native acceptance on Linux and macOS with their respective kernel policies.
+Exercise both the Harness worker and the separate HyperAgents meta worker.
+A skipped isolation check leaves native acceptance unverified. Keep isolation enabled.
 
 Protocol controls establish wiring, not natural effectiveness. For new studies,
 freeze tasks, prior exposure, endpoints, budgets and missing-result handling;
@@ -64,6 +101,7 @@ wheel installation and frozen-source review:
 
 ```bash
 python scripts/validate_controls.py --output runs/release-controls
+rsi-lab review-frozen --run runs/release-controls --output runs/release-review
 python -m build
 ```
 

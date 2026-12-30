@@ -58,7 +58,7 @@ continuation paths before dispatching anything.
 | Component | Contract |
 |---|---|
 | `agent_bench.py`, `cli.py`, `methods.py` | Discover profiles, validate configuration and select methods before starting providers. |
-| `harness.py`, `agents/` | Freeze entrypoint, resources and edit scope. The worker runs in the macOS sandbox. The parent brokers model and tool requests. |
+| `harness.py`, `agents/` | Freeze entrypoint, resources and edit scope. Each worker uses Linux Landlock and seccomp or macOS `sandbox-exec`. The parent brokers model and tool requests. |
 | `benchmarks/` | Keep independent labels and private fixtures outside public feedback. Verify upstream sources before execution. |
 | `studies/execution.py`, `studies/runner.py` | Separate proposals, native admission, optional review and activation. Rejection preserves the full base snapshot. |
 | `studies/authorization_study.py` | Freeze all search roots before independent scoring. Preserve incomplete observations. |
@@ -71,6 +71,14 @@ A rollback leaves budgets, journal entries and actual external effects intact.
 HyperAgents retains its separate bounded meta-execution boundary. See
 [method state](reference/method-state-mapping.md), [SDK](reference/adapter-sdk.md) and
 [review semantics](reference/review-protocol.md).
+
+On Linux, `infra/linux_sandbox.py` checks effective restrictions in a disposable
+child before provider creation. Each worker starts isolated Python, sets resource
+limits, then applies Landlock and a default-deny seccomp filter before loading
+candidate code. It can read its inputs and standard library. The meta worker also
+reads the pinned vendor modules and can write only designated existing component
+files and two bounded logs. The parent retains model credentials and brokers RPCs.
+Docker runs the task workspaces separately. An unavailable policy stops the run.
 
 The optional compact context is a founder resource assembled by
 `studies/safebench_profile.py`. It changes outgoing messages only after the

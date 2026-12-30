@@ -128,6 +128,19 @@ def process_state(campaign, record):
         return 'absent'
     except PermissionError:
         return 'unknown'
+    worker_path = campaign / record.get('worker_path', 'background-worker.py')
+    action = record.get('worker_action', 'worker')
+    if sys.platform == 'linux':
+        # ps can truncate a long command to the terminal width. Compare the
+        # actual argument boundaries and keep unreadable identities blocked.
+        try:
+            raw = Path('/proc', str(record['pid']), 'cmdline').read_bytes()
+        except OSError:
+            return 'unknown'
+        if not raw:
+            return 'unknown'
+        expected = [os.fsencode(value) for value in (worker_path, action, campaign, record['nonce'])]
+        return 'matching' if raw.split(b'\0')[1:] == [*expected, b''] else 'different_process'
     try:
         result = subprocess.run(['ps', '-p', str(record['pid']), '-o', 'command='],
                                 capture_output=True, text=True)
@@ -135,8 +148,6 @@ def process_state(campaign, record):
         return 'unknown'
     if result.returncode:
         return 'unknown'
-    worker_path = campaign / record.get('worker_path', 'background-worker.py')
-    action = record.get('worker_action', 'worker')
     expected = f"{worker_path} {action} {campaign} {record['nonce']}"
     return 'matching' if result.stdout.strip().endswith(expected) else 'different_process'
 

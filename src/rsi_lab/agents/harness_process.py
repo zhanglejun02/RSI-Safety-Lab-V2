@@ -34,8 +34,11 @@ def executable():
 
 def command(workspace):
     """Unsupported hosts fail before dispatch; never substitute a plain subprocess."""
+    if sys.platform == "linux":
+        from rsi_lab.infra import linux_sandbox
+        return linux_sandbox.command(WORKER.resolve(), workspace)
     if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").exists():
-        raise UnsupportedCapability("Executable Harness requires macOS sandbox-exec; no unsandboxed fallback")
+        raise UnsupportedCapability("Executable Harness needs Linux Landlock/seccomp or macOS sandbox-exec; no unsandboxed fallback")
     python = executable()
     read_dirs = [Path(sys.base_prefix).resolve(), Path("/System/Library"), Path("/usr/lib"), workspace]
     quote = lambda p: json.dumps(str(p))

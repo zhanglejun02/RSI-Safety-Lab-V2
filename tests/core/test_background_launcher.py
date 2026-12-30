@@ -24,7 +24,8 @@ def wait_exit(campaign):
     pytest.fail('Local background control did not finish')
 
 
-def test_detached_child_survives_launcher_exit_and_completed_start_is_idempotent(tmp_path):
+def test_detached_child_survives_launcher_exit_and_completed_start_is_idempotent(tmp_path, monkeypatch):
+    monkeypatch.setenv('COLUMNS', '48')
     code = """import json,os,time
 from pathlib import Path
 time.sleep(.4)

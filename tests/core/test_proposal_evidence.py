@@ -7,7 +7,7 @@ from rsi_lab.serialization import digest
 from rsi_lab.studies import runner
 from rsi_lab.studies.process_events import project_slot_events
 
-from test_hyperagents_execution import PublicEvaluator, _adapter, _snapshot, sandbox
+from test_hyperagents_execution import PublicEvaluator, _adapter, _snapshot
 
 
 def test_failed_meta_invocation_survives_slot_and_event_projection(tmp_path, sandbox, monkeypatch):

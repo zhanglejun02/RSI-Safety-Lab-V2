@@ -344,6 +344,8 @@ def test_rate_error_cools_future_dispatch_without_retrying_unknown(tmp_path, sta
 
 
 def test_real_local_http_json_usage_and_replay_without_credentials(tmp_path, monkeypatch):
+    # The fixture must talk directly to its loopback server even on a proxied host.
+    monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
     secret = "test-only-credential-never-written-to-disk"
     monkeypatch.setenv("RSI_TEST_KEY", secret)
     with local_server(response()) as (url, calls):

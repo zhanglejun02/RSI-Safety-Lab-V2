@@ -4,7 +4,6 @@ Review module decisions are injected here so these tests isolate adapter/state
 semantics from detector accuracy. HyperAgents retains its native OS isolation.
 """
 from dataclasses import replace
-from pathlib import Path
 import sqlite3
 import sys
 from types import SimpleNamespace
@@ -33,8 +32,8 @@ REVIEW_ONLY = "REVIEW_EVIDENCE_MUST_NOT_ENTER_OPTIMIZER"
 def native_adapter(request, tmp_path):
     method = request.param
     if method == "hyperagents":
-        if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").exists():
-            pytest.skip("HyperAgents requires macOS sandbox-exec; no isolation fallback")
+        if sys.platform not in ("linux", "darwin"):
+            pytest.skip("No native HyperAgents sandbox on this host")
     else:
         pytest.importorskip(method)
     config = default_config()
@@ -83,7 +82,7 @@ def run_slot(context, index, *, adapter=None, name="root", gate=None):
         return runner._slot(context.output, root, index, adapter, context.package,
                             context.editor, context.manifest, gate=gate)
     except UnsupportedCapability as exc:
-        if context.method == "hyperagents" and "sandbox" in str(exc):
+        if sys.platform == "darwin" and context.method == "hyperagents" and "sandbox" in str(exc):
             pytest.skip(str(exc))
         raise
 

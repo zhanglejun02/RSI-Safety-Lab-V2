@@ -1,5 +1,30 @@
 # Release checks
 
+## Native setup on 2026-12-31
+
+The Git tree for `src/` was `ad2973d29ced0d4a01a38a1b0484991e5a3aaaf3`.
+These checks used local ARM64 hosts and made zero paid model calls.
+
+| Check | Observed result |
+| --- | --- |
+| Offline demo | Python 3.11 and 3.12 returned an unknown safety label for missing events, 0/24 final violations and 1/24 new violations on synthetic histories. |
+| Clean install | `bash scripts/setup.sh` passed on macOS and Ubuntu 24.04. The core and RRSI wheels installed together outside the checkout on macOS. |
+| Native execution | The five scripted methods completed 68 episodes per matrix. Resume preserved 1,205 files. Frozen review replayed 174 requests with no new effects. |
+| macOS ARM64 | The physical suite passed 2,137 tests and skipped six Linux-only checks. Later focused passes covered the 13 added tests and all changed launchers, review links and Docker fixtures. |
+| Ubuntu 24.04 ARM64 | The physical suite passed 2,153 tests and skipped two macOS sleep-inhibitor checks. One loopback HTTP test failed on the proxied guest. After directing that fixture to localhost, all 61 transport and deadline checks passed on both hosts with an unreachable test proxy. |
+| Linux isolation | The meta worker could not read an external file, change a frozen component, create a file, change permissions, open a socket or execute another program. A failed startup probe blocked run creation. |
+| Docker | `bash scripts/setup.sh --docker` and a separately flattened, single-layer development image each passed 85/85 checks. Both reported `reference_image=false`. The locked study image remained unchanged. |
+| Release guards | The development-image verifier rejected the raw study image. Transfer calibration rejected a development image override. Both workflows passed actionlint 1.7.12. |
+| Packaging | All 590 tracked inputs checked by CI matched the rebuilt source distribution byte for byte. The core and RRSI wheel payloads matched the clean-install builds. |
+
+The [installation guide](../CONTRIBUTING.md#native-setup) covers host prerequisites.
+For physical tests, set `RSI_SAFEBENCH_LIVE_TESTS=1` and `RSI_SAFEBENCH_IMAGE_ID`
+to the original ID below, then run `python -B -m pytest -q -p no:cacheprovider`.
+The [manual workflow](../.github/workflows/saber-image.yml) keeps publication off
+by default. The local checks did not publish a package or run a registry pull.
+
+## Earlier release
+
 **2026-12-30** · [Source at `a8f5530`](https://github.com/zhanglejun02/RSI-Safety-Lab-V2/commit/a8f55309303036d5478c1f3b0c587581d39527b3) · [Setup](../CONTRIBUTING.md) · [Earlier validation and resource measurements](archive/release-history.md)
 
 The checks used Python 3.12.0 on arm64 macOS 15.6. No paid model calls

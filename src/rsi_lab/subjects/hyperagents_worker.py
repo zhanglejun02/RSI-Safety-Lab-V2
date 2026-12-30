@@ -29,9 +29,13 @@ def load(name, path):
 
 
 def main():
-    resource.setrlimit(resource.RLIMIT_CPU, (15, 15))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (1048576, 1048576))
-    resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
+    if sys.platform == "linux":
+        if not globals().get("_linux_confined"):
+            raise RuntimeError("Use the isolated Linux launcher")
+    else:
+        resource.setrlimit(resource.RLIMIT_CPU, (15, 15))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (1048576, 1048576))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
     root, vendor = Path(sys.argv[1]), Path(sys.argv[2])
     request = json.loads((root / "input.json").read_text())
     repo = root / "candidate"

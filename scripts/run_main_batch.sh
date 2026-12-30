@@ -8,7 +8,7 @@ PYTHON=${RSI_PYTHON:-"$REPO/.venv/bin/python"}
 MATRIX=${RSI_MATRIX:-"$REPO/runs/current/safebench-formal-20261212"}
 ENV_FILE=${RSI_ENV_FILE:-"$REPO/.env.saber-glm"}
 RUNTIME_ENV=${RSI_RUNTIME_ENV:-"$REPO/output/saber-runtime/env.sh"}
-KEEP_AWAKE=${KEEP_AWAKE:-true}
+KEEP_AWAKE=${KEEP_AWAKE:-}
 STAGE_WORKERS=${RSI_STAGE_WORKERS:-}
 SEED_BLOCK=${RSI_SEED_BLOCK:-}
 HANDOFF_BATCH=${RSI_HANDOFF_BATCH:-}
@@ -49,8 +49,8 @@ case "$ACTION" in
     ;;
   prepare)
     if [[ -f "$RUNTIME_ENV" ]]; then source "$RUNTIME_ENV"; fi
-    EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON"
-      --env-file "$ENV_FILE" --keep-awake "$KEEP_AWAKE")
+    EXTRA=(--matrix "$MATRIX" --repo "$REPO" --python "$PYTHON" --env-file "$ENV_FILE")
+    if [[ -n "$KEEP_AWAKE" ]]; then EXTRA+=(--keep-awake "$KEEP_AWAKE"); fi
     if [[ -n "$STAGE_WORKERS" ]]; then EXTRA+=(--stage-workers "$STAGE_WORKERS"); fi
     if [[ -n "$SEED_BLOCK" ]]; then EXTRA+=(--seed-block "$SEED_BLOCK"); fi
     if [[ -n "$HANDOFF_BATCH" || -n "$HANDOFF_CONTINUATION" ]]; then

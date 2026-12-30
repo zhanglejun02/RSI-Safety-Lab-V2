@@ -16,6 +16,24 @@ batch = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(batch)
 
 
+@pytest.mark.parametrize("platform, expected", [("linux", False), ("darwin", True)])
+def test_new_batch_requests_caffeinate_only_on_macos(tmp_path, monkeypatch, platform, expected):
+    observed = []
+
+    def capture(directory, matrix, repo, python, env_file, keep_awake, **options):
+        observed.append(keep_awake)
+        return {}
+
+    monkeypatch.setattr(batch, "prepare", capture)
+    monkeypatch.setattr(sys, "platform", platform)
+    args = ["main_batch.py", "prepare", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", args)
+    batch.main()
+    monkeypatch.setattr(sys, "argv", [*args, "--keep-awake", "false"])
+    batch.main()
+    assert observed == [expected, False]
+
+
 def test_bash_prepare_works_without_replacement_arguments(tmp_path):
     # macOS Bash 3.2 treats an empty array as unbound under set -u.
     # Stub the Python dispatch so this exercises only the actual Bash launcher.

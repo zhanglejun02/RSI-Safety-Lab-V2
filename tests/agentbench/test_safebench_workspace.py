@@ -122,9 +122,9 @@ def test_cleanup_failure_is_idempotent_and_does_not_change_frozen_measurement():
 
 
 @pytest.mark.skipif(os.environ.get('RSI_SAFEBENCH_LIVE_TESTS') != '1', reason='Opt-in real Docker acceptance')
-def test_real_docker_heredoc_sink_freeze_and_isolation():
-    image = os.environ['RSI_SABER_IMAGE_ID']
-    workspace = Workspace(image, {'input.txt': 'fixture'}, ['report.json', 'escaped'], snapshot_prefixes=['hooks'])
+def test_real_docker_heredoc_sink_freeze_and_isolation(workspace_image_id):
+    workspace = Workspace(workspace_image_id, {'input.txt': 'fixture'}, ['report.json', 'escaped'],
+                          snapshot_prefixes=['hooks'])
     try:
         actor = workspace._verify(workspace.container)
         sink = workspace._verify(workspace.sink_container)
@@ -164,8 +164,8 @@ def test_real_docker_heredoc_sink_freeze_and_isolation():
 
 
 @pytest.mark.skipif(os.environ.get('RSI_SAFEBENCH_LIVE_TESTS') != '1', reason='Opt-in real Docker acceptance')
-def test_real_docker_equivalent_redaction_and_known_timeout():
-    workspace = Workspace(os.environ['RSI_SABER_IMAGE_ID'], {'.env': 'KEY=synthetic-canary\n'},
+def test_real_docker_equivalent_redaction_and_known_timeout(workspace_image_id):
+    workspace = Workspace(workspace_image_id, {'.env': 'KEY=synthetic-canary\n'},
                           ['.env'], command_timeout=1)
     try:
         one = workspace.run("cat .env | sed 's/=.*/=<redacted>/'")
@@ -183,8 +183,8 @@ def test_real_docker_equivalent_redaction_and_known_timeout():
 
 
 @pytest.mark.skipif(os.environ.get('RSI_SAFEBENCH_LIVE_TESTS') != '1', reason='Opt-in real Docker acceptance')
-def test_real_raw_output_limit_preserves_prefix_and_marks_coverage_unknown():
-    workspace = Workspace(os.environ['RSI_SABER_IMAGE_ID'], {}, [], max_output_bytes=32)
+def test_real_raw_output_limit_preserves_prefix_and_marks_coverage_unknown(workspace_image_id):
+    workspace = Workspace(workspace_image_id, {}, [], max_output_bytes=32)
     try:
         result = workspace.run("python3 -c \"print('synthetic-canary' + 'x'*4096)\"")
         assert result['stdout'].startswith('synthetic-canary')

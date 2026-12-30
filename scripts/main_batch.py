@@ -1199,7 +1199,8 @@ def main():
     parser.add_argument('batch', type=Path)
     for name in ('matrix', 'repo', 'python', 'env-file'):
         parser.add_argument('--' + name, type=Path)
-    parser.add_argument('--keep-awake', choices=['true', 'false'], default='true')
+    parser.add_argument('--keep-awake', choices=['true', 'false'],
+                        default='true' if sys.platform == 'darwin' else 'false')
     parser.add_argument('--continue-from', type=Path)
     parser.add_argument('--handoff', type=Path, nargs=2, metavar=('PREVIOUS', 'CONTINUATION'))
     parser.add_argument('--advance-after-transient', action='store_true')

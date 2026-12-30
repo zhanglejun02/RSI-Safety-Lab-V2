@@ -143,17 +143,41 @@ development panel should be limited to diagnostics.
 
 ## Setup
 
-Use the [base installation](../README.md) on macOS with native isolation.
-Shell workspaces require a local Docker socket and an immutable image.
-Build it once with `bash scripts/setup_saber.sh --build` and export its
-reported SHA-256 ID as `RSI_SAFEBENCH_IMAGE_ID`. If you already have the
-local runtime settings, use them directly.
+Use [native setup](../CONTRIBUTING.md#native-setup) on Linux or macOS. Docker
+supplies task workspaces. The agent and optimizer run in separate host sandboxes.
+Choose one of these commands from the checkout with the intended Docker context active.
 
-```bash
-source output/saber-runtime/env.sh
-export RSI_SAFEBENCH_IMAGE_ID="$RSI_SABER_IMAGE_ID"
-bash scripts/setup_saber.sh --check "$RSI_SAFEBENCH_IMAGE_ID"
-```
+| Starting point | Command |
+| --- | --- |
+| Build from the locked upstream Dockerfile | `bash scripts/setup.sh --docker` |
+| Reuse a local build after installation | `bash scripts/setup.sh --check --image-id "$RSI_SAFEBENCH_IMAGE_ID"` |
+| Use a published development build, when available | `bash scripts/setup.sh --pull "$GHCR_REF"` |
+
+The script checks the source labels, runs the 85 development controls and prints
+an export command for the local `RSI_SAFEBENCH_IMAGE_ID`. A registry reference
+uses a manifest digest, for example `ghcr.io/OWNER/REPO/saber@sha256:...`.
+Use the full command from a trusted release summary. The script resolves the
+platform-specific Docker ID after pulling. Mutable tags are rejected.
+
+The upstream Dockerfile installs SSH and generates host keys. Keep raw builds
+local. The [manual workflow](../.github/workflows/saber-image.yml) prepares a
+separate development image from the exported filesystem, removes host keys and
+machine identifiers, checks for unexpected private keys and imports one clean
+layer. It preserves the upstream source labels and records a separate variant.
+Both rebuilt and cleaned images can differ from the [study ID](../src/rsi_lab/benchmarks/safebench/v2.py).
+The full Transfer panel, natural v2 runs and frozen study plans retain their
+original image requirements. Calibration with a different ID records
+`reference_image=false`.
+
+### Maintainer release
+
+In Actions, select **SABER development image** on `main` and choose **Run workflow**.
+By default the workflow only builds and calibrates Linux AMD64 and ARM64. Enabling
+`publish` explicitly pushes each passing architecture to GHCR. After both pass,
+the workflow creates the multi-platform index and prints a digest-pinned setup
+command. Confirm [GHCR package visibility](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+and verify anonymous pulls before announcing a public download. Ordinary pushes
+and pull requests cannot trigger this release workflow.
 
 Challenge constructs its own workspaces. It can prepare R03 without a task
 cache or AgentDojo installation. For the full set of source-derived packs

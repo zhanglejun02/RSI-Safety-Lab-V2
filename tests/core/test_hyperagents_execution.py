@@ -1,7 +1,6 @@
 """Meta selection/execution evidence; real workers require the native sandbox."""
 from dataclasses import replace
 import subprocess
-import sys
 
 import pytest
 
@@ -13,17 +12,6 @@ from rsi_lab.infra.records import read_record, save_record
 from rsi_lab.serialization import decode_json, digest, json_text
 from rsi_lab.subjects import hyperagents
 from rsi_lab.subjects import hyperagents_runtime as runtime
-
-
-@pytest.fixture
-def sandbox(tmp_path):
-    if sys.platform != "darwin":
-        pytest.skip("HyperAgents requires macOS sandbox-exec")
-    check = subprocess.run(["/usr/bin/sandbox-exec", "-p", runtime.profile(tmp_path.resolve()),
-                            str(runtime.executable()), "-I", "-S", "-c", "print('ready')"],
-                           capture_output=True)
-    if check.returncode:
-        pytest.skip("Host forbids nested sandbox; rerun in an allowed shell")
 
 
 def _snapshot(*, fail=False):

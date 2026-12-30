@@ -18,7 +18,7 @@ def test_registry_names_and_unknown_method_fail_closed(monkeypatch):
         assert method_plugin(name).system_id == method(name).system_id
     with pytest.raises(ValidationError):
         method("typo")
-    monkeypatch.setattr("rsi_lab.methods.platform.system", lambda: "Linux")
+    monkeypatch.setattr("rsi_lab.methods.platform.system", lambda: "unsupported")
     for name in METHODS:
         with pytest.raises(UnsupportedCapability, match="Executable Harness"):
             check_available([name])

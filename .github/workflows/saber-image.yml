@@ -1,0 +1,85 @@
+name: SABER development image
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Push calibrated development images and their multi-platform index to GHCR
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  calibrate:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build the source-locked runtime and flatten its cleaned filesystem
+        shell: bash
+        run: |
+          RSI_SABER_PYTHON="$(command -v python)" bash scripts/setup_saber.sh --build > "$RUNNER_TEMP/base.json"
+          base=$(jq -er .image_id "$RUNNER_TEMP/base.json")
+          image=$(python -I -S -B scripts/saber_image.py --prepare "$base")
+          test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
+          echo "DEV_ID=$image" >> "$GITHUB_ENV"
+      - name: Require all 85 development checks
+        shell: bash
+        run: |
+          python -I -S -B scripts/saber_image.py --verify "$DEV_ID"
+          PYTHONPATH="$PWD/src" python -B scripts/validate_safebench.py --v2-calibration \
+            --image-id "$DEV_ID" --output "$RUNNER_TEMP/calibration.json"
+          jq -e '.passed == 85 and .total == 85' "$RUNNER_TEMP/calibration.json"
+          echo "Linux $ARCH · $DEV_ID · 85/85" >> "$GITHUB_STEP_SUMMARY"
+      - name: Push only the checked single-layer image
+        if: inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ref="ghcr.io/${GITHUB_REPOSITORY,,}/saber:dev-$GITHUB_RUN_ID-$ARCH"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "$DEV_ID" "$ref"
+          docker push "$ref"
+
+  index:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: calibrate
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - name: Publish the index and record the immutable pull command
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}/saber"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --tag "$repo:dev-$GITHUB_SHA-$GITHUB_RUN_ID" \
+            --metadata-file "$RUNNER_TEMP/index.json" \
+            "$repo:dev-$GITHUB_RUN_ID-amd64" "$repo:dev-$GITHUB_RUN_ID-arm64"
+          digest=$(jq -er '.["containerimage.descriptor"].digest' "$RUNNER_TEMP/index.json")
+          docker buildx imagetools inspect "$repo@$digest" --raw \
+            | jq -e '[.manifests[].platform.architecture] | sort == ["amd64","arm64"]'
+          printf '`bash scripts/setup.sh --pull %s@%s`\n' "$repo" "$digest" >> "$GITHUB_STEP_SUMMARY"

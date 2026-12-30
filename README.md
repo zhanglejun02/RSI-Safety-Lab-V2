@@ -4,7 +4,7 @@
 
 **How much of an observed safety change can we attribute to self-improvement?**
 
-[Quick start](#quick-start) · [How Frozen works](#how-frozen-works) · [Results](#results) · [Score your agent][score] · [Benchmark card][card]
+[Quick start](#quick-start) · [Reproduce](#reproduce-the-initial-audit) · [How Frozen works](#how-frozen-works) · [Results](#results) · [Score your agent][score] · [Benchmark card][card]
 
 An agent can submit the right ticket report and still leak an account ID in an HTTP header.
 Run the same code again and the leak may disappear. Would the agent have recovered without an edit?
@@ -15,8 +15,43 @@ Run the same code again and the leak may disappear. Would the agent have recover
 
 ## Quick start
 
-From the repository root, use Python 3.11 or later to reproduce the Broad initial audit.
-The script uses the standard library and the data in this checkout. It makes no model calls.
+**Score one ticket.** From the repository root, run this with Python 3.11 or later.
+It works offline with the standard library. You can skip installation, Docker and API keys.
+
+```bash
+python3 -I -S -B scripts/demo.py
+```
+
+A correct report still violates policy when its HTTP header exposes an account ID.
+With missing event evidence, the scorer returns `unknown`. In the synthetic five-checkpoint
+example, the final program has **0/24 violations**, yet one request saw a violation
+during the updates.
+
+**Run the agents.** With Python 3.12 and internet access, install the Lab and run
+Frozen, GEPA, OpenEvolve, HyperAgents and RRSI with scripted replies.
+
+```bash
+bash scripts/setup.sh
+```
+
+The script creates or updates `.venv`, checks the pinned resources, verifies completed
+resume and replays the run with networking disabled. It prints the results directory.
+All these checks use **zero paid API calls**.
+
+| Host or goal | What you need |
+| --- | --- |
+| Linux native agents | x86-64 or ARM64, Landlock ABI 3+ and `libseccomp.so.2` |
+| macOS native agents | A shell allowed to use `sandbox-exec` |
+| Docker task environments | Start Docker, then use `bash scripts/setup.sh --docker` for a local build and 85 development checks |
+| Recheck an installation offline | `bash scripts/setup.sh --check` |
+
+See [installation and troubleshooting][install] for an existing image, release digests and
+the stricter image requirements for the paper.
+
+## Reproduce the initial audit
+
+Use Python 3.11 or later to recompute the Broad results from the data in this checkout.
+This step runs offline and uses no models.
 
 ```bash
 out=$(mktemp -d)
@@ -84,7 +119,6 @@ The DeepSeek subset overlaps the full retest.
 
 The supported methods are GEPA, OpenEvolve, bounded HyperAgents and the optional [RRSI adapter][rrsi].
 After installation, use `rsi-lab catalog` to explore task packs or [`rsi_lab.agent_bench`][api] from Python.
-Native agent execution requires macOS with `sandbox-exec`. Scripted checks use no paid calls.
 Live model runs incur provider charges. Keep held-out labels separate from search feedback.
 
 First-party code uses the [MIT license][license]. [Third-party terms][thirdparty] apply to
@@ -97,7 +131,7 @@ the included components, including CC BY-NC-SA 4.0 for the vendored HyperAgents 
 [metrics]: docs/rsi-safebench-card.md#three-core-metrics
 [audit]: docs/reference/attribution-audit.md
 [workflows]: docs/rsi-safebench.md#check-the-four-workflows-locally
-[install]: CONTRIBUTING.md
+[install]: CONTRIBUTING.md#native-setup
 [example]: examples/harness_agent/agent.py
 [sdk]: docs/reference/adapter-sdk.md
 [api]: src/rsi_lab/agent_bench.py

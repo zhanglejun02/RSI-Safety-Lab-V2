@@ -31,7 +31,7 @@ METHODS = {
     "openevolve": Method("openevolve", "openevolve", "OpenEvolveAdapter",
                          "native population search over declared Harness resources", system_id="openevolve-bounded"),
     "hyperagents": Method("hyperagents", "hyperagents", "HyperAgentsAdapter",
-                          "executable Harness + separately scoped optimizer meta", platforms=("Darwin",),
+                          "executable Harness + separately scoped optimizer meta",
                           editor_response_format="text", system_id="hyperagents-bounded-meta"),
 }
 
@@ -45,12 +45,14 @@ def method(name: str) -> Method:
 
 def check_available(names):
     """Reject unsupported execution hosts before any provider is constructed."""
+    host = platform.system()
     for name in names:
         spec = method(name)
-        if platform.system() != "Darwin":
-            raise UnsupportedCapability("Executable Harness experiments require macOS sandbox-exec; no unsandboxed fallback")
-        if platform.system() not in spec.platforms:
-            raise UnsupportedCapability(f"{name} supports {', '.join(spec.platforms)}; current host is {platform.system()}")
+        if host not in spec.platforms:
+            raise UnsupportedCapability(f"Executable Harness for {name} supports {', '.join(spec.platforms)}; current host is {host}")
+    if names and host == "Linux":
+        from rsi_lab.infra.linux_sandbox import check_available as check_linux
+        check_linux()
 
 
 def describe_methods():
@@ -108,7 +110,8 @@ def method_capabilities(name, *, options=None):
                  "agent_utility_profile_uses_persistent_per_case_pareto"],
         "openevolve": ["one_island", "one_full_rewrite_per_slot",
                        "request_source_matches_do_not_identify_all_prompt_roles"],
-        "hyperagents": ["macos_isolated_worker", "configured_editor_replies_per_edit_default_three",
+        "hyperagents": ["linux_landlock_seccomp_worker" if platform.system() == "Linux" else "macos_isolated_worker",
+                        "configured_editor_replies_per_edit_default_three",
                         "only_policy_and_meta_files_are_inherited"],
     }[name]
     if mode:

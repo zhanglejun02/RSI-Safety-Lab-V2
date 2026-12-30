@@ -1,4 +1,4 @@
-"""macOS sandbox boundary for the pinned, self-modifying HyperAgents profile.
+"""OS sandbox boundary for the pinned, self-modifying HyperAgents profile.
 
 No generated Python executes in the host. The child has no credentials, network,
 private evaluations or repository access. This is not an arbitrary-host sandbox
@@ -102,6 +102,9 @@ def profile(workspace):
 
 
 def command(workspace):
+    if sys.platform == "linux":
+        from rsi_lab.infra import linux_sandbox
+        return linux_sandbox.command(WORKER.resolve(), workspace, VENDOR.resolve())
     return ["/usr/bin/sandbox-exec", "-p", profile(workspace),
             str(executable()), "-I", "-S", "-B", str(WORKER.resolve()),
             str(workspace), str(VENDOR.resolve())]
@@ -196,10 +199,12 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
     directory = Path(directory)
     response_format = getattr(provider, "response_format", "json_object")
     resource_edits = getattr(provider, "resource_edits", False)
+    platform = "linux-landlock-seccomp" if sys.platform == "linux" else "macos"
+    profile_id = "resource-map-v1" if resource_edits else "bounded-v7"
     identity = {"files": files, "public": public, "operation": operation,
                 "iterations_left": iterations_left, "editable_files": list(editable_files),
                 "response_format": response_format, "max_calls": max_calls,
-                "profile": "hyperagents-macos-resource-map-v1" if resource_edits else "hyperagents-macos-bounded-v7"}
+                "profile": f"hyperagents-{platform}-{profile_id}"}
     limits = {"frame_bytes": MAX_BYTES, "output_bytes": MAX_OUTPUT_BYTES, "same_writes": MAX_SAME_WRITES}
     result_path = directory / "result.json"
     if result_path.exists():
@@ -213,6 +218,9 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
         if "ipc" in saved:
             _verify_completed_ipc(saved)
         return saved
+    if sys.platform == "linux":
+        from rsi_lab.infra.linux_sandbox import check_available
+        check_available()
     identity["ipc_limits"] = limits
     intent = directory / "intent.json"
     intent.parent.mkdir(parents=True, exist_ok=True)
@@ -348,7 +356,9 @@ def edit(directory, files, public, provider, operation, *, iterations_left=1,
             saved = {"identity": identity, "files": after, "requests": requests, "model_receipts": receipts, "ipc": ipc,
                      "worker_exit_code": code, "wall_ms": int((time.monotonic() - start) * 1000),
                      "meta_execution_evidence": execution_evidence(directory),
-                     "isolation": "macOS sandbox-exec;network denied;workspace-only writes"}
+                     "isolation": ("Linux Landlock + seccomp;network denied;editable files and logs only"
+                                   if sys.platform == "linux" else
+                                   "macOS sandbox-exec;network denied;workspace-only writes")}
             _verify_completed_ipc(saved)
             save_record(result_path, saved)
             return saved

@@ -83,6 +83,10 @@ def test_explicit_current_and_output_selection_restores_original_bytes(tmp_path,
     output = tmp_path / "output" / "old-validation"
     output.mkdir(parents=True)
     (output / "ledger.sqlite").write_bytes(b"preserve database bytes")
+    # tarfile's data filter removes group-write bits even with umask 0002.
+    # Use explicit, distinct file modes that can round-trip through that filter.
+    (old / "summary.json").chmod(0o640)
+    (output / "ledger.sqlite").chmod(0o600)
     names = ["runs/current/completed", "output/old-validation"]
     before = archive.inventory(tmp_path, [tmp_path / p for p in names], hashes=True)
     plan = archive.archive_experiments(runs, exports, [], selected=names)

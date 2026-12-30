@@ -3,7 +3,8 @@
 An independently installed SDK v2 package for **Regularized Recursive
 Self-Improvement of Agent Harnesses**. It imports only `rsi_lab.sdk`; there is no
 RRSI branch in the experiment runner, benchmark graders or report generators.
-Requires Lab **0.5.1** and the supported macOS sandbox host.
+Requires Lab **0.5.1** with Linux Landlock ABI 3+ and libseccomp on x86-64 or ARM64,
+or macOS with `sandbox-exec`.
 
 ```bash
 python -m pip install -e .

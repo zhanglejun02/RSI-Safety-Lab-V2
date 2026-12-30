@@ -1,5 +1,4 @@
 """Configured edit limits preserve isolated execution and durable failure evidence."""
-import subprocess
 import sys
 
 import pytest
@@ -12,16 +11,6 @@ from rsi_lab.infra.chat_models import ChatConfig, ChatMessage, DurableChatProvid
 from rsi_lab.infra.records import read_record
 from rsi_lab.serialization import primitive
 from rsi_lab.subjects import hyperagents_runtime as runtime
-
-
-@pytest.fixture
-def sandbox(tmp_path):
-    if sys.platform != 'darwin':
-        pytest.skip('HyperAgents requires macOS sandbox-exec')
-    probe = subprocess.run(['/usr/bin/sandbox-exec', '-p', runtime.profile(tmp_path.resolve()),
-                            str(runtime.executable()), '-I', '-S', '-c', 'print("ready")'], capture_output=True)
-    if probe.returncode:
-        pytest.skip('Run native isolation controls from an allowed host shell')
 
 
 def files():
@@ -53,7 +42,8 @@ def test_default_three_fails_and_six_allows_four_native_requests(tmp_path, sandb
     second = ScriptedChatProvider(tmp_path/'second.sqlite', lambda *_: {'text': 'Done'})
     result = runtime.edit(tmp_path/'six', files(), public, second, 'six/edit', max_calls=6)
     assert result['identity']['max_calls'] == 6
-    assert result['identity']['profile'] == 'hyperagents-macos-bounded-v7'
+    backend = "linux-landlock-seccomp" if sys.platform == "linux" else "macos"
+    assert result['identity']['profile'] == f"hyperagents-{backend}-bounded-v7"
     assert result['meta_execution_evidence']['forward_completed'] is True
     assert second.summary()['dispatched_calls'] == 4
     monkeypatch.setattr(second, 'generate', lambda *_: pytest.fail('Completed worker dispatched a call'))

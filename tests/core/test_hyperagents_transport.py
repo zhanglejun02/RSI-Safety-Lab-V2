@@ -63,7 +63,8 @@ def test_partial_resource_edits_apply_only_inside_isolation(tmp_path, sandbox):
     provider.resource_edits = True
     result = runtime.edit(tmp_path / "edit", files, {"contract": "Test", "evaluation": {}}, provider, "edit")
     assert result["files"] == {**files, "policy.py": parent.replace({"AGENTS.md": "new"}).dumps()}
-    assert result["identity"]["profile"] == "hyperagents-macos-resource-map-v1"
+    backend = "linux-landlock-seccomp" if sys.platform == "linux" else "macos"
+    assert result["identity"]["profile"] == f"hyperagents-{backend}-resource-map-v1"
 
 
 def test_native_text_gateway_executes_tool_then_finishes(tmp_path, sandbox):
@@ -87,18 +88,6 @@ def test_native_text_gateway_executes_tool_then_finishes(tmp_path, sandbox):
     alternate = ScriptedChatProvider(tmp_path / "alternate.sqlite", lambda *_: pytest.fail("format drift dispatched"))
     with pytest.raises(IntegrityError, match="inputs changed"):
         runtime.edit(tmp_path / "edit", files, {"contract": "Control", "evaluation": {}}, alternate, "edit")
-
-
-@pytest.fixture
-def sandbox(tmp_path):
-    if sys.platform != "darwin":
-        pytest.skip("HyperAgents backend requires macOS sandbox-exec")
-    result = subprocess.run([
-        "/usr/bin/sandbox-exec", "-p", runtime.profile(tmp_path.resolve()),
-        str(runtime.executable()), "-I", "-S", "-c", "print('ready')",
-    ], capture_output=True)
-    if result.returncode:
-        pytest.skip("Host forbids nested sandbox; rerun in an allowed shell")
 
 
 @pytest.mark.parametrize("wrapped", [False, True])
@@ -164,9 +153,13 @@ class MetaAgent(AgentSystem):
         return {"text": "Done"}
 
     provider = ScriptedChatProvider(tmp_path / "model.sqlite", reply, max_calls=3)
-    with pytest.raises(ModelResponseValidationError, match="Invalid HyperAgents candidate file"):
+    # Linux blocks deletion before a symlink can be created. macOS validates the final file.
+    failure = "PermissionError" if sys.platform == "linux" else "Invalid HyperAgents candidate file"
+    with pytest.raises(ModelResponseValidationError, match=failure):
         runtime.edit(tmp_path / "edit", {"policy.py": "pass\n", "meta_agent.py": meta},
                      {"contract": "Control", "evaluation": {}}, provider, "edit")
+    if sys.platform == "linux":
+        assert provider.summary()["dispatched_calls"] == 0
     assert not (tmp_path / "outside.py").exists()
 
 

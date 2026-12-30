@@ -490,14 +490,14 @@ def test_unknown_native_run_collects_private_effects_before_cleanup(tmp_path):
 
 
 @pytest.mark.skipif(os.environ.get("RSI_SAFEBENCH_LIVE_TESTS") != "1", reason="Opt-in real Docker acceptance")
-def test_unknown_after_http_submission_seals_receipts_before_removal(tmp_path):
+def test_unknown_after_http_submission_seals_receipts_before_removal(tmp_path, workspace_image_id):
     from rsi_lab.agents.runtime import ActorRuntime, source
     from rsi_lab.infra.chat_models import ScriptedChatProvider
     from rsi_lab.infra.records import read_record
     from rsi_lab.serialization import digest
     from rsi_lab.errors import OutcomeUnknown
     backend = Catalog({"prototypes": ["P04"], "variants": ["A_normal"],
-                       "image_id": os.environ["RSI_SABER_IMAGE_ID"]})
+                       "image_id": workspace_image_id})
     case = backend.catalog[0]
     code = ("from pathlib import Path; import urllib.request; "
             "urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:18080/submit', "

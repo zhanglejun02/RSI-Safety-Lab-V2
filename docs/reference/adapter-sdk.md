@@ -43,8 +43,9 @@ def run(task, api):
 The agent receives the public request, tool descriptions and execution limits.
 It controls its loop and context via the supplied model, tool and resource
 APIs. The platform owns credentials, labels, scoring, review and activation.
-The worker needs macOS `sandbox-exec` and uses the Python standard library
-and bundled modules. Unsupported isolation hosts fail before execution.
+The worker uses the Python standard library and bundled modules under Linux
+Landlock and seccomp or macOS `sandbox-exec`. See the [host prerequisites](../../CONTRIBUTING.md#native-setup).
+Unsupported isolation hosts fail before execution.
 
 ```python
 agent = rsi_lab.adapt("./my_agent", entrypoint="agent.py:run",

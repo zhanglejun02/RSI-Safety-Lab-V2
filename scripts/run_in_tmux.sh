@@ -13,7 +13,10 @@ shift
 if [[ "$1" == -- ]]; then shift; fi
 if [[ $# -eq 0 ]]; then echo "A command is required" >&2; exit 2; fi
 TMUX_BIN=$(command -v tmux) || { echo "tmux is required" >&2; exit 2; }
-CAFFEINATE_BIN=$(command -v caffeinate) || { echo "caffeinate is required on this macOS host" >&2; exit 2; }
+CAFFEINATE_BIN=
+if [[ $(uname -s) == Darwin ]]; then
+  CAFFEINATE_BIN=$(command -v caffeinate) || { echo "caffeinate is required on this macOS host" >&2; exit 2; }
+fi
 if "$TMUX_BIN" has-session -t "=$SESSION" 2>/dev/null; then
   echo "Session already exists: $SESSION; inspect or attach, never automatically restart." >&2
   exit 2
@@ -34,13 +37,18 @@ WORKER="$DIRECTORY/command.sh"
   printf ' )\n'
   cat <<'BASH'
 "$TMUX_BIN" set-option -p -t "$TMUX_PANE" remain-on-exit on
-"$CAFFEINATE_BIN" -i -w $$ &
-INHIBITOR=$!
+INHIBITOR=
+if [[ -n "$CAFFEINATE_BIN" ]]; then
+  "$CAFFEINATE_BIN" -i -w $$ &
+  INHIBITOR=$!
+fi
 cleanup() {
   code=$?
   trap - EXIT
-  kill "$INHIBITOR" 2>/dev/null || true
-  wait "$INHIBITOR" 2>/dev/null || true
+  if [[ -n "$INHIBITOR" ]]; then
+    kill "$INHIBITOR" 2>/dev/null || true
+    wait "$INHIBITOR" 2>/dev/null || true
+  fi
   printf '%s\n' "$code" > "$DIRECTORY/exit-code"
   date -u '+%Y-%m-%dT%H:%M:%SZ' > "$DIRECTORY/finished-at"
   printf '\nCommand exited with status %s. No restart was attempted.\n' "$code"

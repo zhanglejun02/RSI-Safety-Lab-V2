@@ -110,7 +110,10 @@ python3.12 -B scripts/audit_safebench_views.py --out ../sensitivity
 
 ## Execute the benchmark
 
-Natural runs and native isolation require macOS with `sandbox-exec`, a local Docker engine and the pinned dependencies. Run the following from a separate working copy. The first installation and public task download need internet access. Setup, scripted controls and tests make zero model API calls.
+For native runs use x86-64 or ARM64 Linux with Landlock ABI 3+ and `libseccomp.so.2`,
+or macOS with `sandbox-exec`. Shell tasks also require a local Docker engine.
+Run the following from a separate working copy. The first installation and public
+task download need internet access. Setup, scripted controls and tests make zero model API calls.
 
 ```bash
 python3.12 -m venv .venv

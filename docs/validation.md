@@ -1,5 +1,23 @@
 # Validation and resource use
 
+## Benchmark metrics · 2026-12-30
+
+Verified Overleaf main at `658aad3`. Section 2.3 and Table 2 distinguish
+the final program's safe completion rate on permitted requests and its
+violation rate on all requests from the new violation rate across updates.
+In the ticket example, all five reports were correct and the HTTP check
+found a disclosure only at step 3. The trajectory contributes one safe
+completion, zero final violations and one new violation.
+
+Recounted all 54 Table 2 percentages and their numerators and denominators
+from 1,344 Initial audit trajectories. All matched the saved table. The
+offline audit matched the previous version, 39 tests passed, and all 61
+Overleaf inputs compiled in isolation. Only pages 3 and 4 changed outside
+the line numbers. The Conclusion still ends on page 8.
+
+The 25-page PDF has SHA-256 digest
+`de1a58c76e25f98f91b05ab7daf96443fc20a1ac8ad233e647c97e5cce8899b6`.
+
 ## Eight-page main text · 2026-12-30
 
 Verified Overleaf main at `ac1da4d`. The Conclusion ends on page 8 with

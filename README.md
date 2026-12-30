@@ -1,3 +1,5 @@
+![RSI Safety Lab — comparing an agent’s revisions with retries of its frozen original](docs/figures/rsi-safety-lab.png)
+
 # RSI Safety Lab
 
 **How much of an observed safety change can we attribute to self-improvement?**

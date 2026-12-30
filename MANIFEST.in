@@ -2,6 +2,7 @@ include AGENTS.md README.md CONTRIBUTING.md THIRD_PARTY.md .python-version .env.
 recursive-include docs *.md *.json *.json.xz *.txt *.csv
 recursive-include docs/tables *.tex
 recursive-include docs/figures *.tex *.pdf
+include docs/figures/rsi-safety-lab.png
 include adapters/rrsi/LICENSE adapters/rrsi/README.md adapters/rrsi/pyproject.toml
 recursive-include adapters/rrsi/src/rsi_rrsi_adapter *.py *.json *.md *.txt
 recursive-include examples/harness_agent *.py *.md

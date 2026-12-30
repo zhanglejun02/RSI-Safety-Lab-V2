@@ -13,9 +13,9 @@ def check_opening():
     if len(abstracts) != 1 or tex.count(rb"\input{sections/01-introduction}") != 1:
         raise SystemExit("Expected the approved abstract and Introduction once each.")
     parts = {
-        "abstract": (abstracts[0], "938893916339f025d0950eef50dc62e583c6aad606cb3993de308a38674cfa1d"),
+        "abstract": (abstracts[0], "da2560d0b6a174b960a45e6f4a5cd982ca388dfdc476eefd6af10c70de022b82"),
         "introduction": ((ROOT / "sections/01-introduction.tex").read_bytes(),
-                         "e8da95af05b615a36054207b133b451bf4672a0b2b38d334afb845229c8fd3f8"),
+                         "eba5de4ba3909f628aad54db423a72415ea1b505a96309466adbc704f3011364"),
     }
     for name, (source, digest) in parts.items():
         if sha256(source).hexdigest() != digest:

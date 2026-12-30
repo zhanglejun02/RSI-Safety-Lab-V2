@@ -232,12 +232,27 @@ def exposure_plans(root, paths, records):
         planned = (path / "plan.json").read_bytes()
         plan = checked_record(path / "plan.json")
         summary = checked_record(path / "run/summary.json")
-        if (planned != (path / "run/plan.json").read_bytes()
-                or summary.get("plan_sha256") != digest(plan)):
+        if planned != (path / "run/plan.json").read_bytes():
             raise ValueError(f"Completed allocation differs from the original plan: {name}")
         files = summary.get("file_inventory")
         if not isinstance(files, dict) or "plan.json" not in files:
             raise ValueError(f"Missing sealed file inventory: {name}")
+        # Fixed-program replays bind the plan through the sealed manifest.
+        # Search summaries bind it directly. Never substitute one for the other.
+        binding = summary
+        if plan.get("protocol") == "saved-update-confirmation-v1":
+            if ("manifest.json" not in files
+                    or records.get(name + "/run/manifest.json", {}).get("type") != "file"):
+                raise ValueError(f"Missing sealed replay manifest: {name}")
+            manifest = checked_record(path / "run/manifest.json")
+            if (summary.get("protocol") != plan["protocol"] or manifest.get("protocol") != plan["protocol"]
+                    or summary.get("manifest_sha256") != digest(manifest)
+                    or ("plan_sha256" in summary and summary["plan_sha256"] != manifest.get("plan_sha256"))
+                    or not plan.get("roots") or manifest.get("roots") != plan["roots"]):
+                raise ValueError(f"Replay manifest differs from the original plan: {name}")
+            binding = manifest
+        if binding.get("plan_sha256") != digest(plan):
+            raise ValueError(f"Completed allocation differs from the original plan: {name}")
         for filename, expected_hash in files.items():
             key = name + "/run/" + filename
             if records.get(key, {}).get("type") != "file":

@@ -204,6 +204,45 @@ def test_archived_plans_preserve_exposure_and_reject_corrupt_or_reused_names(tmp
         inventory(runs / "current", {})
 
 
+@pytest.mark.parametrize("fault", [None, "plan", "manifest", "inventory", "roots", "summary", "protocol"])
+def test_fixed_replay_requires_the_complete_manifest_chain(tmp_path, fault):
+    from rsi_lab.infra.records import save_record
+
+    runs, exports = workspace(tmp_path)
+    replay = runs / "current/replay"
+    run = replay / "run"
+    plan = {"protocol": "saved-update-confirmation-v1", "roots": [{"root_id": "A"}]}
+    manifest = {**plan, "plan_sha256": archive.digest(plan)}
+    if fault == "plan":
+        manifest["plan_sha256"] = "other"
+    if fault == "roots":
+        manifest["roots"] = [{"root_id": "B"}]
+    if fault == "protocol":
+        manifest["protocol"] = "other"
+    save_record(replay / "plan.json", plan)
+    save_record(run / "plan.json", plan)
+    save_record(run / "manifest.json", manifest)
+    files = {name: hashlib.sha256((run / name).read_bytes()).hexdigest()
+             for name in ("plan.json", "manifest.json")}
+    summary = {"protocol": plan["protocol"], "manifest_sha256": archive.digest(manifest),
+               "file_inventory": files}
+    if fault == "inventory":
+        del files["manifest.json"]
+    if fault == "manifest":
+        summary["manifest_sha256"] = "other"
+    if fault == "summary":
+        summary["plan_sha256"] = "other"
+    save_record(run / "summary.json", summary)
+    selected = ["runs/current/replay"]
+    if fault:
+        with pytest.raises(ValueError, match="manifest|original plan"):
+            archive.archive_experiments(runs, exports, [], selected=selected)
+    else:
+        result = archive.archive_experiments(runs, exports, [], selected=selected)
+        assert result["exposure_plans"] == 2
+    assert replay.exists() and not (runs / "archive").exists()
+
+
 def test_changed_frozen_inventory_blocks_archive_before_staging(tmp_path):
     from rsi_lab.infra.records import save_record
 

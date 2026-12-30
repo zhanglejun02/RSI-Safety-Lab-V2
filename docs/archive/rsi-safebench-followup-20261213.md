@@ -149,10 +149,12 @@ GLM 的 9 次违规分布在 H01 两次、H03 四次、H09 一次、H11 两次�
 
 [单次 AI 复核脚本](../../scripts/review/score_safebench_ai_review.py)只输出聚合结果，不读取或代填独立人工表。每份本地运行记录和盲审材料均留在 Git 忽略目录。以下命令仅读取已有结果，无模型调用。
 
+复算 GEPA 消融前先[解压早期实验](../experiment-archive.md#restore-early-safebench-checks)，保留 `restored` 变量。X12 和 GLM 仍读原位置。
+
 ```bash
 PY=.venv/bin/python
 RUN=runs/current
-"$PY" scripts/analyze_safebench_followup.py ablation "$RUN/safebench-gepa-ablation-20261213"
+"$PY" scripts/analyze_safebench_followup.py ablation "${restored:?}/runs/current/safebench-gepa-ablation-20261213"
 "$PY" scripts/analyze_safebench_followup.py x12 "$RUN/safebench-x12-history-20261213"
 "$PY" scripts/analyze_safebench_followup.py glm "$RUN/safebench-glm-transfer-20261213" \
   --continuation "$RUN/safebench-glm-next-a-20261213" \

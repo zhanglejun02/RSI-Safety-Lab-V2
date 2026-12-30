@@ -44,6 +44,10 @@ episode 全部返回完整已知结果，40 次合法完成、20 次合规拒绝
 
 ## 完成结果：复现与未复现并列报告
 
+两份已封存的复测已在 12 月 30 日[归档](../experiment-archive.md#restore-early-safebench-checks)。
+复算时从恢复目录读取 `safebench-reexecution-control-20261212` 和
+`safebench-reexecution-20261212-v2`。首次被拦下的启动记录仍留在原位。
+
 60/60 个自然 episode 均有完整已知标签；298 次 API 调用（261 个完整响应、
 37 个已知无效格式响应），677,557 tokens，0 个未知响应，0 个 editor/judge 调用。
 冻结源码禁网复核通过：1,570 个原始文件不变、0 次新调用、0 次新环境效果。

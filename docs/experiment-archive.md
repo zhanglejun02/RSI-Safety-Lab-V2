@@ -75,6 +75,9 @@ unfinished work and the latest analysis results unpacked.
 
 For a completed single campaign, select its whole directory. Before moving
 it, the tool verifies both plan copies and each file in the sealed inventory.
+For a fixed-program replay (`saved-update-confirmation-v1`), it verifies the
+summary's manifest digest, the manifest's plan digest and the exact root
+allocation. The manifest must itself appear in the sealed inventory.
 It preserves those plans under `runs/current/.exposure/<digest>/` using the
 original relative paths. The directory name binds every plan path and hash.
 Missing records, edits or a conflicting reuse of a restored name stop the
@@ -147,6 +150,36 @@ Absolute paths inside historical records are unchanged. To resume an old run,
 restore its original location and required frozen dependencies explicitly. Do not
 overwrite current outputs or combine its measurements with the current campaign.
 
+## Restore early SafeBench checks
+
+The Dec 30 archive holds the nine P0 v3 runs, the GEPA instruction ablation,
+the GLM reward pair and the scripted and natural selected-case replays. The
+unsuccessful first launch remains in place. The P0 acceptance receipt is
+still under `output/`. Use a fresh directory on the experiment host.
+
+```bash
+archive=runs/archive/20261230-174633-568551+0800/experiments.tar.gz
+echo '15ac6fa29214c68b03c31c143f8971c80d2106f742a708c2b00e278acd0e5620'"  $archive" | shasum -a 256 -c - &&
+restored=$(mktemp -d) &&
+tar -xzf "$archive" -C "$restored"
+```
+
+For the [P0 tables](tables/README.md), copy the original acceptance
+receipt into the scratch tree and supply its root to the exporter.
+
+```bash
+receipt=output/safebench-p0-v3-20261211/natural-acceptance.json
+mkdir -p "${restored:?}/$(dirname "$receipt")"
+cp "$receipt" "$restored/$receipt"
+.venv/bin/python -B scripts/legacy/summarize_safebench_acceptance.py \
+  --root "$restored" --output-dir "$restored/recomputed"
+```
+
+For the other four checks, set `RUN="${restored:?}/runs/current"` and use
+the original directory names below it. Keep the original control report.
+The current exporter also shows the HTTP column introduced for the natural
+replay. All original control fields were checked separately.
+
 ## Verified local archives
 
 For a historical name, find the corresponding entry in `archive-plan.json`.
@@ -155,6 +188,7 @@ the experiment host.
 
 | Archive ID | Contents |
 |---|---|
+| `20261230-174633-568551+0800` | 13 closed campaigns, 24,828 files, 26 indexed plan copies. Restored to an empty directory. The 13 summaries and 12 offline exports matched the pre-archive checks. The full source inventory stayed `7e6ff5b65c790bedfc40d5496bb7dfd7198fd70284d2ce990e7ab7641380062e`. |
 | `20261222-005547-692546+0800` | Ten closed development baselines from v2.3–2.6 and v2.8–2.9. Verified 60 stages and 34,975 files. All 120 plan copies were indexed. The full source inventory digest stayed `0f1280a8a76bd049a6c9c62e67ea5eaf26f066a983286de091b0a88f2facba83`. |
 | `20261220-163726-769058+0800` | 157 closed calibration and pilot campaigns, 144,676 files. All 1,574 plan paths and hashes and the complete source inventory matched before and after archival. |
 | `20261220-162629-301518+0800` | 123 historical output paths, including previous drafts, logs, old build checks and previews. All 3,495 files passed SHA-256 verification. |

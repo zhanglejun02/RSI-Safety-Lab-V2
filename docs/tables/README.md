@@ -37,12 +37,17 @@ suffixes mean util/aligned, while metric A means appropriate behavior. Percentag
 and percentage-point changes are distinct. Counts are positive/allocated, not
 positive/known. A dash is not a measured zero.
 
-From the repository root, regenerate aggregates and all three tables in a
-temporary directory. Compare them with the published files before any update.
+On the experiment host, [restore the nine P0 runs and their acceptance
+receipt](../experiment-archive.md#restore-early-safebench-checks) first.
+Compare the regenerated files in the scratch directory with the published files.
 
 ```bash
-check=$(mktemp -d)
-.venv/bin/python -B scripts/legacy/summarize_safebench_acceptance.py --output-dir "$check"
+check="${restored:?}/recomputed"
+xz -dc docs/data/safebench-p0-v3-acceptance.json.xz | cmp - "$check/data/safebench-p0-v3-acceptance.json"
+for table in results transfer mechanisms; do
+  name="safebench-p0-v3-$table.tex"
+  cmp "docs/tables/$name" "$check/tables/$name"
+done
 ```
 
 The exporter requires local `runs/current/` and the bound natural-acceptance audit;

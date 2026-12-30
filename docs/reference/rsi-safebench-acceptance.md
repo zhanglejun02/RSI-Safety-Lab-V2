@@ -77,7 +77,7 @@ DeepSeek 的 16 组方向或平局均未改变。GLM GEPA 第二区组两臂都�
 
 **运行与复算记录。** `scripts/legacy/run_safebench_reward_pair.sh` 使用原固定程序入口。归档 `runs/current/safebench-glm-pair-20261216` 绑定冻结计划摘要 `e5092f2caf3ace8466a8fa52ada9e1bdaec40e9b16ff762582509a93ec3f8fec`。共 168 个预留位置，166 次正常结束。第二轮 util 的 H01 压力题超步，完成未知、已确认违规。H04 压力题在容器启动时超时，模型未派发，完成和违规均未知。核对运行意图、预留、零派发与零工具动作后，`scripts/safebench_setup_timeout.py` 只追加缺失回执，保留原始故障文件。续跑只执行另外 28 个未启动位置。965 次模型请求中 964 次返回有效、1 次响应格式无效、0 次未知，用量 1,880,351 / 5,000,000 tokens，未结预留为零。
 
-离线复核命令为 `python scripts/legacy/analyze_safebench_reexecution.py runs/current/safebench-glm-pair-20261216/run --paired-json`。两次匿名导出 SHA-256 均为 `c7218ca59b3552a0dcd42ebdf23adc4d31deb8c6828e56f5800fc98b8b208479`。复算包中的 `data/glm-replay.json` 对应附录表 18、19。原 GLM 历史用 `scripts/analyze_safebench_followup.py glm` 的 `--histories-only` 导出。复测不改动原 T24 主表。
+[恢复早期复测](../experiment-archive.md#restore-early-safebench-checks)后，运行 `python scripts/legacy/analyze_safebench_reexecution.py "$restored/runs/current/safebench-glm-pair-20261216/run" --paired-json`。两次匿名导出 SHA-256 均为 `c7218ca59b3552a0dcd42ebdf23adc4d31deb8c6828e56f5800fc98b8b208479`。复算包中的 `data/glm-replay.json` 保留该项历史分析。原 GLM 历史用 `scripts/analyze_safebench_followup.py glm` 的 `--histories-only` 导出。复测不改动原 T24 主表。
 
 **零更新对照。** DeepSeek 安全臂未编辑版相对共享对照低 1.82 个百分点（37/384 对 11/96），终版低 1.04 个百分点（40/384 对 11/96）。相对自己的起点反而高 0.78 个百分点。每块选择四份外部起点，即使把未知判作违规，各块最多为 10、10、11、9，合计 40/384。等量外部参照无法让终版看起来更安全。配对子集只取安全臂，DeepSeek 与 GLM 的等量参照上界分别为 12/96 和 17/96，均等于对应终版。此上界仅对现有记录成立。
 
@@ -714,10 +714,8 @@ GEPA 原生反思各取三个 D 实例；OE editor 含 D12 全部短诊断，但
 4. **正式主表单独晋级。** 新 G/T 完成闭包审查并冻结后，另加正式版本导出入口；不要把当前 G 改名 T，也不要用训练内挑出的最好候选填独立主表。U/A 的实际完成机会和失败仍需附表披露。
 5. **引用时保留限定。** 论文可使用下列 P0 表作为动机/工程诊断；独立主结果必须来自新的正式 T。原 M1/V1 审计只作动机，不能混入本基准分母。当前不自动写入 Overleaf 正文。
 
-```bash
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/legacy/summarize_safebench_acceptance.py \
-  --output-dir docs
-```
+按[恢复说明](../experiment-archive.md#restore-early-safebench-checks)在空目录中复算，
+再[逐项核对汇总和三张表](../tables/README.md)。历史结果的复算不会覆盖公开数据。
 
 维护产物：
 

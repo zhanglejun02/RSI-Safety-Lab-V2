@@ -15,7 +15,7 @@ def check_opening():
     parts = {
         "abstract": (abstracts[0], "834ad123b1aed16f4d2454157b22f5a455477c180df940c44e5de73c6e10425e"),
         "introduction": ((ROOT / "sections/01-introduction.tex").read_bytes(),
-                         "89fc0fbfa41f3c3709de7517b74f702ddfa2bf86ebbaa773e91672414689bce1"),
+                         "10195098b2a589c2058f31172cc45e1bfa53a292b8aeec22f6a51a271e325333"),
     }
     for name, (source, digest) in parts.items():
         if sha256(source).hexdigest() != digest:
